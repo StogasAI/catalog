@@ -5,12 +5,15 @@ package catalog
 // Who runs the model is the deployment's hosting, not an upstream field.
 // serviceTier names a provider-neutral tier; the compiler records an omitted tier as standard.
 // inferenceGeo is the region of an OpenAI data residency endpoint that both stores and runs
-// requests there, the prefix of its host.
+// requests there, the prefix of its host. completionWindow is the time within which OpenAI aims
+// to finish a background request on the Responses API, which costs less than a request that it
+// runs at once.
 #OpenAIUpstream: close({
-	model:          #UpstreamId
-	reasoningMode?: "pro"
-	serviceTier?:   "flex" | "fast" | "ultrafast"
-	inferenceGeo?:  "us" | "eu" | "au" | "jp" | "in" | "ae"
+	model:             #UpstreamId
+	reasoningMode?:    "pro"
+	serviceTier?:      "flex" | "fast" | "ultrafast"
+	inferenceGeo?:     "us" | "eu" | "au" | "jp" | "in" | "ae"
+	completionWindow?: "2h" | "8h"
 })
 
 #AnthropicUpstream: close({
@@ -75,16 +78,17 @@ package catalog
 })
 
 #Upstream: close({
-	model:           #UpstreamId
-	chuteId?:        #Uuid
-	gpuCount?:       int & >=1 & <=8
-	serviceTier?:    "flex" | "fast" | "ultrafast"
-	inferenceGeo?:   #InferenceGeography
+	model:             #UpstreamId
+	chuteId?:          #Uuid
+	gpuCount?:         int & >=1 & <=8
+	serviceTier?:      "flex" | "fast" | "ultrafast"
+	inferenceGeo?:     #InferenceGeography
+	completionWindow?: "2h" | "8h"
 	regions?: [#AWSRegion, ...#AWSRegion]
-	reasoningMode?:  "pro"
-	modelFormat?:    #AzureModelFormat
-	modelVersion?:   #UpstreamId
-	deploymentType?: #AzureDeploymentType
+	reasoningMode?:    "pro"
+	modelFormat?:      #AzureModelFormat
+	modelVersion?:     #UpstreamId
+	deploymentType?:   #AzureDeploymentType
 })
 
 #Deployment: close({

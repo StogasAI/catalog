@@ -35,7 +35,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 13, models: 88, providers: 6, routes: 24, deployments: 698 });
+		).toEqual({ authors: 13, models: 88, providers: 6, routes: 24, deployments: 706 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -866,8 +866,13 @@ describe('compiled catalog', () => {
 				tierScale[batch ? 'batch' : (deployment.upstream.serviceTier as keyof typeof tierScale)];
 			// A data residency endpoint costs 10% more for a model released since March 5, 2026.
 			const regional = 'inferenceGeo' in deployment.upstream;
-			const numerator = tierNumerator * (regional ? 11n : 1n);
-			const denominator = tierDenominator * (regional ? 10n : 1n);
+			// A background request costs 30% less with a 2-hour completion window and 40% less with an
+			// 8-hour one.
+			const window = { '2h': 7n, '8h': 6n }[
+				(deployment.upstream as { completionWindow?: '2h' | '8h' }).completionWindow ?? ''
+			];
+			const numerator = tierNumerator * (regional ? 11n : 1n) * (window ?? 1n);
+			const denominator = tierDenominator * (regional ? 10n : 1n) * (window ? 10n : 1n);
 			// Cache writes cost 1.25x input for 30 minutes and 2.5x for 12 hours. Prompts over 272K
 			// double input rates and raise output by half.
 			for (const [meter, short, long] of [
@@ -888,7 +893,7 @@ describe('compiled catalog', () => {
 			if (chat) expect(chat.reasoningEfforts).toEqual(['low', 'medium', 'high', 'xhigh']);
 			checked.push(deploymentId);
 		}
-		expect(checked).toHaveLength(67);
+		expect(checked).toHaveLength(75);
 	});
 
 	test('puts each place in every place that holds all of its countries, and in no other', () => {

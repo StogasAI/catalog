@@ -1,0 +1,39 @@
+# A background request on the Responses API that OpenAI aims to finish within 8 hours, which
+# sets background_options.completion_window to 8h. It runs at Standard and does not stream, and
+# OpenAI stores the response for retrieval, also for a project with Zero Data Retention,
+# for a time that it does not state. Reviewed 2026-11-28:
+# https://developers.openai.com/api/docs/guides/background and
+# https://developers.openai.com/api/docs/guides/your-data
+# OpenAI publishes no price table for completion windows, only the rule that the model's token
+# rates are 40% below Standard (https://developers.openai.com/api/docs/pricing), so these are the
+# standard prices with that rule applied to every token price.
+deployments:
+  modelId: gpt-6.1-terra
+  routeIds: [openai-responses]
+  upstream:
+    model: gpt-6.1-terra
+    completionWindow: 8h
+  stogasByok: false
+  notes: OpenAI publishes no prices for its 8-hour background completion window, so these prices apply its rule of 40% below Standard to every token price.
+  overrides:
+    capabilities:
+      streaming: false
+    accountOptions:
+      zero-data-retention: false
+      modified-abuse-monitoring: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.6'
+      per_mill_context_gt_272k: '1.2'
+    cached_input_tokens:
+      per_mill_tokens: '0.03'
+      per_mill_context_gt_272k: '0.06'
+    cache_write_input_tokens:
+      per_mill_tokens: '0.75'
+      per_mill_context_gt_272k: '1.5'
+    cache_write_12h_input_tokens:
+      per_mill_tokens: '1.5'
+      per_mill_context_gt_272k: '3'
+    output_tokens:
+      per_mill_tokens: '3'
+      per_mill_context_gt_272k: '4.5'

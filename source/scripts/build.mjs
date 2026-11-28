@@ -1948,7 +1948,9 @@ function compileGraph(source, places, companies) {
 		const selectorKeysValid =
 			(providerId === 'openai' &&
 				selectorKeys.every((key) =>
-					['inferenceGeo', 'model', 'reasoningMode', 'serviceTier'].includes(key)
+					['completionWindow', 'inferenceGeo', 'model', 'reasoningMode', 'serviceTier'].includes(
+						key
+					)
 				)) ||
 			(providerId === 'anthropic' &&
 				selectorKeys.every((key) => ['inferenceGeo', 'model', 'serviceTier'].includes(key))) ||
@@ -2001,6 +2003,20 @@ function compileGraph(source, places, companies) {
 		) {
 			throw new Error(
 				`${deploymentId}: Azure offers service tiers only for OpenAI-format models and Claude Fast`
+			);
+		}
+		// OpenAI runs a background request with a completion window only on the Responses API, at
+		// Standard and without a stream, and the gateway sends no background request. Reviewed
+		// 2026-11-28: https://developers.openai.com/api/docs/guides/background
+		if (
+			deployment.upstream.completionWindow &&
+			(deployment.upstream.serviceTier !== undefined ||
+				deployment.routeIds.join() !== 'openai-responses' ||
+				deployment.overrides?.capabilities?.streaming !== false ||
+				STOGAS_MODES.some((mode) => modes[mode]))
+		) {
+			throw new Error(
+				`${deploymentId}: a completion window is an unserved Standard deployment on openai-responses that does not stream`
 			);
 		}
 		// Source omits the standard tier; compiled deployments always name their tier.
@@ -2137,14 +2153,16 @@ function compileGraph(source, places, companies) {
 					);
 		// The ID names the provider and model, then each fact that sets the deployment apart from the
 		// provider's own standard one: who runs it when not the provider's company, its reasoning
-		// mode, its tier or batch API, and the geography or Azure data zone where it runs.
-		const { deploymentType, reasoningMode, serviceTier } = deployment.upstream;
+		// mode, its tier or batch API, its background completion window, and the geography or Azure
+		// data zone where it runs.
+		const { completionWindow, deploymentType, reasoningMode, serviceTier } = deployment.upstream;
 		const expectedId = [
 			providerId,
 			deployment.modelId,
 			hosting !== providerCompany && `${hosting}-hosted`,
 			reasoningMode,
 			serviceTier ?? (deploymentType === 'instant' ? 'instant' : batch[0] && 'batch'),
+			completionWindow && `background-${completionWindow}`,
 			inferenceGeo !== 'global' && inferenceGeo,
 			azureDataZone(deploymentType)
 		]
@@ -2181,7 +2199,8 @@ function compileGraph(source, places, companies) {
 		'modelFormat',
 		'modelVersion',
 		'deploymentType',
-		'inferenceGeo'
+		'inferenceGeo',
+		'completionWindow'
 	];
 	for (const [deploymentId, fast] of Object.entries(deployments)) {
 		if (fast.upstream.serviceTier !== 'fast') continue;

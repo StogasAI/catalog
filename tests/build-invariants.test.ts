@@ -3002,6 +3002,59 @@ describe('catalog source compiler invariants', () => {
 		]);
 	});
 
+	describe('lists an OpenAI completion window as an offer that Stogas does not serve', () => {
+		const id = 'openai-gpt-test-background-2h';
+		function addWindow(source: Source, change: Record<string, unknown> = {}) {
+			const { 'openai-gpt-test': standard } = source.graph.deployments;
+			// The window comes first, so a search for the Standard deployment meets it first.
+			source.graph.deployments = {
+				[id]: {
+					...structuredClone(standard),
+					upstream: { model: 'gpt-test', completionWindow: '2h' },
+					stogasByok: false,
+					notes: 'Not served.',
+					overrides: { capabilities: { streaming: false } },
+					...change
+				},
+				'openai-gpt-test': standard,
+				'openai-gpt-test-fast': {
+					...structuredClone(standard),
+					upstream: { model: 'gpt-test', serviceTier: 'fast' }
+				}
+			} as typeof source.graph.deployments;
+		}
+
+		test('and bills a Fast request at the Standard deployment without a window', () => {
+			const built = buildCatalog(changed(addWindow));
+			expect(built.graph.deployments[id]).toMatchObject({
+				stogasByok: false,
+				upstream: { completionWindow: '2h', serviceTier: 'standard' }
+			});
+		});
+
+		const refusal = `${id}: a completion window is an unserved Standard deployment on openai-responses that does not stream`;
+		testRejections([
+			[
+				'a completion window that Stogas serves',
+				(source: Source) => addWindow(source, { stogasByok: undefined, notes: undefined }),
+				refusal
+			],
+			[
+				'a completion window that streams',
+				(source: Source) => addWindow(source, { overrides: undefined }),
+				refusal
+			],
+			[
+				'a completion window on another tier',
+				(source: Source) =>
+					addWindow(source, {
+						upstream: { model: 'gpt-test', completionWindow: '2h', serviceTier: 'flex' }
+					}),
+				refusal
+			]
+		]);
+	});
+
 	test('records an omitted service tier as standard', () => {
 		const built = buildCatalog(sourceFixture());
 		expect(built.graph.deployments['openai-gpt-test'].upstream.serviceTier).toBe('standard');
