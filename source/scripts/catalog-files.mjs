@@ -40,7 +40,7 @@ export const WHOLE_KINDS = Object.freeze(['authors', 'groups', 'providers']);
 /** The kinds whose records parts hold, and the record fields that their summaries repeat. */
 export const PART_KINDS = Object.freeze({
 	models: Object.freeze(['aliases', 'authorId', 'groupIds', 'name', 'releaseDate', 'succeeds']),
-	routes: Object.freeze(['interfaces', 'providerId']),
+	routes: Object.freeze(['acceptedInterfaces', 'interface', 'providerId']),
 	deployments: Object.freeze(['modelId', 'retirementDate'])
 });
 

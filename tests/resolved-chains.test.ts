@@ -68,10 +68,10 @@ test('a chain shows each fact once, as the path runs it', () => {
 		)!.json
 	);
 	expect(Object.keys(chain.route.data).sort()).toEqual([
+		'acceptedInterfaces',
 		'batch',
-		'convertedInterfaces',
 		'endpoint',
-		'interfaces',
+		'interface',
 		'providerId',
 		'retirementDate',
 		'supportsCancellation'

@@ -570,8 +570,8 @@ describe('AWS onboarding contract', () => {
 					dataHandling: kept,
 					id: 'aws-bedrock-messages',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses', 'messages'],
-					convertedInterfaces: ['chat_completions', 'responses']
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
 					capabilities: chatCapabilities,
@@ -591,8 +591,8 @@ describe('AWS onboarding contract', () => {
 					},
 					id: 'aws-bedrock-chat-completions',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['responses'],
+					interface: 'chat_completions',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: [
 						'temperature',
 						'topP',
@@ -608,8 +608,8 @@ describe('AWS onboarding contract', () => {
 					documentFormats: formats,
 					id: 'aws-bedrock-batch-messages',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['chat_completions', 'responses'],
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					batch: true
 				},
 				{
@@ -624,8 +624,8 @@ describe('AWS onboarding contract', () => {
 					},
 					id: 'aws-claude-platform-messages',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses', 'messages'],
-					convertedInterfaces: ['chat_completions', 'responses']
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
 					capabilities: { streaming: false },
@@ -635,8 +635,8 @@ describe('AWS onboarding contract', () => {
 					hostedTools: platformHostedTools,
 					id: 'aws-claude-platform-message-batches',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['chat_completions', 'responses'],
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					batch: true
 				}
 			],

@@ -27,6 +27,8 @@ package catalog
 #ReasoningEffort: "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
 #Reasoning:       "unsupported" | "optional" | "required"
 #Interface:       "chat_completions" | "responses" | "messages"
+// The API that a provider serves at a route. Gemini's is no client API of the gateway.
+#ProviderInterface: #Interface | "generate_content"
 #ProcessingLocation: "unknown" | #LocationId
 #StorageLocation:    "none" | #ProcessingLocation
 

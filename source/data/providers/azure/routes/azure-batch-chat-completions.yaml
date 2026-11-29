@@ -6,7 +6,8 @@
 # route states unknown retention.
 routes:
   providerId: azure
-  interfaces: [chat_completions]
+  interface: chat_completions
+  acceptedInterfaces: [chat_completions]
   batch: true
   inputModalities: [text, image]
   capabilities:

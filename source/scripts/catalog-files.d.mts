@@ -68,7 +68,11 @@ export type ModelSummary = Summary & {
 	/** The listed model that this one follows in its line. */
 	succeeds: string | null;
 };
-export type RouteSummary = Summary & { interfaces: string[]; providerId: string };
+export type RouteSummary = Summary & {
+	acceptedInterfaces: string[];
+	interface: string;
+	providerId: string;
+};
 export type DeploymentSummary = Summary & { modelId: string; routeIds: string[] };
 /** An author, group or provider: its whole record, its retirement date, and how Stogas serves it. */
 export type WholeSummary = Record<string, unknown> & {

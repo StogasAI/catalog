@@ -42,6 +42,8 @@ const canonicalModalityRanks = new Map(
 const canonicalInterfaceRanks = new Map(
 	['chat_completions', 'responses', 'messages'].map((value, index) => [value, index])
 );
+// The APIs that a provider serves at a route: the client APIs, and Gemini's own.
+const providerInterfaces = new Set([...canonicalInterfaceRanks.keys(), 'generate_content']);
 const reasoningValues = new Set(['unsupported', 'optional', 'required']);
 const capabilityNames = [
 	'streaming',
@@ -984,11 +986,6 @@ function validateReasoningDefault(owner, value, reasoning, efforts) {
 	}
 }
 
-// The interfaces that a route's provider API takes itself, without conversion.
-function ownInterfaces(route) {
-	return route.interfaces.filter((name) => !route.convertedInterfaces.includes(name));
-}
-
 // What a deployment serves: facts that hold on all its routes, its prices among them, and for
 // each route the facts that combine the route with the model and deployment, such as the hosted
 // tools that the route runs for it, with their call prices. Facts of the route alone, such as its
@@ -1000,13 +997,9 @@ function servedFacts(graph, model, deployment, hosting) {
 	const routes = {};
 	for (const routeId of [...deployment.routeIds].sort()) {
 		const route = graph.routes[routeId];
-		// A route passes the requests on the one interface that it takes itself through to that
-		// provider API, and converts the others to it, so a model's shorter effort list for the
-		// interface applies there. A route that converts every interface to another API keeps the
-		// deployment's list.
-		const own = ownInterfaces(route);
-		const interfaceEfforts =
-			own.length === 1 ? model.reasoningEffortsByInterface[own[0]] : undefined;
+		// Every request on a route reaches the provider's API, converted or not, so a model's
+		// shorter effort list for that API applies there.
+		const interfaceEfforts = model.reasoningEffortsByInterface[route.interface];
 		const selected = selectedDataHandling(graph, route.providerId, hosting, deployment);
 		const dataHandling = mergeFacts(
 			mergeFacts(route.dataHandling, selected),
@@ -1616,16 +1609,13 @@ function compileGraph(source, places, companies) {
 		routes: Object.fromEntries(
 			Object.entries(sourceGraph.routes).map(([routeId, route]) => {
 				const provider = requireNode(sourceGraph.providers, route.providerId, routeId);
-				validateCanonicalList(route.interfaces, canonicalInterfaceRanks, `${routeId}: interfaces`);
-				const convertedInterfaces = route.convertedInterfaces ?? [];
-				if (convertedInterfaces.length)
-					validateCanonicalList(
-						convertedInterfaces,
-						canonicalInterfaceRanks,
-						`${routeId}: convertedInterfaces`
-					);
-				if (convertedInterfaces.some((name) => !route.interfaces.includes(name)))
-					throw new Error(`${routeId}: convertedInterfaces must be among its interfaces`);
+				if (!providerInterfaces.has(route.interface))
+					throw new Error(`${routeId}: interface must be a provider API`);
+				validateCanonicalList(
+					route.acceptedInterfaces,
+					canonicalInterfaceRanks,
+					`${routeId}: acceptedInterfaces`
+				);
 				validateCanonicalList(
 					route.inputModalities,
 					canonicalModalityRanks,
@@ -1681,8 +1671,8 @@ function compileGraph(source, places, companies) {
 					{
 						providerId: route.providerId,
 						endpoint: route.endpoint ?? null,
-						interfaces: [...route.interfaces],
-						convertedInterfaces,
+						interface: route.interface,
+						acceptedInterfaces: [...route.acceptedInterfaces],
 						batch: route.batch === true,
 						supportsCancellation: route.supportsCancellation === true,
 						inputModalities: [...route.inputModalities],
@@ -1873,13 +1863,11 @@ function compileGraph(source, places, companies) {
 		const deployment = structuredClone(sourceDeployment);
 		const model = requireNode(graph.models, deployment.modelId, deploymentId);
 		const providerId = providerForDeployment(graph, deploymentId, deployment);
-		// One route of a deployment takes each interface itself. Another can convert the same
-		// interface, and serves it only for the requests that the first cannot.
-		const interfaces = deployment.routeIds.flatMap((routeId) =>
-			ownInterfaces(graph.routes[routeId])
-		);
+		// A deployment has one route for each provider API. Another route can accept the same client
+		// API, and serves it only for the requests that the route of that API cannot.
+		const interfaces = deployment.routeIds.map((routeId) => graph.routes[routeId].interface);
 		if (new Set(interfaces).size !== interfaces.length) {
-			throw new Error(`${deploymentId}: routes must take different interfaces themselves`);
+			throw new Error(`${deploymentId}: routes must have different interfaces`);
 		}
 		if (!deployment.upstream?.model) {
 			throw new Error(`${deploymentId}: upstream model is required`);
@@ -2097,13 +2085,9 @@ function compileGraph(source, places, companies) {
 		}
 		if (
 			deployment.upstream.reasoningMode &&
-			deployment.routeIds.some(
-				(routeId) => ownInterfaces(graph.routes[routeId]).join() !== 'responses'
-			)
+			deployment.routeIds.some((routeId) => graph.routes[routeId].interface !== 'responses')
 		) {
-			throw new Error(
-				`${deploymentId}: fixed reasoning mode requires routes that take only Responses themselves`
-			);
+			throw new Error(`${deploymentId}: fixed reasoning mode requires Responses routes`);
 		}
 		const served = servedFacts(graph, model, deployment, hosting);
 		validateServedFacts(

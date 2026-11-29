@@ -100,7 +100,8 @@ function synthetic(
 				providers.map((index) => [
 					`route-${index}`,
 					{
-						interfaces: ['responses'],
+						acceptedInterfaces: ['responses'],
+						interface: 'responses',
 						providerId: `provider-${index}`,
 						stogasByok: true,
 						stogasManaged: false

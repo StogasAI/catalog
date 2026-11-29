@@ -8,7 +8,8 @@
 routes:
   providerId: openai
   endpoint: https://api.openai.com/v1/batches
-  interfaces: [chat_completions]
+  interface: chat_completions
+  acceptedInterfaces: [chat_completions]
   batch: true
   inputModalities: [text, image, audio]
   capabilities:

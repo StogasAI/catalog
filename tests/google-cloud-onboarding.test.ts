@@ -536,8 +536,8 @@ describe('Google Cloud onboarding contract', () => {
 					},
 					id: 'google-cloud-agent-platform-messages',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses', 'messages'],
-					convertedInterfaces: ['chat_completions', 'responses']
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
 					// Anthropic stores data in the US and deletes inputs and outputs within 30 days.
@@ -555,8 +555,8 @@ describe('Google Cloud onboarding contract', () => {
 					},
 					id: 'google-cloud-anthropic-managed-messages',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses', 'messages'],
-					convertedInterfaces: ['chat_completions', 'responses']
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
 					capabilities: { streaming: false },
@@ -570,8 +570,8 @@ describe('Google Cloud onboarding contract', () => {
 					hostedTools: anthropicHostedTools,
 					id: 'google-cloud-anthropic-managed-message-batches',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['chat_completions', 'responses'],
+					interface: 'messages',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					batch: true
 				},
 				{
@@ -583,8 +583,8 @@ describe('Google Cloud onboarding contract', () => {
 					inputLimits: { images: { count: 3000 }, documents: { count: 3000 } },
 					id: 'google-cloud-agent-platform-generate-content',
 					inputModalities: ['text', 'image', 'audio', 'video'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['chat_completions', 'responses'],
+					interface: 'generate_content',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty', 'seed']
 				},
 				{
@@ -594,8 +594,8 @@ describe('Google Cloud onboarding contract', () => {
 					documentFormats: { extensions: ['.pdf'], mediaTypes: ['application/pdf'] },
 					id: 'google-cloud-agent-platform-meta-responses',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['chat_completions'],
+					interface: 'responses',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP']
 				},
 				{
@@ -605,8 +605,8 @@ describe('Google Cloud onboarding contract', () => {
 					documentFormats: { extensions: [], mediaTypes: [] },
 					id: 'google-cloud-agent-platform-chat-completions',
 					inputModalities: ['text', 'image'],
-					interfaces: ['chat_completions', 'responses'],
-					convertedInterfaces: ['responses'],
+					interface: 'chat_completions',
+					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: [
 						'temperature',
 						'topP',

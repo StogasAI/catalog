@@ -1,8 +1,8 @@
 routes:
   providerId: openai
   endpoint: https://api.openai.com/v1/responses
-  interfaces: [chat_completions, responses]
-  convertedInterfaces: [chat_completions]
+  interface: responses
+  acceptedInterfaces: [chat_completions, responses]
   inputModalities: [text, image]
   capabilities:
     streaming: true
