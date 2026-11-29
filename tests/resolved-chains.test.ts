@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 import { catalog } from './generated-catalog';
-import { resolvedCatalogChains } from '../source/scripts/resolved-chains.mjs';
+import {
+	everyStateCatalogChains,
+	resolvedCatalogChains
+} from '../source/scripts/resolved-chains.mjs';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 
 function chains(graph = catalog.graph) {
 	return [...resolvedCatalogChains(graph)];
@@ -100,6 +104,26 @@ test("a chain keeps its route's retirement date beside its deployment's", () => 
 	);
 	expect(chain.deployment.data.retirementDate).toBe('2099-01-02');
 	expect(chain.route.data.retirementDate).toBe('2099-01-01');
+});
+
+test('every dated state names the chains in effect, and history holds each once', () => {
+	// The check inside everyStateCatalogChains compares each state's stored hashes with the chains
+	// that the state resolves to, so it fails when a period changes a fact and keeps a hash.
+	const history = new Set([...everyStateCatalogChains(catalog)].map((entry) => entry.hash));
+	const base = new Set(chains().map((entry) => entry.hash));
+	const dated = new Set<string>();
+	for (const { start, graph } of catalog.schedule) {
+		const state = catalogAt(catalog, Date.parse(start));
+		for (const [id, deployment] of Object.entries(state.deployments))
+			for (const { chainHash } of Object.values(deployment.routes)) {
+				expect(history.has(chainHash)).toBe(true);
+				// Only a deployment that the state lists can leave its base chain.
+				if (!graph.deployments?.[id]) expect(base.has(chainHash)).toBe(true);
+				if (!base.has(chainHash)) dated.add(chainHash);
+			}
+	}
+	expect(dated.size).toBeGreaterThan(0);
+	expect(history.size).toBe(base.size + dated.size);
 });
 
 test('node order does not change chain identities', () => {

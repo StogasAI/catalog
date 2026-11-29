@@ -1131,6 +1131,38 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
+	test("keeps a period's name and dates out of the chain", () => {
+		// A request logs the hash of the facts that served it. What a period is called and when
+		// it runs are not among them, so equal facts keep one identity and one history record.
+		const dated = (name: string, start: string, end?: string) => {
+			const source = sourceFixture();
+			setPeriods(source.graph.deployments['openai-gpt-test'], [
+				{ name, start, end, set: { 'pricing.output_tokens.per_mill_tokens': '1' } }
+			]);
+			const catalog = buildCatalog(source);
+			return {
+				during: chainHash(catalogAt(catalog, Date.parse(start)).deployments['openai-gpt-test']),
+				before: chainHash(catalogAt(catalog, Date.parse(start) - 1).deployments['openai-gpt-test']),
+				chains: [...everyStateCatalogChains(catalog)].length
+			};
+		};
+		const base = chainHash(buildCatalog(sourceFixture()).graph.deployments['openai-gpt-test']);
+		const discount = dated('November discount', '2026-11-01T00:00:00Z', '2026-12-01T00:00:00Z');
+		const later = dated('Lower output price', '2027-01-01T00:00:00Z');
+		expect(discount.during).not.toBe(base);
+		expect(later.during).toBe(discount.during);
+		expect([discount.before, later.before]).toEqual([base, base]);
+		// The discount ends at the base facts, so its last state adds no chain.
+		expect([discount.chains, later.chains]).toEqual([2, 2]);
+
+		// The same price written into the source has the hash that the period gave it.
+		const source = sourceFixture();
+		source.graph.deployments['openai-gpt-test'].pricing.output_tokens.per_mill_tokens = '1';
+		expect(chainHash(buildCatalog(source).graph.deployments['openai-gpt-test'])).toBe(
+			discount.during
+		);
+	});
+
 	test('applies the periods of a node that change different fields at the same time', () => {
 		const source = sourceFixture();
 		setPeriods(source.graph.deployments['openai-gpt-test'], [
