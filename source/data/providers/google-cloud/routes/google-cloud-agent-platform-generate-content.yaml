@@ -1,8 +1,7 @@
 # Gemini on Agent Platform, formerly Vertex AI, which Google runs:
 # https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:generateContent
 # and :streamGenerateContent?alt=sse, in Gemini's own format. The gateway serves Chat Completions
-# and Responses requests through it. The catalog lists none of its hosted tools: Grounding with
-# Google Search keeps queries for three days whatever a project sets, and none has a price here.
+# and Responses requests through it.
 # An explicit context cache is a resource that a request names, which the gateway never creates.
 # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-flash-lite
 # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
@@ -51,3 +50,34 @@ routes:
   documentFormats:
     extensions: [.pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
+  # Gemini's own tools: Grounding with Google Search, URL context and code execution.
+  hostedTools:
+    # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a
+    # month for each billing account, and no tokens for the results. It keeps the queries for up to
+    # three days, which no project can turn off, and names no place for them.
+    # Reviewed 2026-11-29: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+    # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    - tool: web_search
+      pricing:
+        google_search_calls:
+          per_1k_calls: '14'
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: 3
+        zeroDataRetention: false
+    # Google fetches the URLs that a prompt names and bills what it read as input tokens. Its zero
+    # data retention page names neither URL context nor code execution.
+    - tool: web_fetch
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: null
+        zeroDataRetention: false
+        sharedWith: [unknown]
+    # Gemini runs Python in Google's sandbox, without network access, and bills the code and its
+    # result as tokens.
+    - tool: code_interpreter
+      dataHandling:
+        retentionDays: null
+        zeroDataRetention: false

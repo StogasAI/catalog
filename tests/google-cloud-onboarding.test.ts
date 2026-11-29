@@ -477,6 +477,31 @@ const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
 	(model) => !model.startsWith('claude-mythos') || model === 'claude-mythos-5-2'
 );
 
+// Gemini's own tools: Grounding with Google Search, URL context and code execution.
+const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
+	{
+		dataHandling: {
+			processingLocation: 'unknown',
+			retentionDays: 3,
+			storageLocation: 'unknown',
+			zeroDataRetention: false
+		},
+		pricing: { google_search_calls: { per_1k_calls: '14' } },
+		tool: 'web_search'
+	},
+	{
+		dataHandling: {
+			processingLocation: 'unknown',
+			retentionDays: null,
+			storageLocation: 'unknown',
+			zeroDataRetention: false,
+			sharedWith: ['unknown']
+		},
+		tool: 'web_fetch'
+	},
+	{ dataHandling: { retentionDays: null, zeroDataRetention: false }, tool: 'code_interpreter' }
+];
+
 // Only Anthropic's own offering runs web search and web fetch.
 const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
@@ -580,6 +605,7 @@ describe('Google Cloud onboarding contract', () => {
 						extensions: ['.pdf', '.txt'],
 						mediaTypes: ['application/pdf', 'text/plain']
 					},
+					hostedTools: geminiHostedTools,
 					inputLimits: { images: { count: 3000 }, documents: { count: 3000 } },
 					id: 'google-cloud-agent-platform-generate-content',
 					inputModalities: ['text', 'image', 'audio', 'video'],

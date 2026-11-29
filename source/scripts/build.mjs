@@ -128,6 +128,7 @@ const hostedToolIds = [
 ];
 const hostedToolRanks = new Map(hostedToolIds.map((value, index) => [value, index]));
 const anthropicWebSearchMeters = ['anthropic_web_search_calls'];
+const googleSearchMeters = ['google_search_calls'];
 const openaiWebSearchMeters = [
 	'openai_responses_web_search_calls',
 	'openai_responses_web_search_preview_calls',
@@ -135,7 +136,7 @@ const openaiWebSearchMeters = [
 ];
 const openaiFileSearchMeters = ['openai_responses_file_search_calls'];
 const hostedToolMeters = {
-	web_search: [...anthropicWebSearchMeters, ...openaiWebSearchMeters],
+	web_search: [...anthropicWebSearchMeters, ...googleSearchMeters, ...openaiWebSearchMeters],
 	web_fetch: [],
 	mcp: [],
 	file_search: openaiFileSearchMeters,
@@ -1316,17 +1317,29 @@ function validateServedFacts(
 				}
 			}
 		}
-		// Only OpenAI's own Responses API runs file search, code interpreter, hosted shells and image
-		// generation.
+		// Only OpenAI's own Responses API runs file search, hosted shells and image generation.
+		// Gemini's generateContent also runs code, and neither it nor Claude's wire runs remote MCP
+		// or the rest here.
+		const geminiWire = graph.routes[routeId].interface === 'generate_content';
 		for (const tool of ['file_search', 'code_interpreter', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Claude's wire has no ${tool}`);
 			}
 		}
+		for (const tool of ['mcp', 'file_search', 'shell', 'image_generation']) {
+			if (geminiWire && route.hostedTools[tool]) {
+				throw new Error(`${deploymentId} on ${routeId}: Gemini's wire has no ${tool}`);
+			}
+		}
 		// Each wire charges a search on its own meters, so an offer must price exactly those, and no
 		// call bills at zero.
+		const searchMeters = anthropicWire
+			? anthropicWebSearchMeters
+			: geminiWire
+				? googleSearchMeters
+				: openaiWebSearchMeters;
 		for (const [tool, required] of [
-			['web_search', anthropicWire ? anthropicWebSearchMeters : openaiWebSearchMeters],
+			['web_search', searchMeters],
 			['file_search', openaiFileSearchMeters]
 		]) {
 			const offer = route.hostedTools[tool];
