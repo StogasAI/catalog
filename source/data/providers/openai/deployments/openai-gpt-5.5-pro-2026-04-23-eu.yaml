@@ -10,7 +10,6 @@ deployments:
     model: gpt-5.5-pro-2026-04-23
     inferenceGeo: eu
   stogasByok: false
-  notes: OpenAI publishes no prices for its data residency endpoints, so these prices apply its rule of 10% more for models released on or after March 5, 2026.
   pricing:
     input_tokens:
       per_mill_tokens: '33'

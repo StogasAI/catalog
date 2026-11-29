@@ -14,7 +14,6 @@ deployments:
     model: gpt-6-luna
     completionWindow: 8h
   stogasByok: false
-  notes: OpenAI publishes no prices for its 8-hour background completion window, so these prices apply its rule of 40% below Standard to every token price.
   overrides:
     capabilities:
       streaming: false
