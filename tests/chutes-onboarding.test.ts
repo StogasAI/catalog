@@ -360,14 +360,19 @@ const deployments: ProviderDeploymentContract[] = [
 		['2', '0.25', '6']
 	),
 	standard(
-		'chutes-hy4-unknown-hosted',
-		'hy4',
-		'tencent',
-		'tencent/Hy4',
-		'718e99ae-99ee-5a46-8c1a-5d35a169e61f',
-		{ contextWindowTokens: 1024000, maxInputTokens: 960000, maxOutputTokens: 64000 },
-		{ inputModalities: ['text', 'image'], reasoning: 'optional' },
-		['0.525', '0.025', '1.5625']
+		'chutes-qwen4-max-unknown-hosted',
+		'qwen4-max',
+		'alibaba',
+		'Qwen/Qwen4-Max',
+		'8cadfde4-1604-5e13-a753-8a3941add625',
+		{ contextWindowTokens: 1000000, maxInputTokens: 991808, maxOutputTokens: 131072 },
+		{
+			inputModalities: ['text', 'image', 'video'],
+			maxOutputTokens: 262144,
+			reasoning: 'optional',
+			reasoningEfforts: ['low', 'high', 'xhigh']
+		},
+		['1.5', '0.075', '4.5']
 	)
 ];
 

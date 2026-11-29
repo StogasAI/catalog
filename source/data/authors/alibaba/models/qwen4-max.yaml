@@ -1,0 +1,18 @@
+models:
+  authorId: alibaba
+  name: Qwen4 Max
+  groupIds: [qwen4, qwen-max]
+  # Alibaba Cloud Model Studio: 991,808 input tokens, and 262,144 output tokens with thinking on.
+  # Reviewed 2026-11-29: https://www.alibabacloud.com/help/en/model-studio/qwen4-max
+  contextWindowTokens: 1000000
+  maxInputTokens: 991808
+  maxOutputTokens: 262144
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: optional
+  reasoningEfforts: [low, high, xhigh]
+  # Alibaba serves it from its own platforms and says that only smaller Qwen4 models will get open
+  # weights. Reviewed 2026-11-29: https://www.alibabacloud.com/press-room/alibaba-unveils-qwen4-max
+  openWeights: false
+  releaseDate: 2026-11-16
+  succeeds: qwen3.8-max-0902
