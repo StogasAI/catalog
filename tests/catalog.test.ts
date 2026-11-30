@@ -916,27 +916,20 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules the Chutes price cut and the Ultrafast launch price of the GPT-6.2 models', () => {
+	test('schedules the Ultrafast launch price of the GPT-6.2 models', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
-		// Chutes ends its price cut on November 30, 2026 at 16:00 UTC, and OpenAI charges half the
-		// list price until March 1, 2027, Pacific time.
+		// OpenAI charges half the list price until March 1, 2027, Pacific time.
 		expect(catalog.schedule.map(({ start }) => start)).toEqual([
-			'2026-11-17T00:00:00Z',
 			'2026-11-18T00:00:00Z',
-			'2026-11-30T16:00:00Z',
 			'2027-03-01T08:00:00Z'
 		]);
-		const chutes = [
-			'chutes-deepseek-v4.1-flash-1017-unknown-hosted',
-			'chutes-glm-5.3-unknown-hosted'
-		];
 		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
 		expect(
 			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([chutes, [...chutes, ...ultrafast], ultrafast, []]);
+		).toEqual([ultrafast, []]);
 		expect(catalog.schedule.at(-1)!.graph).toEqual({});
 		// Each launch price is half of the list price.
-		const dated = catalog.schedule[2]!.graph.deployments!;
+		const dated = catalog.schedule[0]!.graph.deployments!;
 		for (const id of ultrafast) {
 			const listed = catalog.graph.deployments[id]!.pricing;
 			for (const [meter, rates] of Object.entries(listed))

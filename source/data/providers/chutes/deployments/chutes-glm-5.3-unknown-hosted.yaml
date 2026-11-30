@@ -10,18 +10,7 @@ deployments:
     capabilities:
       structuredOutputs: false
     reasoningEfforts: []
-  # Chutes lists these cut prices until November 30, 2026 at 16:00 UTC, when its regular ones
-  # return, and no start for them; the catalog followed the cut on November 17, 2026. Chutes
-  # first listed November 24 as their end and then moved it. Reviewed 2026-11-29:
-  # https://api.chutes.ai/chutes/1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603
-  periods:
-    - name: 'Chutes price cut'
-      start: 2026-11-17T00:00:00Z
-      end: 2026-11-30T16:00:00Z
-      set:
-        pricing.input_tokens.per_mill_tokens: '0.8'
-        pricing.cached_input_tokens.per_mill_tokens: '0.16'
-        pricing.output_tokens.per_mill_tokens: '2.5'
+  # Reviewed 2026-11-30: https://api.chutes.ai/chutes/1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603
   pricing:
     input_tokens:
       per_mill_tokens: '1.225'
