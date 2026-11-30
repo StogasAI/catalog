@@ -1778,6 +1778,20 @@ describe('catalog source compiler invariants', () => {
 		).toThrow('zero data retention conflicts with data handling');
 	});
 
+	test('rejects training on content that the provider does not keep', () => {
+		expect(() =>
+			buildCatalog(
+				changed((source) => {
+					Object.assign(source.graph.providers.openai.dataHandling, {
+						storageLocation: 'none',
+						retentionDays: 0,
+						trainingUse: true
+					});
+				})
+			)
+		).toThrow('training use requires a retention and a storage location');
+	});
+
 	test('rejects end-to-end encryption that does not run in a TEE', () => {
 		expect(() =>
 			buildCatalog(

@@ -835,6 +835,13 @@ function validateDataHandling(owner, value, places, companies) {
 	) {
 		throw new Error(`${owner}: zero data retention conflicts with data handling`);
 	}
+	// A provider keeps the content that it trains on.
+	if (
+		value.trainingUse === true &&
+		(value.storageLocation === 'none' || value.retentionDays === 0)
+	) {
+		throw new Error(`${owner}: training use requires a retention and a storage location`);
+	}
 	// Content that a provider keeps is kept somewhere, which a record raised to its model's minimum
 	// retention must then state.
 	if (value.storageLocation === 'none' && value.retentionDays !== 0) {
