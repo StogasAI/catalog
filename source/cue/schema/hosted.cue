@@ -1,6 +1,8 @@
 package catalog
 
-#HostedToolId: "web_search" | "web_fetch" | "mcp" | "file_search" | "code_interpreter" | "shell" | "image_generation"
+// enterprise_web_search and google_maps are Google's Web Grounding for
+// Enterprise and Grounding with Google Maps, which only Gemini runs.
+#HostedToolId: "web_search" | "web_fetch" | "mcp" | "file_search" | "code_interpreter" | "shell" | "image_generation" | "enterprise_web_search" | "google_maps"
 
 // Where the tool's own processing sends request content, and what it keeps.
 // The gateway joins these facts with the deployment's for each request that

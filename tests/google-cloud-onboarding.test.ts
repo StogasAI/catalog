@@ -482,7 +482,8 @@ const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
 	(model) => !model.startsWith('claude-mythos') || model === 'claude-mythos-5-2'
 );
 
-// Gemini's own tools: Grounding with Google Search, URL context and code execution.
+// Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding for
+// Enterprise and Grounding with Google Maps.
 const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: {
@@ -504,7 +505,21 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 		},
 		tool: 'web_fetch'
 	},
-	{ dataHandling: { retentionDays: null, zeroDataRetention: false }, tool: 'code_interpreter' }
+	{ dataHandling: { retentionDays: null, zeroDataRetention: false }, tool: 'code_interpreter' },
+	{
+		dataHandling: { processingLocation: 'unknown' },
+		pricing: { google_enterprise_web_search_calls: { per_1k_calls: '14' } },
+		tool: 'enterprise_web_search'
+	},
+	{
+		dataHandling: {
+			processingLocation: 'unknown',
+			retentionDays: 30,
+			storageLocation: 'unknown',
+			zeroDataRetention: false
+		},
+		tool: 'google_maps'
+	}
 ];
 
 // Only Anthropic's own offering runs web search and web fetch.

@@ -38,6 +38,7 @@ package catalog
 #HostedToolPricing: close({
 	anthropic_web_search_calls?:                              #CallRate
 	google_search_calls?:                                     #CallRate
+	google_enterprise_web_search_calls?:                      #CallRate
 	openai_responses_web_search_calls?:                       #CallRate
 	openai_responses_web_search_preview_calls?:               #CallRate
 	openai_responses_web_search_preview_non_reasoning_calls?: #CallRate

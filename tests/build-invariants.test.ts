@@ -2120,6 +2120,13 @@ describe('catalog source compiler invariants', () => {
 				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no file_search"
 			],
 			[
+				"Google Maps on OpenAI's wire",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'google_maps' }];
+				},
+				"openai-gpt-test on openai-responses: only Gemini's wire has google_maps"
+			],
+			[
 				"code interpreter on Claude's wire",
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'code_interpreter' }];

@@ -2,7 +2,9 @@ routes:
   providerId: openai
   endpoint: https://api.openai.com/v1/chat/completions
   interface: chat_completions
-  acceptedInterfaces: [chat_completions]
+  # A Responses request reaches the models that OpenAI serves on Chat Completions alone, the
+  # search models, through this route. Every other model takes it on its Responses route.
+  acceptedInterfaces: [chat_completions, responses]
   inputModalities: [text, image, audio]
   capabilities:
     streaming: true

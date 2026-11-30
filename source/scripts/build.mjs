@@ -116,7 +116,8 @@ const certificationIncludes = {
 // adds to the context bills as input tokens, so only the searches that also charge for each call
 // have call meters. OpenAI bills the containers that code interpreter and hosted shells run in by
 // session, which no request measures, and image generation by the image model's tokens, whose
-// cached part no reply reports.
+// cached part no reply reports. Google bills each query of Grounding with Google Maps, and no reply
+// counts them.
 const hostedToolIds = [
 	'web_search',
 	'web_fetch',
@@ -124,11 +125,14 @@ const hostedToolIds = [
 	'file_search',
 	'code_interpreter',
 	'shell',
-	'image_generation'
+	'image_generation',
+	'enterprise_web_search',
+	'google_maps'
 ];
 const hostedToolRanks = new Map(hostedToolIds.map((value, index) => [value, index]));
 const anthropicWebSearchMeters = ['anthropic_web_search_calls'];
 const googleSearchMeters = ['google_search_calls'];
+const googleEnterpriseSearchMeters = ['google_enterprise_web_search_calls'];
 const openaiWebSearchMeters = [
 	'openai_responses_web_search_calls',
 	'openai_responses_web_search_preview_calls',
@@ -142,7 +146,9 @@ const hostedToolMeters = {
 	file_search: openaiFileSearchMeters,
 	code_interpreter: [],
 	shell: [],
-	image_generation: []
+	image_generation: [],
+	enterprise_web_search: googleEnterpriseSearchMeters,
+	google_maps: []
 };
 // The request names the server that a remote MCP tool sends content to, so the catalog knows no
 // fact about it, and no audit or agreement covers it. The build states these facts, so source
@@ -1338,6 +1344,11 @@ function validateServedFacts(
 				throw new Error(`${deploymentId} on ${routeId}: Gemini's wire has no ${tool}`);
 			}
 		}
+		for (const tool of ['enterprise_web_search', 'google_maps']) {
+			if (!geminiWire && route.hostedTools[tool]) {
+				throw new Error(`${deploymentId} on ${routeId}: only Gemini's wire has ${tool}`);
+			}
+		}
 		// Each wire charges a search on its own meters, so an offer must price exactly those, and no
 		// call bills at zero.
 		const searchMeters = anthropicWire
@@ -1347,6 +1358,7 @@ function validateServedFacts(
 				: openaiWebSearchMeters;
 		for (const [tool, required] of [
 			['web_search', searchMeters],
+			['enterprise_web_search', googleEnterpriseSearchMeters],
 			['file_search', openaiFileSearchMeters]
 		]) {
 			const offer = route.hostedTools[tool];

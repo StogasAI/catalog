@@ -59,7 +59,13 @@ export type ProviderRouteContract = {
 type HostedToolContract = {
 	dataHandling: Partial<DataHandlingContract>;
 	pricing?: Record<string, Record<string, string>>;
-	tool: 'mcp' | 'web_fetch' | 'web_search';
+	tool:
+		| 'code_interpreter'
+		| 'enterprise_web_search'
+		| 'google_maps'
+		| 'mcp'
+		| 'web_fetch'
+		| 'web_search';
 };
 
 export type ProviderDeploymentContract = {
