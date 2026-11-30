@@ -352,8 +352,10 @@ const openModels: Omit<
 		contextWindowTokens: 1048576,
 		id: 'google-cloud-deepseek-v4.1-flash-1017',
 		inputModalities: ['text', 'image'],
-		maxOutputTokens: 393216,
+		// Google's server takes more output than DeepSeek's own API.
+		maxOutputTokens: 1048576,
 		modelId: 'deepseek-v4.1-flash-1017',
+		modelMaxOutputTokens: 393216,
 		modelReasoning: 'optional',
 		modelReasoningEfforts: ['low', 'high', 'max'],
 		pricing: geminiPrices('0.3', '0.006', '1.2'),
@@ -422,6 +424,7 @@ const muse: Pick<
 	| 'id'
 	| 'maxOutputTokens'
 	| 'modelId'
+	| 'modelMaxOutputTokens'
 	| 'pricing'
 	| 'reasoningDefault'
 	| 'reasoningEfforts'
@@ -429,8 +432,10 @@ const muse: Pick<
 	{
 		capabilities: { ...museCapabilities, toolChoiceNone: false },
 		id: 'google-cloud-muse-ember-1.0',
-		maxOutputTokens: 524288,
+		// Google takes more output than Meta's own API.
+		maxOutputTokens: 1048576,
 		modelId: 'muse-ember-1.0',
+		modelMaxOutputTokens: 524288,
 		pricing: {
 			cached_input_tokens: { per_mill_context_gt_200k: '0.012', per_mill_tokens: '0.004' },
 			input_tokens: { per_mill_context_gt_200k: '0.3', per_mill_tokens: '0.1' },

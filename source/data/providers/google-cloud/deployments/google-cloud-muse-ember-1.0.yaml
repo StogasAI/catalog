@@ -1,5 +1,4 @@
-# Agent Platform's global endpoint. Google takes a max_output_tokens above Muse Ember's limit, so
-# the gateway sends the limit to a request that sets none (capture google-cloud/responses-limits).
+# Agent Platform's global endpoint.
 # Vertex AI lists no SKUs for Meta's models, so these prices come from the partner model pricing
 # page, which charges every token of a request with more than 200,000 input tokens at the higher
 # rates. Reviewed 2026-11-22: https://cloud.google.com/model-garden/partner-models/pricing and
@@ -11,6 +10,9 @@ deployments:
     model: muse-ember-1.0
     inferenceGeo: global
   overrides:
+    # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
+    # context window (capture google-cloud/responses-limits).
+    maxOutputTokens: 1048576
     capabilities:
       # The model calls the tool or writes the call into its text under tool_choice none (capture
       # google-cloud/responses-tools).

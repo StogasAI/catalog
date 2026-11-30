@@ -1569,7 +1569,7 @@ describe('catalog source compiler invariants', () => {
 				'wider output',
 				(source: Source) =>
 					(source.graph.deployments['openai-gpt-test'].overrides = { maxOutputTokens: 201 }),
-				'output limit may only narrow'
+				"output limit may only narrow the limit of its author's API"
 			],
 			[
 				'output outside narrowed context',

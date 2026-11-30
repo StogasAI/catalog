@@ -1,8 +1,6 @@
 # Google runs DeepSeek V4.1 Flash as a preview at the global endpoint only. Its model page names
 # only the undated ID deepseek-v4.1-flash-maas, and its SKUs name version 1017, which the dated ID
-# calls, so that a later version behind the undated ID cannot serve this model. The model's server
-# takes a max_tokens up to the context window, above the model's limit, which the gateway sends to
-# a request that sets none (capture google-cloud/chat-completions-limits).
+# calls, so that a later version behind the undated ID cannot serve this model.
 # Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service DeepSeek V4.1-1017 Input
 # Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-11-22:
 # https://cloud.google.com/skus
@@ -16,6 +14,10 @@ deployments:
     model: deepseek-ai/deepseek-v4.1-flash-1017-maas
     inferenceGeo: global
   overrides:
+    # Google's server for the model takes a max_tokens up to the context window, above the 393,216
+    # tokens of DeepSeek's own API, and writes that much to a request that sets none (capture
+    # google-cloud/chat-completions-limits).
+    maxOutputTokens: 1048576
     # The model answers without reasoning when a request sets no effort, reasons as long at low as
     # at high and longer at max (capture google-cloud/chat-completions-reasoning).
     reasoningEfforts: [high, max]

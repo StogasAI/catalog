@@ -1165,13 +1165,17 @@ function compileHostedTools(routeId, source, places, companies, certifications) 
 	return offers;
 }
 
-// Overrides may only narrow what the model and routes offer.
+// Overrides may only narrow what the model and routes offer, except the output limit of a
+// deployment that another company than the model's author runs: the model's limit is the one of its
+// author's API, and another company's server may take more, up to the context window, as Google's
+// does for DeepSeek and for Muse Ember.
 function validateServedFacts(
 	graph,
 	deploymentId,
 	model,
 	deployment,
 	served,
+	hosting,
 	anthropicWire,
 	places,
 	companies
@@ -1180,8 +1184,11 @@ function validateServedFacts(
 	if (served.contextWindowTokens > model.contextWindowTokens) {
 		throw new Error(`${deploymentId}: context limit may only narrow the model limit`);
 	}
-	if (served.maxOutputTokens > model.maxOutputTokens) {
-		throw new Error(`${deploymentId}: output limit may only narrow the model limit`);
+	if (
+		served.maxOutputTokens > model.maxOutputTokens &&
+		hosting === graph.authors[model.authorId].companyId
+	) {
+		throw new Error(`${deploymentId}: output limit may only narrow the limit of its author's API`);
 	}
 	if (served.maxOutputTokens > served.contextWindowTokens) {
 		throw new Error(`${deploymentId}: output limit must fit inside the context window`);
@@ -2109,6 +2116,7 @@ function compileGraph(source, places, companies) {
 			model,
 			deployment,
 			served,
+			hosting,
 			anthropicWire,
 			places,
 			companies
