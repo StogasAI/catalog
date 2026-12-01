@@ -12,17 +12,17 @@ deployments:
   stogasByok: false
   pricing:
     input_tokens:
-      per_mill_tokens: '4.4'
-      per_mill_context_gt_272k: '8.8'
-    cached_input_tokens:
-      per_mill_tokens: '0.44'
-      per_mill_context_gt_272k: '0.88'
-    cache_write_input_tokens:
       per_mill_tokens: '5.5'
       per_mill_context_gt_272k: '11'
+    cached_input_tokens:
+      per_mill_tokens: '0.55'
+      per_mill_context_gt_272k: '1.1'
+    cache_write_input_tokens:
+      per_mill_tokens: '6.875'
+      per_mill_context_gt_272k: '13.75'
     cache_write_12h_input_tokens:
-      per_mill_tokens: '11'
-      per_mill_context_gt_272k: '22'
+      per_mill_tokens: '13.75'
+      per_mill_context_gt_272k: '27.5'
     output_tokens:
-      per_mill_tokens: '22'
-      per_mill_context_gt_272k: '33'
+      per_mill_tokens: '33'
+      per_mill_context_gt_272k: '49.5'

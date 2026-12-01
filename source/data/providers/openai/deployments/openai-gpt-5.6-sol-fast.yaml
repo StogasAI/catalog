@@ -6,17 +6,17 @@ deployments:
     serviceTier: fast
   pricing:
     input_tokens:
-      per_mill_tokens: '8'
-      per_mill_context_gt_272k: '16'
-    cached_input_tokens:
-      per_mill_tokens: '0.8'
-      per_mill_context_gt_272k: '1.6'
-    cache_write_input_tokens:
       per_mill_tokens: '10'
       per_mill_context_gt_272k: '20'
+    cached_input_tokens:
+      per_mill_tokens: '1'
+      per_mill_context_gt_272k: '2'
+    cache_write_input_tokens:
+      per_mill_tokens: '12.5'
+      per_mill_context_gt_272k: '25'
     cache_write_12h_input_tokens:
-      per_mill_tokens: '20'
-      per_mill_context_gt_272k: '40'
+      per_mill_tokens: '25'
+      per_mill_context_gt_272k: '50'
     output_tokens:
-      per_mill_tokens: '40'
-      per_mill_context_gt_272k: '60'
+      per_mill_tokens: '60'
+      per_mill_context_gt_272k: '90'

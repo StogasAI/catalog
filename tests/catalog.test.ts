@@ -700,38 +700,38 @@ describe('compiled catalog', () => {
 
 		expect(prices('openai-gpt-5.6-sol-fast')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '8',
-				per_mill_context_gt_272k: '16'
-			},
-			cached_input_tokens: {
-				per_mill_tokens: '0.8',
-				per_mill_context_gt_272k: '1.6'
-			},
-			cache_write_input_tokens: {
 				per_mill_tokens: '10',
 				per_mill_context_gt_272k: '20'
 			},
+			cached_input_tokens: {
+				per_mill_tokens: '1',
+				per_mill_context_gt_272k: '2'
+			},
+			cache_write_input_tokens: {
+				per_mill_tokens: '12.5',
+				per_mill_context_gt_272k: '25'
+			},
 			output_tokens: {
-				per_mill_tokens: '40',
-				per_mill_context_gt_272k: '60'
+				per_mill_tokens: '60',
+				per_mill_context_gt_272k: '90'
 			}
 		});
 		expect(prices('openai-gpt-5.6-sol')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '4',
-				per_mill_context_gt_272k: '8'
-			},
-			cached_input_tokens: {
-				per_mill_tokens: '0.4',
-				per_mill_context_gt_272k: '0.8'
-			},
-			cache_write_input_tokens: {
 				per_mill_tokens: '5',
 				per_mill_context_gt_272k: '10'
 			},
+			cached_input_tokens: {
+				per_mill_tokens: '0.5',
+				per_mill_context_gt_272k: '1'
+			},
+			cache_write_input_tokens: {
+				per_mill_tokens: '6.25',
+				per_mill_context_gt_272k: '12.5'
+			},
 			output_tokens: {
-				per_mill_tokens: '20',
-				per_mill_context_gt_272k: '30'
+				per_mill_tokens: '30',
+				per_mill_context_gt_272k: '45'
 			}
 		});
 		for (const meter of [

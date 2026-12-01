@@ -417,15 +417,15 @@ exit 1
 		{
 			name: 'token rate without a short prompt price',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: "    input_tokens:\n      per_mill_tokens: '4'\n",
+			from: "    input_tokens:\n      per_mill_tokens: '5'\n",
 			to: '    input_tokens:\n',
 			error: 'per_mill_tokens'
 		},
 		{
 			name: 'token rate with an unknown prompt size key',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: "      per_mill_context_gt_272k: '8'",
-			to: "      per_mill_context_lte_272k: '8'",
+			from: "      per_mill_context_gt_272k: '10'",
+			to: "      per_mill_context_lte_272k: '10'",
 			error: 'per_mill_context_lte_272k'
 		},
 		{
