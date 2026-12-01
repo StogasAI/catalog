@@ -543,10 +543,10 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('marks deployments that need provider approval in both graphs', () => {
-		const gated = (deployments: Record<string, { approvalRequired: boolean }>) =>
+	test('names the account options that a deployment requires in both graphs', () => {
+		const gated = (deployments: Record<string, { requiredAccountOptions: string[] }>) =>
 			Object.entries(deployments)
-				.filter(([, deployment]) => deployment.approvalRequired)
+				.filter(([, deployment]) => deployment.requiredAccountOptions.length > 0)
 				.map(([deploymentId]) => deploymentId)
 				.sort();
 		const expected = [
@@ -598,6 +598,25 @@ describe('compiled catalog', () => {
 			'openai-gpt-6-luna-in'
 		];
 		expect(gated(catalog.graph.deployments)).toEqual(expected);
+		// Each required option reaches the record, so a credential can hold it there, and Stogas's
+		// own accounts hold none.
+		for (const deploymentId of expected) {
+			const deployment = (
+				catalog.graph.deployments as Record<
+					string,
+					{
+						requiredAccountOptions: string[];
+						stogasManaged: boolean;
+						routes: Record<string, { accountOptions: string[] }>;
+					}
+				>
+			)[deploymentId];
+			expect(deployment.stogasManaged).toBe(false);
+			for (const route of Object.values(deployment.routes))
+				expect(route.accountOptions).toEqual(
+					expect.arrayContaining(deployment.requiredAccountOptions)
+				);
+		}
 	});
 
 	test('publishes OpenAI Fast naming and current GPT-5.6 prices', () => {

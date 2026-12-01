@@ -33,6 +33,11 @@ providers:
       name: Anthropic business associate agreement
       routes: [azure-anthropic-messages]
       grants: [hipaa]
+    # A subscription can deploy Mythos only once Anthropic grants it access, so an account's own
+    # deployment of the model shows that it holds this option.
+    - id: claude-mythos-access
+      name: Anthropic Claude Mythos access
+      routes: [azure-anthropic-messages]
   # A resource keeps data at rest in its Azure geography, so a credential's binding narrows storage
   # to the geography of its resource. These are the geographies that offer Foundry models.
   accountLocations:

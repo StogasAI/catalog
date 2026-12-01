@@ -22,6 +22,10 @@ providers:
       name: Business associate agreement
       routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]
       grants: [hipaa]
+    # Bedrock serves Mythos only to accounts that Anthropic's verification programs approve.
+    - id: claude-mythos-access
+      name: Anthropic Claude Mythos access
+      routes: [aws-bedrock-messages]
   # Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
   # the account's mode only decides which models answer. A route or deployment states what its
   # models keep, and the provider leaves it unknown.

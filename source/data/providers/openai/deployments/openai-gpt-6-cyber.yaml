@@ -3,7 +3,7 @@ deployments:
   routeIds: [openai-chat-completions, openai-responses]
   upstream:
     model: gpt-6-cyber
-  approvalRequired: true
+  requiredAccountOptions: [daybreak-cyber-access]
   notes: OpenAI accepts its requests only from IP addresses that your project allowlists, so allowlist the gateway's address.
   # OpenAI's pricing page lists no long context cache write price for this model. Its prompt
   # caching guide prices a cache write of GPT-5.6 and later at 1.25 times the uncached input price,

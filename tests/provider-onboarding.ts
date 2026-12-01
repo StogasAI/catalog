@@ -69,7 +69,7 @@ type HostedToolContract = {
 };
 
 export type ProviderDeploymentContract = {
-	approvalRequired?: boolean;
+	requiredAccountOptions?: string[];
 	authorId: string;
 	// What every route of the deployment serves.
 	capabilities: Record<string, boolean>;
@@ -378,7 +378,7 @@ export function assertProviderOnboardingContract(
 			})
 		);
 		const deployment = {
-			approvalRequired: expected.approvalRequired ?? false,
+			requiredAccountOptions: expected.requiredAccountOptions ?? [],
 			contextWindowTokens: expected.contextWindowTokens,
 			maxInputTokens: expected.maxInputTokens ?? expected.contextWindowTokens,
 			maxOutputTokens: expected.maxOutputTokens,

@@ -9,7 +9,7 @@ deployments:
   upstream:
     model: gpt-5.6-luna
     inferenceGeo: ae
-  approvalRequired: true
+  requiredAccountOptions: [uae-data-residency]
   stogasByok: false
   notes: OpenAI processes no hosted tools in this region.
   # OpenAI's data residency guide lists processing in this region for none of its hosted tools.

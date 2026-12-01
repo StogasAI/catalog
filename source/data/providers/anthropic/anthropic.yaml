@@ -20,6 +20,14 @@ providers:
       name: Business associate agreement
       routes: [anthropic-messages]
       grants: [hipaa]
+    # Anthropic opens Claude Mythos by invitation and Fast mode for Claude Opus 5 as a research
+    # preview that an account applies for.
+    - id: claude-mythos-access
+      name: Claude Mythos access
+      routes: [anthropic-message-batches, anthropic-messages]
+    - id: claude-opus-5-fast-access
+      name: Claude Opus 5 Fast access
+      routes: [anthropic-messages]
   # Anthropic deletes API inputs and outputs within 30 days, names no place where it stores them,
   # and keeps content that its safety systems flag for up to 2 years. Its API retention page also
   # says that content is not retained by default, so 30 days is the most that either page allows.

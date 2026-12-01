@@ -506,6 +506,14 @@ describe('Azure provider onboarding contract', () => {
 					id: 'anthropic-business-associate-agreement',
 					name: 'Anthropic business associate agreement',
 					routes: ['azure-anthropic-messages']
+				},
+				{
+					dataHandling: {},
+					grants: [],
+					group: null,
+					id: 'claude-mythos-access',
+					name: 'Anthropic Claude Mythos access',
+					routes: ['azure-anthropic-messages']
 				}
 			],
 			aliases: [],

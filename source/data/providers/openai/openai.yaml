@@ -35,6 +35,17 @@ providers:
         - openai-responses
       dataHandling:
         trainingUse: true
+    # OpenAI approves organizations and projects for its cyber models (Daybreak) and opens the
+    # data residency endpoints of India and the United Arab Emirates through its sales team.
+    - id: daybreak-cyber-access
+      name: Daybreak cyber access
+      routes: [openai-chat-completions, openai-responses]
+    - id: india-data-residency
+      name: India data residency
+      routes: [openai-chat-completions, openai-responses]
+    - id: uae-data-residency
+      name: United Arab Emirates data residency
+      routes: [openai-chat-completions, openai-responses]
   # OpenAI's trust portal names the API Platform in its SOC 2 Type 2 report and in its ISO/IEC 27001
   # certificate, which includes the 27017 and 27018 controls and 27701. It lists ISO/IEC 42001 and
   # CSA STAR without naming a product, and CSA STAR as a self-assessment, so neither is listed.

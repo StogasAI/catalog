@@ -194,7 +194,7 @@ const gemini: {
 	efforts: string[];
 	global: Prices;
 	regional: Prices;
-	approvalRequired?: true;
+	requiredAccountOptions?: string[];
 	withoutSampling: string[];
 	withoutInputModalities?: string[];
 }[] = [
@@ -203,7 +203,7 @@ const gemini: {
 		efforts: ['low', 'medium', 'high'],
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
-		approvalRequired: true,
+		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -225,7 +225,7 @@ const gemini: {
 		efforts: ['low', 'medium', 'high', 'xhigh'],
 		global: geminiPrices('3', '0.15', '15'),
 		regional: geminiPrices('3.3', '0.165', '16.5'),
-		approvalRequired: true,
+		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -558,6 +558,25 @@ describe('Google Cloud onboarding contract', () => {
 						id: 'zero-data-retention',
 						name: 'Anthropic zero data retention',
 						routes: ['google-cloud-anthropic-managed-messages']
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'claude-mythos-access',
+						name: 'Anthropic Claude Mythos access',
+						routes: [
+							'google-cloud-anthropic-managed-message-batches',
+							'google-cloud-anthropic-managed-messages'
+						]
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'verified-enterprise-access',
+						name: 'Verified enterprise access',
+						routes: ['google-cloud-agent-platform-generate-content']
 					}
 				],
 				aliases: ['gcp'],

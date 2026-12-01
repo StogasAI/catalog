@@ -9,7 +9,7 @@ deployments:
   upstream:
     model: gemini-4-carbon
     inferenceGeo: us
-  approvalRequired: true
+  requiredAccountOptions: [verified-enterprise-access]
   overrides:
     # One generateContent reply on v1 is one foreground segment of at most 65,536 tokens, and
     # 32,768 without streaming. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon

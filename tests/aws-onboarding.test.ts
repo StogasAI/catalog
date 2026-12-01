@@ -221,7 +221,9 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 	({ model, profile, global, us }) => {
 		const reviewed = /^claude-(fable|mythos)-/.test(model);
 		// Bedrock serves Mythos only to accounts that Anthropic's verification programs approve.
-		const gated = model.startsWith('claude-mythos') ? { approvalRequired: true } : {};
+		const gated = model.startsWith('claude-mythos')
+			? { requiredAccountOptions: ['claude-mythos-access'] }
+			: {};
 		// Bedrock caches Claude Opus 4.7 prompts from 4,096 tokens, where Anthropic's API caches
 		// them from 2,048.
 		const cached = model === 'claude-opus-4-7' ? { promptCacheMinimumTokens: 4096 } : {};
@@ -546,6 +548,14 @@ describe('AWS onboarding contract', () => {
 							'aws-bedrock-chat-completions',
 							'aws-bedrock-messages'
 						]
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'claude-mythos-access',
+						name: 'Anthropic Claude Mythos access',
+						routes: ['aws-bedrock-messages']
 					}
 				],
 				aliases: [],

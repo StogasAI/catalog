@@ -873,7 +873,18 @@ function validateAccountOptions(graph, deployments, places, companies) {
 				)
 			)
 				throw new Error(`${owner}: routes must list routes of ${providerId}, in order, once each`);
-			if (changes.length === 0) throw new Error(`${owner}: changes nothing`);
+			// An option that changes no fact opens deployments that require it.
+			if (
+				changes.length === 0 &&
+				!Object.values(deployments).some((deployment) =>
+					option.routes.some(
+						(routeId) =>
+							Object.hasOwn(deployment.routes, routeId) &&
+							deployment.requiredAccountOptions.includes(option.id)
+					)
+				)
+			)
+				throw new Error(`${owner}: changes nothing and no deployment requires it`);
 			if (
 				option.grants.some(
 					(id, at) => !Object.hasOwn(grantedCertifications, id) || id <= option.grants[at - 1]
@@ -1009,6 +1020,7 @@ function servedFacts(graph, model, deployment, hosting) {
 	const contextWindowTokens = overrides.contextWindowTokens ?? model.contextWindowTokens;
 	const reasoningEfforts = overrides.reasoningEfforts ?? model.reasoningEfforts;
 	const routes = {};
+	const required = deployment.requiredAccountOptions ?? [];
 	for (const routeId of [...deployment.routeIds].sort()) {
 		const route = graph.routes[routeId];
 		// Every request on a route reaches the provider's API, converted or not, so a model's
@@ -1033,8 +1045,8 @@ function servedFacts(graph, model, deployment, hosting) {
 			// The provider's account options that reach this record: those that cover its route,
 			// that the deployment does not remove, that set no fact which the deployment's own terms
 			// leave unknown, as Microsoft's preview terms do, whose retention is not under its model's
-			// minimum, and that change the record, by a fact that differs or a certification that it
-			// is eligible for.
+			// minimum, and that the deployment requires or that change the record, by a fact that
+			// differs or a certification that it is eligible for.
 			accountOptions: graph.providers[route.providerId].accountOptions
 				.filter(
 					(option) =>
@@ -1042,9 +1054,10 @@ function servedFacts(graph, model, deployment, hosting) {
 						overrides.accountOptions?.[option.id] !== false &&
 						!Object.keys(option.dataHandling).some((field) => selected[field] === null) &&
 						!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
-						(Object.entries(option.dataHandling).some(
-							([field, value]) => !same(dataHandling[field], value)
-						) ||
+						(required.includes(option.id) ||
+							Object.entries(option.dataHandling).some(
+								([field, value]) => !same(dataHandling[field], value)
+							) ||
 							option.grants.some((id) =>
 								dataHandling.certifications.includes(grantedCertifications[id])
 							))
@@ -1954,6 +1967,9 @@ function compileGraph(source, places, companies) {
 				return [mode, routes && deployment[mode] !== false];
 			})
 		);
+		// Stogas's own accounts hold no option that a provider grants by approval, so Stogas serves
+		// such a deployment only with a customer's credential.
+		if (deployment.requiredAccountOptions) modes.stogasManaged = false;
 		// Routes of one provider repeat its notes, so each note shows once, in route order.
 		const notes = [
 			...new Map(
@@ -2129,6 +2145,20 @@ function compileGraph(source, places, companies) {
 			throw new Error(`${deploymentId}: fixed reasoning mode requires Responses routes`);
 		}
 		const served = servedFacts(graph, model, deployment, hosting);
+		// A required option reaches the record on each of the deployment's routes, in the provider's
+		// order, which no filter of servedFacts may undo.
+		const required = deployment.requiredAccountOptions ?? [];
+		for (const [routeId, route] of Object.entries(served.routes)) {
+			if (
+				!same(
+					route.accountOptions.filter((id) => required.includes(id)),
+					required
+				)
+			)
+				throw new Error(
+					`${deploymentId}.requiredAccountOptions must list options of its provider that cover ${routeId}, in the provider's order, once each`
+				);
+		}
 		validateServedFacts(
 			graph,
 			deploymentId,
@@ -2202,7 +2232,7 @@ function compileGraph(source, places, companies) {
 			modelId: deployment.modelId,
 			hosting,
 			upstream,
-			approvalRequired: deployment.approvalRequired ?? false,
+			requiredAccountOptions: required,
 			// Closed models do not disclose how their weights are stored.
 			weightPrecision: deployment.weightPrecision ?? 'unknown',
 			retirementDate,

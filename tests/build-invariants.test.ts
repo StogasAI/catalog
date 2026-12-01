@@ -2743,6 +2743,25 @@ describe('catalog source compiler invariants', () => {
 				'business-associate-agreement'
 			]);
 		});
+		test('with an option that the deployment requires, which Stogas does not serve itself', () => {
+			const access = { id: 'gated-access', name: 'Gated access', routes: ['openai-responses'] };
+			const source = withOptions((source) => {
+				source.graph.providers.openai.accountOptions = [access];
+				source.graph.providers.openai.stogasManaged = true;
+				source.graph.deployments['openai-gpt-test'].requiredAccountOptions = ['gated-access'];
+			});
+			const { deployments } = buildCatalog(source).graph;
+			expect(deployments['openai-gpt-test']).toMatchObject({
+				requiredAccountOptions: ['gated-access'],
+				stogasManaged: false,
+				routes: { 'openai-responses': { accountOptions: ['gated-access'] } }
+			});
+			expect(deployments['openai-gpt-other']).toMatchObject({
+				requiredAccountOptions: [],
+				stogasManaged: true,
+				routes: { 'openai-responses': { accountOptions: [] } }
+			});
+		});
 		test('and changes the chain of a record that an option reaches', () => {
 			const plain = buildCatalog(sourceFixture()).graph.deployments['openai-gpt-test'];
 			const reached = buildCatalog(withOptions()).graph.deployments['openai-gpt-test'];
@@ -2804,7 +2823,13 @@ describe('catalog source compiler invariants', () => {
 					(source.graph.providers.openai.accountOptions = [
 						{ id: 'nothing', name: 'Nothing', routes: ['openai-responses'] }
 					]),
-				'openai.accountOptions.nothing: changes nothing'
+				'openai.accountOptions.nothing: changes nothing and no deployment requires it'
+			],
+			[
+				'required option that the provider does not state',
+				(source: Source) =>
+					(source.graph.deployments['openai-gpt-test'].requiredAccountOptions = ['gated-access']),
+				"openai-gpt-test.requiredAccountOptions must list options of its provider that cover openai-responses, in the provider's order, once each"
 			],
 			[
 				'option ID stated twice',

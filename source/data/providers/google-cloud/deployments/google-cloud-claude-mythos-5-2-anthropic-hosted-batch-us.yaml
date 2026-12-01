@@ -8,7 +8,7 @@ deployments:
   upstream:
     model: claude-mythos-5-2
     inferenceGeo: us
-  approvalRequired: true
+  requiredAccountOptions: [claude-mythos-access]
   pricing:
     input_tokens:
       per_mill_tokens: '4.4'

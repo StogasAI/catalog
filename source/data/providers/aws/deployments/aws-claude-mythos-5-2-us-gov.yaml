@@ -22,7 +22,7 @@ deployments:
     model: us-gov.anthropic.claude-mythos-5-2
     inferenceGeo: us-gov
   stogasByok: false
-  approvalRequired: true
+  requiredAccountOptions: [claude-mythos-access]
   overrides:
     dataHandling:
       storageLocation: US

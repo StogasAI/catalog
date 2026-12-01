@@ -100,8 +100,10 @@ package catalog
 	// names any hosting other than the provider's company.
 	hosting?: #CompanyRef
 	upstream: #Upstream
-	// The provider serves this deployment only to accounts it has approved.
-	approvalRequired?: true
+	// The provider serves this deployment only to accounts that it has approved: the account
+	// options of its provider that an account must hold, each an invitation or an application that
+	// the provider can refuse. A customer's credential routes here only when it holds them all.
+	requiredAccountOptions?: [#Id, ...#Id]
 	// Azure lists the deployment's model as a preview, whose terms decide its data handling.
 	preview?: true
 	// Omitted when the provider does not state it; the compiler writes unknown.
