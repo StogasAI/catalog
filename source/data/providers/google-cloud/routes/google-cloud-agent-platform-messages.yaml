@@ -1,10 +1,7 @@
 # Claude on Agent Platform, formerly Vertex AI, which Google runs (Google managed):
 # https://{host}/v1/projects/{project}/locations/{location}/publishers/anthropic/models/{model}:rawPredict.
-# It has no URL sources, Files API, code execution, web fetch, advisor or fallbacks. Its web search is
-# off until an organization policy allows it, sends queries to Brave outside Google's residency and
-# encryption commitments, and has no verified price, so the catalog lists no hosted tools here.
-# Reviewed 2026-10-31: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
+# It has no URL sources, Files API, code execution, web fetch, advisor or fallbacks. Reviewed
+# 2026-10-31: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed
 routes:
   providerId: google-cloud
   interface: messages
@@ -48,3 +45,21 @@ routes:
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
+  # Google sends web search queries to Brave, whose own terms govern them, outside Google's residency,
+  # encryption and compliance commitments. It runs only where the organization policy
+  # constraints/vertexai.allowedPartnerModelFeatures allows publishers/anthropic:web_search. Reviewed
+  # 2026-12-02: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
+  # and https://cloud.google.com/model-garden/partner-models/pricing
+  hostedTools:
+    - tool: web_search
+      pricing:
+        anthropic_web_search_calls:
+          per_1k_calls: '10'
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: null
+        trainingUse: null
+        zeroDataRetention: false
+        sharedWith: [brave]
+        certifications: []

@@ -11,6 +11,9 @@ companies:
   anthropic:
     name: Anthropic
     headquarteredCountry: US
+  brave:
+    name: Brave
+    headquarteredCountry: US
   chutes:
     name: Chutes
     headquarteredCountry: US
