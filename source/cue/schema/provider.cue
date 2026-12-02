@@ -51,6 +51,8 @@ package catalog
 		retentionDays?:     int & >=0
 		trainingUse?:       bool
 		zeroDataRetention?: true
+		// Companies that receive request content under the option, which join the record's.
+		sharedWith?: [#CompanyRef, ...#CompanyRef]
 	})
 	// The certifications that hold once the account holds the option.
 	grants?: [#GrantedCertification, ...#GrantedCertification]

@@ -19,6 +19,20 @@ providers:
       name: Anthropic Claude Mythos access
       routes:
         [google-cloud-anthropic-managed-message-batches, google-cloud-anthropic-managed-messages]
+    # Anthropic's Cyber Verification Program lifts Claude's blocks on dual-use security work for a
+    # project that Anthropic has approved. The project turns it on for each model and location
+    # (advancedAiEnabled with dataSharingEnabledProvider ANTHROPIC), and no request field selects
+    # it. Google then keeps the prompts and responses of every request to that model for up to 30
+    # days and shares them with Anthropic. It covers Claude Opus 4.7, Sonnet 5, Haiku 5.5 and later
+    # models; the Fable models share already. Reviewed 2026-12-01:
+    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
+    # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+    - id: cyber-verification-program
+      name: Cyber Verification Program
+      routes: [google-cloud-agent-platform-messages]
+      dataHandling:
+        retentionDays: 30
+        sharedWith: [anthropic]
     # Google gives Gemini 4 Carbon and Neon only to verified enterprise customers.
     - id: verified-enterprise-access
       name: Verified enterprise access

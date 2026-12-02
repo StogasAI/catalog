@@ -1,0 +1,37 @@
+# Agent Platform's global endpoint, the only one that Google lists for the model, as a generally
+# available partner model. Google's model page states a context length of 2,000,000 tokens and
+# SpaceXSI's own page 1,000,000; no request above 1,000,000 tokens has confirmed Google's figure,
+# so the record keeps the model's window. Vertex AI lists no SKUs for Grok models, so these prices
+# come from the partner model pricing page, which charges every token of a request with more than
+# 200,000 input tokens at the higher rates.
+# Google takes the efforts minimal, low, medium and high, which SpaceXSI documents for no Grok 4.20
+# model, so the record states none and the gateway sends none (capture
+# google-cloud/chat-completions-grok).
+# Reviewed 2026-12-02: https://cloud.google.com/model-garden/partner-models/pricing,
+# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok and
+# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok/grok-4-20
+deployments:
+  modelId: grok-4.20-reasoning
+  routeIds: [google-cloud-agent-platform-chat-completions]
+  upstream:
+    model: xai/grok-4.20-reasoning
+    inferenceGeo: global
+  # The model reasons past max_tokens, and Google bills about 330 input tokens that no request holds,
+  # most of them as cached input (capture google-cloud/chat-completions-grok).
+  notes: Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 330 input tokens more than each request holds, most of them as cached input.
+  overrides:
+    # Google answers 200 for top_k and repetition_penalty, which SpaceXSI's API does not have
+    # (capture google-cloud/chat-completions-grok).
+    sampling:
+      topK: false
+      repetitionPenalty: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.25'
+      per_mill_context_gt_200k: '2.5'
+    cached_input_tokens:
+      per_mill_tokens: '0.2'
+      per_mill_context_gt_200k: '0.4'
+    output_tokens:
+      per_mill_tokens: '2.5'
+      per_mill_context_gt_200k: '5'

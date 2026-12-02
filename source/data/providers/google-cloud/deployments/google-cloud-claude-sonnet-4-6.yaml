@@ -9,6 +9,11 @@ deployments:
   upstream:
     model: claude-sonnet-4-6
     inferenceGeo: global
+  overrides:
+    # The Cyber Verification Program does not cover this model. Reviewed 2026-12-01:
+    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
+    accountOptions:
+      cyber-verification-program: false
   pricing:
     input_tokens:
       per_mill_tokens: '3'

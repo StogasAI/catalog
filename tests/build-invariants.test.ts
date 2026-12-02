@@ -2720,6 +2720,26 @@ describe('catalog source compiler invariants', () => {
 				)
 			).toEqual([]);
 		});
+		test('with an option that shares content with a company, unless the record shares with it', () => {
+			const program = {
+				id: 'abuse-sharing',
+				name: 'Abuse sharing',
+				routes: ['openai-responses'],
+				dataHandling: { sharedWith: ['anthropic'] }
+			};
+			const source = withOptions((source) => {
+				source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
+				source.graph.providers.openai.accountOptions = [program];
+				source.graph.deployments['openai-gpt-other'].overrides = {
+					dataHandling: { sharedWith: ['anthropic'] }
+				};
+			});
+			const { deployments } = buildCatalog(source).graph;
+			expect(deployments['openai-gpt-test'].routes['openai-responses'].accountOptions).toEqual([
+				'abuse-sharing'
+			]);
+			expect(deployments['openai-gpt-other'].routes['openai-responses'].accountOptions).toEqual([]);
+		});
 		test('without an agreement on a record that is not eligible for what it grants', () => {
 			const agreement = {
 				id: 'business-associate-agreement',
@@ -2816,6 +2836,19 @@ describe('catalog source compiler invariants', () => {
 						{ ...zeroRetention, routes: ['azure-responses'] }
 					]),
 				'openai.accountOptions.zero-data-retention: routes must list routes of openai, in order, once each'
+			],
+			[
+				'option that shares content with the company of its provider',
+				(source: Source) =>
+					(source.graph.providers.openai.accountOptions = [
+						{
+							id: 'abuse-sharing',
+							name: 'Abuse sharing',
+							routes: ['openai-responses'],
+							dataHandling: { sharedWith: ['openai'] }
+						}
+					]),
+				"sharedWith names only companies other than the provider's and the hosting"
 			],
 			[
 				'option that changes nothing',

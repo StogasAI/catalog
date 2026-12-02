@@ -20,6 +20,9 @@ deployments:
       implicitPromptCaching: false
       structuredOutputs: false
       toolChoice: false
+      # The model calls the tool under tool_choice none (capture
+      # google-cloud/chat-completions-tool-choice-none).
+      toolChoiceNone: false
     # Google applies frequency_penalty only to some requests that set no temperature, and so is
     # taken to apply presence_penalty, whose effect is too small to measure, and repetition_penalty
     # 2 leaves the model without an answer (capture google-cloud/chat-completions-fields).

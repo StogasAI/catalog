@@ -17,6 +17,9 @@ deployments:
     # until the output limit (capture google-cloud/chat-completions-fields).
     capabilities:
       toolChoice: false
+      # The model calls the tool under tool_choice none (capture
+      # google-cloud/chat-completions-tool-choice-none).
+      toolChoiceNone: false
     # The model reasons at max without an effort and at every effort but high (capture
     # google-cloud/chat-completions-reasoning).
     reasoningDefault: max

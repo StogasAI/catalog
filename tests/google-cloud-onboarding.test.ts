@@ -109,6 +109,11 @@ const agentPlatform: { model: ClaudeModelId; global: Prices; regional?: Prices }
 	{ model: 'claude-haiku-4-5', global: tokenPrices('1', '0.1', '1.25', '2', '5') }
 ];
 
+// Google's model page names the day that it retires the model.
+const retirementDates: Partial<Record<ClaudeModelId, string>> = {
+	'claude-haiku-4-5': '2027-02-28'
+};
+
 function deployment(
 	id: string,
 	model: ClaudeModelId,
@@ -123,7 +128,7 @@ function deployment(
 		id,
 		modelId: model,
 		pricing,
-		retirementDate: null,
+		retirementDate: retirementDates[model] ?? null,
 		routeIds: ['google-cloud-agent-platform-messages'],
 		hosting: 'google',
 		// Google shares Fable's prompts and responses with Anthropic to monitor abuse.
@@ -286,9 +291,9 @@ for (const { model, efforts, global, regional, ...facts } of gemini) {
 		});
 	}
 }
-// Open models that Google runs as managed APIs in OpenAI's Chat Completions format, at the global
-// endpoint only.
-const openModelCapabilities = {
+// Open and partner models that Google runs as managed APIs in OpenAI's Chat Completions format, at
+// the global endpoint only.
+const chatCompletionsCapabilities = {
 	explicitPromptCaching: false,
 	functionCalling: true,
 	implicitPromptCaching: true,
@@ -297,11 +302,12 @@ const openModelCapabilities = {
 	structuredOutputs: true,
 	systemMessages: true,
 	toolChoice: true,
-	// Every model called the tool under tool_choice none.
-	toolChoiceNone: false,
+	toolChoiceNone: true,
 	toolResultImages: true,
 	toolResultDocuments: false
 };
+// Each open model called the tool under tool_choice none.
+const openModelCapabilities = { ...chatCompletionsCapabilities, toolChoiceNone: false };
 // Google applies no penalty to DeepSeek V4.1 Flash, and none on every request to gpt-oss-120b.
 const penalties = ['frequencyPenalty', 'presencePenalty', 'repetitionPenalty'];
 const openModels: Omit<
@@ -398,6 +404,39 @@ for (const facts of openModels) {
 			model: openModelUpstreams[facts.modelId]!,
 			serviceTier: 'standard'
 		}
+	});
+}
+// SpaceXSI's Grok models, which Google runs as partner models on the same route. Both hold to
+// tool_choice none, take no top_k or repetition_penalty, and charge every token of a request with
+// more than 200,000 input tokens at the higher rates.
+const grokNotes = {
+	'grok-4.20-reasoning':
+		'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 330 input tokens more than each request holds, most of them as cached input.',
+	'grok-4.20-non-reasoning':
+		'Google bills about 330 input tokens more than each request holds, most of them as cached input.'
+};
+for (const [modelId, notes] of Object.entries(grokNotes)) {
+	deployments.push({
+		authorId: 'spacex',
+		capabilities: chatCompletionsCapabilities,
+		contextWindowTokens: 1000000,
+		hosting: 'google',
+		id: `google-cloud-${modelId}`,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 1000000,
+		modelId,
+		modelReasoning: modelId === 'grok-4.20-reasoning' ? 'required' : 'unsupported',
+		notes,
+		outputModalities: ['text'],
+		pricing: {
+			cached_input_tokens: { per_mill_context_gt_200k: '0.4', per_mill_tokens: '0.2' },
+			input_tokens: { per_mill_context_gt_200k: '2.5', per_mill_tokens: '1.25' },
+			output_tokens: { per_mill_context_gt_200k: '5', per_mill_tokens: '2.5' }
+		},
+		retirementDate: null,
+		routeIds: ['google-cloud-agent-platform-chat-completions'],
+		upstream: { inferenceGeo: 'global', model: `xai/${modelId}`, serviceTier: 'standard' },
+		withoutSampling: ['topK', 'repetitionPenalty']
 	});
 }
 // Meta's Muse models, which Google runs as managed APIs on Meta's Responses API at the global
@@ -571,6 +610,14 @@ describe('Google Cloud onboarding contract', () => {
 						]
 					},
 					{
+						dataHandling: { retentionDays: 30, sharedWith: ['anthropic'] },
+						grants: [],
+						group: null,
+						id: 'cyber-verification-program',
+						name: 'Cyber Verification Program',
+						routes: ['google-cloud-agent-platform-messages']
+					},
+					{
 						dataHandling: {},
 						grants: [],
 						group: null,
@@ -664,7 +711,7 @@ describe('Google Cloud onboarding contract', () => {
 					sampling: ['temperature', 'topP']
 				},
 				{
-					capabilities: openModelCapabilities,
+					capabilities: chatCompletionsCapabilities,
 					// Google says nothing about keeping the prompt caches of open models apart.
 					dataHandling: { isolatedPromptCache: false },
 					documentFormats: { extensions: [], mediaTypes: [] },

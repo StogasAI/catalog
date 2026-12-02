@@ -908,13 +908,23 @@ function validateAccountOptions(graph, deployments, places, companies) {
 					deployment.routes[routeId]?.accountOptions.includes(option.id)
 				);
 				if (records.length === 0) throw new Error(`${owner}: reaches no deployment on ${routeId}`);
-				for (const [deploymentId, deployment] of records)
+				for (const [deploymentId, deployment] of records) {
 					validateDataHandling(
 						`${owner} on ${deploymentId}`,
-						{ ...deployment.routes[routeId].dataHandling, ...effect },
+						withAccountOption(deployment.routes[routeId].dataHandling, effect),
 						places,
 						companies
 					);
+					// The provider's company and the hosting receive every request already.
+					if (
+						(effect.sharedWith ?? []).some(
+							(id) => id === graph.providers[providerId].companyId || id === deployment.hosting
+						)
+					)
+						throw new Error(
+							`${owner} on ${deploymentId}: sharedWith names only companies other than the provider's and the hosting`
+						);
+				}
 				for (const id of option.grants)
 					if (
 						!records.some(([, deployment]) =>
@@ -929,6 +939,16 @@ function validateAccountOptions(graph, deployments, places, companies) {
 			}
 		}
 	}
+}
+
+// A record's data handling for an account that holds an option: each fact that the option sets
+// replaces the record's, and the companies that it shares content with join the record's.
+function withAccountOption(dataHandling, { sharedWith = [], ...set }) {
+	return {
+		...dataHandling,
+		...set,
+		sharedWith: [...new Set([...dataHandling.sharedWith, ...sharedWith])].sort()
+	};
 }
 
 function providerForDeployment(graph, deploymentId, deployment) {
@@ -1055,9 +1075,7 @@ function servedFacts(graph, model, deployment, hosting) {
 						!Object.keys(option.dataHandling).some((field) => selected[field] === null) &&
 						!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
 						(required.includes(option.id) ||
-							Object.entries(option.dataHandling).some(
-								([field, value]) => !same(dataHandling[field], value)
-							) ||
+							!same(withAccountOption(dataHandling, option.dataHandling), dataHandling) ||
 							option.grants.some((id) =>
 								dataHandling.certifications.includes(grantedCertifications[id])
 							))
@@ -1486,6 +1504,9 @@ function requireNamedCompanies(companies, graphs) {
 	for (const graph of graphs) {
 		for (const kind of ['authors', 'providers'])
 			for (const { companyId } of Object.values(graph[kind])) named.add(companyId);
+		for (const { accountOptions } of Object.values(graph.providers))
+			for (const { dataHandling } of accountOptions)
+				for (const company of dataHandling.sharedWith ?? []) named.add(company);
 		for (const { hostedTools } of Object.values(graph.routes))
 			for (const { dataHandling } of hostedTools)
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);

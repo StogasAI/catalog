@@ -1,13 +1,15 @@
-# The open models that Google runs as managed APIs on Agent Platform:
+# The open models and SpaceXSI's Grok models that Google runs as managed APIs on Agent Platform:
 # https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/endpoints/openapi/chat/completions,
 # which takes OpenAI's Chat Completions format and names the model with its publisher in the body,
-# as openai/gpt-oss-120b-maas. Google serves these models only at the global endpoint, which keeps
-# no data in a chosen location, and announces each retirement on its deprecations page while the
-# model still runs. The gateway serves Responses requests through the route.
+# as openai/gpt-oss-120b-maas and xai/grok-4.20-reasoning. The catalog lists these models only at
+# the global endpoint, which keeps no data in a chosen location. Google announces each open model's
+# retirement on its deprecations page while the model still runs. The gateway serves Responses
+# requests through the route.
 # Reviewed 2026-11-22: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/call-open-model-apis,
 # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/use-open-models,
 # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deprecations/open-models
+# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deprecations/open-models,
+# and 2026-12-02: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok
 routes:
   providerId: google-cloud
   interface: chat_completions
@@ -15,8 +17,7 @@ routes:
   inputModalities: [text, image]
   # Google caches a repeated prompt by itself for the models that it names, and a tool message
   # carries an image that the model reads (captures google-cloud/chat-completions-caching and
-  # google-cloud/chat-completions-files). Under tool_choice none, every model called the tool
-  # (capture google-cloud/chat-completions-tool-choice-none).
+  # google-cloud/chat-completions-files). Each open model states that it ignores tool_choice none.
   capabilities:
     streaming: true
     functionCalling: true
@@ -26,7 +27,7 @@ routes:
     structuredOutputs: true
     systemMessages: true
     toolChoice: true
-    toolChoiceNone: false
+    toolChoiceNone: true
     toolResultImages: true
     toolResultDocuments: false
   # Every model takes a seed without applying it (capture google-cloud/chat-completions-fields).

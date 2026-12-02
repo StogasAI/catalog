@@ -1,0 +1,22 @@
+# SpaceXSI's model page lists the model as grok-4.20-0309-non-reasoning, which its API also serves
+# as grok-4.20-non-reasoning, with a window of 1,000,000 tokens, text and image input, no reasoning
+# and no output ceiling. Its reasoning guide says that no current Grok model takes presence_penalty
+# or frequency_penalty. Its release notes date the model to March 2026 without a day, so the
+# release date is the one in the ID.
+# Reviewed 2026-12-02: https://docs.x.ai/docs/models/grok-4.20-0309-non-reasoning,
+# https://docs.x.ai/docs/guides/reasoning and https://docs.x.ai/docs/release-notes
+models:
+  authorId: spacex
+  name: Grok 4.20 Non-Reasoning
+  groupIds: [grok-4.20]
+  contextWindowTokens: 1000000
+  maxOutputTokens: 1000000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: unsupported
+  sampling:
+    frequencyPenalty: false
+    presencePenalty: false
+    logitBias: false
+  openWeights: false
+  releaseDate: 2026-03-09

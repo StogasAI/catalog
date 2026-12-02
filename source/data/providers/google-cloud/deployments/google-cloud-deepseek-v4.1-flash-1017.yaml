@@ -14,6 +14,10 @@ deployments:
     model: deepseek-ai/deepseek-v4.1-flash-1017-maas
     inferenceGeo: global
   overrides:
+    capabilities:
+      # The model calls the tool under tool_choice none (capture
+      # google-cloud/chat-completions-tool-choice-none).
+      toolChoiceNone: false
     # Google's server for the model takes a max_tokens up to the context window, above the 393,216
     # tokens of DeepSeek's own API, and writes that much to a request that sets none (capture
     # google-cloud/chat-completions-limits).
