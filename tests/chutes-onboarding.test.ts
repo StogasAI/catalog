@@ -258,39 +258,47 @@ const deployments: ProviderDeploymentContract[] = [
 		),
 		reasoningEfforts: ['high', 'max']
 	},
-	standard(
-		'chutes-deepseek-v4.1-flash-1017-unknown-hosted',
-		'deepseek-v4.1-flash-1017',
-		'deepseek',
-		'deepseek-ai/DeepSeek-V4.1-Flash-1017',
-		'34c7b79d-854b-5e32-981a-774d322062b0',
-		{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
-		{
-			contextWindowTokens: 1048576,
-			inputModalities: ['text', 'image'],
-			maxOutputTokens: 393216,
-			reasoning: 'optional',
-			reasoningEfforts: ['low', 'high', 'max']
-		},
-		['0.3', '0.03', '1.2'],
-		{ structuredOutputs: false }
-	),
-	standard(
-		'chutes-deepseek-v4-pro-0813-unknown-hosted',
-		'deepseek-v4-pro-0813',
-		'deepseek',
-		'deepseek-ai/DeepSeek-V4-Pro-0813',
-		'b990f27b-59b1-526e-adfd-e3ad9ea8920d',
-		{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
-		{
-			contextWindowTokens: 1048576,
-			inputModalities: ['text'],
-			maxOutputTokens: 393216,
-			reasoning: 'optional',
-			reasoningEfforts: ['low', 'high', 'max']
-		},
-		['0.85', '0.15', '2.65']
-	),
+	{
+		...standard(
+			'chutes-deepseek-v4.1-flash-1017-unknown-hosted',
+			'deepseek-v4.1-flash-1017',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4.1-Flash-1017',
+			'34c7b79d-854b-5e32-981a-774d322062b0',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{
+				contextWindowTokens: 1048576,
+				inputModalities: ['text', 'image'],
+				maxOutputTokens: 393216,
+				reasoning: 'optional',
+				reasoningEfforts: ['low', 'high', 'max']
+			},
+			['0.3', '0.03', '1.2'],
+			{ structuredOutputs: false }
+		),
+		// Chutes passes the effort to DeepSeek's chat template (capture chutes/deepseek-reasoning-efforts).
+		reasoningEfforts: ['low', 'high', 'max']
+	},
+	{
+		...standard(
+			'chutes-deepseek-v4-pro-0813-unknown-hosted',
+			'deepseek-v4-pro-0813',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4-Pro-0813',
+			'b990f27b-59b1-526e-adfd-e3ad9ea8920d',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{
+				contextWindowTokens: 1048576,
+				inputModalities: ['text'],
+				maxOutputTokens: 393216,
+				reasoning: 'optional',
+				reasoningEfforts: ['low', 'high', 'max']
+			},
+			['0.85', '0.15', '2.65']
+		),
+		// Chutes passes the effort to DeepSeek's chat template (capture chutes/deepseek-reasoning-efforts).
+		reasoningEfforts: ['low', 'high', 'max']
+	},
 	standard(
 		'chutes-glm-5.3-unknown-hosted',
 		'glm-5.3',

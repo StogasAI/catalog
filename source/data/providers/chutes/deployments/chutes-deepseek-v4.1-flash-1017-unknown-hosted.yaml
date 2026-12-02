@@ -4,12 +4,14 @@ deployments:
   upstream:
     model: deepseek-ai/DeepSeek-V4.1-Flash-1017
     chuteId: 34c7b79d-854b-5e32-981a-774d322062b0
+  # Chutes passes reasoning_effort and the switch in chat_template_kwargs to DeepSeek's chat
+  # template, which reasons less at low than at high and not at all with the switch off (capture
+  # chutes/deepseek-reasoning-efforts).
   overrides:
     contextWindowTokens: 1000000
     # Probed 2026-11-07: json_schema output returns 400.
     capabilities:
       structuredOutputs: false
-    reasoningEfforts: []
   # Reviewed 2026-11-30: https://api.chutes.ai/chutes/34c7b79d-854b-5e32-981a-774d322062b0
   pricing:
     input_tokens:
