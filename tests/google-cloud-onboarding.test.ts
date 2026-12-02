@@ -562,7 +562,24 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 	}
 ];
 
-// Only Anthropic's own offering runs web search, web fetch and the MCP connector.
+// Google runs web search for Claude through Brave, outside its own commitments.
+const googleClaudeHostedTools: ProviderRouteContract['hostedTools'] = [
+	{
+		dataHandling: {
+			certifications: [],
+			processingLocation: 'unknown',
+			retentionDays: null,
+			sharedWith: ['brave'],
+			storageLocation: 'unknown',
+			trainingUse: null,
+			zeroDataRetention: false
+		},
+		pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
+		tool: 'web_search'
+	}
+];
+
+// Only Anthropic's own offering runs web fetch and the MCP connector.
 const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
@@ -647,6 +664,7 @@ describe('Google Cloud onboarding contract', () => {
 						images: { bytes: 7500000, count: 600, pixels: 8000 },
 						documents: { pages: 600 }
 					},
+					hostedTools: googleClaudeHostedTools,
 					id: 'google-cloud-agent-platform-messages',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
