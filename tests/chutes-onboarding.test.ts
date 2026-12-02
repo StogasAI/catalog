@@ -73,7 +73,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ contextWindowTokens: 1_010_000, maxOutputTokens: 1_010_000 }
+		{ contextWindowTokens: 1_010_000 }
 	),
 	deployment(
 		'chutes-qwen3.5-397b-a17b',
@@ -91,7 +91,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ contextWindowTokens: 1_010_000, maxOutputTokens: 1_010_000 }
+		{ contextWindowTokens: 1_010_000 }
 	),
 	deployment(
 		'chutes-gemma-4-31b',
@@ -109,7 +109,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ contextWindowTokens: 262144, maxOutputTokens: 262144 }
+		{ contextWindowTokens: 262144 }
 	),
 	deployment(
 		'chutes-glm-5.1',
@@ -127,7 +127,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ maxOutputTokens: 131072 }
+		{}
 	),
 	deployment(
 		'chutes-deepseek-v3.2',
@@ -145,7 +145,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ contextWindowTokens: 131072, maxOutputTokens: 131072 }
+		{ maxOutputTokens: 131072 }
 	),
 	deployment(
 		'chutes-glm-5.2',
@@ -181,7 +181,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ contextWindowTokens: 1_010_000, maxOutputTokens: 1_010_000 }
+		{ contextWindowTokens: 1_010_000 }
 	),
 	deployment(
 		'chutes-qwen3.8-27b',
@@ -199,7 +199,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		['low', 'medium', 'xhigh'],
 		null,
-		{ contextWindowTokens: 1_000_000, maxOutputTokens: 1_000_000 }
+		{ contextWindowTokens: 1_000_000 }
 	),
 	deployment(
 		'chutes-kimi-k2.6',
@@ -217,7 +217,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'optional',
 		[],
 		null,
-		{ maxOutputTokens: 262144 }
+		{}
 	),
 	deployment(
 		'chutes-kimi-k3',
@@ -252,9 +252,9 @@ const deployments: ProviderDeploymentContract[] = [
 			true,
 			['text'],
 			'optional',
-			['low', 'high', 'max'],
+			['high', 'max'],
 			null,
-			{ maxOutputTokens: 1048576 }
+			{}
 		),
 		reasoningEfforts: ['high', 'max']
 	},
@@ -308,9 +308,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{ contextWindowTokens: 1048576, maxOutputTokens: 131072 },
 		{
 			inputModalities: ['text'],
-			maxOutputTokens: 1048576,
-			reasoning: 'required',
-			reasoningEfforts: ['low', 'high', 'max']
+			maxOutputTokens: 131072,
+			reasoning: 'required'
 		},
 		['1.225', '0.245', '3.85'],
 		{ structuredOutputs: false }
@@ -337,7 +336,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'moonshotai/Kimi-K2.7-Code',
 		'36e54170-0e13-59b7-8aab-8ed348dabd49',
 		{ contextWindowTokens: 262144, maxOutputTokens: 16384 },
-		{ inputModalities: ['text', 'image', 'video'], maxOutputTokens: 262144, reasoning: 'required' },
+		{ inputModalities: ['text', 'image', 'video'], maxOutputTokens: 16384, reasoning: 'required' },
 		['0.832', '0.167', '3.5']
 	),
 	standard(
@@ -350,9 +349,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{
 			contextWindowTokens: 1_010_000,
 			inputModalities: ['text'],
-			maxOutputTokens: 1_010_000,
-			reasoning: 'required',
-			reasoningEfforts: ['low', 'medium', 'xhigh']
+			maxOutputTokens: 131072,
+			reasoning: 'required'
 		},
 		['2', '0.25', '6'],
 		{ structuredOutputs: false, toolChoice: false }
@@ -376,9 +374,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{ contextWindowTokens: 1000000, maxInputTokens: 991808, maxOutputTokens: 131072 },
 		{
 			inputModalities: ['text', 'image', 'video'],
-			maxOutputTokens: 262144,
-			reasoning: 'optional',
-			reasoningEfforts: ['low', 'high', 'xhigh']
+			maxOutputTokens: 131072,
+			reasoning: 'optional'
 		},
 		['1.5', '0.075', '4.5']
 	)
@@ -410,7 +407,7 @@ describe('Chutes provider onboarding contract', () => {
 			},
 			routes: [
 				{
-					id: 'chutes-chat-completions',
+					id: 'chutes-chat-completions-tee',
 					endpoint: 'https://api.chutes.ai/e2e/invoke',
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],
@@ -422,7 +419,7 @@ describe('Chutes provider onboarding contract', () => {
 				},
 				{
 					dataHandling: { endToEndEncrypted: false, trainingUse: null, tee: false },
-					id: 'chutes-standard-chat-completions',
+					id: 'chutes-chat-completions',
 					endpoint: 'https://llm.chutes.ai/v1/chat/completions',
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],
@@ -474,7 +471,7 @@ function deployment(
 			output_tokens: { per_mill_tokens: output }
 		},
 		retirementDate: null,
-		routeIds: ['chutes-chat-completions'],
+		routeIds: ['chutes-chat-completions-tee'],
 		hosting: 'chutes',
 		upstream: {
 			chuteId,
@@ -526,7 +523,7 @@ function standard(
 		},
 		reasoningEfforts: [],
 		retirementDate: null,
-		routeIds: ['chutes-standard-chat-completions'],
+		routeIds: ['chutes-chat-completions'],
 		hosting: 'unknown',
 		upstream: { chuteId, model: upstreamModel, serviceTier: 'standard' }
 	};

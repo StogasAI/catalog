@@ -138,26 +138,23 @@ function deployment(
 	};
 }
 
-// Google keeps Fable's prompts and responses for up to 30 days to monitor abuse.
-const kept = (model: ClaudeModelId) =>
-	model.startsWith('claude-fable-') ? { retentionDays: 30 } : {};
 const deployments: ProviderDeploymentContract[] = agentPlatform.flatMap(
 	({ model, global, regional }) => [
-		deployment(`google-cloud-${model}`, model, { inferenceGeo: 'global' }, kept(model), global),
+		deployment(`google-cloud-${model}`, model, { inferenceGeo: 'global' }, {}, global),
 		...(regional
 			? [
 					deployment(
 						`google-cloud-${model}-eu`,
 						model,
 						{ inferenceGeo: 'eu' },
-						{ processingLocation: 'eu', ...kept(model) },
+						{ processingLocation: 'eu' },
 						regional
 					),
 					deployment(
 						`google-cloud-${model}-us`,
 						model,
 						{ inferenceGeo: 'us' },
-						{ processingLocation: 'US', ...kept(model) },
+						{ processingLocation: 'US' },
 						regional
 					)
 				]
@@ -267,7 +264,6 @@ const gemini: {
 	}
 ];
 for (const { model, efforts, global, regional, ...facts } of gemini) {
-	const gemini4 = model.startsWith('gemini-4');
 	for (const [geo, place] of [['global'], ['eu', 'eu'], ['us', 'US']] as const) {
 		deployments.push({
 			...facts,
@@ -278,10 +274,8 @@ for (const { model, efforts, global, regional, ...facts } of gemini) {
 			hosting: 'google',
 			id: `google-cloud-${model}${geo === 'global' ? '' : `-${geo}`}`,
 			inputModalities: ['text', 'image', 'audio', 'video'],
-			// One reply on v1 is one foreground segment of Gemini 4.
 			maxOutputTokens: 65536,
 			modelId: model,
-			modelMaxOutputTokens: gemini4 ? 1048576 : 65536,
 			modelReasoning: 'required',
 			modelReasoningEfforts: efforts,
 			outputModalities: ['text'],
@@ -318,13 +312,14 @@ const openModels: Omit<
 	{
 		authorId: 'openai',
 		// Google prices no cached token of gpt-oss-120b and refuses a required tool choice for it, and
-		// the model calls one tool in a turn and sometimes answers outside a schema.
+		// the model reads text alone, calls one tool in a turn and sometimes answers outside a schema.
 		capabilities: {
 			...openModelCapabilities,
 			implicitPromptCaching: false,
 			parallelFunctionCalling: false,
 			structuredOutputs: false,
-			toolChoice: false
+			toolChoice: false,
+			toolResultImages: false
 		},
 		contextWindowTokens: 131072,
 		id: 'google-cloud-gpt-oss-120b',
@@ -347,7 +342,6 @@ const openModels: Omit<
 		inputModalities: ['text', 'image', 'video'],
 		maxOutputTokens: 32768,
 		modelId: 'gemma-4-26b-a4b',
-		modelMaxOutputTokens: 262144,
 		modelReasoning: 'optional',
 		pricing: geminiPrices('0.15', '0.015', '0.6'),
 		promptCacheMinimumTokens: 1,
@@ -373,8 +367,8 @@ const openModels: Omit<
 	},
 	{
 		authorId: 'z-ai',
-		// GLM-5.2 ignores a required or named tool choice in some answers.
-		capabilities: { ...openModelCapabilities, toolChoice: false },
+		// GLM-5.2 reads text alone and ignores a required or named tool choice in some answers.
+		capabilities: { ...openModelCapabilities, toolChoice: false, toolResultImages: false },
 		contextWindowTokens: 1048576,
 		id: 'google-cloud-glm-5.2',
 		inputModalities: ['text'],
@@ -460,22 +454,14 @@ const museCapabilities = {
 const museEfforts = ['minimal', 'low', 'medium', 'high', 'xhigh'];
 const muse: Pick<
 	ProviderDeploymentContract,
-	| 'capabilities'
-	| 'id'
-	| 'maxOutputTokens'
-	| 'modelId'
-	| 'modelMaxOutputTokens'
-	| 'pricing'
-	| 'reasoningDefault'
-	| 'reasoningEfforts'
+	'capabilities' | 'id' | 'maxOutputTokens' | 'modelId' | 'modelReasoningEfforts' | 'pricing'
 >[] = [
 	{
 		capabilities: { ...museCapabilities, toolChoiceNone: false },
 		id: 'google-cloud-muse-ember-1.0',
-		// Google takes more output than Meta's own API.
 		maxOutputTokens: 1048576,
 		modelId: 'muse-ember-1.0',
-		modelMaxOutputTokens: 524288,
+		modelReasoningEfforts: [...museEfforts, 'max'],
 		pricing: {
 			cached_input_tokens: { per_mill_context_gt_200k: '0.012', per_mill_tokens: '0.004' },
 			input_tokens: { per_mill_context_gt_200k: '0.3', per_mill_tokens: '0.1' },
@@ -487,18 +473,16 @@ const muse: Pick<
 		id: 'google-cloud-muse-spark-1.3',
 		maxOutputTokens: 1048576,
 		modelId: 'muse-spark-1.3',
-		pricing: geminiPrices('1.25', '0.15', '4.25'),
-		reasoningEfforts: museEfforts
+		modelReasoningEfforts: museEfforts,
+		pricing: geminiPrices('1.25', '0.15', '4.25')
 	},
 	{
 		capabilities: { ...museCapabilities, toolChoiceNone: false },
 		id: 'google-cloud-muse-wonder-1.0',
 		maxOutputTokens: 1048576,
 		modelId: 'muse-wonder-1.0',
-		pricing: geminiPrices('4', '0.2', '20'),
-		// Meta's default is max, and Google states none.
-		reasoningDefault: null,
-		reasoningEfforts: museEfforts
+		modelReasoningEfforts: museEfforts,
+		pricing: geminiPrices('4', '0.2', '20')
 	}
 ];
 for (const facts of muse) {
@@ -509,7 +493,6 @@ for (const facts of muse) {
 		hosting: 'google',
 		inputModalities: ['text', 'image', 'audio', 'video'],
 		modelReasoning: 'required',
-		modelReasoningEfforts: [...museEfforts, 'max'],
 		outputModalities: ['text'],
 		retirementDate: null,
 		routeIds: ['google-cloud-agent-platform-meta-responses'],
@@ -629,7 +612,7 @@ describe('Google Cloud onboarding contract', () => {
 						]
 					},
 					{
-						dataHandling: { retentionDays: 30, sharedWith: ['anthropic'] },
+						dataHandling: { sharedWith: ['anthropic'] },
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',
@@ -702,7 +685,7 @@ describe('Google Cloud onboarding contract', () => {
 					id: 'google-cloud-anthropic-managed-message-batches',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses'],
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				},
 				{

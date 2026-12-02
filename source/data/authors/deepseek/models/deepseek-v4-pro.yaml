@@ -3,9 +3,9 @@ models:
   name: DeepSeek V4 Pro
   groupIds: [deepseek-v4-pro]
   contextWindowTokens: 1048576
-  # DeepSeek's API reference caps output at 384K (393216). Reviewed 2026-11-09:
-  # https://api-docs.deepseek.com/quick_start/pricing
-  maxOutputTokens: 393216
+  # DeepSeek's own API caps output at 384K (393,216), and Microsoft lists 384,000. Reviewed
+  # 2026-11-09: https://api-docs.deepseek.com/quick_start/pricing
+  maxOutputTokens: 384000
   inputModalities: [text]
   outputModalities: [text]
   reasoning: optional

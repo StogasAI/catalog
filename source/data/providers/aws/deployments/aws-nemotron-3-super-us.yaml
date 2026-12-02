@@ -16,7 +16,6 @@ deployments:
     # Bedrock serves a window of 262,144 tokens, which the prompt and the output share (capture
     # aws/chat-completions-in-region-limits).
     contextWindowTokens: 262144
-    maxOutputTokens: 262144
     # The model reasons only at reasoning_effort high, which the gateway sends to turn reasoning
     # on, and answers without reasoning when a request sets no effort (capture
     # aws/chat-completions-in-region-reasoning).

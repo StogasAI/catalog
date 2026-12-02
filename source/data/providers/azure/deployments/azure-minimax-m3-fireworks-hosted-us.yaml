@@ -14,9 +14,6 @@ deployments:
   # https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/fireworks-model-catalog#pay-per-token
   retirementDate: 2026-11-25
   overrides:
-    # Fireworks AI runs the model, so Microsoft's modified abuse monitoring does not reach it.
-    accountOptions:
-      modified-abuse-monitoring: false
     capabilities:
       parallelFunctionCalling: false
       explicitPromptCaching: false
@@ -27,7 +24,8 @@ deployments:
       toolChoiceNone: false
     dataHandling:
       processingLocation: US
-      # Fireworks AI runs the model, and Microsoft names no audit of it for this deployment.
+      # Fireworks AI runs the model, and Microsoft names no audit of it for this deployment and no
+      # retention, so Microsoft's modified abuse monitoring does not reach it.
       certifications: []
       retentionDays: null
       trainingUse: null

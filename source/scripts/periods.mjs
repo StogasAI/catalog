@@ -4,19 +4,28 @@ const nodeKinds = ['authors', 'groups', 'models', 'providers', 'routes', 'deploy
 
 // A period changes facts about a node, never its identity, its edges, when it retires or whether
 // Stogas serves it, so every dated state has the same nodes, selectors and links as the base
-// graph, and each record has one retirement date and one answer to whether Stogas serves it.
+// graph, and each record has one retirement date and one answer to whether Stogas serves it. A
+// route's API and batch mark, and a deployment's upstream and hosting, are what the node is, and
+// the options that a deployment requires decide whether Stogas's own account serves it.
 const structuralFields = new Set([
 	'aliases',
 	'authorId',
+	'batch',
+	'companyId',
 	'groupIds',
+	'hosting',
+	'interface',
 	'modelId',
 	'parentIds',
 	'periods',
 	'providerId',
+	'requiredAccountOptions',
 	'retirementDate',
 	'routeIds',
 	'stogasByok',
-	'stogasManaged'
+	'stogasManaged',
+	'succeeds',
+	'upstream'
 ]);
 
 /**

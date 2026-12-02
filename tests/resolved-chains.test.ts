@@ -36,6 +36,11 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 		expect(chain.route.id).toBe(entry.routeId);
 		expect(chain.model.data.groupIds).toBeUndefined();
 		expect(chain.model.data.reasoningEffortsByInterface).toBeUndefined();
+		expect(chain.model.data.successorIds).toBeUndefined();
+		// The provider holds only the account options that reach the record.
+		expect(chain.provider.data.accountOptions.map((option: { id: string }) => option.id)).toEqual(
+			facts.accountOptions
+		);
 		// Each fact appears once: what the deployment states, the model and the route leave out. A
 		// route's own retirement date is a fact of the route, apart from the deployment's, and each
 		// node keeps only the notes that it states.
@@ -55,6 +60,7 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 		const {
 			groupIds: _groups,
 			reasoningEffortsByInterface: _efforts,
+			successorIds: _successors,
 			...model
 		} = catalog.graph.models[chain.model.id];
 		for (const [key, value] of Object.entries(model))

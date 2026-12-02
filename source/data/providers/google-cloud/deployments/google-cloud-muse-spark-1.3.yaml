@@ -1,6 +1,5 @@
-# Agent Platform's global endpoint, which offers Muse Spark 1.3 the efforts minimal to xhigh
-# (capture google-cloud/responses-reasoning). Vertex AI lists no SKUs for Meta's models, so these
-# prices come from the partner model pricing page. Reviewed 2026-11-22:
+# Agent Platform's global endpoint. Vertex AI lists no SKUs for Meta's models, so these prices come
+# from the partner model pricing page. Reviewed 2026-11-22:
 # https://cloud.google.com/model-garden/partner-models/pricing and
 # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta
 deployments:
@@ -9,8 +8,6 @@ deployments:
   upstream:
     model: muse-spark-1.3
     inferenceGeo: global
-  overrides:
-    reasoningEfforts: [minimal, low, medium, high, xhigh]
   pricing:
     input_tokens:
       per_mill_tokens: '1.25'

@@ -3,7 +3,7 @@ models:
   name: Kimi K2.7 Code
   groupIds: [kimi-k2-code]
   contextWindowTokens: 262144
-  maxOutputTokens: 262144
+  maxOutputTokens: 16384
   inputModalities: [text, image, video]
   outputModalities: [text]
   reasoning: required

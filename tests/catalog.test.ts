@@ -208,7 +208,7 @@ describe('compiled catalog', () => {
 				);
 				expect(deployment.reasoningMaxTokens.maximum).toBeLessThan(deployment.maxOutputTokens);
 			}
-			if (Object.hasOwn(deployment.routes, 'chutes-chat-completions')) {
+			if (Object.hasOwn(deployment.routes, 'chutes-chat-completions-tee')) {
 				expect(deployment.upstream.gpuCount).toBeGreaterThanOrEqual(1);
 				expect(deployment.upstream.gpuCount).toBeLessThanOrEqual(8);
 			}
@@ -224,7 +224,7 @@ describe('compiled catalog', () => {
 		expect(catalog.graph.deployments['chutes-glm-5.2']).toMatchObject({
 			reasoning: 'optional',
 			reasoningMaxTokens: null,
-			routes: { 'chutes-chat-completions': { reasoningEfforts: ['high', 'max'] } }
+			routes: { 'chutes-chat-completions-tee': { reasoningEfforts: ['high', 'max'] } }
 		});
 		expect(catalog.graph.deployments['anthropic-claude-opus-4-6']).toMatchObject({
 			reasoningMaxTokens: { maximum: 127999, minimum: 1024 }
@@ -236,7 +236,7 @@ describe('compiled catalog', () => {
 		});
 	});
 
-	test('keeps author capabilities separate from reviewed Chutes serving limits', () => {
+	test('keeps the model window and inputs, and the limits and efforts that a deployment serves', () => {
 		expect(catalog.graph.models['gemma-4-26b-a4b']).toMatchObject({
 			inputModalities: ['text', 'image', 'video'],
 			reasoning: 'optional',
@@ -250,31 +250,31 @@ describe('compiled catalog', () => {
 		expect(catalog.graph.deployments['chutes-gemma-4-31b']).toMatchObject({
 			contextWindowTokens: 131072,
 			maxOutputTokens: 65536,
-			routes: { 'chutes-chat-completions': { inputModalities: ['text'] } }
+			routes: { 'chutes-chat-completions-tee': { inputModalities: ['text'] } }
 		});
+		// Chutes serves only the efforts high and max, so the model states those.
 		expect(catalog.graph.models['deepseek-v4-flash-0731']).toMatchObject({
 			name: 'DeepSeek V4 Flash 0731',
-			reasoningEfforts: ['low', 'high', 'max']
+			reasoningEfforts: ['high', 'max']
 		});
 		expect(catalog.graph.deployments['chutes-deepseek-v4-flash-0731']).toMatchObject({
-			routes: { 'chutes-chat-completions': { reasoningEfforts: ['high', 'max'] } }
+			routes: { 'chutes-chat-completions-tee': { reasoningEfforts: ['high', 'max'] } }
 		});
 		expect(catalog.graph.models['mistral-nemo-instruct-2407']).toMatchObject({
 			groupIds: ['mistral-nemo'],
 			knowledgeCutoff: null,
 			name: 'Mistral NeMo Instruct 2407'
 		});
-		for (const [modelId, contextWindowTokens] of [
-			['qwen3-32b', 131_072],
-			['qwen3.5-27b', 1_010_000],
-			['qwen3.5-397b-a17b', 1_010_000],
-			['qwen3.6-27b', 1_010_000],
-			['qwen3.8-27b', 1_000_000]
+		// The author's window stays on the model, and its output limit is the one that its only
+		// deployment serves.
+		for (const [modelId, contextWindowTokens, maxOutputTokens] of [
+			['qwen3-32b', 131_072, 32_768],
+			['qwen3.5-27b', 1_010_000, 262_144],
+			['qwen3.5-397b-a17b', 1_010_000, 65_536],
+			['qwen3.6-27b', 1_010_000, 65_536],
+			['qwen3.8-27b', 1_000_000, 65_536]
 		] as const) {
-			expect(catalog.graph.models[modelId]).toMatchObject({
-				contextWindowTokens,
-				maxOutputTokens: contextWindowTokens
-			});
+			expect(catalog.graph.models[modelId]).toMatchObject({ contextWindowTokens, maxOutputTokens });
 		}
 		for (const deploymentId of [
 			'chutes-qwen3.5-397b-a17b',
@@ -625,13 +625,16 @@ describe('compiled catalog', () => {
 		const deployments = catalog.graph.deployments;
 		const prices = (deploymentId: keyof typeof deployments) => deployments[deploymentId].pricing;
 		expect(catalog.graph.models['gpt-5-search-api-2025-10-14']).toMatchObject({
-			capabilities: {
-				functionCalling: false,
-				parallelFunctionCalling: false
-			},
+			capabilities: { functionCalling: false },
 			contextWindowTokens: 200_000,
 			maxOutputTokens: 100_000
 		});
+		// A model without function calling makes no parallel calls and takes no tool choice.
+		expect(
+			catalog.graph.deployments['openai-gpt-5-search-api-2025-10-14'].routes[
+				'openai-chat-completions'
+			].capabilities
+		).toMatchObject({ parallelFunctionCalling: false, toolChoice: false, toolChoiceNone: false });
 		for (const fastId of [
 			'openai-gpt-5.5-2026-04-23-fast',
 			'openai-gpt-5.6-luna-fast',

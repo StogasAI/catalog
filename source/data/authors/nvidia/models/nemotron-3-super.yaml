@@ -3,7 +3,7 @@ models:
   name: Nemotron 3 Super
   groupIds: [nemotron-3, nemotron-super]
   contextWindowTokens: 1048576
-  maxOutputTokens: 1048576
+  maxOutputTokens: 262144
   inputModalities: [text]
   outputModalities: [text]
   reasoning: optional

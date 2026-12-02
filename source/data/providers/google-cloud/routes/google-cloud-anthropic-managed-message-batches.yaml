@@ -12,7 +12,7 @@ routes:
   providerId: google-cloud
   hosting: anthropic
   interface: messages
-  acceptedInterfaces: [chat_completions, responses]
+  acceptedInterfaces: [chat_completions, responses, messages]
   batch: true
   inputModalities: [text, image]
   capabilities:

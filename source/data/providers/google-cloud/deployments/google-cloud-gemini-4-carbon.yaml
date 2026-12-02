@@ -9,10 +9,6 @@ deployments:
     model: gemini-4-carbon
     inferenceGeo: global
   requiredAccountOptions: [verified-enterprise-access]
-  overrides:
-    # One generateContent reply on v1 is one foreground segment of at most 65,536 tokens, and
-    # 32,768 without streaming. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon
-    maxOutputTokens: 65536
   # Google bills the full price and gives half of the net spend back later as credits, through
   # November 30, 2026, Pacific time, so the deployment states the price that Google bills.
   pricing:

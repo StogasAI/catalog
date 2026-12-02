@@ -1,12 +1,9 @@
 deployments:
   modelId: qwen4-max
-  routeIds: [chutes-standard-chat-completions]
+  routeIds: [chutes-chat-completions]
   upstream:
     model: Qwen/Qwen4-Max
     chuteId: 8cadfde4-1604-5e13-a753-8a3941add625
-  overrides:
-    maxOutputTokens: 131072
-    reasoningEfforts: []
   pricing:
     input_tokens:
       per_mill_tokens: '1.5'

@@ -1,15 +1,13 @@
 deployments:
   modelId: glm-5.3
-  routeIds: [chutes-standard-chat-completions]
+  routeIds: [chutes-chat-completions]
   upstream:
     model: zai-org/GLM-5.3
     chuteId: 1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603
   overrides:
-    maxOutputTokens: 131072
     # Probed 2026-11-07: replies ignore the json_schema.
     capabilities:
       structuredOutputs: false
-    reasoningEfforts: []
   # Reviewed 2026-11-30: https://api.chutes.ai/chutes/1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603
   pricing:
     input_tokens:

@@ -287,8 +287,8 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 	}
 );
 // Bedrock's batch inference, through the same profiles, for the models that AWS prices it for: input
-// and output tokens only, at half of each profile's price. The customer's S3 buckets hold the
-// requests and results, so where and for how long is unknown.
+// and output tokens only, at half of each profile's price, since batch jobs cache no prompts. The
+// customer's S3 buckets hold the requests and results, so where and for how long is unknown.
 const batch: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES | 'us' | 'us-gov')[]>> = {
 	'claude-haiku-4-5': ['au', 'eu', 'in', 'jp', 'us'],
 	'claude-opus-5': ['au', 'eu', 'in', 'us', 'us-gov'],
@@ -321,7 +321,11 @@ for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]
 				},
 				half(geo === 'global' ? global : geo === 'us-gov' ? fifthMore(global) : us)
 			),
-			capabilities: { ...claudeCapabilities(model, capabilities), streaming: false },
+			capabilities: {
+				...claudeCapabilities(model, capabilities),
+				explicitPromptCaching: false,
+				streaming: false
+			},
 			routeIds: ['aws-bedrock-batch-messages']
 		});
 	}
@@ -432,11 +436,13 @@ for (const [model, profile, global, geographic] of [
 }
 // Models that Bedrock runs only in the Region of each request, by their own IDs, at the same prices
 // in each US Region. Bedrock caches none of their prompts and leaves every document out of them.
+// Mistral Large 3 alone reads images, and Bedrock refuses one in a tool message.
 const usRegions = ['us-east-1', 'us-east-2', 'us-west-2'];
 const inRegionCapabilities = {
 	...chatCapabilities,
 	explicitPromptCaching: false,
-	implicitPromptCaching: false
+	implicitPromptCaching: false,
+	toolResultImages: false
 };
 const tokens = (input: string, output: string) => ({
 	input_tokens: { per_mill_tokens: input },
@@ -482,7 +488,6 @@ for (const expected of [
 		maxOutputTokens: 32768,
 		modelContextWindowTokens: 131072,
 		modelId: 'qwen3-32b',
-		modelMaxOutputTokens: 131072,
 		pricing: tokens('0.15', '0.6'),
 		upstream: 'qwen.qwen3-32b-v1:0',
 		withoutSampling: ['logitBias']
@@ -494,14 +499,11 @@ for (const expected of [
 		maxOutputTokens: 262144,
 		modelContextWindowTokens: 1048576,
 		modelId: 'nemotron-3-super',
-		modelMaxOutputTokens: 1048576,
 		pricing: tokens('0.15', '0.65'),
 		upstream: 'nvidia.nemotron-super-3-120b'
 	},
 	{
 		authorId: 'mistral-ai',
-		// Bedrock refuses an image in a tool message.
-		capabilities: { ...inRegionCapabilities, toolResultImages: false },
 		contextWindowTokens: 262144,
 		inputModalities: ['text', 'image'],
 		maxOutputTokens: 262144,
@@ -617,12 +619,12 @@ describe('AWS onboarding contract', () => {
 					]
 				},
 				{
-					capabilities: { streaming: false },
+					capabilities: { explicitPromptCaching: false, streaming: false },
 					documentFormats: formats,
 					id: 'aws-bedrock-batch-messages',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses'],
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				},
 				{
@@ -649,7 +651,7 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-claude-platform-message-batches',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses'],
+					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				}
 			],

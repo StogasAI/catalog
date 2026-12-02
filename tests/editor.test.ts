@@ -386,7 +386,7 @@ describe('catalog editor graph', () => {
 		expect(
 			lineageForSelection(catalog, 'deployment:chutes-glm-5.2', {
 				deploymentId: 'chutes-glm-5.2',
-				routeId: 'chutes-chat-completions'
+				routeId: 'chutes-chat-completions-tee'
 			})
 		).toMatchObject([
 			{ type: 'author', id: 'z-ai' },
@@ -394,7 +394,7 @@ describe('catalog editor graph', () => {
 			{ type: 'group', id: 'glm-5' },
 			{ type: 'model', id: 'glm-5.2' },
 			{ type: 'deployment', id: 'chutes-glm-5.2' },
-			{ type: 'route', id: 'chutes-chat-completions' },
+			{ type: 'route', id: 'chutes-chat-completions-tee' },
 			{ type: 'provider', id: 'chutes' }
 		]);
 		expect(lineageForSelection(catalog, 'route:openai-responses', {})).toMatchObject([

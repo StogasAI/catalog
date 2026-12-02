@@ -11,7 +11,6 @@ deployments:
   retirementDate: 2028-02-20
   overrides:
     contextWindowTokens: 1000000
-    maxOutputTokens: 384000
     # Probed 2026-10-14: several tool calls per turn, even with parallel_tool_calls false, and json_schema output holds.
     capabilities:
       explicitPromptCaching: false

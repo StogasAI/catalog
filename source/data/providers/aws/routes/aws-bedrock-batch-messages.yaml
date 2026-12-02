@@ -10,7 +10,7 @@
 routes:
   providerId: aws
   interface: messages
-  acceptedInterfaces: [chat_completions, responses]
+  acceptedInterfaces: [chat_completions, responses, messages]
   batch: true
   inputModalities: [text, image]
   capabilities:
@@ -18,7 +18,9 @@ routes:
     functionCalling: true
     parallelFunctionCalling: true
     implicitPromptCaching: false
-    explicitPromptCaching: true
+    # Prompt caching runs only on on-demand inference, not on batch jobs. Reviewed 2026-12-02:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    explicitPromptCaching: false
     structuredOutputs: true
     systemMessages: true
     toolChoice: true

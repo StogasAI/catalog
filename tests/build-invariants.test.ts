@@ -21,7 +21,7 @@ const capabilities = {
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
-	toolResultDocuments: true
+	toolResultDocuments: false
 };
 
 const sampling = {
@@ -133,6 +133,7 @@ function sourceFixture() {
 					upstream: { model: 'gpt-test' } as Record<string, unknown>,
 					pricing: {
 						input_tokens: { per_mill_tokens: '1' },
+						cached_input_tokens: { per_mill_tokens: '0.5' },
 						output_tokens: { per_mill_tokens: '2' }
 					}
 				}
@@ -170,6 +171,21 @@ function addSecondOpenAIRoute(source: Source) {
 		capabilities: structuredClone(capabilities),
 		sampling: structuredClone(sampling),
 		dataHandling: { endToEndEncrypted: false }
+	};
+}
+
+/** A route as a batch API, which runs a file of requests as one job and never streams. */
+function asBatch(source: Source, routeId: string) {
+	const route = source.graph.routes[routeId];
+	route.batch = true;
+	route.capabilities.streaming = false;
+}
+
+/** A second deployment of the model that serves the model's own values. */
+function addPlainDeployment(source: Source) {
+	source.graph.deployments['openai-gpt-test-us'] = {
+		...structuredClone(source.graph.deployments['openai-gpt-test']),
+		upstream: { model: 'gpt-test', inferenceGeo: 'us' }
 	};
 }
 
@@ -223,7 +239,7 @@ function asAzureClaude(source: Source) {
 	source.graph.routes['azure-anthropic-messages'] = {
 		...source.graph.routes['azure-responses'],
 		interface: 'messages',
-		acceptedInterfaces: ['chat_completions', 'responses']
+		acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 	};
 	delete source.graph.routes['azure-responses'];
 	source.graph.deployments['azure-gpt-test'].routeIds = ['azure-anthropic-messages'];
@@ -962,9 +978,17 @@ describe('catalog source compiler invariants', () => {
 		[
 			'rejects a batch route that withdraws a way of serving, which it never offers',
 			(source) => {
-				Object.assign(source.graph.routes['openai-responses'], { batch: true, stogasByok: false });
+				asBatch(source, 'openai-responses');
+				source.graph.routes['openai-responses'].stogasByok = false;
 			},
 			'openai-responses: stogasByok is false already'
+		],
+		[
+			'rejects a batch route that streams',
+			(source) => {
+				source.graph.routes['openai-responses'].batch = true;
+			},
+			'openai-responses: a batch route cannot stream'
 		],
 		[
 			'rejects a deployment that withdraws a way that its routes do not offer',
@@ -982,14 +1006,14 @@ describe('catalog source compiler invariants', () => {
 					'openai-chat-completions',
 					'openai-responses'
 				];
-				Object.assign(source.graph.routes['openai-chat-completions'], { batch: true });
+				asBatch(source, 'openai-chat-completions');
 			},
 			'openai-gpt-test: split the batch routes from the others'
 		],
 		[
 			'rejects a service tier on a batch deployment',
 			(source) => {
-				Object.assign(source.graph.routes['openai-responses'], { batch: true });
+				asBatch(source, 'openai-responses');
 				Object.assign(source.graph.deployments['openai-gpt-test'].upstream, {
 					serviceTier: 'flex'
 				});
@@ -1052,6 +1076,7 @@ describe('catalog source compiler invariants', () => {
 			deployment.routes['openai-responses'];
 		expect(promotion.graph.deployments['openai-gpt-test'].pricing).toEqual({
 			input_tokens: { per_mill_tokens: '1' },
+			cached_input_tokens: { per_mill_tokens: '0.5' },
 			output_tokens: { per_mill_tokens: '1' }
 		});
 		expect(chainHash(promotion.graph.deployments['openai-gpt-test'])).not.toBe(
@@ -1069,6 +1094,7 @@ describe('catalog source compiler invariants', () => {
 		expect(promotionAgain.graph).toEqual(promotion.graph);
 		expect(raised.graph.deployments['openai-gpt-test'].pricing).toEqual({
 			input_tokens: { per_mill_tokens: '0.5' },
+			cached_input_tokens: { per_mill_tokens: '0.5' },
 			output_tokens: { per_mill_tokens: '2' }
 		});
 		// The promotion changes the price and so the chain, and nothing else.
@@ -1183,6 +1209,7 @@ describe('catalog source compiler invariants', () => {
 			catalogAt(catalog, new Date(time)).deployments['openai-gpt-test'].pricing;
 		const prices = (input: string, output: string) => ({
 			input_tokens: { per_mill_tokens: input },
+			cached_input_tokens: { per_mill_tokens: '0.5' },
 			output_tokens: { per_mill_tokens: output }
 		});
 		expect(pricing('2026-11-01T00:00:00Z')).toEqual(prices('0.5', '2'));
@@ -1432,6 +1459,7 @@ describe('catalog source compiler invariants', () => {
 
 		test('materializes valid narrowing', () => {
 			const valid = changed((source) => {
+				addPlainDeployment(source);
 				source.graph.deployments['openai-gpt-test'].overrides = {
 					contextWindowTokens: 800,
 					maxOutputTokens: 100,
@@ -1455,6 +1483,7 @@ describe('catalog source compiler invariants', () => {
 			const valid = changed((source) => {
 				source.graph.models['gpt-test'].outputModalities = ['text', 'image'];
 				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				addPlainDeployment(source);
 				source.graph.deployments['openai-gpt-test'].overrides = {
 					maxInputTokens: 600,
 					inputModalities: ['text'],
@@ -1514,6 +1543,7 @@ describe('catalog source compiler invariants', () => {
 				'modality the route lacks',
 				(source: Source) => {
 					source.graph.routes['openai-responses'].inputModalities = ['text'];
+					source.graph.routes['openai-responses'].capabilities.toolResultImages = false;
 					source.graph.deployments['openai-gpt-test'].overrides = { inputModalities: ['text'] };
 				},
 				'overrides.inputModalities does not change what the deployment serves'
@@ -1658,6 +1688,7 @@ describe('catalog source compiler invariants', () => {
 			const source = sourceFixture();
 			addSecondOpenAIRoute(source);
 			source.graph.routes['openai-chat-completions'].capabilities.streaming = false;
+			source.graph.routes['openai-chat-completions'].capabilities.toolResultImages = false;
 			source.graph.routes['openai-chat-completions'].inputModalities = ['text'];
 			source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
 			source.graph.deployments['openai-gpt-test'].routeIds.push('openai-chat-completions');
@@ -1667,7 +1698,11 @@ describe('catalog source compiler invariants', () => {
 			expect(routes['openai-chat-completions'].inputModalities).toEqual(['text']);
 			expect(routes['openai-responses'].inputModalities).toEqual(['text', 'image']);
 			// The deployment's prices hold on both routes, and each route prices the tools that it runs.
-			expect(Object.keys(pricing)).toEqual(['input_tokens', 'output_tokens']);
+			expect(Object.keys(pricing)).toEqual([
+				'input_tokens',
+				'cached_input_tokens',
+				'output_tokens'
+			]);
 			expect(routes['openai-chat-completions'].hostedTools).toEqual({});
 			expect(routes['openai-responses'].hostedTools).toEqual({
 				web_search: { dataHandling: {}, pricing: openaiWebSearch('10').pricing }
@@ -1908,29 +1943,28 @@ describe('catalog source compiler invariants', () => {
 						retentionDays: null,
 						trainingUse: false,
 						zeroDataRetention: false,
-						tee: true,
 						teeVerified: false
 					}
 				} as never;
-				source.graph.routes['chutes-chat-completions'] = {
+				source.graph.routes['chutes-chat-completions-tee'] = {
 					providerId: 'chutes',
 					interface: 'chat_completions',
 					acceptedInterfaces: ['chat_completions'],
 					inputModalities: ['text'],
-					capabilities: structuredClone(capabilities),
+					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
-					dataHandling: { endToEndEncrypted: true },
+					dataHandling: { endToEndEncrypted: true, tee: true },
 					hostedTools: []
 				};
-				source.graph.routes['chutes-standard-chat-completions'] = {
+				source.graph.routes['chutes-chat-completions'] = {
 					providerId: 'chutes',
 					hosting: 'unknown',
 					interface: 'chat_completions',
 					acceptedInterfaces: ['chat_completions'],
 					inputModalities: ['text'],
-					capabilities: structuredClone(capabilities),
+					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
-					dataHandling: { endToEndEncrypted: false, trainingUse: null, tee: false },
+					dataHandling: { endToEndEncrypted: false, trainingUse: null },
 					hostedTools: []
 				};
 				source.graph.deployments[id] = {
@@ -1940,6 +1974,7 @@ describe('catalog source compiler invariants', () => {
 					upstream: { model: 'org/gpt-test', chuteId, ...upstream } as never,
 					pricing: {
 						input_tokens: { per_mill_tokens: '1' },
+						cached_input_tokens: { per_mill_tokens: '0.5' },
 						output_tokens: { per_mill_tokens: '2' }
 					}
 				};
@@ -1949,14 +1984,14 @@ describe('catalog source compiler invariants', () => {
 		test.each([
 			{
 				name: 'Chutes runs it on an encrypted route, with a GPU count',
-				routeId: 'chutes-chat-completions',
+				routeId: 'chutes-chat-completions-tee',
 				hosting: 'chutes',
 				upstream: { gpuCount: 8 },
 				id: 'chutes-gpt-test'
 			},
 			{
 				name: 'Chutes forwards it on a standard route to an operator that it does not name',
-				routeId: 'chutes-standard-chat-completions',
+				routeId: 'chutes-chat-completions',
 				hosting: 'unknown',
 				upstream: {},
 				id: 'chutes-gpt-test-unknown-hosted'
@@ -1974,10 +2009,15 @@ describe('catalog source compiler invariants', () => {
 		});
 
 		test.each([
-			['an encrypted route without a GPU count', 'chutes-chat-completions', {}, 'chutes-gpt-test'],
+			[
+				'an encrypted route without a GPU count',
+				'chutes-chat-completions-tee',
+				{},
+				'chutes-gpt-test'
+			],
 			[
 				'a standard route with a GPU count',
-				'chutes-standard-chat-completions',
+				'chutes-chat-completions',
 				{ gpuCount: 8 },
 				'chutes-gpt-test-unknown-hosted'
 			]
@@ -1988,11 +2028,14 @@ describe('catalog source compiler invariants', () => {
 		});
 
 		test('rejects a deployment whose routes take different selectors', () => {
-			const source = chutesSource('chutes-chat-completions', { gpuCount: 8 });
+			const source = chutesSource('chutes-chat-completions-tee', { gpuCount: 8 });
 			// Both routes are Chat Completions, so the deployment needs a route of another interface.
-			source.graph.routes['chutes-standard-chat-completions'].interface = 'responses';
+			Object.assign(source.graph.routes['chutes-chat-completions'], {
+				interface: 'responses',
+				acceptedInterfaces: ['responses']
+			});
 			const deployment = source.graph.deployments['chutes-gpt-test'];
-			deployment.routeIds.push('chutes-standard-chat-completions');
+			deployment.routeIds.push('chutes-chat-completions');
 			// The routes name different hostings, so the deployment must name its own.
 			expect(() => buildCatalog(source)).toThrow(
 				'chutes-gpt-test: its routes name different hostings, so name its own'
@@ -2639,7 +2682,7 @@ describe('catalog source compiler invariants', () => {
 
 		const batch = changed((source) => {
 			asAzure(source);
-			source.graph.routes['azure-responses'].batch = true;
+			asBatch(source, 'azure-responses');
 			const deployment = source.graph.deployments['azure-gpt-test'];
 			deployment.upstream.deploymentType = 'data_zone_batch_us';
 			source.graph.deployments = { 'azure-gpt-test-batch-us': deployment };
@@ -2798,11 +2841,13 @@ describe('catalog source compiler invariants', () => {
 			expect(
 				retention((source) => (source.graph.models['gpt-test'].minimumRetentionDays = 7))
 			).toBe(30);
-			// No requirement states a retention that the provider leaves unknown.
+			// No requirement states a retention that the provider leaves unknown, and no option
+			// reaches the record then, because each sets the retention.
 			expect(
 				retention((source) => {
 					source.graph.models['gpt-test'].minimumRetentionDays = 31;
 					source.graph.providers.openai.dataHandling.retentionDays = null;
+					source.graph.providers.openai.accountOptions = undefined;
 				})
 			).toBeNull();
 		});
@@ -3059,7 +3104,7 @@ describe('catalog source compiler invariants', () => {
 				'Azure Global Standard on a batch route',
 				(source: Source) => {
 					asAzure(source);
-					source.graph.routes['azure-responses'].batch = true;
+					asBatch(source, 'azure-responses');
 				},
 				'azure-gpt-test: only an Azure batch deployment type serves batch routes'
 			],
@@ -3195,6 +3240,7 @@ describe('catalog source compiler invariants', () => {
 			buildCatalog(
 				changed((candidate) => {
 					candidate.graph.routes['openai-responses'].interface = 'chat_completions';
+					candidate.graph.routes['openai-responses'].acceptedInterfaces = ['chat_completions'];
 					candidate.graph.deployments['openai-gpt-test'].upstream.reasoningMode = 'pro';
 				})
 			)
@@ -3233,10 +3279,20 @@ describe('catalog source compiler invariants', () => {
 		expect(() =>
 			buildCatalog(
 				changed((candidate) => {
-					route(candidate).interface = 'chat_completions';
+					const accepting = route(candidate);
+					accepting.interface = 'chat_completions';
+					accepting.acceptedInterfaces = ['chat_completions'];
 				})
 			)
 		).toThrow('routes must have different interfaces');
+		// A route takes requests of its own API.
+		expect(() =>
+			buildCatalog(
+				changed((candidate) => {
+					route(candidate).interface = 'chat_completions';
+				})
+			)
+		).toThrow('openai-responses: acceptedInterfaces must list chat_completions');
 	});
 
 	test('allows fixed reasoning mode for an Azure-hosted OpenAI-author model', () => {
@@ -3298,12 +3354,22 @@ describe('route document formats', () => {
 
 	test('keep provider-processed PDFs for a text-only model', () => {
 		const source = sourceFixture();
-		source.graph.routes['openai-responses'].documentFormats = documents;
+		asAnthropic(source);
+		source.graph.routes['anthropic-messages'].documentFormats = documents;
 		source.graph.models['gpt-test'].inputModalities = ['text'];
 		const { graph } = buildCatalog(source);
-		expect(graph.routes['openai-responses'].documentFormats).toEqual(documents);
-		expect(graph.deployments['openai-gpt-test'].routes['openai-responses'].inputModalities).toEqual(
-			['text']
+		expect(graph.routes['anthropic-messages'].documentFormats).toEqual(documents);
+		expect(
+			graph.deployments['anthropic-gpt-test-us'].routes['anthropic-messages'].inputModalities
+		).toEqual(['text']);
+	});
+
+	test('refuse a PDF on an OpenAI record that takes no images', () => {
+		const source = sourceFixture();
+		source.graph.routes['openai-responses'].documentFormats = documents;
+		source.graph.models['gpt-test'].inputModalities = ['text'];
+		expect(() => buildCatalog(source)).toThrow(
+			'openai-gpt-test on openai-responses: OpenAI reads a PDF only for a model that takes images'
 		);
 	});
 

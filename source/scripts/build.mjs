@@ -981,6 +981,45 @@ function narrowestInputLimits(...sources) {
 	};
 }
 
+// What a record keeps of the facts that its route states for every model on it: no tool result with
+// images or documents that it cannot take, no limit on content that it cannot take, no parallel
+// calls without functions and no tool choice without a tool.
+function withoutUnusable(record, hostedTools) {
+	const images = record.inputModalities.includes('image');
+	const documents = record.documentFormats.mediaTypes.length > 0;
+	const functions = record.capabilities.functionCalling;
+	const none = (kind) => Object.fromEntries(inputLimitFields[kind].map((field) => [field, null]));
+	return {
+		...record,
+		capabilities: {
+			...record.capabilities,
+			parallelFunctionCalling: record.capabilities.parallelFunctionCalling && functions,
+			toolChoice: record.capabilities.toolChoice && (functions || hostedTools),
+			toolChoiceNone: record.capabilities.toolChoiceNone && (functions || hostedTools),
+			toolResultImages: record.capabilities.toolResultImages && images,
+			toolResultDocuments: record.capabilities.toolResultDocuments && documents
+		},
+		inputLimits: {
+			...record.inputLimits,
+			...(!images && { images: none('images') }),
+			...(!documents && { documents: none('documents') })
+		}
+	};
+}
+
+// The facts of a record that withoutUnusable takes away.
+function unusableFacts(record, hostedTools) {
+	const usable = withoutUnusable(record, hostedTools);
+	return [
+		...capabilityNames
+			.filter((name) => usable.capabilities[name] !== record.capabilities[name])
+			.map((name) => `capabilities.${name}`),
+		...Object.keys(inputLimitFields)
+			.filter((kind) => !same(usable.inputLimits[kind], record.inputLimits[kind]))
+			.map((kind) => `inputLimits.${kind}`)
+	];
+}
+
 function validateInputLimits(owner, limits) {
 	for (const [kind, value] of Object.entries(limits)) {
 		if (kind === 'requestBytes') continue;
@@ -1061,79 +1100,82 @@ function servedFacts(graph, model, deployment, hosting) {
 		const offers = route.hostedTools.filter(
 			(offer) => overrides.hostedTools?.[offer.tool] !== false
 		);
-		routes[routeId] = {
-			// The provider's account options that reach this record: those that cover its route,
-			// that the deployment does not remove, that set no fact which the deployment's own terms
-			// leave unknown, as Microsoft's preview terms do, whose retention is not under its model's
-			// minimum, and that the deployment requires or that change the record, by a fact that
-			// differs or a certification that it is eligible for.
-			accountOptions: graph.providers[route.providerId].accountOptions
-				.filter(
-					(option) =>
-						option.routes.includes(routeId) &&
-						overrides.accountOptions?.[option.id] !== false &&
-						!Object.keys(option.dataHandling).some((field) => selected[field] === null) &&
-						!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
-						(required.includes(option.id) ||
-							!same(withAccountOption(dataHandling, option.dataHandling), dataHandling) ||
-							option.grants.some((id) =>
-								dataHandling.certifications.includes(grantedCertifications[id])
-							))
-				)
-				.map((option) => option.id),
-			capabilities: Object.fromEntries(
-				capabilityNames.map((name) => [
-					name,
-					route.capabilities[name] &&
-						model.capabilities[name] !== false &&
-						overrides.capabilities?.[name] !== false
-				])
-			),
-			dataHandling: Object.fromEntries(
-				dataHandlingFields.map((field) => [field, dataHandling[field]])
-			),
-			documentFormats: Object.fromEntries(
-				['extensions', 'mediaTypes'].map((field) => [
-					field,
-					route.documentFormats[field].filter(
-						(format) => overrides.documentFormats?.[field].includes(format) ?? true
+		routes[routeId] = withoutUnusable(
+			{
+				// The provider's account options that reach this record: those that cover its route,
+				// that the deployment does not remove, that set no fact which the record leaves unknown,
+				// as Microsoft's preview terms leave retention, whose retention is not under its model's
+				// minimum, and that the deployment requires or that change the record, by a fact that
+				// differs or a certification that it is eligible for.
+				accountOptions: graph.providers[route.providerId].accountOptions
+					.filter(
+						(option) =>
+							option.routes.includes(routeId) &&
+							overrides.accountOptions?.[option.id] !== false &&
+							!Object.keys(option.dataHandling).some((field) => dataHandling[field] === null) &&
+							!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
+							(required.includes(option.id) ||
+								!same(withAccountOption(dataHandling, option.dataHandling), dataHandling) ||
+								option.grants.some((id) =>
+									dataHandling.certifications.includes(grantedCertifications[id])
+								))
 					)
-				])
-			),
-			hostedTools: Object.fromEntries(
-				offers.map((offer) => [
-					offer.tool,
-					{
-						// A deployment can state certifications of its own, so a tool keeps those of them
-						// that its list names, and no certification covers a remote MCP server.
-						dataHandling: toolFacts(
-							offer.tool === 'mcp' ? unknownDestination : offer.dataHandling,
-							dataHandling.certifications
-						),
-						pricing: structuredClone(offer.pricing ?? {})
-					}
-				])
-			),
-			inputLimits: narrowestInputLimits(
-				route.inputLimits,
-				model.inputLimits,
-				overrides.inputLimits ?? {}
-			),
-			inputModalities: (overrides.inputModalities ?? model.inputModalities).filter((modality) =>
-				route.inputModalities.includes(modality)
-			),
-			sampling: Object.fromEntries(
-				samplingNames.map((name) => [
-					name,
-					route.sampling[name] &&
-						model.sampling[name] !== false &&
-						overrides.sampling?.[name] !== false
-				])
-			),
-			reasoningEfforts: reasoningEfforts.filter(
-				(effort) => !interfaceEfforts || interfaceEfforts.includes(effort)
-			)
-		};
+					.map((option) => option.id),
+				capabilities: Object.fromEntries(
+					capabilityNames.map((name) => [
+						name,
+						route.capabilities[name] &&
+							model.capabilities[name] !== false &&
+							overrides.capabilities?.[name] !== false
+					])
+				),
+				dataHandling: Object.fromEntries(
+					dataHandlingFields.map((field) => [field, dataHandling[field]])
+				),
+				documentFormats: Object.fromEntries(
+					['extensions', 'mediaTypes'].map((field) => [
+						field,
+						route.documentFormats[field].filter(
+							(format) => overrides.documentFormats?.[field].includes(format) ?? true
+						)
+					])
+				),
+				hostedTools: Object.fromEntries(
+					offers.map((offer) => [
+						offer.tool,
+						{
+							// A deployment can state certifications of its own, so a tool keeps those of them
+							// that its list names, and no certification covers a remote MCP server.
+							dataHandling: toolFacts(
+								offer.tool === 'mcp' ? unknownDestination : offer.dataHandling,
+								dataHandling.certifications
+							),
+							pricing: structuredClone(offer.pricing ?? {})
+						}
+					])
+				),
+				inputLimits: narrowestInputLimits(
+					route.inputLimits,
+					model.inputLimits,
+					overrides.inputLimits ?? {}
+				),
+				inputModalities: (overrides.inputModalities ?? model.inputModalities).filter((modality) =>
+					route.inputModalities.includes(modality)
+				),
+				sampling: Object.fromEntries(
+					samplingNames.map((name) => [
+						name,
+						route.sampling[name] &&
+							model.sampling[name] !== false &&
+							overrides.sampling?.[name] !== false
+					])
+				),
+				reasoningEfforts: reasoningEfforts.filter(
+					(effort) => !interfaceEfforts || interfaceEfforts.includes(effort)
+				)
+			},
+			offers.length > 0
+		);
 	}
 	// A deployment whose routes cache no prompts has no shortest cached prompt.
 	const cachesPrompts = Object.values(routes).some(
@@ -1368,6 +1410,16 @@ function validateServedFacts(
 				}
 			}
 		}
+		// OpenAI gives the model each page of a PDF as an image beside its text, so only a model that
+		// takes images reads a PDF there (https://developers.openai.com/api/docs/guides/file-inputs).
+		if (
+			graph.routes[routeId].providerId === 'openai' &&
+			route.documentFormats.mediaTypes.includes('application/pdf') &&
+			!route.inputModalities.includes('image')
+		)
+			throw new Error(
+				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
+			);
 		// Only OpenAI's own Responses API runs file search, hosted shells and image generation. Claude's
 		// wire also runs remote MCP, and Gemini's generateContent also runs code. The gateway takes no
 		// code execution on Claude's wire.
@@ -1407,6 +1459,18 @@ function validateServedFacts(
 			}
 		}
 	}
+	// A cached token costs its own price, which the gateway requires of a route that caches, and a
+	// deployment whose routes cache nothing has no cached token to price.
+	const caches = Object.values(served.routes).some(
+		(route) => route.capabilities.implicitPromptCaching || route.capabilities.explicitPromptCaching
+	);
+	if (caches !== Object.hasOwn(served.pricing, 'cached_input_tokens')) {
+		throw new Error(
+			caches
+				? `${deploymentId} caches prompts, so it prices cached_input_tokens`
+				: `${deploymentId}.pricing.cached_input_tokens prices a cache that no route of it has`
+		);
+	}
 	for (const [meter, rates] of Object.entries(served.pricing)) {
 		for (const rate of Object.keys(rates)) {
 			const cutoff = /^per_mill_context_gt_([1-9][0-9]*)k$/.exec(rate)?.[1];
@@ -1443,6 +1507,53 @@ function rejectMaskedOverrides(graph, deploymentId, model, deployment, served, h
 			);
 		}
 	}
+}
+
+// A model's serving values, such as its output limit and reasoning controls, are what its
+// deployments serve unless they state their own, so each is one that a deployment keeps: a value
+// that every deployment replaces would show on the model's page while no request could get it. Its
+// window, its modalities and whether it reasons describe the model itself, which a provider can
+// narrow, and what it lacks everywhere also holds for a route that offers it later.
+function rejectUnservedModelFacts(graph, modelId, model, deployments) {
+	const stated = {
+		maxInputTokens: model.maxInputTokens !== model.contextWindowTokens,
+		maxOutputTokens: true,
+		reasoningEfforts: model.reasoningEfforts.length > 0,
+		reasoningMaxTokens: model.reasoningMaxTokens !== null,
+		reasoningDefault: model.reasoningDefault !== null
+	};
+	for (const [field, kept] of Object.entries(stated)) {
+		if (kept && deployments.every(({ deployment }) => deployment.overrides?.[field] !== undefined))
+			throw new Error(`${modelId}.${field} is replaced by each of its deployments`);
+	}
+	if (
+		model.promptCacheMinimumTokens !== null &&
+		deployments.every(({ deployment, hosting, served }) =>
+			same(
+				servedFacts(graph, { ...model, promptCacheMinimumTokens: null }, deployment, hosting),
+				served
+			)
+		)
+	)
+		throw new Error(
+			`${modelId}.promptCacheMinimumTokens is a minimum that none of its deployments keeps`
+		);
+}
+
+// A model states nothing that its own content and tools rule out already.
+function rejectImpliedModelFacts(modelId, model) {
+	const images = model.inputModalities.includes('image');
+	const implied = [
+		model.capabilities.functionCalling === false &&
+			model.capabilities.parallelFunctionCalling === false &&
+			'capabilities.parallelFunctionCalling',
+		!images && model.capabilities.toolResultImages === false && 'capabilities.toolResultImages',
+		!images && model.inputLimits.images && 'inputLimits.images'
+	].filter(Boolean);
+	if (implied.length > 0)
+		throw new Error(
+			`${modelId}: ${implied.join(', ')} follows from its other facts, so leave it out`
+		);
 }
 
 function validateDocumentFormats(value, owner) {
@@ -1684,6 +1795,12 @@ function compileGraph(source, places, companies) {
 				const provider = requireNode(sourceGraph.providers, route.providerId, routeId);
 				if (!providerInterfaces.has(route.interface))
 					throw new Error(`${routeId}: interface must be a provider API`);
+				// A route takes requests of its own API whenever clients can call that API.
+				if (
+					canonicalInterfaceRanks.has(route.interface) &&
+					!route.acceptedInterfaces.includes(route.interface)
+				)
+					throw new Error(`${routeId}: acceptedInterfaces must list ${route.interface}`);
 				validateCanonicalList(
 					route.acceptedInterfaces,
 					canonicalInterfaceRanks,
@@ -1713,6 +1830,9 @@ function compileGraph(source, places, companies) {
 					])
 				);
 				const { capabilities, sampling } = route;
+				// A batch runs a file of requests as one job and returns none of them as a stream.
+				if (route.batch === true && capabilities.streaming === true)
+					throw new Error(`${routeId}: a batch route cannot stream`);
 				validateInputLimits(routeId, route.inputLimits);
 				rejectRedundantOverride(
 					provider.dataHandling,
@@ -1739,39 +1859,44 @@ function compileGraph(source, places, companies) {
 				if (route.hosting !== undefined && !isCompany(companies, route.hosting))
 					throw new Error(`${routeId}: companies does not list the hosting ${route.hosting}`);
 				hostings.set(routeId, route.hosting ?? provider.companyId);
-				return [
-					routeId,
-					{
-						providerId: route.providerId,
-						endpoint: route.endpoint ?? null,
-						interface: route.interface,
-						acceptedInterfaces: [...route.acceptedInterfaces],
-						batch: route.batch === true,
-						supportsCancellation: route.supportsCancellation === true,
-						inputModalities: [...route.inputModalities],
-						documentFormats: structuredClone(route.documentFormats),
-						inputLimits: narrowestInputLimits(route.inputLimits),
-						capabilities: Object.fromEntries(
-							capabilityNames.map((name) => [name, capabilities[name] === true])
-						),
-						sampling: Object.fromEntries(
-							samplingNames.map((name) => [name, sampling[name] === true])
-						),
-						dataHandling: Object.fromEntries(
-							dataHandlingFields.map((field) => [field, dataHandling[field]])
-						),
-						hostedTools,
-						retirementDate,
-						...modes,
-						notes: [...provider.notes, ...ownNotes('route', routeId, route.notes)]
-					}
-				];
+				const record = {
+					providerId: route.providerId,
+					endpoint: route.endpoint ?? null,
+					interface: route.interface,
+					acceptedInterfaces: [...route.acceptedInterfaces],
+					batch: route.batch === true,
+					supportsCancellation: route.supportsCancellation === true,
+					inputModalities: [...route.inputModalities],
+					documentFormats: structuredClone(route.documentFormats),
+					inputLimits: narrowestInputLimits(route.inputLimits),
+					capabilities: Object.fromEntries(
+						capabilityNames.map((name) => [name, capabilities[name] === true])
+					),
+					sampling: Object.fromEntries(
+						samplingNames.map((name) => [name, sampling[name] === true])
+					),
+					dataHandling: Object.fromEntries(
+						dataHandlingFields.map((field) => [field, dataHandling[field]])
+					),
+					hostedTools,
+					retirementDate,
+					...modes,
+					notes: [...provider.notes, ...ownNotes('route', routeId, route.notes)]
+				};
+				// A route states its facts for every model on it, so none that no model on it could use.
+				const unusable = unusableFacts(record, hostedTools.length > 0);
+				if (unusable.length > 0)
+					throw new Error(
+						`${routeId}: ${unusable.join(', ')} needs content or a tool that the route does not take`
+					);
+				return [routeId, record];
 			})
 		)
 	};
 	const selectors = new Map();
 	const groupSelectors = new Map();
 	const deployments = {};
+	const modelDeployments = new Map();
 
 	function validateQualifierAliases(nodes, kind) {
 		const qualifiers = new Map();
@@ -1874,6 +1999,7 @@ function compileGraph(source, places, companies) {
 		}
 		validateSamplingRemovals(modelId, model.sampling);
 		validateInputLimits(modelId, model.inputLimits);
+		rejectImpliedModelFacts(modelId, model);
 		if (!reasoningValues.has(model.reasoning)) {
 			throw new Error(`${modelId}: invalid reasoning value`);
 		}
@@ -2166,6 +2292,10 @@ function compileGraph(source, places, companies) {
 			throw new Error(`${deploymentId}: fixed reasoning mode requires Responses routes`);
 		}
 		const served = servedFacts(graph, model, deployment, hosting);
+		modelDeployments.set(deployment.modelId, [
+			...(modelDeployments.get(deployment.modelId) ?? []),
+			{ deployment, hosting, served }
+		]);
 		// A required option reaches the record on each of the deployment's routes, in the provider's
 		// order, which no filter of servedFacts may undo.
 		const required = deployment.requiredAccountOptions ?? [];
@@ -2178,6 +2308,11 @@ function compileGraph(source, places, companies) {
 			)
 				throw new Error(
 					`${deploymentId}.requiredAccountOptions must list options of its provider that cover ${routeId}, in the provider's order, once each`
+				);
+			// Every customer on Stogas's own account shares that account's prompt cache.
+			if (modes.stogasManaged && route.dataHandling.isolatedPromptCache)
+				throw new Error(
+					`${deploymentId} on ${routeId}: Stogas's own account shares its prompt cache`
 				);
 		}
 		validateServedFacts(
@@ -2263,6 +2398,8 @@ function compileGraph(source, places, companies) {
 		};
 	}
 
+	for (const [modelId, served] of modelDeployments)
+		rejectUnservedModelFacts(graph, modelId, graph.models[modelId], served);
 	validateAccountOptions(graph, deployments, places, companies);
 
 	// A requested tier moves a model selector to, and the gateway bills a Fast request that the

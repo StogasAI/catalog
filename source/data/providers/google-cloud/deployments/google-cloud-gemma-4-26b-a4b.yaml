@@ -15,8 +15,6 @@ deployments:
       # The model calls the tool under tool_choice none (capture
       # google-cloud/chat-completions-tool-choice-none).
       toolChoiceNone: false
-    # Google refuses a max_tokens above 32,768 (capture google-cloud/chat-completions-limits).
-    maxOutputTokens: 32768
     # Google turns thinking off by default, and the model ignores every effort. Reviewed 2026-11-22:
     # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/capabilities/thinking
     # and capture google-cloud/chat-completions-reasoning.

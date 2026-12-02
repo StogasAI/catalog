@@ -4,11 +4,10 @@ models:
   groupIds: [qwen3.8]
   # 262,144 tokens natively, which the model card extends to 1,010,000.
   contextWindowTokens: 1010000
-  maxOutputTokens: 1010000
+  maxOutputTokens: 131072
   inputModalities: [text]
   outputModalities: [text]
   reasoning: required
-  reasoningEfforts: [low, medium, xhigh]
   openWeights: true
   weightsUrl: https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B
   releaseDate: 2026-08-12

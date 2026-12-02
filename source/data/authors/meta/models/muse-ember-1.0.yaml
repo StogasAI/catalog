@@ -9,7 +9,9 @@ models:
   name: Muse Ember
   groupIds: [muse]
   contextWindowTokens: 1048576
-  maxOutputTokens: 524288
+  # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
+  # context window (capture google-cloud/responses-limits).
+  maxOutputTokens: 1048576
   inputModalities: [text, image, audio, video]
   outputModalities: [text]
   reasoning: required

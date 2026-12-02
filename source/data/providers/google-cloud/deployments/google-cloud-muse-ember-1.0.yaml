@@ -10,9 +10,6 @@ deployments:
     model: muse-ember-1.0
     inferenceGeo: global
   overrides:
-    # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
-    # context window (capture google-cloud/responses-limits).
-    maxOutputTokens: 1048576
     capabilities:
       # The model calls the tool or writes the call into its text under tool_choice none (capture
       # google-cloud/responses-tools).

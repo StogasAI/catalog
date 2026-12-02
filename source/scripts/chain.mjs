@@ -4,8 +4,9 @@
 // the route keep only what the deployment does not state. A route's retirement date is its own:
 // the deployment's date covers all its routes, so the route keeps an earlier date of its own.
 // Each node keeps the notes that it states, so a chain shows each note once, on its node; the
-// records of a route and a deployment also repeat the notes of their parents. Group membership and the model's efforts for each interface are
-// not facts of the path: the route's efforts already apply them.
+// records of a route and a deployment also repeat the notes of their parents. Group membership,
+// the model's efforts for each interface, its successors and the account options that do not
+// reach the record are not facts of the path, so a new model or option elsewhere keeps the hash.
 export function catalogChain(graph, deploymentId, routeId) {
 	const { routes, ...deployment } = requireNode(graph.deployments, deploymentId);
 	const { chainHash: _chainHash, ...routeFacts } = requireNode(routes, routeId);
@@ -13,9 +14,11 @@ export function catalogChain(graph, deploymentId, routeId) {
 	const {
 		groupIds: _groups,
 		reasoningEffortsByInterface: _efforts,
+		successorIds: _successors,
 		...model
 	} = requireNode(graph.models, deployment.modelId);
 	const route = requireNode(graph.routes, routeId);
+	const { accountOptions, ...provider } = requireNode(graph.providers, route.providerId);
 	return {
 		author: { id: model.authorId, data: requireNode(graph.authors, model.authorId) },
 		model: { id: deployment.modelId, data: noted(unstated(model, served), model.notes) },
@@ -30,7 +33,13 @@ export function catalogChain(graph, deploymentId, routeId) {
 				ownNotes(route.notes, 'route')
 			)
 		},
-		provider: { id: route.providerId, data: requireNode(graph.providers, route.providerId) }
+		provider: {
+			id: route.providerId,
+			data: {
+				...provider,
+				accountOptions: accountOptions.filter((option) => served.accountOptions.includes(option.id))
+			}
+		}
 	};
 }
 

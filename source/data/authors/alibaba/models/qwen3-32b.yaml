@@ -3,7 +3,7 @@ models:
   name: Qwen3 32B
   groupIds: [qwen3]
   contextWindowTokens: 131072
-  maxOutputTokens: 131072
+  maxOutputTokens: 32768
   inputModalities: [text]
   outputModalities: [text]
   reasoning: optional

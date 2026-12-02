@@ -3,6 +3,22 @@ deployments:
   routeIds: [openai-chat-completions]
   upstream:
     model: gpt-5-search-api-2025-10-14
+  overrides:
+    # OpenAI reads a PDF as its text and an image of each page, and only for a model that takes
+    # images. Reviewed 2026-12-02: https://developers.openai.com/api/docs/guides/file-inputs
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+    # The model refuses every sampling parameter, as it refuses reasoning_effort and verbosity.
+    # Reported 2025-10-18:
+    # https://community.openai.com/t/setting-reasoning-effort-with-the-new-gpt-5-search-api-chatcompletions-model/1362548
+    sampling:
+      temperature: false
+      topP: false
+      frequencyPenalty: false
+      presencePenalty: false
+      seed: false
+      logitBias: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.25'
