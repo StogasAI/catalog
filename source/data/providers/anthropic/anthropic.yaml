@@ -3,19 +3,22 @@ providers:
   stogasByok: true
   companyId: anthropic
   # Under a zero data retention arrangement Anthropic stores no prompt or response of the Messages
-  # API once it has returned the response. The Batch API is outside the arrangement, and the Fable
-  # and Mythos models keep their 30 days (minimumRetentionDays). An organization that has signed
-  # the business associate agreement and enabled HIPAA readiness may send protected health
-  # information through the Messages API. Anthropic's API reports neither.
-  # Reviewed 2026-11-19: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+  # API once it has returned the response, but it still keeps content that its trust and safety
+  # systems flag, for up to 2 years, so the option ends routine retention without zero data
+  # retention, as Azure's abuse monitoring does. Enterprise Frontier Safeguards, in beta, writes
+  # flagged content to the customer's own storage instead, and no option states it yet. The Batch
+  # API is outside both, and the Fable and Mythos models keep their 30 days (minimumRetentionDays).
+  # An organization that has signed the business associate agreement and enabled HIPAA readiness
+  # may send protected health information through the Messages API. Anthropic's API reports
+  # neither.
+  # Reviewed 2026-12-02: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+  # and https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview
   accountOptions:
     - id: zero-data-retention
       name: Zero data retention
       routes: [anthropic-messages]
       dataHandling:
-        storageLocation: none
         retentionDays: 0
-        zeroDataRetention: true
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [anthropic-messages]

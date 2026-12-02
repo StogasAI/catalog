@@ -593,7 +593,7 @@ describe('Google Cloud onboarding contract', () => {
 			provider: {
 				accountOptions: [
 					{
-						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },
+						dataHandling: { retentionDays: 0 },
 						grants: [],
 						group: null,
 						id: 'zero-data-retention',

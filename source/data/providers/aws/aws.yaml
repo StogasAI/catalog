@@ -3,7 +3,8 @@ providers:
   stogasByok: true
   companyId: amazon
   # Claude Platform on AWS follows the retention of Anthropic's own API, and Anthropic enables zero
-  # data retention for an organization on request. Reviewed 2026-11-19:
+  # data retention for an organization on request, which keeps flagged content as on Anthropic's
+  # own API (anthropic.yaml). Reviewed 2026-12-02:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#what-zdr-covers
   # A customer accepts AWS's business associate agreement in AWS Artifact, and it covers Amazon
   # Bedrock and each of its generally available features, such as the Chat Completions API and
@@ -15,9 +16,7 @@ providers:
       name: Anthropic zero data retention
       routes: [aws-claude-platform-messages]
       dataHandling:
-        storageLocation: none
         retentionDays: 0
-        zeroDataRetention: true
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]

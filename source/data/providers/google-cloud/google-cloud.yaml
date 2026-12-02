@@ -4,17 +4,16 @@ providers:
   stogasByok: true
   companyId: google
   # Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own
-  # API, and Anthropic enables zero data retention for an organization on request. Google's API
-  # does not report it. Reviewed 2026-11-19:
+  # API, and Anthropic enables zero data retention for an organization on request, which keeps
+  # flagged content as on Anthropic's own API (anthropic.yaml). Google's API does not report it.
+  # Reviewed 2026-12-02:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#what-zdr-covers
   accountOptions:
     - id: zero-data-retention
       name: Anthropic zero data retention
       routes: [google-cloud-anthropic-managed-messages]
       dataHandling:
-        storageLocation: none
         retentionDays: 0
-        zeroDataRetention: true
     - id: claude-mythos-access
       name: Anthropic Claude Mythos access
       routes:
