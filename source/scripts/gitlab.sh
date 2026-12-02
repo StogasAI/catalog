@@ -16,12 +16,17 @@ fetch /tmp/cue.tar.gz \
   5d644c1305a2b86504c8dcd2ec829cf5b4999efc2cf51ee375624e0455f774ae
 tar --extract --gzip --file /tmp/cue.tar.gz --directory /usr/local/bin cue
 fetch /usr/local/bin/cosign \
-  https://github.com/sigstore/cosign/releases/download/v3.1.4/cosign-linux-amd64 \
-  424e2c97d0b45fd7a6b608a87f090f35633f4c23ece5f092d48bba11aaf4bbfa
+  https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 \
+  318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6
 chmod 755 /usr/local/bin/cosign
 
 node source/scripts/build.mjs --check
 node source/scripts/create-proposal.mjs "${CI_COMMIT_TAG#catalog-v}" release-proposal
 node source/scripts/provenance.mjs release-proposal > /tmp/statement.json
-# Cosign signs with a Fulcio certificate for the job's ID token and logs the proof in Rekor.
-cosign attest-blob --statement /tmp/statement.json --bundle gitlab-attestation.jsonl --yes
+# Cosign signs with a Fulcio certificate for the job's ID token and logs the proof in the Rekor v2
+# log that Sigstore's TUF repository names, with a timestamp that dates the entry. Verifiers accept
+# GitLab's proof only from Rekor v2, whose every entry can be read, so no proof made in the
+# project's name can go unseen.
+cosign signing-config create --with-default-rekor-v2 --out /tmp/signing-config.json
+cosign attest-blob --signing-config /tmp/signing-config.json --statement /tmp/statement.json \
+  --bundle gitlab-attestation.jsonl --yes
