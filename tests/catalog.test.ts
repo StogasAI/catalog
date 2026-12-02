@@ -10,6 +10,7 @@ import {
 import { ancestorGroupIds } from '../source/scripts/model-groups.mjs';
 import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
+import { claudeMCPOffer } from './cloud-claude';
 import { catalog, catalogRoot } from './generated-catalog';
 
 const graphNodeTypes = ['authors', 'models', 'providers', 'routes', 'deployments'] as const;
@@ -508,8 +509,8 @@ describe('compiled catalog', () => {
 			retentionDays: 30,
 			zeroDataRetention: false
 		});
-		// Search and fetch run outside inference_geo, and fetch sends URLs to website publishers, who
-		// can keep them.
+		// Search and fetch run outside inference_geo, fetch sends URLs to website publishers, who can
+		// keep them, and the request names the MCP server.
 		expect(catalog.graph.routes['anthropic-messages'].hostedTools).toEqual([
 			{
 				tool: 'web_search',
@@ -527,12 +528,13 @@ describe('compiled catalog', () => {
 					// Anthropic's business associate agreement does not cover web fetch.
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
-			}
+			},
+			claudeMCPOffer
 		]);
 		const servedOpus =
 			catalog.graph.deployments['anthropic-claude-opus-5-us'].routes['anthropic-messages'];
 		expect(servedOpus.hostedTools.web_search.pricing).toHaveProperty('anthropic_web_search_calls');
-		expect(Object.keys(servedOpus.hostedTools)).toEqual(['web_fetch', 'web_search']);
+		expect(Object.keys(servedOpus.hostedTools)).toEqual(['mcp', 'web_fetch', 'web_search']);
 		// The deployment's own facts stay inference's: US processing.
 		expect(servedOpus.dataHandling.processingLocation).toBe('US');
 		// Anthropic keeps inputs and outputs for 30 days on every model, Fable and Mythos included.

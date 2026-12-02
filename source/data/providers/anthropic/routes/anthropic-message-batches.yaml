@@ -62,3 +62,6 @@ routes:
         retentionDays: null
         zeroDataRetention: false
         sharedWith: [unknown]
+    # Batch requests run the MCP connector as Messages requests do. Reviewed 2026-12-02:
+    # https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop
+    - tool: mcp

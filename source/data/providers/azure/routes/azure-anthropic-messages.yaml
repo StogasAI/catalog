@@ -40,8 +40,12 @@ routes:
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
-  # Claude runs the basic web search and web fetch versions on both hostings. Foundry bills Anthropic's
-  # per-feature rates; the US Data Zone multiplier applies only to tokens.
+  # Claude runs the basic web search and web fetch versions on both hostings. The model page also says that
+  # web fetch requires Anthropic hosting, but its next sentence names the version that Azure hosting runs,
+  # and Microsoft's announcement lists web fetch for Azure hosting. Reviewed 2026-12-02:
+  # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models and
+  # https://devblogs.microsoft.com/foundry/five-new-claude-capabilities-now-available-in-foundry/
+  # Foundry bills Anthropic's per-feature rates; the US Data Zone multiplier applies only to tokens.
   # Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing#claude-in-microsoft-foundry-pricing
   # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
   # and https://platform.claude.com/docs/en/manage-claude/data-residency. inference_geo covers model inference
@@ -74,3 +78,7 @@ routes:
         # Anthropic's business associate agreement does not cover web fetch. Reviewed 2026-11-22:
         # https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
         certifications: [soc2-type2, iso-27001, iso-42001]
+    # Foundry runs the MCP connector on both hostings. Reviewed 2026-12-02:
+    # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector and
+    # https://devblogs.microsoft.com/foundry/five-new-claude-capabilities-now-available-in-foundry/
+    - tool: mcp

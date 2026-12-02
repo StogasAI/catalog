@@ -36,6 +36,23 @@ export const claudeModels = {
 } as const;
 export type ClaudeModelId = keyof typeof claudeModels;
 
+/** Anthropic's MCP connector, whose server the request names, so the build states nothing known. */
+export const claudeMCPOffer = {
+	dataHandling: {
+		certifications: [],
+		endToEndEncrypted: false,
+		processingLocation: 'unknown',
+		retentionDays: null,
+		sharedWith: ['unknown'],
+		storageLocation: 'unknown',
+		tee: false,
+		teeVerified: false,
+		trainingUse: null,
+		zeroDataRetention: false
+	},
+	tool: 'mcp'
+} as const;
+
 // The Claude models that refuse a forced tool choice wherever they run.
 const forcedToolChoiceRefused = new Set<ClaudeModelId>([
 	'claude-fable-5-2',

@@ -68,3 +68,6 @@ routes:
         retentionDays: null
         zeroDataRetention: false
         sharedWith: [unknown]
+    # Claude Platform on AWS runs the MCP connector for every current Claude model, and Bedrock runs
+    # none. Reviewed 2026-12-02: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+    - tool: mcp

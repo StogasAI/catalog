@@ -2,6 +2,7 @@ import { describe, test } from 'bun:test';
 import {
 	anthropicHosted,
 	claudeCapabilities,
+	claudeMCPOffer,
 	claudeModels,
 	tokenPrices,
 	type ClaudeModelId
@@ -561,7 +562,7 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 	}
 ];
 
-// Only Anthropic's own offering runs web search and web fetch.
+// Only Anthropic's own offering runs web search, web fetch and the MCP connector.
 const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
@@ -578,7 +579,8 @@ const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 			sharedWith: ['unknown']
 		},
 		tool: 'web_fetch'
-	}
+	},
+	claudeMCPOffer
 ];
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],

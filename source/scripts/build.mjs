@@ -1368,9 +1368,9 @@ function validateServedFacts(
 				}
 			}
 		}
-		// Only OpenAI's own Responses API runs file search, hosted shells and image generation.
-		// Gemini's generateContent also runs code, and neither it nor Claude's wire runs remote MCP
-		// or the rest here.
+		// Only OpenAI's own Responses API runs file search, hosted shells and image generation. Claude's
+		// wire also runs remote MCP, and Gemini's generateContent also runs code. The gateway takes no
+		// code execution on Claude's wire.
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
 		for (const tool of ['file_search', 'code_interpreter', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {

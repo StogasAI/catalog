@@ -3,6 +3,7 @@ import { catalog } from './generated-catalog';
 import {
 	anthropicHosted,
 	claudeCapabilities,
+	claudeMCPOffer,
 	claudeModels,
 	tokenPrices,
 	type ClaudeModelId
@@ -331,7 +332,8 @@ const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
 	(model) => !model.startsWith('claude-mythos')
 );
 
-// Only Claude Platform on AWS runs web search and web fetch, on both of its routes.
+// Only Claude Platform on AWS runs web search, web fetch and the MCP connector, on both of its
+// routes.
 const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
@@ -348,7 +350,8 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 			sharedWith: ['unknown']
 		},
 		tool: 'web_fetch'
-	}
+	},
+	claudeMCPOffer
 ];
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],
