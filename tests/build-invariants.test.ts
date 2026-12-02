@@ -2254,6 +2254,15 @@ describe('catalog source compiler invariants', () => {
 				'gpt-test selects both group:gpt.test and group:gpt-test'
 			],
 			[
+				'route selector collision under request matching',
+				(source: Source) => {
+					source.graph.routes['openai.responses'] = structuredClone(
+						source.graph.routes['openai-responses']
+					);
+				},
+				'openai.responses selects both route:openai-responses and route:openai.responses'
+			],
+			[
 				'alias that only respells the ID',
 				(source: Source) => (source.graph.models['gpt-test'].aliases = ['gpt.test']),
 				'gpt-test: alias gpt.test only respells the ID'

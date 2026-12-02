@@ -2057,6 +2057,10 @@ function compileGraph(source, places, companies) {
 	}
 	for (const groupId of Object.keys(graph.groups))
 		addSelector(groupSelectors, groupId, 'group', groupId);
+	// Policies and `route:` selectors match a route ID as requests match model IDs.
+	const routeSelectors = new Map();
+	for (const routeId of Object.keys(graph.routes))
+		addSelector(routeSelectors, routeId, 'route', routeId);
 
 	for (const [deploymentId, sourceDeployment] of Object.entries(graph.deployments)) {
 		const deployment = structuredClone(sourceDeployment);
