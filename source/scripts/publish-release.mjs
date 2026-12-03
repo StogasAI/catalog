@@ -476,9 +476,18 @@ function publishGitHubRelease(envelope, proposalRoot) {
 		`Catalog ${sequence}`,
 		'--notes',
 		[
-			`Catalog: ${envelope.document.artifacts[CATALOG_ROOT].sha256}`,
+			'## Verify',
 			'',
-			"GitLab.com's hosted runners compiled this release from its tag and made the same manifest and catalog. `gitlab-attestation.jsonl` holds their signed build proof.",
+			'GitHub Actions and GitLab CI/CD each built this catalog from its tag and produced an identical `catalog.json`. Check it against both build attestations:',
+			'',
+			'```console',
+			`gh attestation verify catalog.json --repo StogasAI/catalog --signer-workflow StogasAI/catalog/.github/workflows/catalog-release.yml --source-ref refs/tags/${tag} --deny-self-hosted-runners`,
+			`cosign verify-blob-attestation catalog.json --bundle gitlab-attestation.jsonl --type https://slsa.dev/provenance/v1 --certificate-oidc-issuer https://gitlab.com --certificate-identity https://gitlab.com/stogasai/catalog//.gitlab-ci.yml@refs/tags/${tag}`,
+			'```',
+			'',
+			`- \`catalog.json\` SHA-256: \`${envelope.document.artifacts[CATALOG_ROOT].sha256}\``,
+			'',
+			'To build the catalog yourself, see [Releases](https://github.com/StogasAI/catalog#releases).',
 			'',
 			changes
 		].join('\n')
