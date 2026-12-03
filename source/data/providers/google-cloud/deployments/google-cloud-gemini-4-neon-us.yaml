@@ -10,6 +10,14 @@ deployments:
     model: gemini-4-neon
     inferenceGeo: us
   requiredAccountOptions: [verified-enterprise-access]
+  # A Google Frontier Model: Google may keep its prompts and responses in the project for up to 30
+  # days to monitor abuse, under any agreement. Reviewed 2026-12-03:
+  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+  overrides:
+    accountOptions:
+      google-zero-data-retention: false
+    dataHandling:
+      retentionDays: 30
   pricing:
     input_tokens:
       per_mill_tokens: '3.3'

@@ -28,7 +28,7 @@ const capabilities = {
 	toolResultImages: true,
 	toolResultDocuments: true
 };
-// Request and response logging is a project setting that no request can turn off.
+// Google states no retention for partner models, and Gemini's route states its own.
 // Anthropic runs its managed routes under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
@@ -200,9 +200,12 @@ const gemini: {
 	requiredAccountOptions?: string[];
 	withoutSampling: string[];
 	withoutInputModalities?: string[];
+	// A Google Frontier Model, whose prompts and responses Google keeps for up to 30 days.
+	frontier?: true;
 }[] = [
 	{
 		model: 'gemini-4-carbon',
+		frontier: true,
 		efforts: ['low', 'medium', 'high'],
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
@@ -225,6 +228,7 @@ const gemini: {
 	},
 	{
 		model: 'gemini-4-neon',
+		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],
 		global: geminiPrices('3', '0.15', '15'),
 		regional: geminiPrices('3.3', '0.165', '16.5'),
@@ -263,14 +267,18 @@ const gemini: {
 		withoutInputModalities: ['audio', 'video']
 	}
 ];
-for (const { model, efforts, global, regional, ...facts } of gemini) {
+for (const { model, efforts, global, regional, frontier, ...facts } of gemini) {
 	for (const [geo, place] of [['global'], ['eu', 'eu'], ['us', 'US']] as const) {
 		deployments.push({
 			...facts,
 			authorId: 'google',
 			capabilities: geminiCapabilities,
 			contextWindowTokens: 1048576,
-			dataHandling: { ...providerHandling, ...(place ? { processingLocation: place } : {}) },
+			dataHandling: {
+				...providerHandling,
+				retentionDays: frontier ? 30 : 90,
+				...(place ? { processingLocation: place } : {})
+			},
 			hosting: 'google',
 			id: `google-cloud-${model}${geo === 'global' ? '' : `-${geo}`}`,
 			inputModalities: ['text', 'image', 'audio', 'video'],
@@ -626,6 +634,14 @@ describe('Google Cloud onboarding contract', () => {
 						id: 'verified-enterprise-access',
 						name: 'Verified enterprise access',
 						routes: ['google-cloud-agent-platform-generate-content']
+					},
+					{
+						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },
+						grants: [],
+						group: null,
+						id: 'google-zero-data-retention',
+						name: 'Google zero data retention',
+						routes: ['google-cloud-agent-platform-generate-content']
 					}
 				],
 				aliases: ['gcp'],
@@ -690,6 +706,8 @@ describe('Google Cloud onboarding contract', () => {
 				},
 				{
 					capabilities: geminiCapabilities,
+					// Google keeps the prompts of models other than its Frontier Models for up to 90 days.
+					dataHandling: { retentionDays: 90 },
 					documentFormats: {
 						extensions: ['.pdf', '.txt'],
 						mediaTypes: ['application/pdf', 'text/plain']
