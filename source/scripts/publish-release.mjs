@@ -143,7 +143,7 @@ async function prepareRelease() {
 		await publishImmutables(artifactPaths(outputRoot), outputRoot);
 		// A public release cannot change, so a repeated publication finds it as it was checked.
 		if (publicationEnvironment === 'prod' && draft) {
-			publishGitHubRelease(envelope, proposalRoot);
+			publishGitHubRelease(proposalRoot);
 		}
 		console.log(`Prepared catalog ${sequence}.`);
 		console.log(`  approval ${approvalPath}`);
@@ -418,7 +418,7 @@ async function requireImmutableReadbacks(paths, root) {
 	);
 }
 
-function publishGitHubRelease(envelope, proposalRoot) {
+function publishGitHubRelease(proposalRoot) {
 	run('gh', [
 		'release',
 		'upload',
@@ -441,57 +441,7 @@ function publishGitHubRelease(envelope, proposalRoot) {
 	if (held.join('\n') !== checked.join('\n')) {
 		throw new Error(`GitHub's draft of ${tag} does not hold exactly the checked files.`);
 	}
-	// GitHub writes the link to the commits since the newest public release. By itself it would
-	// compare with the tag before this one, which may never have become a release.
-	const previous = output('gh', [
-		'release',
-		'list',
-		'--repo',
-		'StogasAI/catalog',
-		'--exclude-drafts',
-		'--limit',
-		'1',
-		'--json',
-		'tagName',
-		'--jq',
-		'.[0].tagName // empty'
-	]);
-	const changes = output('gh', [
-		'api',
-		'repos/StogasAI/catalog/releases/generate-notes',
-		'-f',
-		`tag_name=${tag}`,
-		...(previous ? ['-f', `previous_tag_name=${previous}`] : []),
-		'--jq',
-		'.body'
-	]);
-	run('gh', [
-		'release',
-		'edit',
-		tag,
-		'--repo',
-		'StogasAI/catalog',
-		'--draft=false',
-		'--title',
-		`Catalog ${sequence}`,
-		'--notes',
-		[
-			'## Verify',
-			'',
-			'GitHub Actions and GitLab CI/CD each built this catalog from its tag and produced an identical `catalog.json`. Check it against both build attestations:',
-			'',
-			'```console',
-			`gh attestation verify catalog.json --repo StogasAI/catalog --signer-workflow StogasAI/catalog/.github/workflows/catalog-release.yml --source-ref refs/tags/${tag} --deny-self-hosted-runners`,
-			`cosign verify-blob-attestation catalog.json --bundle gitlab-attestation.jsonl --type https://slsa.dev/provenance/v1 --certificate-oidc-issuer https://gitlab.com --certificate-identity https://gitlab.com/stogasai/catalog//.gitlab-ci.yml@refs/tags/${tag}`,
-			'```',
-			'',
-			`- \`catalog.json\` SHA-256: \`${envelope.document.artifacts[CATALOG_ROOT].sha256}\``,
-			'',
-			'To build the catalog yourself, see [Releases](https://github.com/StogasAI/catalog#releases).',
-			'',
-			changes
-		].join('\n')
-	]);
+	run('gh', ['release', 'edit', tag, '--repo', 'StogasAI/catalog', '--draft=false']);
 }
 
 async function getR2Object(key) {

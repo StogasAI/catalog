@@ -126,5 +126,13 @@ jobs:
               done
             gh release upload "$tag" "${assets[@]}"
           else
-            gh release create "$tag" "${assets[@]}" --draft --verify-tag --title "Catalog ${tag#catalog-v}"
+            # GitHub adds a link to the commits since the newest public release. By itself it
+            # would compare with the tag before this one, which may never have become a release.
+            changes=(--generate-notes)
+            previous=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+            if [ -n "$previous" ]; then changes+=(--notes-start-tag "$previous"); fi
+            # The notes end with a newline, so that a blank line comes before GitHub's link.
+            gh release create "$tag" "${assets[@]}" --draft --verify-tag --title "Catalog ${tag#catalog-v}" \
+              --notes $'To verify or rebuild this catalog, see [Rebuild a catalog](https://stogas.ai/docs/reproducible-builds#rebuild-a-catalog).\n' \
+              "${changes[@]}"
           fi
