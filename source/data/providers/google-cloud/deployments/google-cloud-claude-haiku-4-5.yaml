@@ -1,6 +1,5 @@
 # Agent Platform's global endpoint, which routes to any region with capacity.
-# Google prices this model on no multi-region, only on the global endpoint and single regions,
-# which the gateway does not call.
+# Google runs this model on no multi-region, only on the global endpoint and single regions.
 # Vertex AI lists no SKUs for this model, so these prices come from the partner model pricing page.
 # Reviewed 2026-11-03: https://cloud.google.com/model-garden/partner-models/pricing
 deployments:

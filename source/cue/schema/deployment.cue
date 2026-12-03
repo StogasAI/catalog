@@ -66,23 +66,27 @@ package catalog
 // Cloud name, and us-gov. OpenAI's data residency regions add ae.
 #InferenceGeography: "global" | "us" | "us-gov" | "eu" | "jp" | "au" | "in" | "ca" | "ae"
 
-// inferenceGeo is Google's endpoint location on Agent Platform, global or the us or eu
-// multi-region, or Anthropic's inference geography where Anthropic runs Claude, which has no eu
-// and which models before Claude 4.6 do not take. The build requires it for Agent Platform and
-// checks the geographies that Anthropic takes. fast is Anthropic's Fast mode where Anthropic runs
-// the model, or Priority PayGo for Gemini on generateContent, which also runs at flex, Flex PayGo.
+// inferenceGeo is Google's endpoint location on Agent Platform, global, the us or eu
+// multi-region or a single region, where Google runs only some older Claude models, or Anthropic's
+// inference geography where Anthropic runs Claude, which has no eu and which models before Claude
+// 4.6 do not take. The build requires it for Agent Platform and checks the geographies that
+// Anthropic takes. fast is Anthropic's Fast mode where Anthropic runs the model, or Priority PayGo
+// for Gemini on generateContent, which also runs at flex, Flex PayGo.
 #GoogleCloudUpstream: close({
 	model:         #UpstreamId
-	inferenceGeo?: "global" | "us" | "eu"
+	inferenceGeo?: "global" | "us" | "eu" | #GoogleRegion
 	serviceTier?:  "flex" | "fast"
 })
+
+// The single regions where Google runs a model that the catalog lists.
+#GoogleRegion: "us-east5" | "europe-west1" | "asia-southeast1"
 
 #Upstream: close({
 	model:             #UpstreamId
 	chuteId?:          #Uuid
 	gpuCount?:         int & >=1 & <=8
 	serviceTier?:      "flex" | "fast" | "ultrafast"
-	inferenceGeo?:     #InferenceGeography
+	inferenceGeo?:     #InferenceGeography | #GoogleRegion
 	completionWindow?: "2h" | "8h"
 	regions?: [#AWSRegion, ...#AWSRegion]
 	reasoningMode?:    "pro"

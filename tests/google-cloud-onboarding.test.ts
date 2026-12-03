@@ -56,9 +56,19 @@ const providerHandling: DataHandlingContract = {
 };
 type Prices = Record<string, Record<string, string>>;
 
+// Where Google processes the requests of each single region that runs older models: in its US and
+// EU multi-regions, and in Singapore.
+const singleRegions = { 'us-east5': 'US', 'europe-west1': 'eu', 'asia-southeast1': 'SG' } as const;
+
 // Agent Platform's prices for each model: the global endpoint's first, then the us and eu
-// multi-regions', which cost 10 percent more. Older models have no multi-region endpoint.
-const agentPlatform: { model: ClaudeModelId; global: Prices; regional?: Prices }[] = [
+// multi-regions', which cost 10 percent more. Older models have no multi-region endpoint and run in
+// single regions instead, at the same premium.
+const agentPlatform: {
+	model: ClaudeModelId;
+	global: Prices;
+	regional?: Prices;
+	regions?: (keyof typeof singleRegions)[];
+}[] = [
 	{
 		model: 'claude-fable-5-2',
 		global: tokenPrices('8', '0.2', '10', '16', '40'),
@@ -105,9 +115,24 @@ const agentPlatform: { model: ClaudeModelId; global: Prices; regional?: Prices }
 			'2.75'
 		])
 	},
-	{ model: 'claude-opus-4-6', global: tokenPrices('5', '0.5', '6.25', '10', '25') },
-	{ model: 'claude-sonnet-4-6', global: tokenPrices('3', '0.3', '3.75', '6', '15') },
-	{ model: 'claude-haiku-4-5', global: tokenPrices('1', '0.1', '1.25', '2', '5') }
+	{
+		model: 'claude-opus-4-6',
+		global: tokenPrices('5', '0.5', '6.25', '10', '25'),
+		regional: tokenPrices('5.5', '0.55', '6.875', '11', '27.5'),
+		regions: ['us-east5', 'europe-west1', 'asia-southeast1']
+	},
+	{
+		model: 'claude-sonnet-4-6',
+		global: tokenPrices('3', '0.3', '3.75', '6', '15'),
+		regional: tokenPrices('3.3', '0.33', '4.125', '6.6', '16.5'),
+		regions: ['us-east5', 'europe-west1', 'asia-southeast1']
+	},
+	{
+		model: 'claude-haiku-4-5',
+		global: tokenPrices('1', '0.1', '1.25', '2', '5'),
+		regional: tokenPrices('1.1', '0.11', '1.375', '2.2', '5.5'),
+		regions: ['us-east5', 'europe-west1']
+	}
 ];
 
 // Google's model page names the day that it retires the model.
@@ -139,9 +164,18 @@ function deployment(
 }
 
 const deployments: ProviderDeploymentContract[] = agentPlatform.flatMap(
-	({ model, global, regional }) => [
+	({ model, global, regional, regions }) => [
 		deployment(`google-cloud-${model}`, model, { inferenceGeo: 'global' }, {}, global),
-		...(regional
+		...(regions ?? []).map((region) =>
+			deployment(
+				`google-cloud-${model}-${region}`,
+				model,
+				{ inferenceGeo: region },
+				{ processingLocation: singleRegions[region] },
+				regional!
+			)
+		),
+		...(regional && !regions
 			? [
 					deployment(
 						`google-cloud-${model}-eu`,

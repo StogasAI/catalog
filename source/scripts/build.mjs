@@ -304,6 +304,16 @@ const INFERENCE_GEO_PROCESSING = {
 	'us-gov': 'US'
 };
 
+// Where Google processes a request that it takes at a single region: each Claude model's page
+// names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself.
+// Reviewed 2026-12-03:
+// https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/sonnet-4-6
+const GOOGLE_REGION_PROCESSING = {
+	'asia-southeast1': 'SG',
+	'europe-west1': 'eu',
+	'us-east5': 'US'
+};
+
 // Where each OpenAI data residency endpoint that runs inference in its region keeps processing
 // and storage. OpenAI's Europe is the European Economic Area and Switzerland, which only the
 // continent contains.
@@ -340,7 +350,11 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		selected.storageLocation = OPENAI_RESIDENCY_LOCATIONS[geo];
 		return selected;
 	}
-	if (geo !== undefined) selected.processingLocation = INFERENCE_GEO_PROCESSING[geo];
+	if (geo !== undefined)
+		selected.processingLocation =
+			providerId === 'google-cloud' && Object.hasOwn(GOOGLE_REGION_PROCESSING, geo)
+				? GOOGLE_REGION_PROCESSING[geo]
+				: INFERENCE_GEO_PROCESSING[geo];
 	// Google offers Flex PayGo as a Pre-GA Offering, to which no data processing terms apply, so
 	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
 	// where it keeps data. Google's documentation still says that it trains on no data of a model

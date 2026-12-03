@@ -1,0 +1,28 @@
+# Agent Platform's asia-southeast1 region, where Google processes requests in Singapore,
+# at Google's 10 percent premium over the global endpoint. Google runs only Claude Sonnet 4.6 and
+# older models in single regions.
+# Vertex AI lists no SKUs for this model, so these prices come from the partner model pricing page.
+# Its tab rounds the 5-minute cache write to $4.13, which the 10 percent premium makes 4.125.
+# Reviewed 2026-12-03: https://cloud.google.com/model-garden/partner-models/pricing
+deployments:
+  modelId: claude-sonnet-4-6
+  routeIds: [google-cloud-agent-platform-messages]
+  upstream:
+    model: claude-sonnet-4-6
+    inferenceGeo: asia-southeast1
+  overrides:
+    # The Cyber Verification Program does not cover this model. Reviewed 2026-12-01:
+    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
+    accountOptions:
+      cyber-verification-program: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '3.3'
+    cached_input_tokens:
+      per_mill_tokens: '0.33'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '4.125'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '6.6'
+    output_tokens:
+      per_mill_tokens: '16.5'
