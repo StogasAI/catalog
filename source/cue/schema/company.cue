@@ -16,5 +16,5 @@ package catalog
 	headquarteredCountry: #CountryCode
 })
 
-// A company that companies lists, or unknown for one that the provider does not name.
+// A company that companies lists, or unknown for one that no source names.
 #CompanyRef: #Id | "unknown"

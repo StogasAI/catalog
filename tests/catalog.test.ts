@@ -36,7 +36,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 13, models: 95, providers: 6, routes: 24, deployments: 779 });
+		).toEqual({ authors: 18, models: 101, providers: 6, routes: 24, deployments: 794 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -573,6 +573,8 @@ describe('compiled catalog', () => {
 			'aws-claude-mythos-5-2',
 			'aws-claude-mythos-5-2-us',
 			'aws-claude-mythos-5-2-us-gov',
+			'aws-glm-5.3',
+			'aws-glm-5.3-us',
 			'azure-claude-mythos-5-1-anthropic-hosted',
 			'azure-claude-mythos-5-2-anthropic-hosted',
 			'azure-claude-mythos-5-2-anthropic-hosted-fast',
@@ -683,6 +685,7 @@ describe('compiled catalog', () => {
 				})
 		);
 		expect(unserved).toEqual([
+			'aws/glm-5.3-access',
 			'google-cloud/gemini-3.8-flash-cyber-access',
 			'google-cloud/gemini-4-argon-cyber-access',
 			'google-cloud/gemini-4-carbon-cyber-access',

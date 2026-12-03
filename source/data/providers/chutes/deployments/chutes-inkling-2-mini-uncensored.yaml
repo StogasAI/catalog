@@ -1,0 +1,17 @@
+deployments:
+  modelId: inkling-2-mini-uncensored
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: OpenUncensored/Inkling-2-Mini-Uncensored-TEE
+    chuteId: 924d1bc1-1bf4-5681-a7a3-073dfb5c3f00
+    gpuCount: 1
+  weightPrecision: bf16
+  overrides:
+    contextWindowTokens: 262144
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.1'
+    cached_input_tokens:
+      per_mill_tokens: '0.01'
+    output_tokens:
+      per_mill_tokens: '0.4'

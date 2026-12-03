@@ -1,0 +1,6 @@
+# Amazon Frontier Model Research publishes Ergo's weights as Amazon-FMR. Reviewed 2026-12-03:
+# https://huggingface.co/Amazon-FMR/Ergo
+authors:
+  name: Amazon
+  aliases: [amazon-fmr]
+  companyId: amazon

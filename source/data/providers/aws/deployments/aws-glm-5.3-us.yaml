@@ -1,0 +1,34 @@
+# Bedrock's US inference profile, at AWS's 10 percent premium over the global profile. From a
+# US source Region it runs only in US Regions; the gateway uses no other source Region for it.
+# The AWS Price List has no rows for GLM 5.3. Prices from the Bedrock pricing page, reviewed
+# 2026-12-03: https://aws.amazon.com/bedrock/pricing/
+# Chat Completions support, limits, caching, efforts and access from its model card, reviewed
+# 2026-12-03: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
+# AWS refuses every model call of our account, so no request has confirmed what the card states,
+# and Stogas does not serve the deployment.
+deployments:
+  modelId: glm-5.3
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: us.zai.glm-5.3
+    inferenceGeo: us
+  requiredAccountOptions: [glm-5.3-access]
+  stogasByok: false
+  overrides:
+    # Without an effort GLM 5.3 reasons at max on Bedrock, by its model card.
+    reasoningDefault: max
+    promptCacheMinimumTokens: 1024
+    # No request has shown that GLM 5.3 reads a file on Bedrock, which answers 200 for a file that
+    # some of its models never see (capture aws/chat-completions-in-region-files).
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.848'
+    cached_input_tokens:
+      per_mill_tokens: '0.3432'
+    cache_write_input_tokens:
+      per_mill_tokens: '2.31'
+    output_tokens:
+      per_mill_tokens: '5.808'

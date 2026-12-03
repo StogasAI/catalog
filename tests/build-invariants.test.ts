@@ -352,6 +352,15 @@ describe('catalog source compiler invariants', () => {
 			).toBe(rate);
 		}
 	);
+	test('gives an author whose company no source names unknown headquarters', () => {
+		const source = sourceFixture();
+		source.graph.authors.openai = { name: 'OpenAI', companyId: 'unknown' };
+		expect(buildCatalog(source).graph.authors.openai).toMatchObject({
+			companyId: 'unknown',
+			headquarteredCountry: 'unknown'
+		});
+	});
+
 	test('materializes one minimal graph without provider defaults', () => {
 		const catalogs = buildCatalog(sourceFixture());
 		expect(catalogs.graph.deployments['openai-gpt-test']).toMatchObject({

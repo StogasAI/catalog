@@ -22,28 +22,42 @@ const capabilities = {
 const chuteIds: Record<string, string> = {
 	'chutes-deepseek-v3.2': '398651e1-5f85-5e50-a513-7c5324e8e839',
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
+	'chutes-deepseek-v4.1-flash-1017': 'bb01656a-59fa-558f-920e-ec27391de3d7',
+	'chutes-deepseek-v4.1-flash-1017-uncensored': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
+	'chutes-ergo': '53acf3b1-e0a0-5a20-940e-a3972b14d68f',
 	'chutes-gemma-4-31b': '42ee92ba-a537-5a73-8741-876067750db7',
+	'chutes-gemma-4-31b-it-heretic': '9643396e-db40-50b0-96ae-af7c26469fa2',
 	'chutes-glm-5.1': 'b048fe26-0352-5c46-acf7-335e527e7f3d',
 	'chutes-glm-5.2': '08901219-159f-55a7-87cf-9d0d02744668',
+	'chutes-glm-5.3-flash-uncensored': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
+	'chutes-inkling-2-mini-uncensored': '924d1bc1-1bf4-5681-a7a3-073dfb5c3f00',
 	'chutes-kimi-k2.6': 'aac09863-35b4-5d9b-9b67-6e6a9d54273a',
 	'chutes-kimi-k3': '0bb5d4c2-b5da-587d-b88e-62b4839028ec',
 	'chutes-qwen3.5-27b': 'd24fc0ce-25e3-5377-8e8a-af99ee9bb70d',
 	'chutes-qwen3.5-397b-a17b': '51a4284a-a5a0-5e44-a9cc-6af5a2abfbcf',
 	'chutes-qwen3.6-27b': '7aa5e899-c0ba-5482-af48-d3f31d635c9f',
-	'chutes-qwen3.8-27b': '9ecb73cc-909b-5334-9cd8-74985945cff5'
+	'chutes-qwen3.8-27b': '9ecb73cc-909b-5334-9cd8-74985945cff5',
+	'chutes-qwen3.8-27b-uncensored': 'efb78c51-998a-5b4b-b9cc-2242b7ae87e9'
 };
 const gpuCounts: Record<string, number> = {
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
+	'chutes-deepseek-v4.1-flash-1017': 8,
+	'chutes-deepseek-v4.1-flash-1017-uncensored': 8,
+	'chutes-ergo': 8,
 	'chutes-gemma-4-31b': 1,
+	'chutes-gemma-4-31b-it-heretic': 1,
 	'chutes-glm-5.1': 8,
 	'chutes-glm-5.2': 8,
+	'chutes-glm-5.3-flash-uncensored': 8,
+	'chutes-inkling-2-mini-uncensored': 1,
 	'chutes-kimi-k2.6': 8,
 	'chutes-kimi-k3': 8,
 	'chutes-qwen3.5-27b': 1,
 	'chutes-qwen3.5-397b-a17b': 8,
 	'chutes-qwen3.6-27b': 1,
-	'chutes-qwen3.8-27b': 1
+	'chutes-qwen3.8-27b': 1,
+	'chutes-qwen3.8-27b-uncensored': 1
 };
 const dataHandling = {
 	processingLocation: 'world',
@@ -237,6 +251,138 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ maxOutputTokens: 1048576 }
 	),
+	deployment(
+		'chutes-deepseek-v4.1-flash-1017',
+		'deepseek-v4.1-flash-1017',
+		'deepseek',
+		'deepseek-ai/DeepSeek-V4.1-Flash-1017-TEE',
+		1048576,
+		393216,
+		'fp8',
+		'0.25',
+		'0.025',
+		'1.07',
+		true,
+		['text', 'image'],
+		'optional',
+		['low', 'high', 'max'],
+		null,
+		{}
+	),
+	// The models below are other models with their refusals removed by an edit of the weights. Each
+	// is a model of the publisher of the edited weights, whose company no source names.
+	deployment(
+		'chutes-deepseek-v4.1-flash-1017-uncensored',
+		'deepseek-v4.1-flash-1017-uncensored',
+		'dealignai',
+		'dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE',
+		1048576,
+		393216,
+		'fp8',
+		'0.25',
+		'0.025',
+		'1.07',
+		true,
+		['text', 'image'],
+		'optional',
+		['low', 'high', 'max'],
+		null,
+		{}
+	),
+	deployment(
+		'chutes-glm-5.3-flash-uncensored',
+		'glm-5.3-flash-uncensored',
+		'dealignai',
+		'dealignai/GLM-5.3-Flash-UNCENSORED-TEE',
+		1048576,
+		131072,
+		'fp8',
+		'0.12',
+		'0.012',
+		'0.45',
+		true,
+		['text', 'image'],
+		'required',
+		['low', 'high', 'max'],
+		null,
+		{}
+	),
+	deployment(
+		'chutes-inkling-2-mini-uncensored',
+		'inkling-2-mini-uncensored',
+		'openuncensored',
+		'OpenUncensored/Inkling-2-Mini-Uncensored-TEE',
+		262144,
+		65536,
+		'bf16',
+		'0.1',
+		'0.01',
+		'0.4',
+		true,
+		['text', 'image'],
+		'required',
+		['minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+		null,
+		{ contextWindowTokens: 1_000_000 }
+	),
+	deployment(
+		'chutes-gemma-4-31b-it-heretic',
+		'gemma-4-31b-it-heretic',
+		'coder3101',
+		'coder3101/gemma-4-31B-it-heretic-TEE',
+		131072,
+		65536,
+		'fp4',
+		'0.12',
+		'0.012',
+		'0.37',
+		true,
+		['text', 'image', 'video'],
+		'optional',
+		[],
+		null,
+		{ contextWindowTokens: 262144 }
+	),
+	deployment(
+		'chutes-qwen3.8-27b-uncensored',
+		'qwen3.8-27b-uncensored',
+		'orcarouter',
+		'orcarouter/Qwen3.8-27B-Uncensored-TEE',
+		262144,
+		65536,
+		'fp8',
+		'0.039',
+		'0.0039',
+		'1.25',
+		true,
+		['text', 'image', 'video'],
+		'optional',
+		['low', 'medium', 'xhigh'],
+		null,
+		{}
+	),
+	{
+		...deployment(
+			'chutes-ergo',
+			'ergo',
+			'amazon',
+			'Amazon-FMR/Ergo-TEE',
+			1048576,
+			131072,
+			'mxfp4',
+			'0.85',
+			'0.085',
+			'2.65',
+			true,
+			['text'],
+			'required',
+			['low', 'medium', 'high', 'xhigh', 'max'],
+			null,
+			{}
+		),
+		// Ergo always reasons, and an effort changed nothing measurable on Chutes.
+		reasoningEfforts: []
+	},
 	{
 		...deployment(
 			'chutes-deepseek-v4-flash-0731',
@@ -309,7 +455,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{
 			inputModalities: ['text'],
 			maxOutputTokens: 131072,
-			reasoning: 'required'
+			reasoning: 'required',
+			reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max']
 		},
 		['1.225', '0.245', '3.85'],
 		{ structuredOutputs: false }

@@ -1,0 +1,20 @@
+# Thinking Machines states a context window of up to 1M tokens for Inkling 2 Mini and that its
+# lowest reasoning effort still reasons, and neither it nor OpenUncensored states an output limit,
+# so the limit is the one that Chutes serves. Neither names the efforts: they are the ones that
+# SGLang's Inkling server takes, and over four answers each the model spent fewer output tokens
+# at minimal than at high on Chutes (capture chutes/tee-reasoning-controls). Reviewed 2026-12-03:
+# https://huggingface.co/OpenUncensored/Inkling-2-Mini-Uncensored
+# https://huggingface.co/thinkingmachines/Inkling-2-Mini
+models:
+  authorId: openuncensored
+  name: Inkling 2 Mini Uncensored
+  contextWindowTokens: 1000000
+  maxOutputTokens: 65536
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [minimal, low, medium, high, xhigh, max]
+  openWeights: true
+  weightsUrl: https://huggingface.co/OpenUncensored/Inkling-2-Mini-Uncensored
+  releaseDate: 2026-11-20
+  notes: Thinking Machines' Inkling 2 Mini with its refusals removed by an edit of the weights, without further training.

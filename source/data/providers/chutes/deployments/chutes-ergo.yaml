@@ -1,0 +1,18 @@
+deployments:
+  modelId: ergo
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: Amazon-FMR/Ergo-TEE
+    chuteId: 53acf3b1-e0a0-5a20-940e-a3972b14d68f
+    gpuCount: 8
+  weightPrecision: mxfp4
+  overrides:
+    # Probed 2026-12-03: an effort changed nothing measurable in how long Ergo reasons on Chutes.
+    reasoningEfforts: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.85'
+    cached_input_tokens:
+      per_mill_tokens: '0.085'
+    output_tokens:
+      per_mill_tokens: '2.65'

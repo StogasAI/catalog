@@ -1,0 +1,17 @@
+# Reviewed 2026-12-03: https://huggingface.co/Amazon-FMR/Ergo
+models:
+  authorId: amazon
+  name: Ergo
+  contextWindowTokens: 1048576
+  maxOutputTokens: 131072
+  inputModalities: [text]
+  outputModalities: [text]
+  # Ergo always reasons. Amazon's card for the weights documents no control, and Bedrock takes
+  # these efforts. Reviewed 2026-12-03:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
+  reasoning: required
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  openWeights: true
+  weightsUrl: https://huggingface.co/Amazon-FMR/Ergo
+  releaseDate: 2026-12-01
+  knowledgeCutoff: 2026-06-01

@@ -434,6 +434,93 @@ for (const [model, profile, global, geographic] of [
 		});
 	}
 }
+// Models that AWS lists for the same API through its global and US profiles, and that no request
+// of ours has reached, so Stogas serves none: each record states what its model card and the AWS
+// price list state, and no document format.
+const unconfirmedCapabilities = { ...chatCapabilities, toolResultImages: false };
+const cacheReadPrices = (input: string, cacheRead: string, output: string) => ({
+	cached_input_tokens: { per_mill_tokens: cacheRead },
+	input_tokens: { per_mill_tokens: input },
+	output_tokens: { per_mill_tokens: output }
+});
+for (const { profile, global, us, ...facts } of [
+	{
+		authorId: 'amazon',
+		capabilities: unconfirmedCapabilities,
+		contextWindowTokens: 1048576,
+		global: kimiPrices('1', '0.03', '1.25', '3'),
+		inputModalities: ['text'],
+		maxOutputTokens: 131072,
+		modelId: 'ergo',
+		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+		profile: 'amazon.ergo-1.0',
+		us: kimiPrices('1.1', '0.033', '1.375', '3.3')
+	},
+	{
+		authorId: 'z-ai',
+		capabilities: unconfirmedCapabilities,
+		contextWindowTokens: 1048576,
+		global: kimiPrices('1.68', '0.312', '2.1', '5.28'),
+		inputModalities: ['text'],
+		maxOutputTokens: 131072,
+		modelId: 'glm-5.3',
+		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+		profile: 'zai.glm-5.3',
+		promptCacheMinimumTokens: 1024,
+		// AWS limits GLM 5.3 to eligible customers, and the model reasons at max without an effort.
+		reasoningDefault: 'max',
+		requiredAccountOptions: ['glm-5.3-access'],
+		us: kimiPrices('1.848', '0.3432', '2.31', '5.808')
+	},
+	{
+		authorId: 'spacex',
+		// AWS lists neither explicit caching nor structured outputs for Grok 4.6 on this endpoint,
+		// where the model reasons at low without an effort.
+		capabilities: { ...chatCapabilities, explicitPromptCaching: false, structuredOutputs: false },
+		contextWindowTokens: 500000,
+		global: cacheReadPrices('2', '0.5', '6'),
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 128000,
+		modelId: 'grok-4.6',
+		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
+		profile: 'xai.grok-4.6',
+		reasoningDefault: 'low',
+		us: cacheReadPrices('2.2', '0.55', '6.6')
+	},
+	{
+		authorId: 'spacex',
+		capabilities: { ...chatCapabilities, explicitPromptCaching: false },
+		contextWindowTokens: 500000,
+		global: cacheReadPrices('2', '0.5', '6'),
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 500000,
+		modelId: 'grok-4.7',
+		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
+		profile: 'xai.grok-4.7',
+		us: cacheReadPrices('2.2', '0.55', '6.6')
+	}
+] as const) {
+	for (const geo of ['global', 'us'] as const) {
+		deployments.push({
+			...facts,
+			dataHandling: {
+				...providerHandling,
+				...chatHandling,
+				...(geo === 'us' ? { processingLocation: 'US' } : {})
+			},
+			documentFormats: { extensions: [], mediaTypes: [] },
+			hosting: 'amazon',
+			id: `aws-${facts.modelId}${geo === 'global' ? '' : '-us'}`,
+			modelReasoning: 'required',
+			outputModalities: ['text'],
+			pricing: geo === 'global' ? global : us,
+			retirementDate: null,
+			routeIds: ['aws-bedrock-chat-completions'],
+			stogasByok: false,
+			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' }
+		});
+	}
+}
 // Models that Bedrock runs only in the Region of each request, by their own IDs, at the same prices
 // in each US Region. Bedrock caches none of their prompts and leaves every document out of them.
 // Mistral Large 3 alone reads images, and Bedrock refuses one in a tool message.
@@ -562,6 +649,15 @@ describe('AWS onboarding contract', () => {
 						id: 'cyber-verification-program',
 						name: 'Anthropic Cyber Verification Program',
 						routes: ['aws-bedrock-messages']
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'glm-5.3-access',
+						name: 'GLM 5.3 access',
+						routes: ['aws-bedrock-chat-completions'],
+						stogasByok: false
 					}
 				],
 				aliases: [],

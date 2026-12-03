@@ -699,8 +699,10 @@ function formerIdsMember({ formerIds }) {
 }
 
 function normalizeSourceGraph(sourceGraph, companies) {
-	// An author and a provider take their headquarters from their company.
+	// An author and a provider take their headquarters from their company. An author whose company
+	// no source names has unknown headquarters; the schema refuses a provider without a company.
 	const headquarteredCountry = (kind, id, companyId) => {
+		if (companyId === 'unknown') return 'unknown';
 		if (!Object.hasOwn(companies, companyId))
 			throw new Error(`${kind} ${id}: companies does not list ${companyId}`);
 		return companies[companyId].headquarteredCountry;
@@ -1342,6 +1344,7 @@ function validateServedFacts(
 	}
 	if (
 		served.maxOutputTokens > model.maxOutputTokens &&
+		hosting !== 'unknown' &&
 		hosting === graph.authors[model.authorId].companyId
 	) {
 		throw new Error(`${deploymentId}: output limit may only narrow the limit of its author's API`);

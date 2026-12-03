@@ -1,0 +1,32 @@
+# Bedrock's global inference profile, which routes across every commercial Region with capacity.
+# Prices from the AWS Price List (AmazonBedrock, Grok 4.7), reviewed 2026-12-03:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Chat Completions support, limits, caching and efforts from its model card, reviewed 2026-12-03:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-7.html
+# AWS states a window of 524,288 tokens that input and output share. The record keeps the
+# 500,000 of SpaceXSI's model page, the smaller of the two.
+# AWS refuses every model call of our account, so no request has confirmed what the card states,
+# and Stogas does not serve the deployment.
+deployments:
+  modelId: grok-4.7
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: global.xai.grok-4.7
+    inferenceGeo: global
+  stogasByok: false
+  overrides:
+    # AWS lists implicit prompt caching for Grok 4.7 and marks explicit caching unsupported.
+    capabilities:
+      explicitPromptCaching: false
+    # No request has shown that Grok 4.7 reads a file on Bedrock, which answers 200 for a file that
+    # some of its models never see (capture aws/chat-completions-in-region-files).
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2'
+    cached_input_tokens:
+      per_mill_tokens: '0.5'
+    output_tokens:
+      per_mill_tokens: '6'
