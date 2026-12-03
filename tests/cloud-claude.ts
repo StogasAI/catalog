@@ -10,6 +10,7 @@ export const claudeModels = {
 	'claude-fable-5': model(1_000_000, 128_000, 'required', efforts),
 	'claude-mythos-5-2': model(1_000_000, 128_000, 'required', efforts),
 	'claude-mythos-5-1': model(1_000_000, 128_000, 'required', efforts),
+	'claude-mythos-5': model(1_000_000, 128_000, 'required', efforts),
 	'claude-opus-5-5': model(1_000_000, 128_000, 'required', efforts),
 	'claude-opus-5': model(1_000_000, 128_000, 'optional', efforts),
 	'claude-opus-4-8': model(1_000_000, 128_000, 'optional', efforts),

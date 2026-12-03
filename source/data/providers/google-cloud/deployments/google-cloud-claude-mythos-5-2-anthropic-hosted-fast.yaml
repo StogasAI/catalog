@@ -9,7 +9,7 @@ deployments:
     model: claude-mythos-5-2
     serviceTier: fast
     inferenceGeo: global
-  requiredAccountOptions: [claude-mythos-access]
+  requiredAccountOptions: [cyber-verification-program]
   pricing:
     input_tokens:
       per_mill_tokens: '16'

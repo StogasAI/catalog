@@ -12,7 +12,7 @@ deployments:
     modelVersion: '1'
     deploymentType: global_standard
     serviceTier: fast
-  requiredAccountOptions: [claude-mythos-access]
+  requiredAccountOptions: [cyber-verification-program]
   overrides:
     # Foundry offers no max effort for Claude Fable and Mythos; its xhigh gives the same result.
     # Reviewed 2026-11-10: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models

@@ -36,7 +36,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 13, models: 91, providers: 6, routes: 24, deployments: 708 });
+		).toEqual({ authors: 13, models: 91, providers: 6, routes: 24, deployments: 716 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -577,12 +577,20 @@ describe('compiled catalog', () => {
 			'azure-claude-mythos-5-2-anthropic-hosted',
 			'azure-claude-mythos-5-2-anthropic-hosted-fast',
 			'azure-claude-mythos-5-anthropic-hosted',
+			'google-cloud-claude-mythos-5-1-anthropic-hosted',
+			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch',
+			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch-us',
+			'google-cloud-claude-mythos-5-1-anthropic-hosted-us',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted-batch',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted-batch-us',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted-fast',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted-fast-us',
 			'google-cloud-claude-mythos-5-2-anthropic-hosted-us',
+			'google-cloud-claude-mythos-5-anthropic-hosted',
+			'google-cloud-claude-mythos-5-anthropic-hosted-batch',
+			'google-cloud-claude-mythos-5-anthropic-hosted-batch-us',
+			'google-cloud-claude-mythos-5-anthropic-hosted-us',
 			// Google serves Gemini 4 Carbon and Neon to verified enterprise customers.
 			'google-cloud-gemini-4-carbon',
 			'google-cloud-gemini-4-carbon-eu',

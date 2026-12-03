@@ -272,7 +272,7 @@ export function assertProviderOnboardingContract(
 		const [, source] = sources[0]!;
 		// Route IDs, chain hashes and notes name the provider; everything that the routes serve
 		// matches, except the data handling that the cloud changes, its own request limits and the
-		// account options, which are each provider's own.
+		// account options, which are each provider's own, so only the need for one compares.
 		// A hosted tool keeps those certifications of the record that its list names, so each tool's
 		// list compares under the cloud's own.
 		type Served = {
@@ -282,6 +282,7 @@ export function assertProviderOnboardingContract(
 		const served = (deployment: typeof relayed, dataHandling = {}) => ({
 			...deployment,
 			notes: undefined,
+			requiredAccountOptions: (deployment.requiredAccountOptions as string[]).length > 0,
 			routes: Object.values(deployment.routes).map(({ chainHash: _, ...route }) => {
 				const { dataHandling: own, hostedTools } = route as unknown as Served;
 				const handling = { ...own, ...dataHandling };

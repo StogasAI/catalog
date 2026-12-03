@@ -940,28 +940,23 @@ function validateAccountOptions(graph, deployments, places, companies) {
 						`${owner}: changes what ${other.id} changes on a shared route, so give both one group`
 					);
 			}
+			// The provider's company receives every request already. A hosting does too, so an option
+			// that shares with one company adds nothing where that company runs the model, as Anthropic
+			// runs Mythos for Google Cloud.
+			if ((effect.sharedWith ?? []).includes(graph.providers[providerId].companyId))
+				throw new Error(`${owner}: sharedWith names only companies other than the provider's`);
 			for (const routeId of option.routes) {
 				const records = Object.entries(deployments).filter(([, deployment]) =>
 					deployment.routes[routeId]?.accountOptions.includes(option.id)
 				);
 				if (records.length === 0) throw new Error(`${owner}: reaches no deployment on ${routeId}`);
-				for (const [deploymentId, deployment] of records) {
+				for (const [deploymentId, deployment] of records)
 					validateDataHandling(
 						`${owner} on ${deploymentId}`,
-						withAccountOption(deployment.routes[routeId].dataHandling, effect),
+						withAccountOption(deployment.routes[routeId].dataHandling, effect, deployment.hosting),
 						places,
 						companies
 					);
-					// The provider's company and the hosting receive every request already.
-					if (
-						(effect.sharedWith ?? []).some(
-							(id) => id === graph.providers[providerId].companyId || id === deployment.hosting
-						)
-					)
-						throw new Error(
-							`${owner} on ${deploymentId}: sharedWith names only companies other than the provider's and the hosting`
-						);
-				}
 				for (const id of option.grants)
 					if (
 						!records.some(([, deployment]) =>
@@ -979,12 +974,15 @@ function validateAccountOptions(graph, deployments, places, companies) {
 }
 
 // A record's data handling for an account that holds an option: each fact that the option sets
-// replaces the record's, and the companies that it shares content with join the record's.
-function withAccountOption(dataHandling, { sharedWith = [], ...set }) {
+// replaces the record's, and the companies that it shares content with join the record's, but for
+// the hosting, which receives every request.
+function withAccountOption(dataHandling, { sharedWith = [], ...set }, hosting) {
 	return {
 		...dataHandling,
 		...set,
-		sharedWith: [...new Set([...dataHandling.sharedWith, ...sharedWith])].sort()
+		sharedWith: [
+			...new Set([...dataHandling.sharedWith, ...sharedWith.filter((id) => id !== hosting)])
+		].sort()
 	};
 }
 
@@ -1152,7 +1150,10 @@ function servedFacts(graph, model, deployment, hosting) {
 							!Object.keys(option.dataHandling).some((field) => dataHandling[field] === null) &&
 							!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
 							(required.includes(option.id) ||
-								!same(withAccountOption(dataHandling, option.dataHandling), dataHandling) ||
+								!same(
+									withAccountOption(dataHandling, option.dataHandling, hosting),
+									dataHandling
+								) ||
 								option.grants.some((id) =>
 									dataHandling.certifications.includes(grantedCertifications[id])
 								))

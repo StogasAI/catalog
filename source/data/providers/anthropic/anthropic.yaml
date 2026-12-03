@@ -23,11 +23,25 @@ providers:
       name: Business associate agreement
       routes: [anthropic-messages]
       grants: [hipaa]
-    # Anthropic opens Claude Mythos by invitation and Fast mode for Claude Opus 5 as a research
-    # preview that an account applies for.
-    - id: claude-mythos-access
-      name: Claude Mythos access
+    # Anthropic serves Claude Mythos only to organizations that one of its verification programs
+    # approved, and an admin assigns a program to workspaces. The Cyber Verification Program, for
+    # security work, covers every Mythos model. The Life Sciences Verification Program, for biology
+    # research and a beta on Anthropic's own API, covers Mythos 5.1 and later. Both keep the
+    # requests of their models for 30 days, unless Anthropic exempted an organization in the Cyber
+    # Verification Program, so Docs tell the owner of such a workspace's credential to leave zero
+    # data retention off. Reviewed 2026-12-03:
+    # https://platform.claude.com/docs/en/models/mythos-5/overview,
+    # https://support.claude.com/en/articles/14604842 and
+    # https://support.claude.com/en/articles/16975617
+    - id: cyber-verification-program
+      formerIds: [claude-mythos-access]
+      name: Cyber Verification Program
       routes: [anthropic-message-batches, anthropic-messages]
+    - id: life-sciences-verification-program
+      name: Life Sciences Verification Program
+      routes: [anthropic-message-batches, anthropic-messages]
+    # Fast mode for Claude Opus 5 is a research preview that an account applies for. Reviewed
+    # 2026-12-03: https://platform.claude.com/docs/en/build-with-claude/fast-mode
     - id: claude-opus-5-fast-access
       name: Claude Opus 5 Fast access
       routes: [anthropic-messages]

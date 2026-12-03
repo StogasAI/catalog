@@ -509,10 +509,11 @@ describe('Azure provider onboarding contract', () => {
 				},
 				{
 					dataHandling: {},
+					formerIds: ['claude-mythos-access'],
 					grants: [],
 					group: null,
-					id: 'claude-mythos-access',
-					name: 'Anthropic Claude Mythos access',
+					id: 'cyber-verification-program',
+					name: 'Anthropic Cyber Verification Program',
 					routes: ['azure-anthropic-messages']
 				}
 			],

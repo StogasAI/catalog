@@ -1,0 +1,23 @@
+# Claude Models on Google Cloud (Anthropic managed) serves Claude Mythos 5.1 to projects that
+# Anthropic's Cyber Verification Program approved, at Anthropic's standard prices. Reviewed
+# 2026-12-03:
+# https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
+# and https://platform.claude.com/docs/en/about-claude/pricing
+deployments:
+  modelId: claude-mythos-5-1
+  routeIds: [google-cloud-anthropic-managed-messages]
+  upstream:
+    model: claude-mythos-5-1
+    inferenceGeo: global
+  requiredAccountOptions: [cyber-verification-program]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '10'
+    cached_input_tokens:
+      per_mill_tokens: '0.25'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '12.5'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '20'
+    output_tokens:
+      per_mill_tokens: '50'

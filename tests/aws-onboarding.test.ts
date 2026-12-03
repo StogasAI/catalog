@@ -221,9 +221,9 @@ function deployment(
 const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap(
 	({ model, profile, global, us }) => {
 		const reviewed = /^claude-(fable|mythos)-/.test(model);
-		// Bedrock serves Mythos only to accounts that Anthropic's verification programs approve.
+		// Bedrock serves Mythos only to accounts that Anthropic's Cyber Verification Program approved.
 		const gated = model.startsWith('claude-mythos')
-			? { requiredAccountOptions: ['claude-mythos-access'] }
+			? { requiredAccountOptions: ['cyber-verification-program'] }
 			: {};
 		// Bedrock caches Claude Opus 4.7 prompts from 4,096 tokens, where Anthropic's API caches
 		// them from 2,048.
@@ -556,10 +556,11 @@ describe('AWS onboarding contract', () => {
 					},
 					{
 						dataHandling: {},
+						formerIds: ['claude-mythos-access'],
 						grants: [],
 						group: null,
-						id: 'claude-mythos-access',
-						name: 'Anthropic Claude Mythos access',
+						id: 'cyber-verification-program',
+						name: 'Anthropic Cyber Verification Program',
 						routes: ['aws-bedrock-messages']
 					}
 				],

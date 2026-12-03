@@ -508,10 +508,8 @@ for (const facts of muse) {
 	});
 }
 // Claude on Google Cloud (Anthropic managed) is Anthropic's own API, so each of its deployments
-// serves what Anthropic's does. Of the Mythos models, Anthropic lists only Mythos 5.2 there.
-const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
-	(model) => !model.startsWith('claude-mythos') || model === 'claude-mythos-5-2'
-);
+// serves what Anthropic's does, and it offers every model of the Claude API.
+const platformModels = Object.keys(claudeModels) as ClaudeModelId[];
 
 // Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding for
 // Enterprise and Grounding with Google Maps.
@@ -609,23 +607,17 @@ describe('Google Cloud onboarding contract', () => {
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
 					{
-						dataHandling: {},
-						grants: [],
-						group: null,
-						id: 'claude-mythos-access',
-						name: 'Anthropic Claude Mythos access',
-						routes: [
-							'google-cloud-anthropic-managed-message-batches',
-							'google-cloud-anthropic-managed-messages'
-						]
-					},
-					{
 						dataHandling: { sharedWith: ['anthropic'] },
+						formerIds: ['claude-mythos-access'],
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',
-						name: 'Cyber Verification Program',
-						routes: ['google-cloud-agent-platform-messages']
+						name: 'Anthropic Cyber Verification Program',
+						routes: [
+							'google-cloud-agent-platform-messages',
+							'google-cloud-anthropic-managed-message-batches',
+							'google-cloud-anthropic-managed-messages'
+						]
 					},
 					{
 						dataHandling: {},

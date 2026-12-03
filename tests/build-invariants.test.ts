@@ -2511,6 +2511,34 @@ describe('catalog source compiler invariants', () => {
 			expect(() => buildCatalog(source)).toThrow(message);
 		});
 
+		test('lets an option share with a company that runs some of its deployments', () => {
+			const program = {
+				id: 'security-program',
+				name: 'Security program',
+				routes: ['azure-responses'],
+				dataHandling: { sharedWith: ['anthropic'] }
+			};
+			const source = (required: boolean) =>
+				hosted('anthropic', 'azure-gpt-test-anthropic-hosted', (candidate) => {
+					const deployment = candidate.graph.deployments['azure-gpt-test-anthropic-hosted'];
+					candidate.graph.providers.azure.accountOptions = [program];
+					candidate.graph.deployments['azure-gpt-test'] = {
+						...structuredClone(deployment),
+						hosting: undefined
+					};
+					if (required) deployment.requiredAccountOptions = ['security-program'];
+				});
+			const options = (candidate: Source, id: string) =>
+				buildCatalog(candidate).graph.deployments[id].routes['azure-responses'].accountOptions;
+			// Anthropic receives every request of a model that it runs, so the option changes nothing
+			// there and reaches the record only to open it.
+			expect(options(source(false), 'azure-gpt-test-anthropic-hosted')).toEqual([]);
+			expect(options(source(true), 'azure-gpt-test-anthropic-hosted')).toEqual([
+				'security-program'
+			]);
+			expect(options(source(false), 'azure-gpt-test')).toEqual(['security-program']);
+		});
+
 		test('lists the companies that requests are shared with on each record that states them', () => {
 			const shared = (source: Source, sharedWith: string[]) => {
 				for (const id of sharedWith)
@@ -2946,7 +2974,7 @@ describe('catalog source compiler invariants', () => {
 							dataHandling: { sharedWith: ['openai'] }
 						}
 					]),
-				"sharedWith names only companies other than the provider's and the hosting"
+				"openai.accountOptions.abuse-sharing: sharedWith names only companies other than the provider's"
 			],
 			[
 				'option that changes nothing',

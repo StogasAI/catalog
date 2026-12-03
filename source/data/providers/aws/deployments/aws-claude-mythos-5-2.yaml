@@ -13,7 +13,7 @@ deployments:
   upstream:
     model: global.anthropic.claude-mythos-5-2
     inferenceGeo: global
-  requiredAccountOptions: [claude-mythos-access]
+  requiredAccountOptions: [cyber-verification-program]
   overrides:
     dataHandling:
       storageLocation: world
