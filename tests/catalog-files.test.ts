@@ -480,16 +480,24 @@ describe('retirement', () => {
 				listed: { authorId: 'author', groupIds: [] },
 				unserved: { authorId: 'author', groupIds: [] }
 			},
-			providers: { provider: {}, empty: {} },
+			providers: { provider: { accountOptions: [{ id: 'held' }, { id: 'early' }] }, empty: {} },
 			routes: { first: { providerId: 'provider' }, second: { providerId: 'provider' } },
 			deployments: {
-				early: { modelId: 'grouped', retirementDate: '2027-01-01', routes: { first: {} } },
+				early: {
+					modelId: 'grouped',
+					retirementDate: '2027-01-01',
+					routes: { first: { accountOptions: ['early'] } }
+				},
 				late: {
 					modelId: 'grouped',
 					retirementDate: '2027-02-01',
-					routes: { first: {}, second: {} }
+					routes: { first: { accountOptions: ['early'] }, second: { accountOptions: ['held'] } }
 				},
-				lasting: { modelId: 'listed', retirementDate: null, routes: { second: {} } }
+				lasting: {
+					modelId: 'listed',
+					retirementDate: null,
+					routes: { second: { accountOptions: ['held'] } }
+				}
 			}
 		};
 		expect(retirementDates(graph)).toEqual({
@@ -498,7 +506,8 @@ describe('retirement', () => {
 			models: { grouped: '2027-02-01', listed: null, unserved: null },
 			providers: { provider: null, empty: null },
 			routes: { first: '2027-02-01', second: null },
-			deployments: { early: '2027-01-01', late: '2027-02-01', lasting: null }
+			deployments: { early: '2027-01-01', late: '2027-02-01', lasting: null },
+			options: { provider: { held: null, early: '2027-02-01' }, empty: {} }
 		});
 		graph.deployments.lasting.retirementDate = '2027-03-01' as never;
 		delete (graph.models as Record<string, unknown>).unserved;
@@ -506,7 +515,8 @@ describe('retirement', () => {
 			authors: { author: '2027-03-01' },
 			models: { listed: '2027-03-01' },
 			providers: { provider: '2027-03-01' },
-			routes: { second: '2027-03-01' }
+			routes: { second: '2027-03-01' },
+			options: { provider: { held: '2027-03-01' } }
 		});
 	});
 
@@ -517,15 +527,31 @@ describe('retirement', () => {
 			authors: { author: {} },
 			groups: {},
 			models: { model: { authorId: 'author', groupIds: [] } },
-			providers: { closing: {}, lasting: {} },
+			// An option retires with the routes that it reaches, and an option of another provider
+			// with the same ID retires on its own.
+			providers: {
+				closing: { accountOptions: [{ id: 'both-routes' }] },
+				lasting: { accountOptions: [{ id: 'old-only' }, { id: 'both-routes' }] }
+			},
 			routes: {
 				old: { providerId: 'lasting', retirementDate: '2027-03-01' },
 				next: { providerId: 'lasting' },
 				closing: { providerId: 'closing', retirementDate: '2027-05-01' }
 			},
 			deployments: {
-				both: { modelId: 'model', retirementDate: null, routes: { old: {}, next: {} } },
-				closed: { modelId: 'model', retirementDate: '2027-05-01', routes: { closing: {} } }
+				both: {
+					modelId: 'model',
+					retirementDate: null,
+					routes: {
+						old: { accountOptions: ['both-routes', 'old-only'] },
+						next: { accountOptions: ['both-routes'] }
+					}
+				},
+				closed: {
+					modelId: 'model',
+					retirementDate: '2027-05-01',
+					routes: { closing: { accountOptions: ['both-routes'] } }
+				}
 			}
 		};
 		expect(retirementDates(graph)).toEqual({
@@ -534,7 +560,11 @@ describe('retirement', () => {
 			models: { model: null },
 			providers: { closing: '2027-05-01', lasting: null },
 			routes: { old: '2027-03-01', next: null, closing: '2027-05-01' },
-			deployments: { both: null, closed: '2027-05-01' }
+			deployments: { both: null, closed: '2027-05-01' },
+			options: {
+				closing: { 'both-routes': '2027-05-01' },
+				lasting: { 'old-only': '2027-03-01', 'both-routes': null }
+			}
 		});
 	});
 

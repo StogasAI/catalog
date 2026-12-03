@@ -47,6 +47,9 @@ package catalog
 
 #Route: close({
 	providerId: #Id
+	// IDs that the record had in published catalogs, which keep naming it. Every published name
+	// stays, so a renamed record lists its old ID here and a release refuses to drop one.
+	formerIds?: [#Id, ...#Id]
 	// The URL that every account calls for the route. A route whose URL names an account's
 	// region, project or resource states none. An OpenAI deployment with upstream.inferenceGeo
 	// calls the same path on its data residency host, the endpoint's host behind the geography,

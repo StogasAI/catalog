@@ -196,6 +196,26 @@ function asProvider(source: Source, providerId: string, companyId: string, name:
 	delete source.graph.providers.openai;
 }
 
+/** Azure beside OpenAI, each offering the fixture's model. */
+function withAzure(source: Source) {
+	source.companies.microsoft = { name: 'Microsoft', headquarteredCountry: 'US' };
+	source.graph.providers.azure = { ...source.graph.providers.openai, companyId: 'microsoft' };
+	source.graph.routes['azure-responses'] = {
+		...source.graph.routes['openai-responses'],
+		providerId: 'azure'
+	};
+	source.graph.deployments['azure-gpt-test'] = {
+		...source.graph.deployments['openai-gpt-test'],
+		routeIds: ['azure-responses'],
+		upstream: {
+			model: 'gpt-test',
+			modelFormat: 'OpenAI',
+			modelVersion: '1',
+			deploymentType: 'global_standard'
+		}
+	};
+}
+
 function asAzure(source: Source) {
 	asProvider(source, 'azure', 'microsoft', 'Microsoft');
 	source.graph.routes['azure-responses'] = {
@@ -2332,6 +2352,30 @@ describe('catalog source compiler invariants', () => {
 				'provider openai: select at most 8 aliases'
 			],
 			[
+				'too many former IDs',
+				(source: Source) =>
+					Object.assign(source.graph.providers.openai, {
+						formerIds: Array.from({ length: 9 }, (_, index) => `former-${index}`)
+					}),
+				'provider openai: list at most 8 former IDs'
+			],
+			[
+				'former ID that names a model',
+				(source: Source) =>
+					Object.assign(source.graph.deployments['openai-gpt-test'], { formerIds: ['gpt-test'] }),
+				'gpt-test selects both model:gpt-test and deployment:openai-gpt-test'
+			],
+			[
+				'former ID that names another route',
+				(source: Source) => {
+					source.graph.routes['openai-chat'] = {
+						...structuredClone(source.graph.routes['openai-responses']),
+						formerIds: ['openai.responses']
+					};
+				},
+				'openai.responses selects both route:openai-responses and route:openai-chat'
+			],
+			[
 				'deployment ID that its facts do not give',
 				(source: Source) => {
 					const deployment = source.graph.deployments['openai-gpt-test'];
@@ -2923,6 +2967,39 @@ describe('catalog source compiler invariants', () => {
 				(source: Source) =>
 					(source.graph.providers.openai.accountOptions = [zeroRetention, zeroRetention]),
 				'openai.accountOptions.zero-data-retention: another option has this ID'
+			],
+			[
+				'option former ID that names another option',
+				(source: Source) =>
+					(source.graph.providers.openai.accountOptions = [
+						zeroRetention,
+						{ ...zeroRetention, id: 'retention-off', formerIds: ['zero_data_retention'] }
+					]),
+				'openai.accountOptions.retention-off: zero_data_retention also names zero-data-retention'
+			],
+			[
+				'option that another provider lists with other former IDs',
+				(source: Source) => {
+					withAzure(source);
+					source.graph.providers.openai.accountOptions = [{ ...zeroRetention, formerIds: ['zdr'] }];
+					source.graph.providers.azure.accountOptions = [
+						{ ...zeroRetention, routes: ['azure-responses'] }
+					];
+				},
+				'azure.accountOptions.zero-data-retention: another provider lists other former IDs for this option'
+			],
+			[
+				"option ID that is another provider's former ID",
+				(source: Source) => {
+					withAzure(source);
+					source.graph.providers.openai.accountOptions = [
+						{ ...zeroRetention, id: 'retention-off', formerIds: ['zero-data-retention'] }
+					];
+					source.graph.providers.azure.accountOptions = [
+						{ ...zeroRetention, routes: ['azure-responses'] }
+					];
+				},
+				'azure.accountOptions.zero-data-retention: zero-data-retention names retention-off at another provider'
 			],
 			[
 				'two options outside one group that set the same fact',

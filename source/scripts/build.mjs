@@ -658,6 +658,14 @@ function ownNotes(kind, id, text) {
 	return text === undefined ? [] : [{ kind, id, text }];
 }
 
+/**
+ * A record's former IDs, sorted, as a member that a record without any leaves out, so that a
+ * catalog that states none still loads on a gateway release that predates former IDs.
+ */
+function formerIdsMember({ formerIds }) {
+	return formerIds?.length ? { formerIds: [...formerIds].sort() } : {};
+}
+
 function normalizeSourceGraph(sourceGraph, companies) {
 	// An author and a provider take their headquarters from their company.
 	const headquarteredCountry = (kind, id, companyId) => {
@@ -671,6 +679,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				id,
 				{
 					...group,
+					...formerIdsMember(group),
 					parentIds: [...(group.parentIds ?? [])].sort(),
 					notes: ownNotes('group', id, group.notes)
 				}
@@ -683,6 +692,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					...author,
 					headquarteredCountry: headquarteredCountry('author', id, author.companyId),
 					aliases: [...(author.aliases ?? [])],
+					...formerIdsMember(author),
 					notes: ownNotes('author', id, author.notes)
 				}
 			])
@@ -695,6 +705,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					groupIds: [...(model.groupIds ?? [])].sort(),
 					maxInputTokens: model.maxInputTokens ?? model.contextWindowTokens,
 					aliases: [...(model.aliases ?? [])],
+					...formerIdsMember(model),
 					capabilities: model.capabilities ?? {},
 					knowledgeCutoff: model.knowledgeCutoff ?? null,
 					notes: ownNotes('model', id, model.notes),
@@ -725,8 +736,10 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					...provider,
 					headquarteredCountry: headquarteredCountry('provider', id, provider.companyId),
 					aliases: [...(provider.aliases ?? [])],
+					...formerIdsMember(provider),
 					accountOptions: (provider.accountOptions ?? []).map((option) => ({
 						...option,
+						...formerIdsMember(option),
 						group: option.group ?? null,
 						dataHandling: option.dataHandling ?? {},
 						grants: option.grants ?? []
@@ -859,13 +872,37 @@ const grantedCertifications = { hipaa: 'hipaa-eligible' };
  * together set no fact twice on one route, so their order decides nothing.
  */
 function validateAccountOptions(graph, deployments, places, companies) {
+	// Providers share option IDs, and a policy or a credential names an option once for all of
+	// them, so each spelling stands for one option ID and options that share an ID share their
+	// former IDs, which the gateway's loader also checks.
+	const sharedOptions = new Map();
+	const sharedFormerIds = new Map();
 	for (const [providerId, { accountOptions }] of Object.entries(graph.providers)) {
+		// Policies and credentials name an option by its ID or a former one, so each spelling names
+		// one option of the provider.
+		const names = new Map();
 		for (const [index, option] of accountOptions.entries()) {
 			const owner = `${providerId}.accountOptions.${option.id}`;
 			const effect = option.dataHandling;
 			const changes = [...Object.keys(effect), ...option.grants];
 			if (accountOptions.findIndex(({ id }) => id === option.id) !== index)
 				throw new Error(`${owner}: another option has this ID`);
+			const formerIds = option.formerIds ?? [];
+			if (formerIds.length > maxAliasesPerNode)
+				throw new Error(`${owner}: list at most ${maxAliasesPerNode} former IDs`);
+			for (const name of [option.id, ...formerIds]) {
+				const other = names.get(selectorKey(name));
+				if (other !== undefined) throw new Error(`${owner}: ${name} also names ${other}`);
+				names.set(selectorKey(name), option.id);
+				const shared = sharedOptions.get(selectorKey(name));
+				if (shared !== undefined && shared !== option.id)
+					throw new Error(`${owner}: ${name} names ${shared} at another provider`);
+				sharedOptions.set(selectorKey(name), option.id);
+			}
+			const formerKey = canonicalJson([...formerIds].sort());
+			if (sharedFormerIds.has(option.id) && sharedFormerIds.get(option.id) !== formerKey)
+				throw new Error(`${owner}: another provider lists other former IDs for this option`);
+			sharedFormerIds.set(option.id, formerKey);
 			if (
 				option.routes.some(
 					(routeId, at) =>
@@ -1861,6 +1898,7 @@ function compileGraph(source, places, companies) {
 				hostings.set(routeId, route.hosting ?? provider.companyId);
 				const record = {
 					providerId: route.providerId,
+					...formerIdsMember(route),
 					endpoint: route.endpoint ?? null,
 					interface: route.interface,
 					acceptedInterfaces: [...route.acceptedInterfaces],
@@ -1902,7 +1940,8 @@ function compileGraph(source, places, companies) {
 		const qualifiers = new Map();
 		for (const [id, node] of Object.entries(nodes)) {
 			validateAliasCount(node.aliases, kind, id);
-			for (const qualifier of [id, ...node.aliases]) {
+			validateFormerIdCount(node.formerIds ?? [], kind, id);
+			for (const qualifier of [id, ...node.aliases, ...(node.formerIds ?? [])]) {
 				if (qualifier.trim() !== qualifier || qualifier.includes('/')) {
 					throw new Error(`${kind} ${id}: qualifier ${qualifier} is not canonical`);
 				}
@@ -1918,6 +1957,13 @@ function compileGraph(source, places, companies) {
 	function validateAliasCount(aliases, kind, id) {
 		if (aliases.length > maxAliasesPerNode) {
 			throw new Error(`${kind} ${id}: select at most ${maxAliasesPerNode} aliases`);
+		}
+	}
+
+	// A record with more former IDs than this takes a new ID only as a new record.
+	function validateFormerIdCount(formerIds, kind, id) {
+		if (formerIds.length > maxAliasesPerNode) {
+			throw new Error(`${kind} ${id}: list at most ${maxAliasesPerNode} former IDs`);
 		}
 	}
 
@@ -2054,13 +2100,24 @@ function compileGraph(source, places, companies) {
 			}
 			addSelector(selectors, alias, 'model', modelId);
 		}
+		const formerIds = model.formerIds ?? [];
+		validateFormerIdCount(formerIds, 'model', modelId);
+		for (const formerId of formerIds) addSelector(selectors, formerId, 'model', modelId);
 	}
-	for (const groupId of Object.keys(graph.groups))
+	for (const [groupId, group] of Object.entries(graph.groups)) {
 		addSelector(groupSelectors, groupId, 'group', groupId);
+		const formerIds = group.formerIds ?? [];
+		validateFormerIdCount(formerIds, 'group', groupId);
+		for (const formerId of formerIds) addSelector(groupSelectors, formerId, 'group', groupId);
+	}
 	// Policies and `route:` selectors match a route ID as requests match model IDs.
 	const routeSelectors = new Map();
-	for (const routeId of Object.keys(graph.routes))
+	for (const [routeId, route] of Object.entries(graph.routes)) {
 		addSelector(routeSelectors, routeId, 'route', routeId);
+		const formerIds = route.formerIds ?? [];
+		validateFormerIdCount(formerIds, 'route', routeId);
+		for (const formerId of formerIds) addSelector(routeSelectors, formerId, 'route', routeId);
+	}
 
 	for (const [deploymentId, sourceDeployment] of Object.entries(graph.deployments)) {
 		const deployment = structuredClone(sourceDeployment);
@@ -2387,9 +2444,13 @@ function compileGraph(source, places, companies) {
 		}
 
 		addSelector(selectors, deploymentId, 'deployment', deploymentId);
+		const formerIds = deployment.formerIds ?? [];
+		validateFormerIdCount(formerIds, 'deployment', deploymentId);
+		for (const formerId of formerIds) addSelector(selectors, formerId, 'deployment', deploymentId);
 
 		deployments[deploymentId] = {
 			modelId: deployment.modelId,
+			...formerIdsMember(deployment),
 			hosting,
 			upstream,
 			requiredAccountOptions: required,

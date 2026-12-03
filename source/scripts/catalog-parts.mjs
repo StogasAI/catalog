@@ -25,6 +25,22 @@ export const PART_BYTES = 128 * 1024;
 const KIND_RANKS = new Map(Object.keys(PART_KINDS).map((kind, rank) => [kind, rank]));
 
 /**
+ * A provider with each account option's retirement date: the last date of the deployments that the
+ * option reaches, once all of them have one. Readers stop offering a retired option to credentials,
+ * while policies and request records keep its ID. An option without a date leaves the member out,
+ * so that a catalog without one still loads on a gateway release that predates option dates.
+ */
+function withOptionDates(provider, dates) {
+	if (!provider.accountOptions?.some(({ id }) => dates[id])) return provider;
+	return {
+		...provider,
+		accountOptions: provider.accountOptions.map((option) =>
+			dates[option.id] ? { ...option, retirementDate: dates[option.id] } : option
+		)
+	};
+}
+
+/**
  * The record that owns another for ordering: a model's author, and a route's or a deployment's
  * provider, so that a provider's records sit together.
  */
@@ -104,7 +120,13 @@ export function partitionCatalog(catalog) {
 		if (size > CATALOG_PART_LIMIT)
 			throw new Error(`A catalog part is ${size} bytes; the limit is ${CATALOG_PART_LIMIT}.`);
 	const summarize = (kind, id, record) =>
-		recordSummary(kind, record, partOf[kind]?.get(id), dateOf(kind, id), servingOf(kind, id));
+		recordSummary(
+			kind,
+			kind === 'providers' ? withOptionDates(record, dates.options[id] ?? {}) : record,
+			partOf[kind]?.get(id),
+			dateOf(kind, id),
+			servingOf(kind, id)
+		);
 	const summaries = Object.fromEntries(
 		CATALOG_KINDS.map((kind) => [
 			kind,
@@ -198,7 +220,30 @@ export function retirementDates(graph) {
 			ancestorGroupIds(graph.groups, model.groupIds).map((groupId) => [groupId, models[id]])
 		)
 	);
-	return { authors, groups, models, providers, routes, deployments };
+	// An account option exists for each deployment that it reaches through a route of its provider,
+	// until the deployment or the route retires. IDs hold no slash, so a key names one option.
+	const reach = new Map();
+	for (const [id, deployment] of Object.entries(graph.deployments))
+		for (const [routeId, route] of Object.entries(deployment.routes)) {
+			const { providerId, retirementDate = null } = graph.routes[routeId];
+			for (const optionId of route.accountOptions ?? []) {
+				const key = `${providerId}/${optionId}`;
+				if (!reach.has(key)) reach.set(key, []);
+				reach.get(key).push(earliest(retirementDate, deployments[id]));
+			}
+		}
+	const options = Object.fromEntries(
+		Object.entries(graph.providers).map(([providerId, provider]) => [
+			providerId,
+			Object.fromEntries(
+				(provider.accountOptions ?? []).map(({ id }) => [
+					id,
+					latest(reach.get(`${providerId}/${id}`))
+				])
+			)
+		])
+	);
+	return { authors, groups, models, providers, routes, deployments, options };
 }
 
 /**

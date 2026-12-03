@@ -93,6 +93,9 @@ package catalog
 
 #Deployment: close({
 	modelId: #Id
+	// IDs that the record had in published catalogs, which keep naming it. Every published name
+	// stays, so a renamed record lists its old ID here and a release refuses to drop one.
+	formerIds?: [#Id, ...#Id]
 	routeIds: [#Id, ...#Id]
 	// Who runs the model, when it is not the company that the deployment's routes name or, where
 	// they name none, the provider's company: the company whose service the provider resells, or
