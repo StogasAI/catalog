@@ -1,0 +1,28 @@
+# Agent Platform's eu multi-region endpoint, at Google's 10 percent premium over the global
+# endpoint.
+# Priority PayGo prices from the Cloud Billing Catalog (Agent Platform, Gemini 4 Neon Cyber Permissive Regional), reviewed
+# 2026-12-03: https://cloud.google.com/skus
+deployments:
+  modelId: gemini-4-neon-cyber-permissive
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream:
+    model: gemini-4-neon-cyber-permissive
+    inferenceGeo: eu
+    serviceTier: fast
+  requiredAccountOptions: [gemini-4-neon-cyber-access]
+  stogasByok: false
+  # A Google Frontier Cyber Model: Google may keep its prompts and responses in the project for up
+  # to 30 days to monitor abuse, under any agreement. Reviewed 2026-12-03:
+  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+  overrides:
+    accountOptions:
+      google-zero-data-retention: false
+    dataHandling:
+      retentionDays: 30
+  pricing:
+    input_tokens:
+      per_mill_tokens: '5.94'
+    cached_input_tokens:
+      per_mill_tokens: '0.297'
+    output_tokens:
+      per_mill_tokens: '29.7'

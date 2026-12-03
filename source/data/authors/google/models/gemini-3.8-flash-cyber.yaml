@@ -1,0 +1,28 @@
+# Gemini 3.8 Flash trained further for security work. Google documents it as Gemini 3.8 Flash apart
+# from the tools and locations that its page names, so the facts that the page leaves out are
+# those of Gemini 3.8 Flash. Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-cyber
+models:
+  authorId: google
+  name: Gemini 3.8 Flash Cyber
+  groupIds: [gemini-3-flash]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 65536
+  inputModalities: [text, image, audio, video]
+  outputModalities: [text]
+  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/thinking
+  reasoning: required
+  reasoningEfforts: [low, medium, high]
+  reasoningDefault: medium
+  openWeights: false
+  sampling:
+    temperature: false
+    topP: false
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+  promptCacheMinimumTokens: 6144
+  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions
+  releaseDate: 2026-09-16
+  # Section 31(a)(ii) of Google's Service Specific Terms. Reviewed 2026-12-03:
+  # https://cloud.google.com/terms/service-terms
+  notes: Google's terms forbid integrating a Google Cyber Model into third-party services, platforms or tools.

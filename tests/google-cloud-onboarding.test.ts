@@ -240,6 +240,10 @@ const gemini: {
 	withoutInputModalities?: string[];
 	// A Google Frontier Model, whose prompts and responses Google keeps for up to 30 days.
 	frontier?: true;
+	// The multi-regions that run the model, where Google names fewer than both.
+	multiRegions?: ('eu' | 'us')[];
+	withoutHostedTools?: string[];
+	stogasByok?: false;
 }[] = [
 	{
 		model: 'gemini-4-carbon',
@@ -339,9 +343,80 @@ const gemini: {
 		// Google charges twice the text price for audio, which the catalog cannot price, and video
 		// arrives only in a URL, which can hold audio.
 		withoutInputModalities: ['audio', 'video']
+	},
+	// Google's cyber models, which Stogas does not serve: each needs an allowlist of its own.
+	{
+		model: 'gemini-4-carbon-cyber-permissive',
+		frontier: true,
+		efforts: ['low', 'medium', 'high'],
+		global: geminiPrices('4', '0.2', '20'),
+		regional: geminiPrices('4.4', '0.22', '22'),
+		priority: {
+			global: geminiPrices('7.2', '0.36', '36'),
+			regional: geminiPrices('7.92', '0.396', '39.6')
+		},
+		multiRegions: ['us'],
+		requiredAccountOptions: ['gemini-4-carbon-cyber-access'],
+		stogasByok: false,
+		withoutSampling: gemini4Sampling
+	},
+	{
+		model: 'gemini-4-argon-cyber-permissive',
+		frontier: true,
+		efforts: ['low', 'medium', 'high'],
+		global: geminiPrices('4', '0.2', '20'),
+		regional: geminiPrices('4.4', '0.22', '22'),
+		priority: {
+			global: geminiPrices('7.2', '0.36', '36'),
+			regional: geminiPrices('7.92', '0.396', '39.6')
+		},
+		requiredAccountOptions: ['gemini-4-argon-cyber-access'],
+		stogasByok: false,
+		withoutSampling: gemini4Sampling
+	},
+	{
+		model: 'gemini-4-neon-cyber-permissive',
+		frontier: true,
+		efforts: ['low', 'medium', 'high', 'xhigh'],
+		global: geminiPrices('3', '0.15', '15'),
+		regional: geminiPrices('3.3', '0.165', '16.5'),
+		priority: {
+			global: geminiPrices('5.4', '0.27', '27'),
+			regional: geminiPrices('5.94', '0.297', '29.7')
+		},
+		requiredAccountOptions: ['gemini-4-neon-cyber-access'],
+		stogasByok: false,
+		withoutSampling: gemini4Sampling
+	},
+	{
+		model: 'gemini-3.8-flash-cyber',
+		efforts: ['low', 'medium', 'high'],
+		global: geminiPrices('1.5', '0.15', '7.5'),
+		regional: geminiPrices('1.65', '0.165', '8.25'),
+		priority: {
+			global: geminiPrices('2.7', '0.27', '13.5'),
+			regional: geminiPrices('2.97', '0.297', '14.85')
+		},
+		flex: geminiPrices('0.75', '0.075', '3.75'),
+		multiRegions: ['us'],
+		requiredAccountOptions: ['gemini-3.8-flash-cyber-access'],
+		stogasByok: false,
+		// Google runs neither URL context nor Grounding with Google Maps for the model.
+		withoutHostedTools: ['web_fetch', 'google_maps'],
+		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
 	}
 ];
-for (const { model, efforts, global, regional, priority, flex, frontier, ...facts } of gemini) {
+for (const {
+	model,
+	efforts,
+	global,
+	regional,
+	priority,
+	flex,
+	frontier,
+	multiRegions = ['eu', 'us'],
+	...facts
+} of gemini) {
 	const tiers = [
 		['standard', global, regional],
 		['fast', priority.global, priority.regional],
@@ -350,7 +425,7 @@ for (const { model, efforts, global, regional, priority, flex, frontier, ...fact
 	for (const [tier, globalPrices, regionalPrices] of tiers) {
 		for (const [geo, place] of [['global'], ['eu', 'eu'], ['us', 'US']] as const) {
 			const pricing = geo === 'global' ? globalPrices : regionalPrices;
-			if (!pricing) continue;
+			if (!pricing || (geo !== 'global' && !multiRegions.includes(geo))) continue;
 			deployments.push({
 				...facts,
 				authorId: 'google',
@@ -529,6 +604,42 @@ for (const [modelId, notes] of Object.entries(grokNotes)) {
 		withoutSampling: ['topK', 'repetitionPenalty']
 	});
 }
+// Grok 4.6 and 4.7, at the global endpoint and the United States multi-region endpoint. Google
+// takes no xhigh effort for them, and Grok 4.6 calls the tool under tool_choice none.
+for (const [version, maxOutputTokens] of [
+	['4.6', 128000],
+	['4.7', 500000]
+] as const)
+	for (const [suffix, inferenceGeo] of [
+		['', 'global'],
+		['-us', 'us']
+	] as const)
+		deployments.push({
+			authorId: 'spacex',
+			capabilities: { ...chatCompletionsCapabilities, toolChoiceNone: version === '4.7' },
+			contextWindowTokens: 500000,
+			...(inferenceGeo === 'us' && { dataHandling: { processingLocation: 'US' } }),
+			hosting: 'google',
+			id: `google-cloud-grok-${version}${suffix}`,
+			inputModalities: ['text', 'image'],
+			maxOutputTokens,
+			modelId: `grok-${version}`,
+			modelReasoning: 'required',
+			modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
+			notes:
+				'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 200 input tokens more than each request holds, most of them as cached input.',
+			outputModalities: ['text'],
+			pricing: {
+				cached_input_tokens: { per_mill_context_gt_200k: '1', per_mill_tokens: '0.5' },
+				input_tokens: { per_mill_context_gt_200k: '4', per_mill_tokens: '2' },
+				output_tokens: { per_mill_context_gt_200k: '12', per_mill_tokens: '6' }
+			},
+			reasoningEfforts: ['low', 'medium', 'high'],
+			retirementDate: null,
+			routeIds: ['google-cloud-agent-platform-chat-completions'],
+			upstream: { inferenceGeo, model: `xai/grok-${version}`, serviceTier: 'standard' },
+			withoutSampling: ['topK', 'repetitionPenalty']
+		});
 // Meta's Muse models, which Google runs as managed APIs on Meta's Responses API at the global
 // endpoint only.
 const museCapabilities = {
@@ -713,6 +824,42 @@ describe('Google Cloud onboarding contract', () => {
 						id: 'verified-enterprise-access',
 						name: 'Verified enterprise access',
 						routes: ['google-cloud-agent-platform-generate-content']
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'gemini-3.8-flash-cyber-access',
+						name: 'Gemini 3.8 Flash Cyber access',
+						routes: ['google-cloud-agent-platform-generate-content'],
+						stogasByok: false
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'gemini-4-argon-cyber-access',
+						name: 'Gemini 4 Argon cyber access',
+						routes: ['google-cloud-agent-platform-generate-content'],
+						stogasByok: false
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'gemini-4-carbon-cyber-access',
+						name: 'Gemini 4 Carbon cyber access',
+						routes: ['google-cloud-agent-platform-generate-content'],
+						stogasByok: false
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'gemini-4-neon-cyber-access',
+						name: 'Gemini 4 Neon cyber access',
+						routes: ['google-cloud-agent-platform-generate-content'],
+						stogasByok: false
 					},
 					{
 						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },

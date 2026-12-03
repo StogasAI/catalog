@@ -1,0 +1,40 @@
+# Agent Platform's us multi-region endpoint, as a generally available partner model. Google's
+# pricing page lists one price for the model, whatever the endpoint.
+# Vertex AI lists no SKUs for Grok models, so these prices come from the partner model pricing
+# page, which charges every token of a request with more than 200,000 input tokens at the higher
+# rates. Google's model page states no limits, so the record keeps the model's.
+# Google takes the efforts minimal, low, medium and high and refuses xhigh, which SpaceXSI
+# documents for the model (capture google-cloud/chat-completions-grok-4).
+# Reviewed 2026-12-03: https://cloud.google.com/model-garden/partner-models/pricing,
+# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok and
+# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok/grok-4-6
+deployments:
+  modelId: grok-4.6
+  routeIds: [google-cloud-agent-platform-chat-completions]
+  upstream:
+    model: xai/grok-4.6
+    inferenceGeo: us
+  # The model reasons past max_tokens, and Google bills about 200 input tokens that no request holds,
+  # most of them as cached input (capture google-cloud/chat-completions-grok-4).
+  notes: Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 200 input tokens more than each request holds, most of them as cached input.
+  overrides:
+    reasoningEfforts: [low, medium, high]
+    # Google answers 200 for top_k and repetition_penalty, which SpaceXSI's API does not have, and
+    # refuses frequency_penalty and presence_penalty as the model's record states (capture
+    # google-cloud/chat-completions-grok-4).
+    sampling:
+      topK: false
+      repetitionPenalty: false
+    # The model calls the tool under tool_choice none (capture google-cloud/chat-completions-grok-4).
+    capabilities:
+      toolChoiceNone: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2'
+      per_mill_context_gt_200k: '4'
+    cached_input_tokens:
+      per_mill_tokens: '0.5'
+      per_mill_context_gt_200k: '1'
+    output_tokens:
+      per_mill_tokens: '6'
+      per_mill_context_gt_200k: '12'

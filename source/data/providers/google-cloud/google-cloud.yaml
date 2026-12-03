@@ -39,6 +39,22 @@ providers:
     - id: verified-enterprise-access
       name: Verified enterprise access
       routes: [google-cloud-agent-platform-generate-content]
+    # Google serves each of its cyber models only to the projects on that model's allowlist, which
+    # a customer joins through its Google team or the Fairwind Program. An approval for one model
+    # opens no other. Reviewed 2026-12-03:
+    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon
+    - id: gemini-3.8-flash-cyber-access
+      name: Gemini 3.8 Flash Cyber access
+      routes: [google-cloud-agent-platform-generate-content]
+    - id: gemini-4-argon-cyber-access
+      name: Gemini 4 Argon cyber access
+      routes: [google-cloud-agent-platform-generate-content]
+    - id: gemini-4-carbon-cyber-access
+      name: Gemini 4 Carbon cyber access
+      routes: [google-cloud-agent-platform-generate-content]
+    - id: gemini-4-neon-cyber-access
+      name: Gemini 4 Neon cyber access
+      routes: [google-cloud-agent-platform-generate-content]
     # Google keeps no Gemini prompt for a project that a Cloud Master Agreement exempts from abuse
     # logging and that turns caching off (disableCache), which no request or reply shows. Google
     # keeps the logs of its Frontier Models for up to 30 days under any agreement, so their

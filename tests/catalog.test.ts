@@ -36,7 +36,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 13, models: 91, providers: 6, routes: 24, deployments: 754 });
+		).toEqual({ authors: 13, models: 95, providers: 6, routes: 24, deployments: 779 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -591,14 +591,36 @@ describe('compiled catalog', () => {
 			'google-cloud-claude-mythos-5-anthropic-hosted-batch',
 			'google-cloud-claude-mythos-5-anthropic-hosted-batch-us',
 			'google-cloud-claude-mythos-5-anthropic-hosted-us',
-			// Google serves Gemini 4 Carbon and Neon to verified enterprise customers.
+			// Google serves Gemini 4 Carbon and Neon to verified enterprise customers, and each of its
+			// cyber models to the projects on that model's allowlist.
+			'google-cloud-gemini-3.8-flash-cyber',
+			'google-cloud-gemini-3.8-flash-cyber-fast',
+			'google-cloud-gemini-3.8-flash-cyber-fast-us',
+			'google-cloud-gemini-3.8-flash-cyber-flex',
+			'google-cloud-gemini-3.8-flash-cyber-us',
+			'google-cloud-gemini-4-argon-cyber-permissive',
+			'google-cloud-gemini-4-argon-cyber-permissive-eu',
+			'google-cloud-gemini-4-argon-cyber-permissive-fast',
+			'google-cloud-gemini-4-argon-cyber-permissive-fast-eu',
+			'google-cloud-gemini-4-argon-cyber-permissive-fast-us',
+			'google-cloud-gemini-4-argon-cyber-permissive-us',
 			'google-cloud-gemini-4-carbon',
+			'google-cloud-gemini-4-carbon-cyber-permissive',
+			'google-cloud-gemini-4-carbon-cyber-permissive-fast',
+			'google-cloud-gemini-4-carbon-cyber-permissive-fast-us',
+			'google-cloud-gemini-4-carbon-cyber-permissive-us',
 			'google-cloud-gemini-4-carbon-eu',
 			'google-cloud-gemini-4-carbon-fast',
 			'google-cloud-gemini-4-carbon-fast-eu',
 			'google-cloud-gemini-4-carbon-fast-us',
 			'google-cloud-gemini-4-carbon-us',
 			'google-cloud-gemini-4-neon',
+			'google-cloud-gemini-4-neon-cyber-permissive',
+			'google-cloud-gemini-4-neon-cyber-permissive-eu',
+			'google-cloud-gemini-4-neon-cyber-permissive-fast',
+			'google-cloud-gemini-4-neon-cyber-permissive-fast-eu',
+			'google-cloud-gemini-4-neon-cyber-permissive-fast-us',
+			'google-cloud-gemini-4-neon-cyber-permissive-us',
 			'google-cloud-gemini-4-neon-eu',
 			'google-cloud-gemini-4-neon-fast',
 			'google-cloud-gemini-4-neon-fast-eu',
@@ -633,6 +655,41 @@ describe('compiled catalog', () => {
 					expect.arrayContaining(deployment.requiredAccountOptions)
 				);
 		}
+	});
+
+	test('the root marks each account option that reaches no deployment Stogas serves', () => {
+		// A credential form offers an option only while holding it can change a request, so the root
+		// states the options whose deployments Stogas serves with no customer credential.
+		const reached = new Set<string>();
+		const deployments = catalog.graph.deployments as Record<
+			string,
+			{ stogasByok: boolean; routes: Record<string, { accountOptions: string[] }> }
+		>;
+		for (const deployment of Object.values(deployments))
+			if (deployment.stogasByok)
+				for (const [routeId, route] of Object.entries(deployment.routes))
+					for (const optionId of route.accountOptions)
+						reached.add(`${catalog.graph.routes[routeId as never].providerId}/${optionId}`);
+		const unserved = Object.entries(catalogRoot.summaries.providers).flatMap(
+			([providerId, provider]) =>
+				(
+					(provider as { accountOptions?: { id: string; stogasByok?: false }[] }).accountOptions ??
+					[]
+				).flatMap((option) => {
+					expect(option.stogasByok).toBe(
+						reached.has(`${providerId}/${option.id}`) ? undefined : false
+					);
+					return option.stogasByok === false ? [`${providerId}/${option.id}`] : [];
+				})
+		);
+		expect(unserved).toEqual([
+			'google-cloud/gemini-3.8-flash-cyber-access',
+			'google-cloud/gemini-4-argon-cyber-access',
+			'google-cloud/gemini-4-carbon-cyber-access',
+			'google-cloud/gemini-4-neon-cyber-access',
+			'openai/india-data-residency',
+			'openai/uae-data-residency'
+		]);
 	});
 
 	test('publishes OpenAI Fast naming and current GPT-5.6 prices', () => {

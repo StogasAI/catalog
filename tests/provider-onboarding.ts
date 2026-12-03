@@ -98,6 +98,8 @@ export type ProviderDeploymentContract = {
 	reasoningDefault?: string | null;
 	/** The sampling parameters that the deployment takes away from its routes. */
 	withoutSampling?: string[];
+	/** The hosted tools of its routes that the provider does not run for the deployment's model. */
+	withoutHostedTools?: string[];
 	/** The company that runs the model, or unknown. */
 	hosting: string;
 	/** The companies, other than the provider's and the hosting, that receive its requests. */
@@ -364,10 +366,12 @@ export function assertProviderOnboardingContract(
 							])
 						),
 						hostedTools: Object.fromEntries(
-							offers.map((offer) => [
-								offer.tool,
-								{ dataHandling: offer.dataHandling, pricing: offer.pricing ?? {} }
-							])
+							offers
+								.filter((offer) => !expected.withoutHostedTools?.includes(offer.tool))
+								.map((offer) => [
+									offer.tool,
+									{ dataHandling: offer.dataHandling, pricing: offer.pricing ?? {} }
+								])
 						),
 						reasoningEfforts:
 							expected.reasoningEffortsByRoute?.[routeId] ??

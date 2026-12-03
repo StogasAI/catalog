@@ -38,7 +38,7 @@ Deployments, routes, and providers take a `retirementDate` from their provider, 
 | Author       | its models                                     |
 | Group        | its models, including its child groups' models |
 
-A record serves until its date ends everywhere on Earth, at 12:00 UTC the next day. An account option retires with the deployments that it reaches through its provider's routes, once all of them have a date, and the root states that date on the option as `retirementDate`, which is left out until then.
+A record serves until its date ends everywhere on Earth, at 12:00 UTC the next day. An account option retires with the deployments that it reaches through its provider's routes, once all of them have a date, and the root states that date on the option as `retirementDate`, which is left out until then. The root also states `stogasByok: false` on an option when Stogas serves none of the deployments that it reaches with a customer's credential, and leaves the member out otherwise. A credential form offers neither a retired option nor one that states `stogasByok: false`.
 
 ## How Stogas serves
 

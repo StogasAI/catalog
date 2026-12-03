@@ -25,18 +25,22 @@ export const PART_BYTES = 128 * 1024;
 const KIND_RANKS = new Map(Object.keys(PART_KINDS).map((kind, rank) => [kind, rank]));
 
 /**
- * A provider with each account option's retirement date: the last date of the deployments that the
- * option reaches, once all of them have one. Readers stop offering a retired option to credentials,
- * while policies and request records keep its ID. An option without a date leaves the member out,
- * so that a catalog without one still loads on a gateway release that predates option dates.
+ * A provider with what the build derives for each account option from the deployments that the
+ * option reaches: its retirement date, the last date of those deployments once all of them have
+ * one, and `stogasByok: false` when Stogas serves none of them with a customer's credential.
+ * Readers stop offering such an option to credentials, while policies and request records keep its
+ * ID. An option without a date, or that reaches a deployment which Stogas serves, leaves the
+ * member out.
  */
-function withOptionDates(provider, dates) {
-	if (!provider.accountOptions?.some(({ id }) => dates[id])) return provider;
+function withOptionFacts(provider, dates, unserved) {
+	if (!provider.accountOptions?.some(({ id }) => dates[id] || unserved.has(id))) return provider;
 	return {
 		...provider,
-		accountOptions: provider.accountOptions.map((option) =>
-			dates[option.id] ? { ...option, retirementDate: dates[option.id] } : option
-		)
+		accountOptions: provider.accountOptions.map((option) => ({
+			...option,
+			...(dates[option.id] && { retirementDate: dates[option.id] }),
+			...(unserved.has(option.id) && { stogasByok: false })
+		}))
 	};
 }
 
@@ -60,6 +64,7 @@ export function partitionCatalog(catalog) {
 	const dateOf = (kind, id) => dates[kind][id];
 	const serving = stogasServing(graph);
 	const servingOf = (kind, id) => serving[kind][id];
+	const unservedOptions = optionsWithoutByok(graph);
 	const records = Object.keys(PART_KINDS).flatMap((kind) =>
 		Object.entries(graph[kind]).map(([id, record]) => ({
 			kind,
@@ -122,7 +127,9 @@ export function partitionCatalog(catalog) {
 	const summarize = (kind, id, record) =>
 		recordSummary(
 			kind,
-			kind === 'providers' ? withOptionDates(record, dates.options[id] ?? {}) : record,
+			kind === 'providers'
+				? withOptionFacts(record, dates.options[id] ?? {}, unservedOptions.get(id) ?? new Set())
+				: record,
 			partOf[kind]?.get(id),
 			dateOf(kind, id),
 			servingOf(kind, id)
@@ -264,6 +271,29 @@ export function stogasServing(graph) {
 					id,
 					Object.fromEntries(STOGAS_MODES.map((mode) => [mode, byMode[mode][kind][id]]))
 				])
+			)
+		])
+	);
+}
+
+/**
+ * Each provider's account options that reach no deployment which Stogas serves with a customer's
+ * credential, the only kind of credential that holds an option.
+ */
+function optionsWithoutByok(graph) {
+	const served = new Set();
+	for (const deployment of Object.values(graph.deployments))
+		if (deployment.stogasByok)
+			for (const [routeId, route] of Object.entries(deployment.routes))
+				for (const optionId of route.accountOptions ?? [])
+					served.add(`${graph.routes[routeId].providerId}/${optionId}`);
+	return new Map(
+		Object.entries(graph.providers).map(([providerId, provider]) => [
+			providerId,
+			new Set(
+				(provider.accountOptions ?? [])
+					.map(({ id }) => id)
+					.filter((id) => !served.has(`${providerId}/${id}`))
 			)
 		])
 	);

@@ -1,0 +1,25 @@
+# Agent Platform's global endpoint, which routes to any region with capacity.
+# Flex PayGo prices from the Cloud Billing Catalog (Agent Platform, Gemini 3.8 Flash Cyber Global), reviewed
+# 2026-12-03: https://cloud.google.com/skus
+deployments:
+  modelId: gemini-3.8-flash-cyber
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream:
+    model: gemini-3.8-flash-cyber
+    inferenceGeo: global
+    serviceTier: flex
+  requiredAccountOptions: [gemini-3.8-flash-cyber-access]
+  stogasByok: false
+  # Google runs neither URL context nor Grounding with Google Maps for the model. Reviewed
+  # 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-cyber
+  overrides:
+    hostedTools:
+      web_fetch: false
+      google_maps: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.75'
+    cached_input_tokens:
+      per_mill_tokens: '0.075'
+    output_tokens:
+      per_mill_tokens: '3.75'
