@@ -36,7 +36,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 13, models: 91, providers: 6, routes: 24, deployments: 716 });
+		).toEqual({ authors: 13, models: 91, providers: 6, routes: 24, deployments: 744 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -594,9 +594,15 @@ describe('compiled catalog', () => {
 			// Google serves Gemini 4 Carbon and Neon to verified enterprise customers.
 			'google-cloud-gemini-4-carbon',
 			'google-cloud-gemini-4-carbon-eu',
+			'google-cloud-gemini-4-carbon-fast',
+			'google-cloud-gemini-4-carbon-fast-eu',
+			'google-cloud-gemini-4-carbon-fast-us',
 			'google-cloud-gemini-4-carbon-us',
 			'google-cloud-gemini-4-neon',
 			'google-cloud-gemini-4-neon-eu',
+			'google-cloud-gemini-4-neon-fast',
+			'google-cloud-gemini-4-neon-fast-eu',
+			'google-cloud-gemini-4-neon-fast-us',
 			'google-cloud-gemini-4-neon-us',
 			// OpenAI opens its India and United Arab Emirates endpoints through sales.
 			'openai-gpt-5.2-2025-12-11-ae',

@@ -326,7 +326,9 @@ const AZURE_DATA_ZONE_LOCATIONS = { apac: 'apac', eu: 'europe', us: 'US', 'us-go
  * residency region also stores there, an Azure Data Zone that Microsoft runs keeps processing and
  * storage in its zone, Microsoft's preview terms, which cover Instant, Flex and the models that
  * Azure lists as previews, let it process and store data in any country and drop its commitments
- * on retention, training and audits, and only some Azure model formats keep prompt caches apart.
+ * on retention, training and audits, Google's terms for its Flex tier, a preview, drop its
+ * commitments on storage, retention and audits, and only some Azure model formats keep prompt
+ * caches apart.
  */
 function selectedDataHandling(graph, providerId, hosting, { upstream, preview }) {
 	const selected = {};
@@ -339,6 +341,18 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		return selected;
 	}
 	if (geo !== undefined) selected.processingLocation = INFERENCE_GEO_PROCESSING[geo];
+	// Google offers Flex PayGo as a Pre-GA Offering, to which no data processing terms apply, so
+	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
+	// where it keeps data. Google's documentation still says that it trains on no data of a model
+	// that it serves, previews included. Reviewed 2026-12-03:
+	// https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/flex-paygo,
+	// https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+	// and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
+	if (providerId === 'google-cloud' && upstream.serviceTier === 'flex') {
+		selected.storageLocation = 'unknown';
+		selected.retentionDays = null;
+		selected.certifications = [];
+	}
 	if (providerId !== 'azure') return selected;
 	const zone = azureDataZone(upstream.deploymentType);
 	if (zone && hosting === graph.providers.azure.companyId) {
@@ -2228,12 +2242,15 @@ function compileGraph(source, places, companies) {
 					].includes(key)
 				)) ||
 			// Anthropic takes no inference geography for models before Claude 4.6, only global and us
-			// for the others, and Fast only where it runs the model itself.
+			// for the others, and Fast only where it runs the model itself. Google runs Gemini at its
+			// Flex and Priority tiers on generateContent alone.
 			((providerId === 'aws' || providerId === 'google-cloud') &&
 				(hosting === 'anthropic'
 					? [undefined, 'global', 'us'].includes(deployment.upstream.inferenceGeo)
 					: selectorKeys.includes('inferenceGeo') &&
-						deployment.upstream.serviceTier === undefined) &&
+						(deployment.upstream.serviceTier === undefined ||
+							(hosting === 'google' &&
+								deployment.routeIds.join() === 'google-cloud-agent-platform-generate-content'))) &&
 				selectorKeys.every(
 					(key) =>
 						['inferenceGeo', 'model', 'serviceTier'].includes(key) ||

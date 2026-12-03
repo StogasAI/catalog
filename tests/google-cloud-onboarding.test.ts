@@ -192,11 +192,15 @@ const gemini4Sampling = [
 	'presencePenalty',
 	'seed'
 ];
+// Each model runs at Priority PayGo at every endpoint, and each Flash model at Flex PayGo at the
+// global endpoint.
 const gemini: {
 	model: string;
 	efforts: string[];
 	global: Prices;
 	regional: Prices;
+	priority: { global: Prices; regional: Prices };
+	flex?: Prices;
 	requiredAccountOptions?: string[];
 	withoutSampling: string[];
 	withoutInputModalities?: string[];
@@ -209,6 +213,10 @@ const gemini: {
 		efforts: ['low', 'medium', 'high'],
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
+		priority: {
+			global: geminiPrices('7.2', '0.36', '36'),
+			regional: geminiPrices('7.92', '0.396', '39.6')
+		},
 		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
 	},
@@ -217,6 +225,10 @@ const gemini: {
 		efforts: ['low', 'medium', 'high'],
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
+		priority: {
+			global: geminiPrices('7.2', '0.36', '36'),
+			regional: geminiPrices('7.92', '0.396', '39.6')
+		},
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -224,6 +236,10 @@ const gemini: {
 		efforts: ['low', 'medium', 'high', 'xhigh'],
 		global: geminiPrices('1.5', '0.075', '7.5'),
 		regional: geminiPrices('1.65', '0.082', '8.25'),
+		priority: {
+			global: geminiPrices('2.7', '0.135', '13.5'),
+			regional: geminiPrices('2.97', '0.148', '14.85')
+		},
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -232,6 +248,10 @@ const gemini: {
 		efforts: ['low', 'medium', 'high', 'xhigh'],
 		global: geminiPrices('3', '0.15', '15'),
 		regional: geminiPrices('3.3', '0.165', '16.5'),
+		priority: {
+			global: geminiPrices('5.4', '0.27', '27'),
+			regional: geminiPrices('5.94', '0.297', '29.7')
+		},
 		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
 	},
@@ -240,6 +260,11 @@ const gemini: {
 		efforts: ['low', 'medium', 'high'],
 		global: geminiPrices('1.5', '0.15', '7.5'),
 		regional: geminiPrices('1.65', '0.165', '8.25'),
+		priority: {
+			global: geminiPrices('2.7', '0.27', '13.5'),
+			regional: geminiPrices('2.97', '0.297', '14.85')
+		},
+		flex: geminiPrices('0.75', '0.075', '3.75'),
 		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
 	},
 	{
@@ -247,6 +272,11 @@ const gemini: {
 		efforts: ['minimal', 'low', 'medium', 'high'],
 		global: geminiPrices('1.5', '0.15', '9'),
 		regional: geminiPrices('1.65', '0.165', '9.9'),
+		priority: {
+			global: geminiPrices('2.7', '0.27', '16.2'),
+			regional: geminiPrices('2.97', '0.297', '17.82')
+		},
+		flex: geminiPrices('0.75', '0.075', '4.5'),
 		withoutSampling: ['topK']
 	},
 	{
@@ -254,6 +284,11 @@ const gemini: {
 		efforts: ['minimal', 'low', 'medium', 'high'],
 		global: geminiPrices('0.3', '0.03', '2.5'),
 		regional: geminiPrices('0.33', '0.033', '2.75'),
+		priority: {
+			global: geminiPrices('0.54', '0.054', '4.5'),
+			regional: geminiPrices('0.594', '0.059', '4.95')
+		},
+		flex: geminiPrices('0.15', '0.015', '1.25'),
 		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
 	},
 	{
@@ -261,37 +296,55 @@ const gemini: {
 		efforts: ['minimal', 'low', 'medium', 'high'],
 		global: geminiPrices('0.25', '0.025', '1.5'),
 		regional: geminiPrices('0.275', '0.027', '1.65'),
+		priority: {
+			global: geminiPrices('0.45', '0.045', '2.7'),
+			regional: geminiPrices('0.495', '0.049', '2.97')
+		},
+		flex: geminiPrices('0.125', '0.012', '0.75'),
 		withoutSampling: ['topK'],
 		// Google charges twice the text price for audio, which the catalog cannot price, and video
 		// arrives only in a URL, which can hold audio.
 		withoutInputModalities: ['audio', 'video']
 	}
 ];
-for (const { model, efforts, global, regional, frontier, ...facts } of gemini) {
-	for (const [geo, place] of [['global'], ['eu', 'eu'], ['us', 'US']] as const) {
-		deployments.push({
-			...facts,
-			authorId: 'google',
-			capabilities: geminiCapabilities,
-			contextWindowTokens: 1048576,
-			dataHandling: {
-				...providerHandling,
-				retentionDays: frontier ? 30 : 90,
-				...(place ? { processingLocation: place } : {})
-			},
-			hosting: 'google',
-			id: `google-cloud-${model}${geo === 'global' ? '' : `-${geo}`}`,
-			inputModalities: ['text', 'image', 'audio', 'video'],
-			maxOutputTokens: 65536,
-			modelId: model,
-			modelReasoning: 'required',
-			modelReasoningEfforts: efforts,
-			outputModalities: ['text'],
-			pricing: geo === 'global' ? global : regional,
-			retirementDate: null,
-			routeIds: ['google-cloud-agent-platform-generate-content'],
-			upstream: { inferenceGeo: geo, model, serviceTier: 'standard' }
-		});
+for (const { model, efforts, global, regional, priority, flex, frontier, ...facts } of gemini) {
+	const tiers = [
+		['standard', global, regional],
+		['fast', priority.global, priority.regional],
+		...(flex ? [['flex', flex, undefined] as const] : [])
+	] as const;
+	for (const [tier, globalPrices, regionalPrices] of tiers) {
+		for (const [geo, place] of [['global'], ['eu', 'eu'], ['us', 'US']] as const) {
+			const pricing = geo === 'global' ? globalPrices : regionalPrices;
+			if (!pricing) continue;
+			deployments.push({
+				...facts,
+				authorId: 'google',
+				capabilities: geminiCapabilities,
+				contextWindowTokens: 1048576,
+				// Flex is a preview, to which no data processing terms apply.
+				dataHandling: {
+					...providerHandling,
+					retentionDays: frontier ? 30 : 90,
+					...(place ? { processingLocation: place } : {}),
+					...(tier === 'flex' ? { retentionDays: null, certifications: [] } : {})
+				},
+				hosting: 'google',
+				id: [`google-cloud-${model}`, tier !== 'standard' && tier, geo !== 'global' && geo]
+					.filter(Boolean)
+					.join('-'),
+				inputModalities: ['text', 'image', 'audio', 'video'],
+				maxOutputTokens: 65536,
+				modelId: model,
+				modelReasoning: 'required',
+				modelReasoningEfforts: efforts,
+				outputModalities: ['text'],
+				pricing,
+				retirementDate: null,
+				routeIds: ['google-cloud-agent-platform-generate-content'],
+				upstream: { inferenceGeo: geo, model, serviceTier: tier }
+			});
+		}
 	}
 }
 // Open and partner models that Google runs as managed APIs in OpenAI's Chat Completions format, at

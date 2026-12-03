@@ -1,0 +1,29 @@
+# Agent Platform's global endpoint, which routes to any region with capacity.
+# Priority PayGo prices from the Cloud Billing Catalog (Agent Platform, Gemini 4 Carbon Global), reviewed
+# 2026-12-03: https://cloud.google.com/skus and https://cloud.google.com/model-garden/pricing
+# Google serves the model to verified enterprise customers in select regions.
+deployments:
+  modelId: gemini-4-carbon
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream:
+    model: gemini-4-carbon
+    inferenceGeo: global
+    serviceTier: fast
+  requiredAccountOptions: [verified-enterprise-access]
+  # A Google Frontier Model: Google may keep its prompts and responses in the project for up to 30
+  # days to monitor abuse, under any agreement. Reviewed 2026-12-03:
+  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+  overrides:
+    accountOptions:
+      google-zero-data-retention: false
+    dataHandling:
+      retentionDays: 30
+  # Google bills the full price and gives half of the net spend back later as credits, through
+  # November 30, 2026, Pacific time, so the deployment states the price that Google bills.
+  pricing:
+    input_tokens:
+      per_mill_tokens: '7.2'
+    cached_input_tokens:
+      per_mill_tokens: '0.36'
+    output_tokens:
+      per_mill_tokens: '36'

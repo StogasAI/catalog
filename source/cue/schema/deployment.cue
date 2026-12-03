@@ -69,12 +69,12 @@ package catalog
 // inferenceGeo is Google's endpoint location on Agent Platform, global or the us or eu
 // multi-region, or Anthropic's inference geography where Anthropic runs Claude, which has no eu
 // and which models before Claude 4.6 do not take. The build requires it for Agent Platform and
-// checks the geographies that Anthropic takes. fast is Anthropic's Fast mode, which the build
-// allows only where Anthropic runs the model.
+// checks the geographies that Anthropic takes. fast is Anthropic's Fast mode where Anthropic runs
+// the model, or Priority PayGo for Gemini on generateContent, which also runs at flex, Flex PayGo.
 #GoogleCloudUpstream: close({
 	model:         #UpstreamId
 	inferenceGeo?: "global" | "us" | "eu"
-	serviceTier?:  "fast"
+	serviceTier?:  "flex" | "fast"
 })
 
 #Upstream: close({
