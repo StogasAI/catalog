@@ -1,0 +1,29 @@
+# A Standard deployment keeps processing and storage in the Azure geography of its region, and only
+# Australia East offers one of GPT-5.6 Sol. Microsoft's Australia East meters price prompts up to
+# 272K tokens at 1.25 times Global; the other rates follow Global at the same share:
+# https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20'australiaeast'
+deployments:
+  modelId: gpt-5.6-sol
+  routeIds: [azure-chat-completions, azure-responses]
+  upstream:
+    model: gpt-5.6-sol
+    modelFormat: OpenAI
+    modelVersion: '2026-07-09'
+    deploymentType: regional_standard_au
+  retirementDate: 2028-01-11
+  pricing:
+    input_tokens:
+      per_mill_tokens: '5'
+      per_mill_context_gt_272k: '10'
+    cached_input_tokens:
+      per_mill_tokens: '0.5'
+      per_mill_context_gt_272k: '1'
+    cache_write_input_tokens:
+      per_mill_tokens: '6.25'
+      per_mill_context_gt_272k: '12.5'
+    cache_write_12h_input_tokens:
+      per_mill_tokens: '12.5'
+      per_mill_context_gt_272k: '25'
+    output_tokens:
+      per_mill_tokens: '25'
+      per_mill_context_gt_272k: '37.5'

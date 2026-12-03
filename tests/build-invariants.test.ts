@@ -3108,6 +3108,15 @@ describe('catalog source compiler invariants', () => {
 			expect(
 				handling(azure({ deploymentType: 'data_zone_standard_eu' }, id), id, 'azure-responses')
 			).toMatchObject({ processingLocation: 'europe', storageLocation: 'europe' });
+			// A regional Standard deployment keeps them in the Azure geography that ends its type.
+			const au = 'azure-gpt-test-au';
+			const australia = azure({ deploymentType: 'regional_standard_au' }, au, (source) => {
+				source.locations.AU = { name: 'Australia', kind: 'country' };
+			});
+			expect(handling(australia, au, 'azure-responses')).toMatchObject({
+				processingLocation: 'AU',
+				storageLocation: 'AU'
+			});
 			// Another company's Data Zone states its own locations.
 			const other = 'azure-gpt-test-fireworks-hosted-us';
 			const fireworks = azure(

@@ -326,9 +326,11 @@ const OPENAI_RESIDENCY_LOCATIONS = {
 	us: 'US'
 };
 
-// Where each Azure Data Zone keeps processing and storage, by the zone that ends a Data Zone
-// deployment type, as us in data_zone_batch_us and us-gov in data_zone_standard_us_gov.
-const AZURE_DATA_ZONE_LOCATIONS = { apac: 'apac', eu: 'europe', us: 'US', 'us-gov': 'US' };
+// Where Microsoft keeps processing and storage for an Azure deployment that it runs, by the place
+// that ends the deployment type: a Data Zone, as us in data_zone_batch_us and us-gov in
+// data_zone_standard_us_gov, or the Azure geography of a regional Standard deployment, as au in
+// regional_standard_au.
+const AZURE_PLACE_LOCATIONS = { apac: 'apac', au: 'AU', eu: 'europe', us: 'US', 'us-gov': 'US' };
 
 /**
  * The data handling that a deployment's upstream fields and preview status decide, which its record
@@ -368,12 +370,12 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		selected.certifications = [];
 	}
 	if (providerId !== 'azure') return selected;
-	const zone = azureDataZone(upstream.deploymentType);
-	if (zone && hosting === graph.providers.azure.companyId) {
-		if (!Object.hasOwn(AZURE_DATA_ZONE_LOCATIONS, zone))
-			throw new Error(`Azure Data Zone ${zone} has no location`);
-		selected.processingLocation = AZURE_DATA_ZONE_LOCATIONS[zone];
-		selected.storageLocation = AZURE_DATA_ZONE_LOCATIONS[zone];
+	const place = azurePlace(upstream.deploymentType);
+	if (place && hosting === graph.providers.azure.companyId) {
+		if (!Object.hasOwn(AZURE_PLACE_LOCATIONS, place))
+			throw new Error(`Azure place ${place} has no location`);
+		selected.processingLocation = AZURE_PLACE_LOCATIONS[place];
+		selected.storageLocation = AZURE_PLACE_LOCATIONS[place];
 	}
 	if (preview || upstream.deploymentType === 'instant' || upstream.serviceTier === 'flex') {
 		selected.processingLocation = 'world';
@@ -394,8 +396,10 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 	return selected;
 }
 
-function azureDataZone(deploymentType) {
-	return /^data_zone_(?:standard|batch)_(.+)$/.exec(deploymentType ?? '')?.[1].replace('_', '-');
+function azurePlace(deploymentType) {
+	return /^(?:data_zone_(?:standard|batch)|regional_standard)_(.+)$/
+		.exec(deploymentType ?? '')?.[1]
+		.replace('_', '-');
 }
 
 function azureBatchType(deploymentType) {
@@ -2456,8 +2460,8 @@ function compileGraph(source, places, companies) {
 					);
 		// The ID names the provider and model, then each fact that sets the deployment apart from the
 		// provider's own standard one: who runs it when not the provider's company, its reasoning
-		// mode, its tier or batch API, its background completion window, and the geography or Azure
-		// data zone where it runs.
+		// mode, its tier or batch API, its background completion window, and the geography, Azure
+		// data zone or Azure geography where it runs.
 		const { completionWindow, deploymentType, reasoningMode, serviceTier } = deployment.upstream;
 		const expectedId = [
 			providerId,
@@ -2467,7 +2471,7 @@ function compileGraph(source, places, companies) {
 			serviceTier ?? (deploymentType === 'instant' ? 'instant' : batch[0] && 'batch'),
 			completionWindow && `background-${completionWindow}`,
 			inferenceGeo !== 'global' && inferenceGeo,
-			azureDataZone(deploymentType)
+			azurePlace(deploymentType)
 		]
 			.filter(Boolean)
 			.join('-');

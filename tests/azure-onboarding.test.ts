@@ -18,7 +18,7 @@ function azureDeployments() {
 	);
 }
 
-type AzureLocation = 'global' | 'apac' | 'eu' | 'instant' | 'us';
+type AzureLocation = 'global' | 'apac' | 'au' | 'eu' | 'instant' | 'us';
 
 // Each node is a deployment for both routes, or both batch routes, plus, for models with Pro, a
 // Responses-only Pro deployment.
@@ -42,7 +42,9 @@ function gptTargets(
 					? `global_${kind}`
 					: location === 'instant'
 						? 'instant'
-						: `data_zone_${kind}_${location}`,
+						: location === 'au'
+							? `regional_${kind}_${location}`
+							: `data_zone_${kind}_${location}`,
 			model,
 			modelFormat: 'OpenAI',
 			modelVersion,
@@ -402,6 +404,7 @@ describe('Azure provider onboarding contract', () => {
 			...gptTargets('gpt-5.6-sol', '2026-07-09', [
 				...standardNodes,
 				['standard', 'apac'],
+				['standard', 'au'],
 				['flex', 'global'],
 				['fast', 'global']
 			]),
@@ -540,8 +543,9 @@ describe('Azure provider onboarding contract', () => {
 
 	test('pins GPT prices and retirement for every Azure location, tier, and reasoning mode', () => {
 		// Global input, cached input, and output prices; EU Data Zone price in tenths of Global;
-		// retirement. US Data Zones cost 1.1 times Global and Asia Pacific Data Zones 1.2 times.
-		// Microsoft prices 12-hour cache writes in EU Data Zones at 1.2 times Global for every model.
+		// retirement. US Data Zones cost 1.1 times Global, Asia Pacific Data Zones 1.2 times and
+		// Standard in Australia 1.25 times. Microsoft prices 12-hour cache writes in EU Data Zones at
+		// 1.2 times Global for every model.
 		const models = {
 			'gpt-5.6-luna': [['0.2', '0.02', '1.2'], 11n, '2028-01-11'],
 			'gpt-5.6-sol': [['4', '0.4', '20'], 11n, '2028-01-11'],
@@ -573,23 +577,26 @@ describe('Azure provider onboarding contract', () => {
 				}
 				continue;
 			}
-			const regionTenths =
+			const regionHundredths =
 				deploymentType === 'data_zone_standard_us'
-					? 11n
+					? 110n
 					: deploymentType === 'data_zone_standard_apac'
-						? 12n
-						: deploymentType === 'data_zone_standard_eu'
-							? euTenths
-							: 10n;
+						? 120n
+						: deploymentType === 'regional_standard_au'
+							? 125n
+							: deploymentType === 'data_zone_standard_eu'
+								? euTenths * 10n
+								: 100n;
 			const [tierNumerator, tierDenominator] =
 				serviceTier === 'fast' ? [2n, 1n] : serviceTier === 'flex' ? [1n, 2n] : [1n, 1n];
-			const longWriteTenths = deploymentType === 'data_zone_standard_eu' ? 12n : regionTenths;
+			const longWriteHundredths =
+				deploymentType === 'data_zone_standard_eu' ? 120n : regionHundredths;
 			expect(deployment.pricing).toEqual(
 				gptPricing(
 					rates,
-					regionTenths * tierNumerator,
-					10n * tierDenominator,
-					longWriteTenths * tierNumerator
+					regionHundredths * tierNumerator,
+					100n * tierDenominator,
+					longWriteHundredths * tierNumerator
 				)
 			);
 			expect(deployment.retirementDate).toBe(retirement);
@@ -868,6 +875,9 @@ describe('Azure provider onboarding contract', () => {
 						processingLocation: 'europe',
 						storageLocation: 'europe'
 					});
+				}
+				if (deployment.upstream.deploymentType === 'regional_standard_au') {
+					expect(handling).toMatchObject({ processingLocation: 'AU', storageLocation: 'AU' });
 				}
 				if (deployment.hosting === 'fireworks') {
 					expect(handling).toMatchObject({
