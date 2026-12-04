@@ -817,7 +817,6 @@ describe('Google Cloud onboarding contract', () => {
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
 					{
-						coversRequiredRetention: true,
 						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
 						grants: [],
 						group: 'data-retention',

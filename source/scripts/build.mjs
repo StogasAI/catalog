@@ -2545,9 +2545,20 @@ function compileGraph(source, places, companies) {
 					retirementDate: _routesDate,
 					stogasByok: _routesByok,
 					stogasManaged: _routesManaged,
+					accountOptions,
 					...facts
 				} = provider;
-				return [id, facts];
+				// Whether an option covers required retention decides only which records it reaches,
+				// and those records list it already.
+				return [
+					id,
+					{
+						...facts,
+						accountOptions: accountOptions.map(
+							({ coversRequiredRetention: _reach, ...option }) => option
+						)
+					}
+				];
 			})
 		),
 		routes: graph.routes,

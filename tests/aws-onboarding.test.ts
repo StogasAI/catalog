@@ -796,7 +796,6 @@ describe('AWS onboarding contract', () => {
 						routes: ['aws-claude-platform-messages']
 					},
 					{
-						coversRequiredRetention: true,
 						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
 						grants: [],
 						group: 'data-retention',
