@@ -363,6 +363,24 @@ describe('compiled catalog', () => {
 		}
 	});
 
+	test('states that refusals were removed for each model whose name says so', () => {
+		// Publishers name such a model uncensored, abliterated or after the tool that edited it, and
+		// a policy that forbids these models reads the fact, not the name.
+		const { models } = catalog.graph;
+		const named = /uncensored|abliterat|heretic|decensored/i;
+		const stated = Object.entries(models)
+			.filter(([, model]) => model.refusalsRemoved)
+			.map(([modelId]) => modelId);
+		expect(stated).toEqual(
+			Object.entries(models)
+				.filter(([modelId, model]) => named.test(`${modelId} ${model.name} ${model.weightsUrl}`))
+				.map(([modelId]) => modelId)
+		);
+		expect(stated).toContain('gemma-4-31b-it-heretic');
+		// Only published weights can be edited.
+		for (const modelId of stated) expect(models[modelId]!.openWeights, modelId).toBe(true);
+	});
+
 	test('keeps GPT-5.6 release dates separate from provider checkpoint selectors', () => {
 		for (const tier of ['luna', 'sol', 'terra'] as const) {
 			const modelId = `gpt-5.6-${tier}`;
@@ -999,8 +1017,17 @@ describe('compiled catalog', () => {
 		const places = placeIndex(locations);
 		const regions = [...places.countries.keys()];
 		expect(regions.length).toBeGreaterThan(0);
-		for (const id of Object.keys(locations)) {
+		for (const [id, location] of Object.entries(locations)) {
 			if (id === 'world' || /^[A-Z]{2}-/.test(id)) continue;
+			if (location.kind === 'cloud_region') {
+				// A cloud region lies in one country and so in every place that holds that country.
+				const [country, ...others] = location.parentIds;
+				expect(others, id).toEqual([]);
+				expect(locations[country!]!.kind, id).toBe('country');
+				expect(places.within.get(id)).toEqual([...places.within.get(country!)!, id].sort());
+				expect(id.startsWith(`${location.provider}-`), id).toBe(true);
+				continue;
+			}
 			const own = countriesIn(places, id);
 			// A policy that names a place admits a deployment in a place that it holds.
 			const holders = regions.filter(

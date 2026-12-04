@@ -10,6 +10,12 @@
 # of Unicode CLDR 48. A subdivision is listed only while a record names it as a data handling
 # location or a provider's account location, and the build names any other to remove.
 #
+# A cloud region is one provider's data center region. Its ID is the provider's ID and then the
+# provider's name for the region, and `in` names the country that the provider's own region list
+# places it in. A cloud region is listed under the same rule as a subdivision: a deployment names
+# the smallest place that its provider commits to, so a region is a place only where a provider
+# commits to the region itself and not to its country or a wider area.
+#
 # The continents and the regions within them follow the territory containment of Unicode CLDR 48,
 # from UN M.49, except that europe holds every eu member, Cyprus included. They leave out the codes
 # that ISO 3166-1 does not assign, such as EA for Ceuta and Melilla, but keep XK, which IP address
@@ -407,6 +413,13 @@ locations:
       - SE
       - SI
       - SK
+  # Google places asia-southeast1 in Jurong West, Singapore. Reviewed 2026-12-04:
+  # https://docs.cloud.google.com/compute/docs/regions-zones
+  google-cloud-asia-southeast1:
+    name: Google Cloud asia-southeast1 (Singapore)
+    kind: cloud_region
+    provider: google-cloud
+    in: SG
   southeast-asia:
     name: Southeast Asia
     kind: region

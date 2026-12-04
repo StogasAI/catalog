@@ -67,6 +67,8 @@ function sourceFixture() {
 				kind?: string;
 				countries?: string[];
 				parentIds?: string[];
+				provider?: string;
+				in?: string;
 			}
 		>,
 		companies: {
@@ -482,6 +484,36 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
+	test('places a cloud region in its country', () => {
+		const source = sourceFixture();
+		source.locations['openai-frankfurt'] = {
+			name: 'OpenAI Frankfurt',
+			kind: 'cloud_region',
+			provider: 'openai',
+			in: 'DE'
+		};
+		source.graph.providers.openai.dataHandling.processingLocation = 'openai-frankfurt';
+		const { locations } = buildCatalog(source);
+		expect(locations['openai-frankfurt']).toEqual({
+			name: 'OpenAI Frankfurt',
+			kind: 'cloud_region',
+			provider: 'openai',
+			parentIds: ['DE']
+		});
+		// A policy that names the country or the union still takes the region, and one that names the
+		// region takes nothing wider.
+		const places = placeIndex(locations);
+		expect(locationWithin(places, 'openai-frankfurt')).toEqual([
+			'DE',
+			'eu',
+			'europe',
+			'openai-frankfurt',
+			'world'
+		]);
+		expect(locationWithin(places, 'DE')).not.toContain('openai-frankfurt');
+		expect(countriesIn(places, 'openai-frankfurt')).toEqual([]);
+	});
+
 	test('lists a country that no record names', () => {
 		// A company's headquarters and an access policy name any country, so every one is a place.
 		const source = sourceFixture();
@@ -614,6 +646,76 @@ describe('catalog source compiler invariants', () => {
 				(source: Source) => (source.locations['US-TX'] = { name: 'Texas', kind: 'subdivision' }),
 				'Location US-TX: no record names it, so remove it'
 			],
+			...(
+				[
+					['no record names', {}, 'Location openai-frankfurt: no record names it, so remove it'],
+					[
+						'names a provider that the catalog does not have',
+						{ id: 'azure-frankfurt', provider: 'azure' },
+						'Location azure-frankfurt: azure is not a provider'
+					],
+					[
+						'does not start with its provider',
+						{ id: 'frankfurt' },
+						"Location frankfurt: a cloud region's ID is its provider's ID and then the provider's name for the region"
+					],
+					[
+						'lies in a region',
+						{ in: 'eu' },
+						'Location openai-frankfurt: a cloud region lies in a country that locations lists'
+					],
+					[
+						'lies in a country that locations does not list',
+						{ in: 'JP' },
+						'Location openai-frankfurt: a cloud region lies in a country that locations lists'
+					],
+					[
+						'names no country',
+						{ in: undefined },
+						'Location openai-frankfurt: a cloud region lies in a country that locations lists'
+					],
+					[
+						'lists countries',
+						{ countries: ['DE'] },
+						'Location openai-frankfurt: a continent, region or union lists its countries, and no other place does'
+					],
+					[
+						'lists its parents',
+						{ parentIds: ['DE'] },
+						'Location openai-frankfurt: the places that contain it follow from the countries that regions list, so it lists no parentIds'
+					]
+				] as const
+			).map(
+				([name, { id = 'openai-frankfurt', ...change }, message]) =>
+					[
+						`cloud region that ${name}`,
+						(source: Source) => {
+							source.locations[id] = {
+								name: 'Frankfurt',
+								kind: 'cloud_region',
+								provider: 'openai',
+								in: 'DE',
+								...change
+							};
+							if (name !== 'no record names')
+								source.graph.providers.openai.dataHandling.processingLocation = id;
+						},
+						message
+					] as const
+			),
+			...(
+				[
+					['country', 'DE'],
+					['union', 'eu']
+				] as const
+			).map(
+				([kind, id]) =>
+					[
+						`${kind} that names a provider`,
+						(source: Source) => (source.locations[id].provider = 'openai'),
+						`Location ${id}: a cloud region names its provider and the country it lies in, and no other place does`
+					] as const
+			),
 			[
 				'region with a country that locations does not list',
 				(source: Source) => (source.locations.eu!.countries = ['CY', 'DE', 'FR', 'IT']),

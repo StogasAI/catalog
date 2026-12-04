@@ -16,5 +16,6 @@ models:
   reasoningEfforts: [minimal, low, medium, high, xhigh, max]
   openWeights: true
   weightsUrl: https://huggingface.co/OpenUncensored/Inkling-2-Mini-Uncensored
+  refusalsRemoved: true
   releaseDate: 2026-11-20
   notes: Thinking Machines' Inkling 2 Mini with its refusals removed by an edit of the weights, without further training.

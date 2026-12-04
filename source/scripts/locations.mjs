@@ -1,9 +1,10 @@
 /**
- * The places that data handling names: world, the regions within it, and ISO 3166 countries and
- * their subdivisions. Each place but world lists the places that directly contain it, and a
- * continent, region or union lists every country that it covers. A data handling location is a
- * place, `unknown` when the provider does not say where, or, for storage only, `none` when the
- * provider keeps nothing. Nothing kept is kept nowhere, so `none` lies within every place.
+ * The places that data handling names: world, the regions within it, ISO 3166 countries and
+ * their subdivisions, and the cloud regions of providers. Each place but world lists the places
+ * that directly contain it, and a continent, region or union lists every country that it covers.
+ * A data handling location is a place, `unknown` when the provider does not say where, or, for
+ * storage only, `none` when the provider keeps nothing. Nothing kept is kept nowhere, so `none`
+ * lies within every place.
  */
 export const WORLD = 'world';
 const PLACE_ID = /^(?:[A-Z]{2}(?:-[A-Z0-9]{1,3})?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
@@ -80,7 +81,7 @@ export function locationWithin(places, location) {
 
 /**
  * The ISO 3166-1 countries in a place: those that a region lists, or else those that lie inside
- * the place, so a country is in itself and a subdivision holds none.
+ * the place, so a country is in itself and a subdivision or a cloud region holds none.
  */
 export function countriesIn(places, place) {
 	return (

@@ -305,11 +305,12 @@ const INFERENCE_GEO_PROCESSING = {
 };
 
 // Where Google processes a request that it takes at a single region: each Claude model's page
-// names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself.
+// names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself,
+// which is the cloud region's own place.
 // Reviewed 2026-12-03:
 // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/sonnet-4-6
 const GOOGLE_REGION_PROCESSING = {
-	'asia-southeast1': 'SG',
+	'asia-southeast1': 'google-cloud-asia-southeast1',
 	'europe-west1': 'eu',
 	'us-east5': 'US'
 };
@@ -750,6 +751,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					reasoningDefault: model.reasoningDefault ?? null,
 					sampling: model.sampling ?? {},
 					promptCacheMinimumTokens: model.promptCacheMinimumTokens ?? null,
+					refusalsRemoved: model.refusalsRemoved ?? false,
 					inputLimits: model.inputLimits ?? {},
 					minimumRetentionDays: model.minimumRetentionDays ?? null,
 					snapshot: model.snapshot ?? null,
@@ -1665,8 +1667,6 @@ export function buildCatalog(source) {
 	const places = placeIndex(locations);
 	const companies = source.companies;
 	const { base, states, periods } = periodStates(source.graph);
-	const sourceGraphs = [base, ...states.map((state) => state.graph)];
-	requireNamedSubdivisions(places, sourceGraphs);
 	const graph = compileGraph(base, places, companies);
 	const schedule = [];
 	const graphs = [graph];
@@ -1676,6 +1676,7 @@ export function buildCatalog(source) {
 		addScheduleEntry(schedule, state.start, graph, compiled);
 	}
 	requireNamedCompanies(companies, graphs);
+	requireNamedPlaces(locations, graphs);
 	return { locations, companies, graph, schedule, periods };
 }
 
@@ -1707,12 +1708,13 @@ function requireNamedCompanies(companies, graphs) {
 const PLACE_FIELDS = new Set(['accountLocations', 'processingLocation', 'storageLocation']);
 
 /**
- * Throws unless a record names each subdivision, in the base graph or a dated state. The catalog
- * lists every country, because a company has its headquarters in one, an account's resources lie in
- * one and an access policy names the countries that requests may come from. No such use names a
- * subdivision, so one that no data handling or account location names would only lengthen the list.
+ * Throws unless a record names each subdivision and each cloud region, in the base graph or a dated
+ * state, as written or as its upstream fields decide. The catalog lists every country, because a company has its headquarters in one, an
+ * account's resources lie in one and an access policy names the countries that requests may come
+ * from. No such use names a subdivision or a cloud region, so one that no data handling or account
+ * location names would only lengthen the list, and a policy that named it would match nothing.
  */
-function requireNamedSubdivisions(places, graphs) {
+function requireNamedPlaces(locations, graphs) {
 	const named = new Set();
 	const visit = (value) => {
 		if (Array.isArray(value)) for (const item of value) visit(item);
@@ -1723,12 +1725,16 @@ function requireNamedSubdivisions(places, graphs) {
 			}
 	};
 	for (const graph of graphs) visit(graph);
-	for (const id of places.within.keys())
-		if (SUBDIVISION_ID.test(id) && !named.has(id))
-			throw new Error(`Location ${id}: no record names it, so remove it`);
+	for (const [id, { kind, provider }] of Object.entries(locations)) {
+		if (kind !== 'subdivision' && kind !== CLOUD_REGION) continue;
+		if (!named.has(id)) throw new Error(`Location ${id}: no record names it, so remove it`);
+		if (kind === CLOUD_REGION && !graphs.some((graph) => Object.hasOwn(graph.providers, provider)))
+			throw new Error(`Location ${id}: ${provider} is not a provider`);
+	}
 }
 
 const REGION_KINDS = ['continent', 'region', 'union'];
+const CLOUD_REGION = 'cloud_region';
 const COUNTRY_ID = /^[A-Z]{2}$/;
 const SUBDIVISION_ID = /^[A-Z]{2}-/;
 
@@ -1738,7 +1744,8 @@ const SUBDIVISION_ID = /^[A-Z]{2}-/;
  * in each smallest region that lists it, a region in each smallest region that lists all of its
  * countries and more, and a subdivision in the country of its code. A place that no region holds
  * lies in world. Deriving the parents keeps each region's containment true of all its countries,
- * and not only of the countries that the catalog happens to list.
+ * and not only of the countries that the catalog happens to list. A cloud region is one provider's
+ * data center region, which names the country that it lies in, since nothing else says so.
  */
 function compileLocations(source) {
 	const entries = Object.entries(source ?? {}).sort(([left], [right]) =>
@@ -1750,6 +1757,28 @@ function compileLocations(source) {
 		// world, countries and subdivisions have IDs of their own form; other places are continents,
 		// regions and unions, which only their kind tells apart.
 		const { kind, countries } = location;
+		if (Object.hasOwn(location, 'parentIds'))
+			throw new Error(
+				`Location ${id}: the places that contain it follow from the countries that regions list, so it lists no parentIds`
+			);
+		if ((kind === CLOUD_REGION) !== (location.provider !== undefined || location.in !== undefined))
+			throw new Error(
+				`Location ${id}: a cloud region names its provider and the country it lies in, and no other place does`
+			);
+		if (kind === CLOUD_REGION) {
+			// The provider's ID starts the region's, so that two providers' regions never share one.
+			if (!id.startsWith(`${location.provider}-`))
+				throw new Error(
+					`Location ${id}: a cloud region's ID is its provider's ID and then the provider's name for the region`
+				);
+			if (!COUNTRY_ID.test(location.in) || !Object.hasOwn(source, location.in))
+				throw new Error(`Location ${id}: a cloud region lies in a country that locations lists`);
+			if (countries !== undefined)
+				throw new Error(
+					`Location ${id}: a continent, region or union lists its countries, and no other place does`
+				);
+			continue;
+		}
 		const expected =
 			id === WORLD
 				? 'world'
@@ -1760,10 +1789,6 @@ function compileLocations(source) {
 						: null;
 		if (expected ? kind !== expected : !REGION_KINDS.includes(/** @type {string} */ (kind)))
 			throw new Error(`Location ${id}: kind ${kind} does not fit its ID`);
-		if (Object.hasOwn(location, 'parentIds'))
-			throw new Error(
-				`Location ${id}: the places that contain it follow from the countries that regions list, so it lists no parentIds`
-			);
 		if ((expected === null) !== (countries !== undefined))
 			throw new Error(
 				`Location ${id}: a continent, region or union lists its countries, and no other place does`
@@ -1788,6 +1813,11 @@ function compileLocations(source) {
 	const locations = {};
 	for (const [id, location] of entries) {
 		const own = regions.get(id);
+		if (location.kind === CLOUD_REGION) {
+			const { in: country, ...shown } = location;
+			locations[id] = { ...shown, parentIds: [country] };
+			continue;
+		}
 		let parentIds;
 		if (id === WORLD) parentIds = [];
 		else if (SUBDIVISION_ID.test(id)) parentIds = [id.slice(0, 2)];

@@ -57,8 +57,12 @@ const providerHandling: DataHandlingContract = {
 type Prices = Record<string, Record<string, string>>;
 
 // Where Google processes the requests of each single region that runs older models: in its US and
-// EU multi-regions, and in Singapore.
-const singleRegions = { 'us-east5': 'US', 'europe-west1': 'eu', 'asia-southeast1': 'SG' } as const;
+// EU multi-regions, and in the Singapore region itself.
+const singleRegions = {
+	'us-east5': 'US',
+	'europe-west1': 'eu',
+	'asia-southeast1': 'google-cloud-asia-southeast1'
+} as const;
 
 // Agent Platform's prices for each model: the global endpoint's first, then the us and eu
 // multi-regions', which cost 10 percent more. Older models have no multi-region endpoint and run in

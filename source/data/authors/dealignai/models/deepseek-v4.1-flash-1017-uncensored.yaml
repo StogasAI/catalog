@@ -10,5 +10,6 @@ models:
   reasoningEfforts: [low, high, max]
   openWeights: true
   weightsUrl: https://huggingface.co/dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-FP8
+  refusalsRemoved: true
   releaseDate: 2026-10-18
   notes: DeepSeek V4.1 Flash 1017 with its refusals removed by an edit of the weights, without further training.
