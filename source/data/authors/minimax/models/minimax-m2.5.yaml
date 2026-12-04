@@ -1,0 +1,15 @@
+# MiniMax published the weights on February 12, 2026. Their configuration has 196,608 positions, the
+# chat template has no reasoning switch, and the card states no output ceiling. Reviewed 2026-12-04:
+# https://huggingface.co/MiniMaxAI/MiniMax-M2.5
+models:
+  authorId: minimax
+  name: MiniMax M2.5
+  groupIds: [minimax]
+  contextWindowTokens: 196608
+  maxOutputTokens: 196608
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: required
+  openWeights: true
+  weightsUrl: https://huggingface.co/MiniMaxAI/MiniMax-M2.5
+  releaseDate: 2026-02-12

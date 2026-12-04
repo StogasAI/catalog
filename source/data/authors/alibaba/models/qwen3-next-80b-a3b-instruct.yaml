@@ -1,0 +1,15 @@
+# The model card states a native context length of 262,144 tokens and that the model has no thinking
+# mode. No output ceiling is stated. AWS's model card and models.dev date the release September 11,
+# 2025. Reviewed 2026-12-04: https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
+models:
+  authorId: alibaba
+  name: Qwen3 Next 80B A3B Instruct
+  groupIds: [qwen3]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct
+  releaseDate: 2025-09-11

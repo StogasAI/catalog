@@ -1,0 +1,33 @@
+# Bedrock runs Qwen3 Next 80B A3B Instruct only in the Region of each request, at the same prices in
+# each US Region.
+# The AWS Price List prices this model only on bedrock-mantle, at $0.14 for input, so the prices
+# come from the Bedrock pricing page, reviewed 2026-12-04: https://aws.amazon.com/bedrock/pricing/
+# Regions, Chat Completions support, limits and features from its model card, reviewed 2026-12-04:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-next-80b-a3b.html
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
+deployments:
+  modelId: qwen3-next-80b-a3b-instruct
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: qwen.qwen3-next-80b-a3b
+    inferenceGeo: us
+    regions: [us-east-1, us-east-2, us-west-2]
+  overrides:
+    # No page states these. Bedrock cached no prompt and left every document out of the prompt
+    # for the five models that it runs the same way, and refused logit_bias for three of them
+    # (captures aws/chat-completions-in-region-caching, aws/chat-completions-in-region-files and
+    # aws/chat-completions-in-region-fields).
+    capabilities:
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+    sampling:
+      logitBias: false
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.15'
+    output_tokens:
+      per_mill_tokens: '1.2'

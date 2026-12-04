@@ -1,0 +1,37 @@
+# Bedrock runs GLM-5 only in the Region of each request, at the same prices in each US Region.
+# Prices from the AWS Price List (AmazonBedrock, zai.glm5-input-tokens and zai.glm5-output-tokens),
+# reviewed 2026-12-04:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, Chat Completions support, limits and features from its model card, reviewed 2026-12-04:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
+deployments:
+  modelId: glm-5
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: zai.glm-5
+    inferenceGeo: us
+    regions: [us-east-1, us-east-2, us-west-2]
+  overrides:
+    # No page states how Bedrock turns this model's reasoning on. For the three models with a
+    # reasoning switch that it runs the same way, it answered without reasoning when a request
+    # set no effort (capture aws/chat-completions-in-region-reasoning).
+    reasoningDefault: none
+    # No page states these. Bedrock cached no prompt and left every document out of the prompt
+    # for the five models that it runs the same way, and refused logit_bias for three of them
+    # (captures aws/chat-completions-in-region-caching, aws/chat-completions-in-region-files and
+    # aws/chat-completions-in-region-fields).
+    capabilities:
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+    sampling:
+      logitBias: false
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1'
+    output_tokens:
+      per_mill_tokens: '3.2'

@@ -523,8 +523,8 @@ for (const { profile, global, us, ...facts } of [
 	}
 }
 // Models that Bedrock runs only in the Region of each request, by their own IDs, at the same prices
-// in each US Region. Bedrock caches none of their prompts and leaves every document out of them.
-// Mistral Large 3 alone reads images, and Bedrock refuses one in a tool message.
+// in each US Region where it runs them. Bedrock caches none of their prompts, leaves every document
+// out of them and refuses an image in a tool message.
 const usRegions = ['us-east-1', 'us-east-2', 'us-west-2'];
 const inRegionCapabilities = {
 	...chatCapabilities,
@@ -536,8 +536,8 @@ const tokens = (input: string, output: string) => ({
 	input_tokens: { per_mill_tokens: input },
 	output_tokens: { per_mill_tokens: output }
 });
-// The models other than gpt-oss-120b and Mistral Large 3 reason only at high, which the gateway
-// sends to turn reasoning on, and answer without reasoning when a request sets no effort.
+// A model with a reasoning switch reasons only at high, which the gateway sends to turn reasoning
+// on, and answers without reasoning when a request sets no effort.
 const switched = { modelReasoning: 'optional', reasoningDefault: 'none' } as const;
 for (const expected of [
 	{
@@ -599,9 +599,163 @@ for (const expected of [
 		pricing: tokens('0.5', '1.5'),
 		upstream: 'mistral.mistral-large-3-675b-instruct',
 		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'openai',
+		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
+		contextWindowTokens: 131072,
+		maxOutputTokens: 131072,
+		modelId: 'gpt-oss-20b',
+		modelReasoning: 'required',
+		modelReasoningEfforts: ['low', 'medium', 'high'],
+		pricing: tokens('0.07', '0.3'),
+		upstream: 'openai.gpt-oss-20b-1:0',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'openai',
+		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
+		contextWindowTokens: 131072,
+		maxOutputTokens: 131072,
+		modelId: 'gpt-oss-safeguard-120b',
+		modelReasoning: 'required',
+		modelReasoningEfforts: ['low', 'medium', 'high'],
+		pricing: tokens('0.15', '0.6'),
+		upstream: 'openai.gpt-oss-safeguard-120b',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'openai',
+		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
+		contextWindowTokens: 131072,
+		maxOutputTokens: 131072,
+		modelId: 'gpt-oss-safeguard-20b',
+		modelReasoning: 'required',
+		modelReasoningEfforts: ['low', 'medium', 'high'],
+		pricing: tokens('0.07', '0.2'),
+		upstream: 'openai.gpt-oss-safeguard-20b',
+		withoutSampling: ['logitBias']
+	},
+	{
+		...switched,
+		authorId: 'moonshot-ai',
+		contextWindowTokens: 262144,
+		inputModalities: ['text', 'image', 'video'],
+		maxOutputTokens: 262144,
+		modelId: 'kimi-k2.5',
+		pricing: tokens('0.6', '3'),
+		upstream: 'moonshotai.kimi-k2.5',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'minimax',
+		contextWindowTokens: 196608,
+		maxOutputTokens: 196608,
+		modelId: 'minimax-m2.5',
+		modelReasoning: 'required',
+		pricing: tokens('0.3', '1.2'),
+		upstream: 'minimax.minimax-m2.5',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'mistral-ai',
+		// Bedrock serves half of the model's window.
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelContextWindowTokens: 262144,
+		modelId: 'ministral-14b-2512',
+		pricing: tokens('0.2', '0.2'),
+		upstream: 'mistral.ministral-3-14b-instruct',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'mistral-ai',
+		// Bedrock serves half of the model's window.
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelContextWindowTokens: 262144,
+		modelId: 'ministral-8b-2512',
+		pricing: tokens('0.15', '0.15'),
+		upstream: 'mistral.ministral-3-8b-instruct',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'mistral-ai',
+		// Bedrock serves half of the model's window.
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelContextWindowTokens: 262144,
+		modelId: 'ministral-3b-2512',
+		pricing: tokens('0.1', '0.1'),
+		upstream: 'mistral.ministral-3-3b-instruct',
+		withoutSampling: ['logitBias']
+	},
+	{
+		...switched,
+		authorId: 'nvidia',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelContextWindowTokens: 1048576,
+		modelId: 'nemotron-3-nano-30b',
+		pricing: tokens('0.06', '0.24'),
+		upstream: 'nvidia.nemotron-nano-3-30b',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'alibaba',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-235b-a22b-instruct-2507',
+		pricing: tokens('0.22', '0.88'),
+		regions: ['us-east-2', 'us-west-2'],
+		upstream: 'qwen.qwen3-235b-a22b-2507-v1:0',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'alibaba',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-coder-next',
+		pricing: tokens('0.5', '1.2'),
+		regions: ['us-east-1'],
+		upstream: 'qwen.qwen3-coder-next',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'alibaba',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-next-80b-a3b-instruct',
+		pricing: tokens('0.15', '1.2'),
+		upstream: 'qwen.qwen3-next-80b-a3b',
+		withoutSampling: ['logitBias']
+	},
+	{
+		authorId: 'alibaba',
+		capabilities: { ...inRegionCapabilities, structuredOutputs: false },
+		contextWindowTokens: 262144,
+		inputModalities: ['text', 'image', 'video'],
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-vl-235b-a22b-instruct',
+		pricing: tokens('0.53', '2.66'),
+		upstream: 'qwen.qwen3-vl-235b-a22b',
+		withoutSampling: ['logitBias']
+	},
+	{
+		...switched,
+		authorId: 'z-ai',
+		contextWindowTokens: 202752,
+		maxOutputTokens: 131072,
+		modelId: 'glm-5',
+		pricing: tokens('1', '3.2'),
+		upstream: 'zai.glm-5',
+		withoutSampling: ['logitBias']
 	}
 ] as const) {
-	const { upstream, ...facts } = expected;
+	const { upstream, regions, ...facts } = { regions: usRegions, ...expected };
 	deployments.push({
 		capabilities: inRegionCapabilities,
 		dataHandling: { ...providerHandling, ...chatHandling, processingLocation: 'US' },
@@ -613,7 +767,7 @@ for (const expected of [
 		retirementDate: null,
 		routeIds: ['aws-bedrock-chat-completions'],
 		...facts,
-		upstream: { inferenceGeo: 'us', model: upstream, regions: usRegions, serviceTier: 'standard' }
+		upstream: { inferenceGeo: 'us', model: upstream, regions, serviceTier: 'standard' }
 	});
 }
 

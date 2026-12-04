@@ -1,0 +1,15 @@
+# Moonshot AI's model card states a 256K context length, image and video input and instant and
+# thinking modes, and no output ceiling. AWS's model card and models.dev date the release January
+# 27, 2026. Reviewed 2026-12-04: https://huggingface.co/moonshotai/Kimi-K2.5
+models:
+  authorId: moonshot-ai
+  name: Kimi K2.5
+  groupIds: [kimi-k2]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/moonshotai/Kimi-K2.5
+  releaseDate: 2026-01-27

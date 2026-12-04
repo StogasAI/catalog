@@ -1,0 +1,16 @@
+# NVIDIA's model card states a maximum input and output of 1M tokens each and a reasoning switch
+# that is on by default. The output limit is the 262,144-token window that its one deployment
+# serves. AWS's model card and models.dev date the release December 15, 2025. Reviewed 2026-12-04:
+# https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
+models:
+  authorId: nvidia
+  name: Nemotron 3 Nano 30B
+  groupIds: [nemotron-3-nano]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 262144
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
+  releaseDate: 2025-12-15

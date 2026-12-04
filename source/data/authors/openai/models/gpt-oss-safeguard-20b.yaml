@@ -1,0 +1,17 @@
+# OpenAI's safety classifier built on gpt-oss-20b, which reads a policy that the request supplies.
+# The model card states the three reasoning efforts, the configuration has 131,072 positions, and
+# AWS's model card and models.dev date the release October 29, 2025. Reviewed 2026-12-04:
+# https://huggingface.co/openai/gpt-oss-safeguard-20b
+models:
+  authorId: openai
+  name: gpt-oss-safeguard-20b
+  groupIds: [gpt-oss]
+  contextWindowTokens: 131072
+  maxOutputTokens: 131072
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [low, medium, high]
+  openWeights: true
+  weightsUrl: https://huggingface.co/openai/gpt-oss-safeguard-20b
+  releaseDate: 2025-10-29

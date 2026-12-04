@@ -1,0 +1,16 @@
+# OpenAI published the weights with gpt-oss-120b on August 5, 2025. The model card states the three
+# reasoning efforts, and the configuration has 131,072 positions. Reviewed 2026-12-04:
+# https://huggingface.co/openai/gpt-oss-20b
+models:
+  authorId: openai
+  name: gpt-oss-20b
+  groupIds: [gpt-oss]
+  contextWindowTokens: 131072
+  maxOutputTokens: 131072
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [low, medium, high]
+  openWeights: true
+  weightsUrl: https://huggingface.co/openai/gpt-oss-20b
+  releaseDate: 2025-08-05

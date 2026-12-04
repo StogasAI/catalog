@@ -1,0 +1,16 @@
+# The model card states a native 256K context and image and video input, and the thinking weights
+# are a model of their own. No output ceiling is stated. Alibaba's repository dates the release
+# September 23, 2025. Reviewed 2026-12-04: https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct
+# and https://github.com/QwenLM/Qwen3-VL
+models:
+  authorId: alibaba
+  name: Qwen3 VL 235B A22B Instruct
+  groupIds: [qwen3]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/Qwen/Qwen3-VL-235B-A22B-Instruct
+  releaseDate: 2025-09-23

@@ -1,0 +1,33 @@
+# Bedrock runs Qwen3 Coder Next only in the Region of each request, in us-east-1, its one US Region.
+# Prices from the AWS Price List (AmazonBedrock, qwen.qwen3-coder-next-input-tokens and
+# qwen.qwen3-coder-next-output-tokens), reviewed 2026-12-04:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, Chat Completions support, limits and features from its model card, reviewed 2026-12-04:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-next.html
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
+deployments:
+  modelId: qwen3-coder-next
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: qwen.qwen3-coder-next
+    inferenceGeo: us
+    regions: [us-east-1]
+  overrides:
+    # No page states these. Bedrock cached no prompt and left every document out of the prompt
+    # for the five models that it runs the same way, and refused logit_bias for three of them
+    # (captures aws/chat-completions-in-region-caching, aws/chat-completions-in-region-files and
+    # aws/chat-completions-in-region-fields).
+    capabilities:
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+    sampling:
+      logitBias: false
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.5'
+    output_tokens:
+      per_mill_tokens: '1.2'

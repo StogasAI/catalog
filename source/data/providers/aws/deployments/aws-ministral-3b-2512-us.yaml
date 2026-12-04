@@ -1,0 +1,38 @@
+# Bedrock runs Ministral 3 3B only in the Region of each request, at the same prices in each US
+# Region.
+# Prices from the AWS Price List (AmazonBedrock, Ministral-3-3b-Instruct-input-tokens and
+# Ministral-3-3b-Instruct-output-tokens), reviewed 2026-12-04:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, Chat Completions support, limits and features from its model card, reviewed 2026-12-04:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
+deployments:
+  modelId: ministral-3b-2512
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: mistral.ministral-3-3b-instruct
+    inferenceGeo: us
+    regions: [us-east-1, us-east-2, us-west-2]
+  overrides:
+    # The model card states a 128K window, half of the model's own.
+    contextWindowTokens: 131072
+    # No page states these. Bedrock cached no prompt and left every document out of the prompt
+    # for the five models that it runs the same way, and refused logit_bias for three of them
+    # (captures aws/chat-completions-in-region-caching, aws/chat-completions-in-region-files and
+    # aws/chat-completions-in-region-fields), and it refused an image in a tool message for the
+    # one that reads images.
+    capabilities:
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+      toolResultImages: false
+    sampling:
+      logitBias: false
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.1'
+    output_tokens:
+      per_mill_tokens: '0.1'
