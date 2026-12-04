@@ -5,6 +5,12 @@ deployments:
     model: claude-sonnet-4-5-20250929
   # Reviewed 2026-11-13: https://platform.claude.com/docs/en/about-claude/model-deprecations
   retirementDate: 2026-11-30
+  # Anthropic's list of models whose code can call tools leaves this model out, so the web tools run
+  # no code execution for it. Reviewed 2026-12-04:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling#availability
+  overrides:
+    hostedTools:
+      code_interpreter: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.5'

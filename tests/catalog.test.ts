@@ -10,7 +10,7 @@ import {
 import { ancestorGroupIds } from '../source/scripts/model-groups.mjs';
 import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
-import { claudeMCPOffer } from './cloud-claude';
+import { claudeCodeExecutionOffer, claudeMCPOffer } from './cloud-claude';
 import { catalog, catalogRoot } from './generated-catalog';
 
 const graphNodeTypes = ['authors', 'models', 'providers', 'routes', 'deployments'] as const;
@@ -547,12 +547,46 @@ describe('compiled catalog', () => {
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
 			},
-			claudeMCPOffer
+			claudeMCPOffer,
+			// Anthropic's business associate agreement does not cover code execution.
+			{
+				...claudeCodeExecutionOffer,
+				dataHandling: {
+					...claudeCodeExecutionOffer.dataHandling,
+					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
+				}
+			}
 		]);
 		const servedOpus =
 			catalog.graph.deployments['anthropic-claude-opus-5-us'].routes['anthropic-messages'];
 		expect(servedOpus.hostedTools.web_search.pricing).toHaveProperty('anthropic_web_search_calls');
-		expect(Object.keys(servedOpus.hostedTools)).toEqual(['mcp', 'web_fetch', 'web_search']);
+		expect(Object.keys(servedOpus.hostedTools)).toEqual([
+			'code_interpreter',
+			'mcp',
+			'web_fetch',
+			'web_search'
+		]);
+		// Code execution runs only where Anthropic hosts a model whose code can call tools.
+		const withoutCodeExecution = new Set([
+			'claude-haiku-4-5',
+			'claude-opus-4-1',
+			'claude-sonnet-4-5'
+		]);
+		for (const [id, deployment] of Object.entries(catalog.graph.deployments)) {
+			for (const [routeId, served] of Object.entries(deployment.routes)) {
+				if (catalog.graph.routes[routeId].interface !== 'messages') continue;
+				const offered = catalog.graph.routes[routeId].hostedTools?.some(
+					(offer) => offer.tool === 'code_interpreter'
+				);
+				expect([id, routeId, served.hostedTools?.code_interpreter !== undefined]).toEqual([
+					id,
+					routeId,
+					Boolean(offered) &&
+						deployment.hosting === 'anthropic' &&
+						!withoutCodeExecution.has(deployment.modelId)
+				]);
+			}
+		}
 		// The deployment's own facts stay inference's: US processing.
 		expect(servedOpus.dataHandling.processingLocation).toBe('US');
 		// Anthropic keeps inputs and outputs for 30 days on every model, Fable and Mythos included.

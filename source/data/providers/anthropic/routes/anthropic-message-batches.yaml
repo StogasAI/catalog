@@ -65,3 +65,13 @@ routes:
     # Batch requests run the MCP connector as Messages requests do. Reviewed 2026-12-02:
     # https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop
     - tool: mcp
+    # Code execution runs where a web search or web fetch lets code call it (dynamic filtering). Its
+    # container keeps what it processed for up to 30 days, outside zero data retention, and
+    # inference_geo does not cover it. Reviewed 2026-12-04:
+    # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool#data-retention
+    - tool: code_interpreter
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: 30
+        zeroDataRetention: false

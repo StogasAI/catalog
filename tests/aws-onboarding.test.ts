@@ -3,6 +3,7 @@ import { catalog } from './generated-catalog';
 import {
 	anthropicHosted,
 	claudeCapabilities,
+	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeModels,
 	tokenPrices,
@@ -355,7 +356,8 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 		},
 		tool: 'web_fetch'
 	},
-	claudeMCPOffer
+	claudeMCPOffer,
+	claudeCodeExecutionOffer
 ];
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],

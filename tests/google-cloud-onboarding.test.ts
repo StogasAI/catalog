@@ -2,6 +2,7 @@ import { describe, test } from 'bun:test';
 import {
 	anthropicHosted,
 	claudeCapabilities,
+	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeModels,
 	tokenPrices,
@@ -783,7 +784,8 @@ const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 		},
 		tool: 'web_fetch'
 	},
-	claudeMCPOffer
+	claudeMCPOffer,
+	claudeCodeExecutionOffer
 ];
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],

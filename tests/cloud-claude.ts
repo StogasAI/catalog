@@ -54,6 +54,20 @@ export const claudeMCPOffer = {
 	tool: 'mcp'
 } as const;
 
+/**
+ * The code execution that a web search or web fetch lets code call (dynamic filtering). Its
+ * container keeps what it processed for up to 30 days.
+ */
+export const claudeCodeExecutionOffer = {
+	dataHandling: {
+		processingLocation: 'unknown',
+		retentionDays: 30,
+		storageLocation: 'unknown',
+		zeroDataRetention: false
+	},
+	tool: 'code_interpreter'
+} as const;
+
 // The Claude models that refuse a forced tool choice wherever they run.
 const forcedToolChoiceRefused = new Set<ClaudeModelId>([
 	'claude-fable-5-2',

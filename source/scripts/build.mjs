@@ -116,8 +116,9 @@ const certificationIncludes = {
 // adds to the context bills as input tokens, so only the searches that also charge for each call
 // have call meters. OpenAI bills the containers that code interpreter and hosted shells run in by
 // session, which no request measures, and image generation by the image model's tokens, whose
-// cached part no reply reports. Google bills each query of Grounding with Google Maps, and no reply
-// counts them.
+// cached part no reply reports. Anthropic charges nothing for the code execution that a web search
+// or web fetch of February 2026 or later calls. Google bills each query of Grounding with Google
+// Maps, and no reply counts them.
 const hostedToolIds = [
 	'web_search',
 	'web_fetch',
@@ -1168,8 +1169,17 @@ function servedFacts(graph, model, deployment, hosting) {
 			dataHandling.retentionDays < model.minimumRetentionDays
 		)
 			dataHandling.retentionDays = model.minimumRetentionDays;
+		// Only Anthropic runs code execution for Claude, so a deployment that another company hosts on
+		// a route that both serve, as Azure does, offers none. Reviewed 2026-12-04:
+		// https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
 		const offers = route.hostedTools.filter(
-			(offer) => overrides.hostedTools?.[offer.tool] !== false
+			(offer) =>
+				overrides.hostedTools?.[offer.tool] !== false &&
+				!(
+					offer.tool === 'code_interpreter' &&
+					route.interface === 'messages' &&
+					hosting !== 'anthropic'
+				)
 		);
 		routes[routeId] = withoutUnusable(
 			{
@@ -1496,10 +1506,11 @@ function validateServedFacts(
 				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
 			);
 		// Only OpenAI's own Responses API runs file search, hosted shells and image generation. Claude's
-		// wire also runs remote MCP, and Gemini's generateContent also runs code. The gateway takes no
-		// code execution on Claude's wire.
+		// wire also runs remote MCP and code, and Gemini's generateContent also runs code. Claude's
+		// code offer is Anthropic's code execution, which the gateway runs only for a web search or
+		// web fetch that lets code call it (dynamic filtering).
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
-		for (const tool of ['file_search', 'code_interpreter', 'shell', 'image_generation']) {
+		for (const tool of ['file_search', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Claude's wire has no ${tool}`);
 			}
