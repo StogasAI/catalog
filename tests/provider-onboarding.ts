@@ -129,6 +129,8 @@ export type ProviderOnboardingContract = {
 			id: string;
 			name: string;
 			routes: string[];
+			/** The option reaches no deployment that Stogas serves with a customer's credential. */
+			stogasByok?: false;
 		}[];
 		aliases: string[];
 		capabilities: Record<string, boolean>;

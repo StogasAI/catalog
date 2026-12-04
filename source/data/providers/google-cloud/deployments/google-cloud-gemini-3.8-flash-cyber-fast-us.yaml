@@ -10,6 +10,11 @@ deployments:
     inferenceGeo: us
     serviceTier: fast
   requiredAccountOptions: [gemini-3.8-flash-cyber-access]
+  # Section 31(a)(ii) of Google's Service Specific Terms forbids integrating a Google Cyber Model
+  # into any third-party service, tool or harness, or into the customer's own software, so no
+  # customer can send it requests through Stogas within those terms. Reviewed 2026-12-04:
+  # https://cloud.google.com/terms/service-terms
+  stogasByok: false
   # Google runs neither URL context nor Grounding with Google Maps for the model. Reviewed
   # 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-cyber
   overrides:

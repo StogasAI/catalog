@@ -9,6 +9,11 @@ deployments:
     model: gemini-4-neon-cyber-permissive
     inferenceGeo: eu
   requiredAccountOptions: [gemini-4-neon-cyber-access]
+  # Section 31(a)(ii) of Google's Service Specific Terms forbids integrating a Google Cyber Model
+  # into any third-party service, tool or harness, or into the customer's own software, so no
+  # customer can send it requests through Stogas within those terms. Reviewed 2026-12-04:
+  # https://cloud.google.com/terms/service-terms
+  stogasByok: false
   # A Google Frontier Cyber Model: Google may keep its prompts and responses in the project for up
   # to 30 days to monitor abuse, under any agreement. Reviewed 2026-12-03:
   # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring

@@ -11,10 +11,12 @@
 # location or a provider's account location, and the build names any other to remove.
 #
 # A cloud region is one provider's data center region. Its ID is the provider's ID and then the
-# provider's name for the region, and `in` names the country that the provider's own region list
-# places it in. A cloud region is listed under the same rule as a subdivision: a deployment names
-# the smallest place that its provider commits to, so a region is a place only where a provider
-# commits to the region itself and not to its country or a wider area.
+# provider's code for the region, its name is the provider's name for it, with the place that the
+# provider's list gives where that name does not say, and `in` names the country of that place.
+# The file lists every region that a provider's region lists name, as it lists every country, so
+# that a policy can name a region before a deployment runs there and keeps it after the last one
+# leaves. A deployment still names the smallest place that its provider commits to: a region only
+# where the provider commits to the region itself and not to its country or a wider area.
 #
 # The continents and the regions within them follow the territory containment of Unicode CLDR 48,
 # from UN M.49, except that europe holds every eu member, Cyprus included. They leave out the codes
@@ -413,13 +415,6 @@ locations:
       - SE
       - SI
       - SK
-  # Google places asia-southeast1 in Jurong West, Singapore. Reviewed 2026-12-04:
-  # https://docs.cloud.google.com/compute/docs/regions-zones
-  google-cloud-asia-southeast1:
-    name: Google Cloud asia-southeast1 (Singapore)
-    kind: cloud_region
-    provider: google-cloud
-    in: SG
   southeast-asia:
     name: Southeast Asia
     kind: region
@@ -1185,3 +1180,774 @@ locations:
   ZW:
     name: Zimbabwe
     kind: country
+  # AWS's commercial and AWS GovCloud (US) Regions, from its Regional endpoints table, and its
+  # China Regions and AWS European Sovereign Cloud, which need accounts of their own, by the codes
+  # of AWS's SDK. Each lies in the country that AWS's Regions list gives, and the AWS European
+  # Sovereign Cloud in Brandenburg, Germany. Reviewed 2026-12-04:
+  # https://docs.aws.amazon.com/general/latest/gr/rande.html#regional-endpoints,
+  # https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html and
+  # https://www.aws.eu/faq/
+  aws-af-south-1:
+    name: AWS Africa (Cape Town)
+    kind: cloud_region
+    provider: aws
+    in: ZA
+  aws-ap-east-1:
+    name: AWS Asia Pacific (Hong Kong)
+    kind: cloud_region
+    provider: aws
+    in: HK
+  aws-ap-east-2:
+    name: AWS Asia Pacific (Taipei)
+    kind: cloud_region
+    provider: aws
+    in: TW
+  aws-ap-northeast-1:
+    name: AWS Asia Pacific (Tokyo)
+    kind: cloud_region
+    provider: aws
+    in: JP
+  aws-ap-northeast-2:
+    name: AWS Asia Pacific (Seoul)
+    kind: cloud_region
+    provider: aws
+    in: KR
+  aws-ap-northeast-3:
+    name: AWS Asia Pacific (Osaka)
+    kind: cloud_region
+    provider: aws
+    in: JP
+  aws-ap-south-1:
+    name: AWS Asia Pacific (Mumbai)
+    kind: cloud_region
+    provider: aws
+    in: IN
+  aws-ap-south-2:
+    name: AWS Asia Pacific (Hyderabad)
+    kind: cloud_region
+    provider: aws
+    in: IN
+  aws-ap-southeast-1:
+    name: AWS Asia Pacific (Singapore)
+    kind: cloud_region
+    provider: aws
+    in: SG
+  aws-ap-southeast-2:
+    name: AWS Asia Pacific (Sydney)
+    kind: cloud_region
+    provider: aws
+    in: AU
+  aws-ap-southeast-3:
+    name: AWS Asia Pacific (Jakarta)
+    kind: cloud_region
+    provider: aws
+    in: ID
+  aws-ap-southeast-4:
+    name: AWS Asia Pacific (Melbourne)
+    kind: cloud_region
+    provider: aws
+    in: AU
+  aws-ap-southeast-5:
+    name: AWS Asia Pacific (Malaysia)
+    kind: cloud_region
+    provider: aws
+    in: MY
+  aws-ap-southeast-6:
+    name: AWS Asia Pacific (New Zealand)
+    kind: cloud_region
+    provider: aws
+    in: NZ
+  aws-ap-southeast-7:
+    name: AWS Asia Pacific (Thailand)
+    kind: cloud_region
+    provider: aws
+    in: TH
+  aws-ca-central-1:
+    name: AWS Canada (Central)
+    kind: cloud_region
+    provider: aws
+    in: CA
+  aws-ca-west-1:
+    name: AWS Canada West (Calgary)
+    kind: cloud_region
+    provider: aws
+    in: CA
+  aws-cn-north-1:
+    name: AWS China (Beijing)
+    kind: cloud_region
+    provider: aws
+    in: CN
+  aws-cn-northwest-1:
+    name: AWS China (Ningxia)
+    kind: cloud_region
+    provider: aws
+    in: CN
+  aws-eu-central-1:
+    name: AWS Europe (Frankfurt)
+    kind: cloud_region
+    provider: aws
+    in: DE
+  aws-eu-central-2:
+    name: AWS Europe (Zurich)
+    kind: cloud_region
+    provider: aws
+    in: CH
+  aws-eu-north-1:
+    name: AWS Europe (Stockholm)
+    kind: cloud_region
+    provider: aws
+    in: SE
+  aws-eu-south-1:
+    name: AWS Europe (Milan)
+    kind: cloud_region
+    provider: aws
+    in: IT
+  aws-eu-south-2:
+    name: AWS Europe (Spain)
+    kind: cloud_region
+    provider: aws
+    in: ES
+  aws-eu-west-1:
+    name: AWS Europe (Ireland)
+    kind: cloud_region
+    provider: aws
+    in: IE
+  aws-eu-west-2:
+    name: AWS Europe (London)
+    kind: cloud_region
+    provider: aws
+    in: GB
+  aws-eu-west-3:
+    name: AWS Europe (Paris)
+    kind: cloud_region
+    provider: aws
+    in: FR
+  aws-eusc-de-east-1:
+    name: AWS European Sovereign Cloud (Germany)
+    kind: cloud_region
+    provider: aws
+    in: DE
+  aws-il-central-1:
+    name: AWS Israel (Tel Aviv)
+    kind: cloud_region
+    provider: aws
+    in: IL
+  aws-me-central-1:
+    name: AWS Middle East (UAE)
+    kind: cloud_region
+    provider: aws
+    in: AE
+  aws-me-south-1:
+    name: AWS Middle East (Bahrain)
+    kind: cloud_region
+    provider: aws
+    in: BH
+  aws-mx-central-1:
+    name: AWS Mexico (Central)
+    kind: cloud_region
+    provider: aws
+    in: MX
+  aws-sa-east-1:
+    name: AWS South America (São Paulo)
+    kind: cloud_region
+    provider: aws
+    in: BR
+  aws-us-east-1:
+    name: AWS US East (N. Virginia)
+    kind: cloud_region
+    provider: aws
+    in: US
+  aws-us-east-2:
+    name: AWS US East (Ohio)
+    kind: cloud_region
+    provider: aws
+    in: US
+  aws-us-gov-east-1:
+    name: AWS GovCloud (US-East)
+    kind: cloud_region
+    provider: aws
+    in: US
+  aws-us-gov-west-1:
+    name: AWS GovCloud (US-West)
+    kind: cloud_region
+    provider: aws
+    in: US
+  aws-us-west-1:
+    name: AWS US West (N. California)
+    kind: cloud_region
+    provider: aws
+    in: US
+  aws-us-west-2:
+    name: AWS US West (Oregon)
+    kind: cloud_region
+    provider: aws
+    in: US
+  # Azure's public, US Government and China regions by their programmatic names, each in the
+  # country of the physical location that Microsoft's list gives. Regions in China need accounts of
+  # their own, and China East 3 serves only some customers. Reviewed 2026-12-04:
+  # https://learn.microsoft.com/en-us/azure/reliability/regions-list,
+  # https://learn.microsoft.com/en-us/azure/azure-government/documentation-government-welcome#list-of-regions
+  # and https://learn.microsoft.com/en-us/azure/china/overview-regions
+  azure-australiacentral:
+    name: Azure Australia Central (Canberra)
+    kind: cloud_region
+    provider: azure
+    in: AU
+  azure-australiacentral2:
+    name: Azure Australia Central 2 (Canberra)
+    kind: cloud_region
+    provider: azure
+    in: AU
+  azure-australiaeast:
+    name: Azure Australia East (New South Wales)
+    kind: cloud_region
+    provider: azure
+    in: AU
+  azure-australiasoutheast:
+    name: Azure Australia Southeast (Victoria)
+    kind: cloud_region
+    provider: azure
+    in: AU
+  azure-austriaeast:
+    name: Azure Austria East (Vienna)
+    kind: cloud_region
+    provider: azure
+    in: AT
+  azure-belgiumcentral:
+    name: Azure Belgium Central (Brussels)
+    kind: cloud_region
+    provider: azure
+    in: BE
+  azure-brazilsouth:
+    name: Azure Brazil South (Sao Paulo State)
+    kind: cloud_region
+    provider: azure
+    in: BR
+  azure-brazilsoutheast:
+    name: Azure Brazil Southeast (Rio)
+    kind: cloud_region
+    provider: azure
+    in: BR
+  azure-canadacentral:
+    name: Azure Canada Central (Toronto)
+    kind: cloud_region
+    provider: azure
+    in: CA
+  azure-canadaeast:
+    name: Azure Canada East (Quebec)
+    kind: cloud_region
+    provider: azure
+    in: CA
+  azure-centralindia:
+    name: Azure Central India (Pune)
+    kind: cloud_region
+    provider: azure
+    in: IN
+  azure-centralus:
+    name: Azure Central US (Iowa)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-chilecentral:
+    name: Azure Chile Central (Santiago)
+    kind: cloud_region
+    provider: azure
+    in: CL
+  azure-chinaeast:
+    name: Azure China East
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-chinaeast2:
+    name: Azure China East 2
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-chinaeast3:
+    name: Azure China East 3
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-chinanorth:
+    name: Azure China North
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-chinanorth2:
+    name: Azure China North 2
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-chinanorth3:
+    name: Azure China North 3
+    kind: cloud_region
+    provider: azure
+    in: CN
+  azure-denmarkeast:
+    name: Azure Denmark East (Copenhagen)
+    kind: cloud_region
+    provider: azure
+    in: DK
+  azure-eastasia:
+    name: Azure East Asia (Hong Kong)
+    kind: cloud_region
+    provider: azure
+    in: HK
+  azure-eastus:
+    name: Azure East US (Virginia)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-eastus2:
+    name: Azure East US 2 (Virginia)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-francecentral:
+    name: Azure France Central (Paris)
+    kind: cloud_region
+    provider: azure
+    in: FR
+  azure-francesouth:
+    name: Azure France South (Marseille)
+    kind: cloud_region
+    provider: azure
+    in: FR
+  azure-germanynorth:
+    name: Azure Germany North (Berlin)
+    kind: cloud_region
+    provider: azure
+    in: DE
+  azure-germanywestcentral:
+    name: Azure Germany West Central (Frankfurt)
+    kind: cloud_region
+    provider: azure
+    in: DE
+  azure-indiasouthcentral:
+    name: Azure India South Central (Hyderabad)
+    kind: cloud_region
+    provider: azure
+    in: IN
+  azure-indonesiacentral:
+    name: Azure Indonesia Central (Jakarta)
+    kind: cloud_region
+    provider: azure
+    in: ID
+  azure-israelcentral:
+    name: Azure Israel Central
+    kind: cloud_region
+    provider: azure
+    in: IL
+  azure-italynorth:
+    name: Azure Italy North (Milan)
+    kind: cloud_region
+    provider: azure
+    in: IT
+  azure-japaneast:
+    name: Azure Japan East (Tokyo, Saitama)
+    kind: cloud_region
+    provider: azure
+    in: JP
+  azure-japanwest:
+    name: Azure Japan West (Osaka)
+    kind: cloud_region
+    provider: azure
+    in: JP
+  azure-koreacentral:
+    name: Azure Korea Central (Seoul)
+    kind: cloud_region
+    provider: azure
+    in: KR
+  azure-koreasouth:
+    name: Azure Korea South (Busan)
+    kind: cloud_region
+    provider: azure
+    in: KR
+  azure-malaysiawest:
+    name: Azure Malaysia West (Kuala Lumpur)
+    kind: cloud_region
+    provider: azure
+    in: MY
+  azure-mexicocentral:
+    name: Azure Mexico Central (Querétaro State)
+    kind: cloud_region
+    provider: azure
+    in: MX
+  azure-newzealandnorth:
+    name: Azure New Zealand North (Auckland)
+    kind: cloud_region
+    provider: azure
+    in: NZ
+  azure-northcentralus:
+    name: Azure North Central US (Illinois)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-northeurope:
+    name: Azure North Europe (Ireland)
+    kind: cloud_region
+    provider: azure
+    in: IE
+  azure-norwayeast:
+    name: Azure Norway East
+    kind: cloud_region
+    provider: azure
+    in: NO
+  azure-norwaywest:
+    name: Azure Norway West
+    kind: cloud_region
+    provider: azure
+    in: NO
+  azure-polandcentral:
+    name: Azure Poland Central (Warsaw)
+    kind: cloud_region
+    provider: azure
+    in: PL
+  azure-qatarcentral:
+    name: Azure Qatar Central (Doha)
+    kind: cloud_region
+    provider: azure
+    in: QA
+  azure-saudiarabiaeast:
+    name: Azure Saudi Arabia East (Dammam)
+    kind: cloud_region
+    provider: azure
+    in: SA
+  azure-southafricanorth:
+    name: Azure South Africa North (Johannesburg)
+    kind: cloud_region
+    provider: azure
+    in: ZA
+  azure-southafricawest:
+    name: Azure South Africa West (Cape Town)
+    kind: cloud_region
+    provider: azure
+    in: ZA
+  azure-southcentralus:
+    name: Azure South Central US (Texas)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-southeastasia:
+    name: Azure Southeast Asia (Singapore)
+    kind: cloud_region
+    provider: azure
+    in: SG
+  azure-southeastasia3:
+    name: Azure Southeast Asia 3 (Senai)
+    kind: cloud_region
+    provider: azure
+    in: MY
+  azure-southindia:
+    name: Azure South India (Chennai)
+    kind: cloud_region
+    provider: azure
+    in: IN
+  azure-spaincentral:
+    name: Azure Spain Central (Madrid)
+    kind: cloud_region
+    provider: azure
+    in: ES
+  azure-swedencentral:
+    name: Azure Sweden Central (Gävle)
+    kind: cloud_region
+    provider: azure
+    in: SE
+  azure-switzerlandnorth:
+    name: Azure Switzerland North (Zurich)
+    kind: cloud_region
+    provider: azure
+    in: CH
+  azure-switzerlandwest:
+    name: Azure Switzerland West (Geneva)
+    kind: cloud_region
+    provider: azure
+    in: CH
+  azure-taiwannorth:
+    name: Azure Taiwan North (Taipei)
+    kind: cloud_region
+    provider: azure
+    in: TW
+  azure-uaecentral:
+    name: Azure UAE Central (Abu Dhabi)
+    kind: cloud_region
+    provider: azure
+    in: AE
+  azure-uaenorth:
+    name: Azure UAE North (Dubai)
+    kind: cloud_region
+    provider: azure
+    in: AE
+  azure-uksouth:
+    name: Azure UK South (London)
+    kind: cloud_region
+    provider: azure
+    in: GB
+  azure-ukwest:
+    name: Azure UK West (Cardiff)
+    kind: cloud_region
+    provider: azure
+    in: GB
+  azure-usgovarizona:
+    name: Azure US Gov Arizona
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-usgovtexas:
+    name: Azure US Gov Texas
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-usgovvirginia:
+    name: Azure US Gov Virginia
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-westcentralus:
+    name: Azure West Central US (Wyoming)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-westeurope:
+    name: Azure West Europe (Netherlands)
+    kind: cloud_region
+    provider: azure
+    in: NL
+  azure-westindia:
+    name: Azure West India (Mumbai)
+    kind: cloud_region
+    provider: azure
+    in: IN
+  azure-westus:
+    name: Azure West US (California)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-westus2:
+    name: Azure West US 2 (Washington)
+    kind: cloud_region
+    provider: azure
+    in: US
+  azure-westus3:
+    name: Azure West US 3 (Phoenix)
+    kind: cloud_region
+    provider: azure
+    in: US
+  # Google Cloud's regions, from the zones of its list, each in the country of the location that
+  # the list gives. Reviewed 2026-12-04:
+  # https://docs.cloud.google.com/compute/docs/regions-zones
+  google-cloud-africa-south1:
+    name: Google Cloud africa-south1 (Johannesburg, South Africa)
+    kind: cloud_region
+    provider: google-cloud
+    in: ZA
+  google-cloud-asia-east1:
+    name: Google Cloud asia-east1 (Changhua County, Taiwan)
+    kind: cloud_region
+    provider: google-cloud
+    in: TW
+  google-cloud-asia-east2:
+    name: Google Cloud asia-east2 (Hong Kong)
+    kind: cloud_region
+    provider: google-cloud
+    in: HK
+  google-cloud-asia-northeast1:
+    name: Google Cloud asia-northeast1 (Tokyo, Japan)
+    kind: cloud_region
+    provider: google-cloud
+    in: JP
+  google-cloud-asia-northeast2:
+    name: Google Cloud asia-northeast2 (Osaka, Japan)
+    kind: cloud_region
+    provider: google-cloud
+    in: JP
+  google-cloud-asia-northeast3:
+    name: Google Cloud asia-northeast3 (Seoul, South Korea)
+    kind: cloud_region
+    provider: google-cloud
+    in: KR
+  google-cloud-asia-south1:
+    name: Google Cloud asia-south1 (Mumbai, India)
+    kind: cloud_region
+    provider: google-cloud
+    in: IN
+  google-cloud-asia-south2:
+    name: Google Cloud asia-south2 (Delhi, India)
+    kind: cloud_region
+    provider: google-cloud
+    in: IN
+  google-cloud-asia-southeast1:
+    name: Google Cloud asia-southeast1 (Jurong West, Singapore)
+    kind: cloud_region
+    provider: google-cloud
+    in: SG
+  google-cloud-asia-southeast2:
+    name: Google Cloud asia-southeast2 (Jakarta, Indonesia)
+    kind: cloud_region
+    provider: google-cloud
+    in: ID
+  google-cloud-asia-southeast3:
+    name: Google Cloud asia-southeast3 (Bangkok, Thailand)
+    kind: cloud_region
+    provider: google-cloud
+    in: TH
+  google-cloud-australia-southeast1:
+    name: Google Cloud australia-southeast1 (Sydney, Australia)
+    kind: cloud_region
+    provider: google-cloud
+    in: AU
+  google-cloud-australia-southeast2:
+    name: Google Cloud australia-southeast2 (Melbourne, Australia)
+    kind: cloud_region
+    provider: google-cloud
+    in: AU
+  google-cloud-europe-central2:
+    name: Google Cloud europe-central2 (Warsaw, Poland)
+    kind: cloud_region
+    provider: google-cloud
+    in: PL
+  google-cloud-europe-north1:
+    name: Google Cloud europe-north1 (Hamina, Finland)
+    kind: cloud_region
+    provider: google-cloud
+    in: FI
+  google-cloud-europe-north2:
+    name: Google Cloud europe-north2 (Stockholm, Sweden)
+    kind: cloud_region
+    provider: google-cloud
+    in: SE
+  google-cloud-europe-southwest1:
+    name: Google Cloud europe-southwest1 (Madrid, Spain)
+    kind: cloud_region
+    provider: google-cloud
+    in: ES
+  google-cloud-europe-west1:
+    name: Google Cloud europe-west1 (St. Ghislain, Belgium)
+    kind: cloud_region
+    provider: google-cloud
+    in: BE
+  google-cloud-europe-west10:
+    name: Google Cloud europe-west10 (Berlin, Germany)
+    kind: cloud_region
+    provider: google-cloud
+    in: DE
+  google-cloud-europe-west12:
+    name: Google Cloud europe-west12 (Turin, Italy)
+    kind: cloud_region
+    provider: google-cloud
+    in: IT
+  google-cloud-europe-west2:
+    name: Google Cloud europe-west2 (London, England)
+    kind: cloud_region
+    provider: google-cloud
+    in: GB
+  google-cloud-europe-west3:
+    name: Google Cloud europe-west3 (Frankfurt, Germany)
+    kind: cloud_region
+    provider: google-cloud
+    in: DE
+  google-cloud-europe-west4:
+    name: Google Cloud europe-west4 (Eemshaven, Netherlands)
+    kind: cloud_region
+    provider: google-cloud
+    in: NL
+  google-cloud-europe-west6:
+    name: Google Cloud europe-west6 (Zurich, Switzerland)
+    kind: cloud_region
+    provider: google-cloud
+    in: CH
+  google-cloud-europe-west8:
+    name: Google Cloud europe-west8 (Milan, Italy)
+    kind: cloud_region
+    provider: google-cloud
+    in: IT
+  google-cloud-europe-west9:
+    name: Google Cloud europe-west9 (Paris, France)
+    kind: cloud_region
+    provider: google-cloud
+    in: FR
+  google-cloud-me-central1:
+    name: Google Cloud me-central1 (Doha, Qatar)
+    kind: cloud_region
+    provider: google-cloud
+    in: QA
+  google-cloud-me-central2:
+    name: Google Cloud me-central2 (Dammam, Saudi Arabia)
+    kind: cloud_region
+    provider: google-cloud
+    in: SA
+  google-cloud-me-west1:
+    name: Google Cloud me-west1 (Tel Aviv, Israel)
+    kind: cloud_region
+    provider: google-cloud
+    in: IL
+  google-cloud-northamerica-northeast1:
+    name: Google Cloud northamerica-northeast1 (Montréal, Québec)
+    kind: cloud_region
+    provider: google-cloud
+    in: CA
+  google-cloud-northamerica-northeast2:
+    name: Google Cloud northamerica-northeast2 (Toronto, Ontario)
+    kind: cloud_region
+    provider: google-cloud
+    in: CA
+  google-cloud-northamerica-south1:
+    name: Google Cloud northamerica-south1 (Queretaro, Mexico)
+    kind: cloud_region
+    provider: google-cloud
+    in: MX
+  google-cloud-southamerica-east1:
+    name: Google Cloud southamerica-east1 (Osasco, São Paulo, Brazil)
+    kind: cloud_region
+    provider: google-cloud
+    in: BR
+  google-cloud-southamerica-west1:
+    name: Google Cloud southamerica-west1 (Santiago, Chile)
+    kind: cloud_region
+    provider: google-cloud
+    in: CL
+  google-cloud-us-central1:
+    name: Google Cloud us-central1 (Council Bluffs, Iowa)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-east1:
+    name: Google Cloud us-east1 (Moncks Corner, South Carolina)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-east4:
+    name: Google Cloud us-east4 (Ashburn, Virginia)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-east5:
+    name: Google Cloud us-east5 (Columbus, Ohio)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-south1:
+    name: Google Cloud us-south1 (Dallas, Texas)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-west1:
+    name: Google Cloud us-west1 (The Dalles, Oregon)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-west2:
+    name: Google Cloud us-west2 (Los Angeles, California)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-west3:
+    name: Google Cloud us-west3 (Salt Lake City, Utah)
+    kind: cloud_region
+    provider: google-cloud
+    in: US
+  google-cloud-us-west4:
+    name: Google Cloud us-west4 (Las Vegas, Nevada)
+    kind: cloud_region
+    provider: google-cloud
+    in: US

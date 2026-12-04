@@ -735,7 +735,13 @@ describe('compiled catalog', () => {
 					return option.stogasByok === false ? [`${providerId}/${option.id}`] : [];
 				})
 		);
-		expect(unserved).toEqual(['openai/uae-data-residency']);
+		expect(unserved).toEqual([
+			'google-cloud/gemini-3.8-flash-cyber-access',
+			'google-cloud/gemini-4-argon-cyber-access',
+			'google-cloud/gemini-4-carbon-cyber-access',
+			'google-cloud/gemini-4-neon-cyber-access',
+			'openai/uae-data-residency'
+		]);
 	});
 
 	test('publishes OpenAI Fast naming and current GPT-5.6 prices', () => {

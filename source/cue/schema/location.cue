@@ -19,6 +19,6 @@ package catalog
 // of countries that is neither a continent nor a union, such as apac. A union is a group of
 // countries under shared law, such as eu. A country is an ISO 3166-1 code and a subdivision an
 // ISO 3166-2 code. A cloud region is one provider's data center region, such as
-// google-cloud-asia-southeast1, whose ID is the provider's ID and then the provider's own name for
+// google-cloud-asia-southeast1, whose ID is the provider's ID and then the provider's own code for
 // the region.
 #LocationKind: "world" | "continent" | "region" | "union" | "country" | "subdivision" | "cloud_region"

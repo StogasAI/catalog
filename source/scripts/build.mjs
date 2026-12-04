@@ -1692,11 +1692,12 @@ function requireNamedCompanies(companies, graphs) {
 const PLACE_FIELDS = new Set(['accountLocations', 'processingLocation', 'storageLocation']);
 
 /**
- * Throws unless a record names each subdivision and each cloud region, in the base graph or a dated
- * state, as written or as its upstream fields decide. The catalog lists every country, because a company has its headquarters in one, an
- * account's resources lie in one and an access policy names the countries that requests may come
- * from. No such use names a subdivision or a cloud region, so one that no data handling or account
- * location names would only lengthen the list, and a policy that named it would match nothing.
+ * Throws unless a record names each subdivision, in the base graph or a dated state, as written or
+ * as its upstream fields decide, and unless each cloud region's provider is a provider. The catalog
+ * lists every country and every cloud region that a provider's region lists name, because a policy
+ * can name one before a deployment runs there and must keep it after the last one leaves. ISO
+ * 3166-2 has thousands of subdivisions, so the catalog lists only those that a data handling or
+ * account location names.
  */
 function requireNamedPlaces(locations, graphs) {
 	const named = new Set();
@@ -1710,8 +1711,8 @@ function requireNamedPlaces(locations, graphs) {
 	};
 	for (const graph of graphs) visit(graph);
 	for (const [id, { kind, provider }] of Object.entries(locations)) {
-		if (kind !== 'subdivision' && kind !== CLOUD_REGION) continue;
-		if (!named.has(id)) throw new Error(`Location ${id}: no record names it, so remove it`);
+		if (kind === 'subdivision' && !named.has(id))
+			throw new Error(`Location ${id}: no record names it, so remove it`);
 		if (kind === CLOUD_REGION && !graphs.some((graph) => Object.hasOwn(graph.providers, provider)))
 			throw new Error(`Location ${id}: ${provider} is not a provider`);
 	}
@@ -1753,7 +1754,7 @@ function compileLocations(source) {
 			// The provider's ID starts the region's, so that two providers' regions never share one.
 			if (!id.startsWith(`${location.provider}-`))
 				throw new Error(
-					`Location ${id}: a cloud region's ID is its provider's ID and then the provider's name for the region`
+					`Location ${id}: a cloud region's ID is its provider's ID and then the provider's code for the region`
 				);
 			if (!COUNTRY_ID.test(location.in) || !Object.hasOwn(source, location.in))
 				throw new Error(`Location ${id}: a cloud region lies in a country that locations lists`);

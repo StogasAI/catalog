@@ -484,7 +484,8 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
-	test('places a cloud region in its country', () => {
+	test('places a cloud region in its country, though no record names it', () => {
+		// A policy can name a region before a deployment runs there, as it can name any country.
 		const source = sourceFixture();
 		source.locations['openai-frankfurt'] = {
 			name: 'OpenAI Frankfurt',
@@ -492,7 +493,6 @@ describe('catalog source compiler invariants', () => {
 			provider: 'openai',
 			in: 'DE'
 		};
-		source.graph.providers.openai.dataHandling.processingLocation = 'openai-frankfurt';
 		const { locations } = buildCatalog(source);
 		expect(locations['openai-frankfurt']).toEqual({
 			name: 'OpenAI Frankfurt',
@@ -648,7 +648,6 @@ describe('catalog source compiler invariants', () => {
 			],
 			...(
 				[
-					['no record names', {}, 'Location openai-frankfurt: no record names it, so remove it'],
 					[
 						'names a provider that the catalog does not have',
 						{ id: 'azure-frankfurt', provider: 'azure' },
@@ -657,7 +656,7 @@ describe('catalog source compiler invariants', () => {
 					[
 						'does not start with its provider',
 						{ id: 'frankfurt' },
-						"Location frankfurt: a cloud region's ID is its provider's ID and then the provider's name for the region"
+						"Location frankfurt: a cloud region's ID is its provider's ID and then the provider's code for the region"
 					],
 					[
 						'lies in a region',
@@ -697,8 +696,6 @@ describe('catalog source compiler invariants', () => {
 								in: 'DE',
 								...change
 							};
-							if (name !== 'no record names')
-								source.graph.providers.openai.dataHandling.processingLocation = id;
 						},
 						message
 					] as const
