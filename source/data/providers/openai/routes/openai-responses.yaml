@@ -256,6 +256,12 @@ routes:
   # shells. OpenAI bills the image model's tokens, and no reply reports their cached part, so the
   # tool has no price here. Reviewed 2026-11-22.
   hostedTools:
+    # Web search fetches live pages unless a request sets external_web_access: false, which
+    # web_search_preview ignores, and each page's site receives the URL that the model opens, so the
+    # offer states an unknown destination's place and retention, as web fetch does on other routes.
+    # OpenAI's business associate agreement also leaves live web search out. Reviewed 2026-12-04:
+    # https://developers.openai.com/api/docs/guides/tools-web-search#live-internet-access
+    # and https://developers.openai.com/api/docs/guides/your-data#web-search
     - tool: web_search
       pricing:
         openai_responses_web_search_calls:
@@ -264,6 +270,12 @@ routes:
           per_1k_calls: '10'
         openai_responses_web_search_preview_non_reasoning_calls:
           per_1k_calls: '25'
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: null
+        zeroDataRetention: false
+        sharedWith: [unknown]
     - tool: mcp
     - tool: file_search
       pricing:
