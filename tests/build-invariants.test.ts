@@ -2908,6 +2908,19 @@ describe('catalog source compiler invariants', () => {
 				)
 			).toEqual(['data-sharing']);
 		});
+		test('with an option that covers the retention that the model requires', () => {
+			const source = withOptions((source) => {
+				source.graph.models['gpt-test'].minimumRetentionDays = 30;
+				source.graph.providers.openai.accountOptions![0]!.coversRequiredRetention = true;
+			});
+			expect(reaching(source)).toEqual(['zero-data-retention', 'data-sharing']);
+			// The route records list what the option reaches, and gateways refuse a field that they do
+			// not know, so the compiled option leaves the field out.
+			expect(buildCatalog(source).graph.providers.openai.accountOptions).toEqual([
+				{ ...zeroRetention, grants: [] },
+				{ ...sharing, group: null, grants: [] }
+			]);
+		});
 		test('without an option that changes nothing of the record', () => {
 			expect(
 				reaching(
