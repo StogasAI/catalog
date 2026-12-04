@@ -27,7 +27,6 @@ providers:
     # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
     # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
     - id: cyber-verification-program
-      formerIds: [claude-mythos-access]
       name: Anthropic Cyber Verification Program
       routes:
         - google-cloud-agent-platform-messages

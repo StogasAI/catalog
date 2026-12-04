@@ -40,7 +40,6 @@ providers:
     # OpenAI gives only to Daybreak Red organizations. Daybreak Blue opens no model. Reviewed
     # 2026-12-03: https://help.openai.com/en/articles/20001258
     - id: daybreak-red
-      formerIds: [daybreak-cyber-access]
       name: Daybreak Red
       routes: [openai-responses]
     - id: gpt-6-cyber-access

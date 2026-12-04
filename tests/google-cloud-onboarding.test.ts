@@ -807,7 +807,6 @@ describe('Google Cloud onboarding contract', () => {
 					},
 					{
 						dataHandling: { sharedWith: ['anthropic'] },
-						formerIds: ['claude-mythos-access'],
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',

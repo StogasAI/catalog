@@ -12,7 +12,6 @@ const structuralFields = new Set([
 	'authorId',
 	'batch',
 	'companyId',
-	'formerIds',
 	'groupIds',
 	'hosting',
 	'interface',
@@ -91,9 +90,8 @@ function validatePeriods(kind, id, node, periods) {
 			const inside = paths.slice(position + 1).find((other) => nested(path, other));
 			if (inside !== undefined) throw new Error(`${owner} changes both ${path} and ${inside}`);
 		}
-		// A period changes what a provider's account options do, never which ones it has or their names.
-		const optionNames = (options = []) =>
-			canonicalJson(options.map(({ id, formerIds = [] }) => [id, formerIds]));
+		// A period changes what a provider's account options do, never which ones it has.
+		const optionNames = (options = []) => canonicalJson(options.map(({ id }) => id));
 		if (
 			kind === 'providers' &&
 			paths.includes('accountOptions') &&

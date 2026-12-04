@@ -798,7 +798,6 @@ describe('AWS onboarding contract', () => {
 					},
 					{
 						dataHandling: {},
-						formerIds: ['claude-mythos-access'],
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',

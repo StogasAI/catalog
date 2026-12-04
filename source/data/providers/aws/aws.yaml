@@ -26,7 +26,6 @@ providers:
     # exempted from retention. Claude Platform on AWS serves no Mythos model. Reviewed 2026-12-03:
     # https://support.claude.com/en/articles/14604842
     - id: cyber-verification-program
-      formerIds: [claude-mythos-access]
       name: Anthropic Cyber Verification Program
       routes: [aws-bedrock-messages]
     # AWS limits GLM 5.3 to eligible customers, who ask their AWS account team. Reviewed

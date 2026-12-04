@@ -34,7 +34,6 @@ providers:
     # https://support.claude.com/en/articles/14604842 and
     # https://support.claude.com/en/articles/16975617
     - id: cyber-verification-program
-      formerIds: [claude-mythos-access]
       name: Cyber Verification Program
       routes: [anthropic-message-batches, anthropic-messages]
     - id: life-sciences-verification-program
