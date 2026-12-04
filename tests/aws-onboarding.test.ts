@@ -359,6 +359,17 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 	claudeMCPOffer,
 	claudeCodeExecutionOffer
 ];
+// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
+// messages route that it covers each keeps the route's certifications but hipaa-eligible.
+const platformHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
+	platformHostedTools.map((offer) =>
+		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
+			? {
+					...offer,
+					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }
+				}
+			: offer
+	);
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],
 	mediaTypes: ['application/pdf', 'text/plain']
@@ -779,9 +790,26 @@ describe('AWS onboarding contract', () => {
 					{
 						dataHandling: { retentionDays: 0 },
 						grants: [],
-						group: null,
+						group: 'data-retention',
 						id: 'zero-data-retention',
-						name: 'Anthropic zero data retention',
+						name: 'Anthropic legacy zero data retention',
+						routes: ['aws-claude-platform-messages']
+					},
+					{
+						coversRequiredRetention: true,
+						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
+						grants: [],
+						group: 'data-retention',
+						id: 'enterprise-frontier-safeguards',
+						name: 'Anthropic Enterprise Frontier Safeguards',
+						routes: ['aws-claude-platform-messages']
+					},
+					{
+						dataHandling: {},
+						grants: ['hipaa'],
+						group: null,
+						id: 'anthropic-business-associate-agreement',
+						name: 'Anthropic business associate agreement',
 						routes: ['aws-claude-platform-messages']
 					},
 					{
@@ -879,9 +907,12 @@ describe('AWS onboarding contract', () => {
 				},
 				{
 					// Anthropic deletes inputs and outputs within 30 days.
-					dataHandling: { certifications: anthropicCertifications, retentionDays: 30 },
+					dataHandling: {
+						certifications: [...anthropicCertifications, 'hipaa-eligible'],
+						retentionDays: 30
+					},
 					documentFormats: formats,
-					hostedTools: platformHostedTools,
+					hostedTools: platformHostedToolsUnderAgreement,
 					inputLimits: {
 						requestBytes: 32000000,
 						images: { count: 600, pixels: 8000 },
@@ -906,9 +937,7 @@ describe('AWS onboarding contract', () => {
 				}
 			],
 			deployments,
-			anthropicHosted: anthropicHosted('aws', platformModels),
-			// Anthropic's business associate agreement does not name Claude Platform on AWS.
-			anthropicHostedDataHandling: { certifications: anthropicCertifications }
+			anthropicHosted: anthropicHosted('aws', platformModels)
 		});
 	});
 });

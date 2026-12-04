@@ -44,8 +44,12 @@ package catalog
 	// The provider's routes whose requests the option covers. It reaches each deployment on them
 	// that requires it or whose record it changes, but one that removes it in overrides, one whose
 	// own terms leave unknown a fact that the option sets, and one whose model's
-	// minimumRetentionDays is over the retention that the option sets.
+	// minimumRetentionDays is over the retention that the option sets, unless the option covers
+	// required retention.
 	routes: [#Id, ...#Id]
+	// The provider applies the option also to models whose developer requires a retention, as an
+	// arrangement that keeps their content in the customer's own storage does.
+	coversRequiredRetention?: true
 	dataHandling?: close({
 		storageLocation?:   #StorageLocation
 		retentionDays?:     int & >=0

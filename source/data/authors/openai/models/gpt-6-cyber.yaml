@@ -14,5 +14,10 @@ models:
   openWeights: false
   # Reviewed 2026-11-15: https://developers.openai.com/api/docs/guides/prompt-caching
   promptCacheMinimumTokens: 1024
+  # OpenAI keeps its abuse monitoring logs of this model even under zero data retention or modified
+  # abuse monitoring, unless the project writes them to its own storage through Private Safety
+  # Processing. Reviewed 2026-12-04:
+  # https://developers.openai.com/api/docs/guides/private-safety-processing#models-that-require-psp
+  minimumRetentionDays: 30
   releaseDate: 2026-11-05
   succeeds: gpt-5.6-cyber

@@ -1158,15 +1158,16 @@ function servedFacts(graph, model, deployment, hosting) {
 				// The provider's account options that reach this record: those that cover its route,
 				// that the deployment does not remove, that set no fact which the record leaves unknown,
 				// as Microsoft's preview terms leave retention, whose retention is not under its model's
-				// minimum, and that the deployment requires or that change the record, by a fact that
-				// differs or a certification that it is eligible for.
+				// minimum unless they cover required retention, and that the deployment requires or that
+				// change the record, by a fact that differs or a certification that it is eligible for.
 				accountOptions: graph.providers[route.providerId].accountOptions
 					.filter(
 						(option) =>
 							option.routes.includes(routeId) &&
 							overrides.accountOptions?.[option.id] !== false &&
 							!Object.keys(option.dataHandling).some((field) => dataHandling[field] === null) &&
-							!(option.dataHandling.retentionDays < model.minimumRetentionDays) &&
+							(option.coversRequiredRetention ||
+								!(option.dataHandling.retentionDays < model.minimumRetentionDays)) &&
 							(required.includes(option.id) ||
 								!same(
 									withAccountOption(dataHandling, option.dataHandling, hosting),

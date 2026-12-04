@@ -2,34 +2,51 @@ providers:
   name: AWS
   stogasByok: true
   companyId: amazon
-  # Claude Platform on AWS follows the retention of Anthropic's own API, and Anthropic enables zero
-  # data retention for an organization on request, which keeps flagged content as on Anthropic's
-  # own API (anthropic.yaml). Reviewed 2026-12-02:
-  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#what-zdr-covers
+  # Claude Platform on AWS follows the retention of Anthropic's own API and offers both of its
+  # retention arrangements and its business associate agreement with HIPAA readiness
+  # (anthropic.yaml).
+  # Reviewed 2026-12-04: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+  # and https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#hipaa-readiness
   # A customer accepts AWS's business associate agreement in AWS Artifact, and it covers Amazon
   # Bedrock and each of its generally available features, such as the Chat Completions API and
   # active models. Reviewed 2026-11-20:
   # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/
-  # AWS's API reports neither.
+  # Bedrock's own Enterprise Frontier Safeguards is a beta whose controls and retention AWS says
+  # can differ from Anthropic's, so no option states it. AWS's API reports none of these.
+  # Reviewed 2026-12-04: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
   accountOptions:
     - id: zero-data-retention
-      name: Anthropic zero data retention
+      name: Anthropic legacy zero data retention
+      group: data-retention
       routes: [aws-claude-platform-messages]
       dataHandling:
         retentionDays: 0
+    - id: enterprise-frontier-safeguards
+      name: Anthropic Enterprise Frontier Safeguards
+      group: data-retention
+      routes: [aws-claude-platform-messages]
+      coversRequiredRetention: true
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
+    - id: anthropic-business-associate-agreement
+      name: Anthropic business associate agreement
+      routes: [aws-claude-platform-messages]
+      grants: [hipaa]
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]
       grants: [hipaa]
     # Bedrock serves Mythos to an account that Anthropic's Cyber Verification Program approved,
     # for now only to organizations that use Enterprise Frontier Safeguards and that Anthropic
-    # exempted from retention. Claude Platform on AWS serves no Mythos model. Reviewed 2026-12-03:
-    # https://support.claude.com/en/articles/14604842
+    # exempted from retention. Claude Platform on AWS serves no Mythos model. Reviewed 2026-12-04:
+    # https://support.claude.com/en/articles/14604842-cyber-verification-program
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
       routes: [aws-bedrock-messages]
     # AWS limits GLM 5.3 to eligible customers, who ask their AWS account team. Reviewed
-    # 2026-12-03: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
+    # 2026-12-04: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
     - id: glm-5.3-access
       name: GLM 5.3 access
       routes: [aws-bedrock-chat-completions]

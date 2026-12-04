@@ -787,6 +787,17 @@ const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 	claudeMCPOffer,
 	claudeCodeExecutionOffer
 ];
+// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
+// messages route that it covers each keeps the route's certifications but hipaa-eligible.
+const anthropicHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
+	anthropicHostedTools.map((offer) =>
+		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
+			? {
+					...offer,
+					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }
+				}
+			: offer
+	);
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],
 	mediaTypes: ['application/pdf', 'text/plain']
@@ -800,9 +811,26 @@ describe('Google Cloud onboarding contract', () => {
 					{
 						dataHandling: { retentionDays: 0 },
 						grants: [],
-						group: null,
+						group: 'data-retention',
 						id: 'zero-data-retention',
-						name: 'Anthropic zero data retention',
+						name: 'Anthropic legacy zero data retention',
+						routes: ['google-cloud-anthropic-managed-messages']
+					},
+					{
+						coversRequiredRetention: true,
+						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
+						grants: [],
+						group: 'data-retention',
+						id: 'enterprise-frontier-safeguards',
+						name: 'Anthropic Enterprise Frontier Safeguards',
+						routes: ['google-cloud-anthropic-managed-messages']
+					},
+					{
+						dataHandling: {},
+						grants: ['hipaa'],
+						group: null,
+						id: 'anthropic-business-associate-agreement',
+						name: 'Anthropic business associate agreement',
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
 					{
@@ -894,12 +922,12 @@ describe('Google Cloud onboarding contract', () => {
 				{
 					// Anthropic stores data in the US and deletes inputs and outputs within 30 days.
 					dataHandling: {
-						certifications: anthropicCertifications,
+						certifications: [...anthropicCertifications, 'hipaa-eligible'],
 						retentionDays: 30,
 						storageLocation: 'US'
 					},
 					documentFormats: formats,
-					hostedTools: anthropicHostedTools,
+					hostedTools: anthropicHostedToolsUnderAgreement,
 					inputLimits: {
 						requestBytes: 32000000,
 						images: { count: 600, pixels: 8000 },
@@ -980,12 +1008,8 @@ describe('Google Cloud onboarding contract', () => {
 				'claude-mythos-5-2',
 				'claude-opus-5-5'
 			]),
-			// Claude Models on Google Cloud (Anthropic managed) stores data in the US, and Anthropic's
-			// business associate agreement does not name it.
-			anthropicHostedDataHandling: {
-				certifications: anthropicCertifications,
-				storageLocation: 'US'
-			}
+			// Claude Models on Google Cloud (Anthropic managed) stores data in the US.
+			anthropicHostedDataHandling: { storageLocation: 'US' }
 		});
 	});
 });

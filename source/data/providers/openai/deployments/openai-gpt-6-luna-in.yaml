@@ -9,7 +9,6 @@ deployments:
   upstream:
     model: gpt-6-luna
     inferenceGeo: in
-  requiredAccountOptions: [india-data-residency]
   stogasByok: false
   notes: OpenAI runs no hosted tools here and sells only the Standard tier.
   # OpenAI's data residency guide lists processing in this region for none of its hosted tools.

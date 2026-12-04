@@ -7,8 +7,12 @@ providers:
   # monitoring. Each keeps customer content out of the abuse monitoring logs, which OpenAI
   # otherwise holds for up to 30 days. The gateway never asks OpenAI to store a response, so on
   # Chat Completions and Responses neither leaves content stored. Batches keep their files under
-  # both. A project that shares its data lets OpenAI train on it. OpenAI's API reports none of
-  # these. Reviewed 2026-11-19: https://developers.openai.com/api/docs/guides/your-data
+  # both. With Private Safety Processing on top of either, OpenAI keeps no copy and writes the
+  # interactions that its classifiers refer to the customer's own storage, which GPT-6 Cyber needs
+  # under either arrangement (minimumRetentionDays). A project that shares its data lets OpenAI
+  # train on it. OpenAI's API reports none of these. Reviewed 2026-12-04:
+  # https://developers.openai.com/api/docs/guides/your-data and
+  # https://developers.openai.com/api/docs/guides/private-safety-processing
   accountOptions:
     - id: zero-data-retention
       name: Zero data retention
@@ -26,6 +30,15 @@ providers:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
+    - id: private-safety-processing
+      name: Private Safety Processing
+      group: data-retention
+      routes: [openai-chat-completions, openai-responses]
+      coversRequiredRetention: true
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
     - id: data-sharing
       name: Data sharing
       routes:
@@ -38,18 +51,17 @@ providers:
     # OpenAI's Daybreak program approves an organization for a tier, and an owner then enables it
     # for projects. Daybreak Red opens GPT-5.6 Cyber, and GPT-6 Cyber needs a separate approval that
     # OpenAI gives only to Daybreak Red organizations. Daybreak Blue opens no model. Reviewed
-    # 2026-12-03: https://help.openai.com/en/articles/20001258
+    # 2026-12-04: https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access and
+    # https://developers.openai.com/api/docs/models/gpt-6-cyber
     - id: daybreak-red
       name: Daybreak Red
       routes: [openai-responses]
     - id: gpt-6-cyber-access
       name: GPT-6 Cyber access
       routes: [openai-chat-completions, openai-responses]
-    # OpenAI opens the data residency endpoints of India and the United Arab Emirates through its
-    # sales team.
-    - id: india-data-residency
-      name: India data residency
-      routes: [openai-chat-completions, openai-responses]
+    # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
+    # beyond the eligibility that every region needs. Reviewed 2026-12-04:
+    # https://developers.openai.com/api/docs/guides/data-residency
     - id: uae-data-residency
       name: United Arab Emirates data residency
       routes: [openai-chat-completions, openai-responses]

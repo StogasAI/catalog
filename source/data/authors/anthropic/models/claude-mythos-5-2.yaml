@@ -25,8 +25,9 @@ models:
     topK: false
   # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   promptCacheMinimumTokens: 512
-  # Anthropic requires 30 days of retention wherever a Covered Model runs, so zero data retention
-  # does not reach it. Reviewed 2026-11-19:
+  # Anthropic requires 30 days of retention wherever a Covered Model runs, so Legacy ZDR does not
+  # reach it and Enterprise Frontier Safeguards, which keeps them in the customer's own storage,
+  # does. Reviewed 2026-12-04:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements
   minimumRetentionDays: 30
   releaseDate: 2026-11-09

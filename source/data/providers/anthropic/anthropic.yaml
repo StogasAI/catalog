@@ -2,23 +2,34 @@ providers:
   name: Anthropic
   stogasByok: true
   companyId: anthropic
-  # Under a zero data retention arrangement Anthropic stores no prompt or response of the Messages
-  # API once it has returned the response, but it still keeps content that its trust and safety
-  # systems flag, for up to 2 years, so the option ends routine retention without zero data
-  # retention, as Azure's abuse monitoring does. Enterprise Frontier Safeguards, in beta, writes
-  # flagged content to the customer's own storage instead, and no option states it yet. The Batch
-  # API is outside both, and the Fable and Mythos models keep their 30 days (minimumRetentionDays).
-  # An organization that has signed the business associate agreement and enabled HIPAA readiness
-  # may send protected health information through the Messages API. Anthropic's API reports
-  # neither.
-  # Reviewed 2026-12-02: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-  # and https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview
+  # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has
+  # returned the response, but it still keeps content that its trust and safety systems flag, for
+  # up to 2 years, so the option ends routine retention without zero data retention, as Azure's
+  # abuse monitoring does. Under Enterprise Frontier Safeguards, a beta, Anthropic keeps nothing and
+  # writes sealed copies of prompts and responses to the customer's own bucket, where the
+  # customer's team reviews flagged cases, so the option gives zero data retention and covers the
+  # Fable and Mythos models, which keep their 30 days (minimumRetentionDays) under Legacy ZDR. A
+  # workspace is on one of the two at most, and the Batch API is outside both. An organization that
+  # has signed the business associate agreement and enabled HIPAA readiness may send protected
+  # health information through the Messages API. Anthropic's API reports none of these.
+  # Reviewed 2026-12-04: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+  # and https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/faq
   accountOptions:
     - id: zero-data-retention
-      name: Zero data retention
+      name: Legacy zero data retention
+      group: data-retention
       routes: [anthropic-messages]
       dataHandling:
         retentionDays: 0
+    - id: enterprise-frontier-safeguards
+      name: Enterprise Frontier Safeguards
+      group: data-retention
+      routes: [anthropic-messages]
+      coversRequiredRetention: true
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [anthropic-messages]
@@ -28,11 +39,11 @@ providers:
     # security work, covers every Mythos model. The Life Sciences Verification Program, for biology
     # research and a beta on Anthropic's own API, covers Mythos 5.1 and later. Both keep the
     # requests of their models for 30 days, unless Anthropic exempted an organization in the Cyber
-    # Verification Program, so Docs tell the owner of such a workspace's credential to leave zero
-    # data retention off. Reviewed 2026-12-03:
+    # Verification Program, so Docs tell the owner of such a workspace's credential to leave both
+    # retention arrangements off. Reviewed 2026-12-04:
     # https://platform.claude.com/docs/en/models/mythos-5/overview,
-    # https://support.claude.com/en/articles/14604842 and
-    # https://support.claude.com/en/articles/16975617
+    # https://support.claude.com/en/articles/14604842-cyber-verification-program and
+    # https://support.claude.com/en/articles/16975617-what-is-the-life-sciences-verification-program
     - id: cyber-verification-program
       name: Cyber Verification Program
       routes: [anthropic-message-batches, anthropic-messages]
@@ -40,7 +51,7 @@ providers:
       name: Life Sciences Verification Program
       routes: [anthropic-message-batches, anthropic-messages]
     # Fast mode for Claude Opus 5 is a research preview that an account applies for. Reviewed
-    # 2026-12-03: https://platform.claude.com/docs/en/build-with-claude/fast-mode
+    # 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/fast-mode
     - id: claude-opus-5-fast-access
       name: Claude Opus 5 Fast access
       routes: [anthropic-messages]

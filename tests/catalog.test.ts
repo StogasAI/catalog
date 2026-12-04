@@ -686,8 +686,7 @@ describe('compiled catalog', () => {
 			'openai-gpt-5.5-pro-2026-04-23-ae',
 			'openai-gpt-5.6-cyber',
 			'openai-gpt-5.6-luna-ae',
-			'openai-gpt-6-cyber',
-			'openai-gpt-6-luna-in'
+			'openai-gpt-6-cyber'
 		];
 		expect(gated(catalog.graph.deployments)).toEqual(expected);
 		// Each required option reaches the record, so a credential can hold it there, and Stogas's
@@ -736,7 +735,7 @@ describe('compiled catalog', () => {
 					return option.stogasByok === false ? [`${providerId}/${option.id}`] : [];
 				})
 		);
-		expect(unserved).toEqual(['openai/india-data-residency', 'openai/uae-data-residency']);
+		expect(unserved).toEqual(['openai/uae-data-residency']);
 	});
 
 	test('publishes OpenAI Fast naming and current GPT-5.6 prices', () => {

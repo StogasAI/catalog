@@ -42,7 +42,8 @@ package catalog
 	// Limits of the model that are narrower than those of its routes.
 	inputLimits?: #InputLimits
 	// The retention that the model's developer requires wherever the model runs. Each record of the
-	// model takes it in place of a shorter one, and no account option brings one under it.
+	// model takes it in place of a shorter one, and only an account option that covers required
+	// retention brings one under it.
 	minimumRetentionDays?: int & >0
 	// The date of the immutable checkpoint that the model's ID pins, which the owner states or
 	// writes into a dated ID whose date it documents as the snapshot's. Omitted otherwise.
