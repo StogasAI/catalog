@@ -4,15 +4,14 @@
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
 # Chat Completions support, limits, caching and efforts from its model card, reviewed 2026-12-03:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html
-# AWS refuses every model call of our account, so no request has confirmed what the card states,
-# and Stogas does not serve the deployment.
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: grok-4.6
   routeIds: [aws-bedrock-chat-completions]
   upstream:
     model: us.xai.grok-4.6
     inferenceGeo: us
-  stogasByok: false
   overrides:
     # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
     reasoningDefault: low

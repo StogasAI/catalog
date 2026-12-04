@@ -3,8 +3,8 @@
 # 2026-12-03: https://aws.amazon.com/bedrock/pricing/
 # Chat Completions support, limits, caching, efforts and access from its model card, reviewed
 # 2026-12-03: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
-# AWS refuses every model call of our account, so no request has confirmed what the card states,
-# and Stogas does not serve the deployment.
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: glm-5.3
   routeIds: [aws-bedrock-chat-completions]
@@ -12,7 +12,6 @@ deployments:
     model: global.zai.glm-5.3
     inferenceGeo: global
   requiredAccountOptions: [glm-5.3-access]
-  stogasByok: false
   overrides:
     # Without an effort GLM 5.3 reasons at max on Bedrock, by its model card.
     reasoningDefault: max

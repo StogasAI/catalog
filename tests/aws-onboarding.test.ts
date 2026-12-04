@@ -516,7 +516,6 @@ for (const { profile, global, us, ...facts } of [
 			pricing: geo === 'global' ? global : us,
 			retirementDate: null,
 			routeIds: ['aws-bedrock-chat-completions'],
-			stogasByok: false,
 			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' }
 		});
 	}
@@ -656,8 +655,7 @@ describe('AWS onboarding contract', () => {
 						group: null,
 						id: 'glm-5.3-access',
 						name: 'GLM 5.3 access',
-						routes: ['aws-bedrock-chat-completions'],
-						stogasByok: false
+						routes: ['aws-bedrock-chat-completions']
 					}
 				],
 				aliases: [],

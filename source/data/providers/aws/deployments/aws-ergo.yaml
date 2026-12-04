@@ -3,15 +3,14 @@
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
 # Chat Completions support, limits, caching, efforts and retention from its model card, reviewed
 # 2026-12-03: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html
-# AWS refuses every model call of our account, so no request has confirmed what the card states,
-# and Stogas does not serve the deployment.
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: ergo
   routeIds: [aws-bedrock-chat-completions]
   upstream:
     model: global.amazon.ergo-1.0
     inferenceGeo: global
-  stogasByok: false
   overrides:
     # No request has shown that Ergo reads a file on Bedrock, which answers 200 for a file that
     # some of its models never see (capture aws/chat-completions-in-region-files).

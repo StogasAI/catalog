@@ -247,7 +247,6 @@ const gemini: {
 	// The multi-regions that run the model, where Google names fewer than both.
 	multiRegions?: ('eu' | 'us')[];
 	withoutHostedTools?: string[];
-	stogasByok?: false;
 }[] = [
 	{
 		model: 'gemini-4-carbon',
@@ -348,7 +347,7 @@ const gemini: {
 		// arrives only in a URL, which can hold audio.
 		withoutInputModalities: ['audio', 'video']
 	},
-	// Google's cyber models, which Stogas does not serve: each needs an allowlist of its own.
+	// Google's cyber models: each needs an allowlist of its own.
 	{
 		model: 'gemini-4-carbon-cyber-permissive',
 		frontier: true,
@@ -361,7 +360,6 @@ const gemini: {
 		},
 		multiRegions: ['us'],
 		requiredAccountOptions: ['gemini-4-carbon-cyber-access'],
-		stogasByok: false,
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -375,7 +373,6 @@ const gemini: {
 			regional: geminiPrices('7.92', '0.396', '39.6')
 		},
 		requiredAccountOptions: ['gemini-4-argon-cyber-access'],
-		stogasByok: false,
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -389,7 +386,6 @@ const gemini: {
 			regional: geminiPrices('5.94', '0.297', '29.7')
 		},
 		requiredAccountOptions: ['gemini-4-neon-cyber-access'],
-		stogasByok: false,
 		withoutSampling: gemini4Sampling
 	},
 	{
@@ -404,7 +400,6 @@ const gemini: {
 		flex: geminiPrices('0.75', '0.075', '3.75'),
 		multiRegions: ['us'],
 		requiredAccountOptions: ['gemini-3.8-flash-cyber-access'],
-		stogasByok: false,
 		// Google runs neither URL context nor Grounding with Google Maps for the model.
 		withoutHostedTools: ['web_fetch', 'google_maps'],
 		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
@@ -835,8 +830,7 @@ describe('Google Cloud onboarding contract', () => {
 						group: null,
 						id: 'gemini-3.8-flash-cyber-access',
 						name: 'Gemini 3.8 Flash Cyber access',
-						routes: ['google-cloud-agent-platform-generate-content'],
-						stogasByok: false
+						routes: ['google-cloud-agent-platform-generate-content']
 					},
 					{
 						dataHandling: {},
@@ -844,8 +838,7 @@ describe('Google Cloud onboarding contract', () => {
 						group: null,
 						id: 'gemini-4-argon-cyber-access',
 						name: 'Gemini 4 Argon cyber access',
-						routes: ['google-cloud-agent-platform-generate-content'],
-						stogasByok: false
+						routes: ['google-cloud-agent-platform-generate-content']
 					},
 					{
 						dataHandling: {},
@@ -853,8 +846,7 @@ describe('Google Cloud onboarding contract', () => {
 						group: null,
 						id: 'gemini-4-carbon-cyber-access',
 						name: 'Gemini 4 Carbon cyber access',
-						routes: ['google-cloud-agent-platform-generate-content'],
-						stogasByok: false
+						routes: ['google-cloud-agent-platform-generate-content']
 					},
 					{
 						dataHandling: {},
@@ -862,8 +854,7 @@ describe('Google Cloud onboarding contract', () => {
 						group: null,
 						id: 'gemini-4-neon-cyber-access',
 						name: 'Gemini 4 Neon cyber access',
-						routes: ['google-cloud-agent-platform-generate-content'],
-						stogasByok: false
+						routes: ['google-cloud-agent-platform-generate-content']
 					},
 					{
 						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },

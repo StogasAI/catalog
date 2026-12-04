@@ -9,7 +9,6 @@ deployments:
     inferenceGeo: global
     serviceTier: fast
   requiredAccountOptions: [gemini-3.8-flash-cyber-access]
-  stogasByok: false
   # Google runs neither URL context nor Grounding with Google Maps for the model. Reviewed
   # 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash-cyber
   overrides:

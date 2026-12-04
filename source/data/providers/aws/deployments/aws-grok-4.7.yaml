@@ -5,15 +5,14 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-7.html
 # AWS states a window of 524,288 tokens that input and output share. The record keeps the
 # 500,000 of SpaceXSI's model page, the smaller of the two.
-# AWS refuses every model call of our account, so no request has confirmed what the card states,
-# and Stogas does not serve the deployment.
+# AWS refuses every model call of our account, so no request of ours has confirmed what the card
+# states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: grok-4.7
   routeIds: [aws-bedrock-chat-completions]
   upstream:
     model: global.xai.grok-4.7
     inferenceGeo: global
-  stogasByok: false
   overrides:
     # AWS lists implicit prompt caching for Grok 4.7 and marks explicit caching unsupported.
     capabilities:

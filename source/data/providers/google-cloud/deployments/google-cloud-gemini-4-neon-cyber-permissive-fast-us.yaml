@@ -10,7 +10,6 @@ deployments:
     inferenceGeo: us
     serviceTier: fast
   requiredAccountOptions: [gemini-4-neon-cyber-access]
-  stogasByok: false
   # A Google Frontier Cyber Model: Google may keep its prompts and responses in the project for up
   # to 30 days to monitor abuse, under any agreement. Reviewed 2026-12-03:
   # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
