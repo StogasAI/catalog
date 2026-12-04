@@ -3,9 +3,6 @@ package catalog
 #Provider: close({
 	name: string & !=""
 	aliases?: [...#Slug]
-	// IDs that the record had in published catalogs, which keep naming it. Every published name
-	// stays, so a renamed record lists its old ID here and a release refuses to drop one.
-	formerIds?: [#Id, ...#Id]
 	// The company that sells access through this provider, which gives its headquarters. It runs
 	// the provider's models unless a route or a deployment names another hosting.
 	companyId: #Id
@@ -40,8 +37,6 @@ package catalog
 // option changes no upstream, price, limit or TEE fact.
 #AccountOption: close({
 	id: #Id
-	// IDs that the option had in published catalogs, which policies and credentials keep using.
-	formerIds?: [#Id, ...#Id]
 	// The provider's own name for the option.
 	name: string & !=""
 	// A setting with several values: an account holds one option of a group at most.
