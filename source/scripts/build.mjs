@@ -1141,9 +1141,13 @@ function servedFacts(graph, model, deployment, hosting) {
 			dataHandling.retentionDays < model.minimumRetentionDays
 		)
 			dataHandling.retentionDays = model.minimumRetentionDays;
-		// Only Anthropic runs code execution for Claude, so a deployment that another company hosts on
-		// a route that both serve, as Azure does, offers none. Reviewed 2026-12-04:
-		// https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's versions
+		// after the basic one, so a deployment that another company hosts on a route that both serve,
+		// as Azure does, offers no code execution and runs the first version that the route lists.
+		// Reviewed 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
+		// and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
+		const versions = (offer) =>
+			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
 		const offers = route.hostedTools.filter(
 			(offer) =>
 				overrides.hostedTools?.[offer.tool] !== false &&
@@ -1201,6 +1205,7 @@ function servedFacts(graph, model, deployment, hosting) {
 					offers.map((offer) => [
 						offer.tool,
 						{
+							...(offer.versions && { versions: versions(offer) }),
 							// A deployment can state certifications of its own, so a tool keeps those of them
 							// that its list names, and no certification covers a remote MCP server.
 							dataHandling: toolFacts(
@@ -1264,10 +1269,25 @@ function servedFacts(graph, model, deployment, hosting) {
 
 // A route's hosted tools in canonical order, each tool once, with only its own call meters and
 // places that locations lists. Each deployment of the route runs those that its overrides keep.
-function compileHostedTools(routeId, source, places, companies, certifications) {
+function compileHostedTools(routeId, routeInterface, source, places, companies, certifications) {
 	const offers = (source ?? []).map((offer, index) => {
 		const owner = `${routeId}.hostedTools[${index}]`;
 		if (!hostedToolRanks.has(offer.tool)) throw new Error(`${owner}: unknown tool ${offer.tool}`);
+		// Claude's API names a web tool's version in its type, and its hostings run different
+		// versions, so each such offer lists those that it runs, oldest first.
+		const versioned =
+			routeInterface === 'messages' && (offer.tool === 'web_search' || offer.tool === 'web_fetch');
+		if (versioned !== Boolean(offer.versions))
+			throw new Error(
+				`${owner}: ${versioned ? 'list the versions that it runs' : 'only a Claude web tool lists versions'}`
+			);
+		if (
+			offer.versions?.some(
+				(version, at) =>
+					!version.startsWith(`${offer.tool}_`) || (at > 0 && version <= offer.versions[at - 1])
+			)
+		)
+			throw new Error(`${owner}: list each version of ${offer.tool} once, oldest first`);
 		for (const meter of Object.keys(offer.pricing ?? {})) {
 			if (!hostedToolMeters[offer.tool].includes(meter)) {
 				throw new Error(`${owner}: ${offer.tool} has no call meter ${meter}`);
@@ -1294,6 +1314,7 @@ function compileHostedTools(routeId, source, places, companies, certifications) 
 		}
 		return {
 			tool: offer.tool,
+			...(offer.versions && { versions: [...offer.versions] }),
 			...(offer.pricing && { pricing: structuredClone(offer.pricing) }),
 			dataHandling: toolFacts(
 				offer.tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
@@ -1936,6 +1957,7 @@ function compileGraph(source, places, companies) {
 				validateDataHandling(routeId, dataHandling, places, companies);
 				const hostedTools = compileHostedTools(
 					routeId,
+					route.interface,
 					route.hostedTools,
 					places,
 					companies,

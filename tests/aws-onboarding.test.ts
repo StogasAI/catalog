@@ -6,6 +6,8 @@ import {
 	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeModels,
+	claudeWebFetchVersions,
+	claudeWebSearchVersions,
 	tokenPrices,
 	type ClaudeModelId
 } from './cloud-claude';
@@ -343,7 +345,8 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
-		tool: 'web_search'
+		tool: 'web_search',
+		versions: claudeWebSearchVersions
 	},
 	{
 		dataHandling: {
@@ -354,7 +357,8 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 			// Website publishers receive the URLs that the tool fetches.
 			sharedWith: ['unknown']
 		},
-		tool: 'web_fetch'
+		tool: 'web_fetch',
+		versions: claudeWebFetchVersions
 	},
 	claudeMCPOffer,
 	claudeCodeExecutionOffer

@@ -59,6 +59,8 @@ export type ProviderRouteContract = {
 type HostedToolContract = {
 	dataHandling: Partial<DataHandlingContract>;
 	pricing?: Record<string, Record<string, string>>;
+	/** The versions of a Claude web tool that the route runs, oldest first. */
+	versions?: string[];
 	tool:
 		| 'code_interpreter'
 		| 'enterprise_web_search'
@@ -372,7 +374,11 @@ export function assertProviderOnboardingContract(
 								.filter((offer) => !expected.withoutHostedTools?.includes(offer.tool))
 								.map((offer) => [
 									offer.tool,
-									{ dataHandling: offer.dataHandling, pricing: offer.pricing ?? {} }
+									{
+										dataHandling: offer.dataHandling,
+										pricing: offer.pricing ?? {},
+										...(offer.versions && { versions: offer.versions })
+									}
 								])
 						),
 						reasoningEfforts:

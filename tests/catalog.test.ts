@@ -10,7 +10,12 @@ import {
 import { ancestorGroupIds } from '../source/scripts/model-groups.mjs';
 import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
-import { claudeCodeExecutionOffer, claudeMCPOffer } from './cloud-claude';
+import {
+	claudeCodeExecutionOffer,
+	claudeMCPOffer,
+	claudeWebFetchVersions,
+	claudeWebSearchVersions
+} from './cloud-claude';
 import { catalog, catalogRoot } from './generated-catalog';
 
 const graphNodeTypes = ['authors', 'models', 'providers', 'routes', 'deployments'] as const;
@@ -532,11 +537,13 @@ describe('compiled catalog', () => {
 		expect(catalog.graph.routes['anthropic-messages'].hostedTools).toEqual([
 			{
 				tool: 'web_search',
+				versions: claudeWebSearchVersions,
 				pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
 				dataHandling: { processingLocation: 'unknown' }
 			},
 			{
 				tool: 'web_fetch',
+				versions: claudeWebFetchVersions,
 				dataHandling: {
 					processingLocation: 'unknown',
 					storageLocation: 'unknown',
@@ -566,7 +573,9 @@ describe('compiled catalog', () => {
 			'web_fetch',
 			'web_search'
 		]);
-		// Code execution runs only where Anthropic hosts a model whose code can call tools.
+		// Code execution runs only where Anthropic hosts a model whose code can call tools, and a web
+		// tool's later versions only where Anthropic hosts the model: Microsoft's own hosting on Azure
+		// runs the basic version alone.
 		const withoutCodeExecution = new Set([
 			'claude-haiku-4-5',
 			'claude-opus-4-1',
@@ -574,10 +583,9 @@ describe('compiled catalog', () => {
 		]);
 		for (const [id, deployment] of Object.entries(catalog.graph.deployments)) {
 			for (const [routeId, served] of Object.entries(deployment.routes)) {
-				if (catalog.graph.routes[routeId].interface !== 'messages') continue;
-				const offered = catalog.graph.routes[routeId].hostedTools?.some(
-					(offer) => offer.tool === 'code_interpreter'
-				);
+				const route = catalog.graph.routes[routeId];
+				if (route.interface !== 'messages') continue;
+				const offered = route.hostedTools?.some((offer) => offer.tool === 'code_interpreter');
 				expect([id, routeId, served.hostedTools?.code_interpreter !== undefined]).toEqual([
 					id,
 					routeId,
@@ -585,8 +593,20 @@ describe('compiled catalog', () => {
 						deployment.hosting === 'anthropic' &&
 						!withoutCodeExecution.has(deployment.modelId)
 				]);
+				for (const offer of route.hostedTools ?? []) {
+					if (!offer.versions || !served.hostedTools?.[offer.tool]) continue;
+					expect([id, routeId, served.hostedTools[offer.tool].versions]).toEqual([
+						id,
+						routeId,
+						deployment.hosting === 'anthropic' ? offer.versions : offer.versions.slice(0, 1)
+					]);
+				}
 			}
 		}
+		expect(
+			catalog.graph.deployments['azure-claude-opus-5-5'].routes['azure-anthropic-messages']
+				.hostedTools.web_search.versions
+		).toEqual(['web_search_20250305']);
 		// The deployment's own facts stay inference's: US processing.
 		expect(servedOpus.dataHandling.processingLocation).toBe('US');
 		// Anthropic keeps inputs and outputs for 30 days on every model, Fable and Mythos included.

@@ -37,6 +37,19 @@ export const claudeModels = {
 } as const;
 export type ClaudeModelId = keyof typeof claudeModels;
 
+/** The versions of Claude's web search and web fetch that Anthropic runs, oldest first. */
+export const claudeWebSearchVersions = [
+	'web_search_20250305',
+	'web_search_20260209',
+	'web_search_20260318'
+];
+export const claudeWebFetchVersions = [
+	'web_fetch_20250910',
+	'web_fetch_20260209',
+	'web_fetch_20260309',
+	'web_fetch_20260318'
+];
+
 /** Anthropic's MCP connector, whose server the request names, so the build states nothing known. */
 export const claudeMCPOffer = {
 	dataHandling: {

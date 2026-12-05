@@ -51,7 +51,10 @@ routes:
   # 2026-12-02: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
   # and https://cloud.google.com/model-garden/partner-models/pricing
   hostedTools:
+    # Google documents only the basic version. Reviewed 2026-12-04:
+    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
     - tool: web_search
+      versions: [web_search_20250305]
       pricing:
         anthropic_web_search_calls:
           per_1k_calls: '10'

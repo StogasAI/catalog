@@ -62,13 +62,17 @@ routes:
     retentionDays: 30
     certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
   hostedTools:
+    # Anthropic hosting runs every version, and the build gives Microsoft hosting the first. Reviewed
+    # 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
     - tool: web_search
+      versions: [web_search_20250305, web_search_20260209, web_search_20260318]
       pricing:
         anthropic_web_search_calls:
           per_1k_calls: '10'
       dataHandling:
         processingLocation: unknown
     - tool: web_fetch
+      versions: [web_fetch_20250910, web_fetch_20260209, web_fetch_20260309, web_fetch_20260318]
       dataHandling:
         processingLocation: unknown
         storageLocation: unknown

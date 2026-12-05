@@ -28,9 +28,16 @@ package catalog
 
 #HostedTool: close({
 	tool: #HostedToolId
+	// The versions that the route runs, oldest first, of a tool that a request names by version:
+	// Claude's web search and web fetch on the Messages interface, where the first is the basic
+	// version that an unversioned name gets. A request that names another version goes to
+	// another deployment.
+	versions?: [#ClaudeWebToolVersion, ...#ClaudeWebToolVersion]
 	pricing?: #HostedToolPricing
 	// Omitted when the tool's processing changes none of the deployment's facts, and always for
 	// mcp: the request names the server, so the build states every fact of it as unknown and
 	// no certification as covering it.
 	dataHandling?: #HostedToolDataHandling
 })
+
+#ClaudeWebToolVersion: =~"^web_(search|fetch)_[0-9]{8}$"
