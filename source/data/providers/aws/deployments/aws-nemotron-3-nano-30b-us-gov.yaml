@@ -1,0 +1,39 @@
+# Bedrock's inference profile of the AWS GovCloud (US) Regions, a separate AWS partition with its
+# own accounts and hosts, at 20 percent over the price of each commercial US Region. From either
+# GovCloud Region it runs only in the two of them.
+# Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 (AmazonBedrock,
+# Nemotron-Nano-3-30B-input-tokens and Nemotron-Nano-3-30B-output-tokens), reviewed 2026-12-05:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
+# Profile ID, Regions, limits and Chat Completions support from its model card, reviewed 2026-12-05:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-nano-3-30b.html
+# AWS's table of Bedrock models puts "Nemotron Nano 3 30B" in its FedRAMP High authorization and its DoD
+# Impact Level 4 and 5 authorizations of the AWS GovCloud (US) Regions. Its other audits name the
+# service without naming these Regions. Certifications reviewed 2026-12-05:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+deployments:
+  modelId: nemotron-3-nano-30b
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: us-gov.nvidia.nemotron-nano-3-30b
+    inferenceGeo: us-gov
+  stogasByok: false
+  overrides:
+    dataHandling:
+      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
+    # the commercial record states (aws-nemotron-3-nano-30b-us).
+    contextWindowTokens: 262144
+    reasoningDefault: none
+    capabilities:
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+    sampling:
+      logitBias: false
+    documentFormats:
+      mediaTypes: []
+      extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.072'
+    output_tokens:
+      per_mill_tokens: '0.288'

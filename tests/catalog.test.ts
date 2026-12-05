@@ -41,7 +41,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 115, providers: 6, routes: 24, deployments: 808 });
+		).toEqual({ authors: 18, models: 115, providers: 6, routes: 24, deployments: 812 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);

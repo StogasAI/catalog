@@ -33,7 +33,9 @@ const capabilities = {
 };
 // In Bedrock's default data retention mode, AWS may keep data for safety and abuse prevention for
 // a period that it does not state.
-// AWS names the GovCloud Regions only in its FedRAMP and DoD authorizations of Bedrock.
+// AWS names the GovCloud Regions only in its FedRAMP and DoD authorizations of Bedrock, and its
+// table of Bedrock models says which of them cover each model there. The models that Bedrock runs
+// in the Region of each request elsewhere have all of them.
 const govCloudCertifications = [
 	'fedramp-moderate',
 	'fedramp-high',
@@ -41,6 +43,10 @@ const govCloudCertifications = [
 	'dod-il4',
 	'dod-il5'
 ];
+// The table leaves every Claude model out of the DoD Impact Level 4 and 5 authorizations and names
+// no Mythos model.
+const claudeGovCloudCertifications = (model: ClaudeModelId) =>
+	model.startsWith('claude-mythos') ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
 // Anthropic runs Claude Platform on AWS under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
@@ -275,7 +281,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 								model,
 								{ inferenceGeo: 'us-gov', model: `us-gov.${profile}` },
 								{
-									certifications: govCloudCertifications,
+									certifications: claudeGovCloudCertifications(model),
 									processingLocation: 'US',
 									...(reviewed ? review('US') : {})
 								},
@@ -316,7 +322,7 @@ for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]
 				model,
 				{ inferenceGeo: geo, model: `${geo}.${profile}` },
 				{
-					...(geo === 'us-gov' ? { certifications: govCloudCertifications } : {}),
+					...(geo === 'us-gov' ? { certifications: claudeGovCloudCertifications(model) } : {}),
 					...(place ? { processingLocation: place } : {}),
 					retentionDays: null,
 					storageLocation: 'unknown',
@@ -541,6 +547,12 @@ for (const { profile, global, us, ...facts } of [
 // in each US Region where it runs them. Bedrock caches none of their prompts, leaves every document
 // out of them and refuses an image in a tool message.
 const usRegions = ['us-east-1', 'us-east-2', 'us-west-2'];
+const govCloudInRegion = new Set([
+	'gpt-oss-120b',
+	'gpt-oss-20b',
+	'nemotron-3-nano-30b',
+	'nemotron-3-super'
+]);
 const inRegionCapabilities = {
 	...chatCapabilities,
 	explicitPromptCaching: false,
@@ -771,7 +783,7 @@ for (const expected of [
 	}
 ] as const) {
 	const { upstream, regions, ...facts } = { regions: usRegions, ...expected };
-	deployments.push({
+	const record = {
 		capabilities: inRegionCapabilities,
 		dataHandling: { ...providerHandling, ...chatHandling, processingLocation: 'US' },
 		documentFormats: { extensions: [], mediaTypes: [] },
@@ -783,7 +795,18 @@ for (const expected of [
 		routeIds: ['aws-bedrock-chat-completions'],
 		...facts,
 		upstream: { inferenceGeo: 'us', model: upstream, regions, serviceTier: 'standard' }
-	});
+	};
+	deployments.push(record);
+	// GovCloud's profile of the model, at 20 percent over the US price, which Stogas does not serve.
+	if (govCloudInRegion.has(expected.modelId))
+		deployments.push({
+			...record,
+			dataHandling: { ...record.dataHandling, certifications: govCloudCertifications },
+			id: `aws-${expected.modelId}-us-gov`,
+			pricing: fifthMore(expected.pricing),
+			stogasByok: false,
+			upstream: { inferenceGeo: 'us-gov', model: `us-gov.${upstream}`, serviceTier: 'standard' }
+		});
 }
 
 describe('AWS onboarding contract', () => {
