@@ -2165,12 +2165,12 @@ function compileGraph(source, places, companies) {
 			addSelector(selectors, alias, 'model', modelId);
 		}
 	}
-	for (const [groupId, group] of Object.entries(graph.groups)) {
+	for (const groupId of Object.keys(graph.groups)) {
 		addSelector(groupSelectors, groupId, 'group', groupId);
 	}
 	// Policies and `route:` selectors match a route ID as requests match model IDs.
 	const routeSelectors = new Map();
-	for (const [routeId, route] of Object.entries(graph.routes)) {
+	for (const routeId of Object.keys(graph.routes)) {
 		addSelector(routeSelectors, routeId, 'route', routeId);
 	}
 
