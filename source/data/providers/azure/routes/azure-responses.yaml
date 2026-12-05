@@ -229,3 +229,8 @@ routes:
       - text/x-yaml
       - text/x-zsh
       - text/xml
+  hostedTools:
+    # Azure runs OpenAI's remote MCP tool with the same fields, approvals and items for every GPT
+    # model on this route, and charges only the tokens. Reviewed 2026-12-05:
+    # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#using-remote-mcp-servers
+    - tool: mcp
