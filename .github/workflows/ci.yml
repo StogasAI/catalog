@@ -30,6 +30,8 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - run: bun run check
+      # Compares names with the release before this commit, which needs the tags of the full history.
+      - run: bun run check:names
       - run: bun run test:release
       - run: bun run build:editor
 

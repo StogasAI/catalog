@@ -53,7 +53,7 @@ bun run check
 bun run editor
 ```
 
-`check` validates every record against the schema, rebuilds `generated/`, compares its names with the release before, and runs the tests. `editor` opens the local editor.
+`check` validates every record against the schema, rebuilds `generated/`, and runs the tests. `bun run check:names` compares the catalog's names with the release before, and CI runs both. `editor` opens the local editor.
 
 ## Releases
 
