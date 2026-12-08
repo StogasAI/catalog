@@ -1,0 +1,44 @@
+[
+	{
+		"kind": "route",
+		"name": "chutes-standard-chat-completions",
+		"lastRelease": 46,
+		"reason": "The standard Chutes route became chutes-chat-completions when the TEE route became chutes-chat-completions-tee."
+	},
+	{
+		"kind": "accountOption",
+		"name": "anthropic/claude-mythos-access",
+		"lastRelease": 46,
+		"reason": "Named after Anthropic's program: cyber-verification-program."
+	},
+	{
+		"kind": "accountOption",
+		"name": "aws/claude-mythos-access",
+		"lastRelease": 46,
+		"reason": "Named after Anthropic's program: cyber-verification-program."
+	},
+	{
+		"kind": "accountOption",
+		"name": "azure/claude-mythos-access",
+		"lastRelease": 46,
+		"reason": "Named after Anthropic's program: cyber-verification-program."
+	},
+	{
+		"kind": "accountOption",
+		"name": "google-cloud/claude-mythos-access",
+		"lastRelease": 46,
+		"reason": "Named after Anthropic's program: cyber-verification-program."
+	},
+	{
+		"kind": "accountOption",
+		"name": "openai/daybreak-cyber-access",
+		"lastRelease": 46,
+		"reason": "Named after OpenAI's tier: daybreak-red."
+	},
+	{
+		"kind": "accountOption",
+		"name": "openai/india-data-residency",
+		"lastRelease": 46,
+		"reason": "OpenAI no longer opens its India data residency endpoint through sales, so no option states it."
+	}
+]

@@ -6,8 +6,8 @@
 # 200,000 input tokens at the higher rates.
 # Google refuses every reasoning effort for the model (capture google-cloud/chat-completions-grok).
 # Reviewed 2026-12-02: https://cloud.google.com/model-garden/partner-models/pricing,
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok and
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok/grok-4-20
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/grok and
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/grok/grok-4-20
 deployments:
   modelId: grok-4.20-non-reasoning
   routeIds: [google-cloud-agent-platform-chat-completions]

@@ -30,9 +30,10 @@ package catalog
 	tool: #HostedToolId
 	// The versions that the route runs, oldest first, of a tool that a request names by version:
 	// Claude's web search and web fetch on the Messages interface, where the first is the basic
-	// version that an unversioned name gets. A request that names another version goes to
-	// another deployment.
-	versions?: [#ClaudeWebToolVersion, ...#ClaudeWebToolVersion]
+	// version that an unversioned name gets, and Claude's MCP connector, whose version the
+	// anthropic-beta header names. A request that names another version goes to another
+	// deployment.
+	versions?: [#ClaudeToolVersion, ...#ClaudeToolVersion]
 	pricing?: #HostedToolPricing
 	// Omitted when the tool's processing changes none of the deployment's facts, and always for
 	// mcp: the request names the server, so the build states every fact of it as unknown and
@@ -40,4 +41,4 @@ package catalog
 	dataHandling?: #HostedToolDataHandling
 })
 
-#ClaudeWebToolVersion: =~"^web_(search|fetch)_[0-9]{8}$"
+#ClaudeToolVersion: =~"^(web_(search|fetch)_[0-9]{8}|mcp-client-[0-9]{4}-[0-9]{2}-[0-9]{2})$"

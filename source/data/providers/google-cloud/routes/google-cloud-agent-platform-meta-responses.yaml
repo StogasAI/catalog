@@ -5,8 +5,8 @@
 # the gateway sends store: false. Google offers them as previews under its terms for Separate
 # Offerings and Pre-GA Offerings and the terms of each model card. The gateway serves Chat
 # Completions requests through the route.
-# Reviewed 2026-11-22: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta,
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/use-partner-models
+# Reviewed 2026-11-22: https://docs.cloud.google.com/gemini/platform/models/partner-models/meta,
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models
 # and https://cloud.google.com/terms/service-terms
 routes:
   providerId: google-cloud
@@ -54,8 +54,8 @@ routes:
   # Platform still apply when a partner model runs as a managed API, and that Google trains on no
   # managed model's data, preview models' included.
   # Reviewed 2026-11-22: https://dev.meta.ai/docs/prompt-caching,
-  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/use-partner-models,
-  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models,
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
   # and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
   dataHandling:
     isolatedPromptCache: false

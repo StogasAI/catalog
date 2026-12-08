@@ -1,6 +1,6 @@
 # Gemini 4 Carbon for security work. Google documents how it differs from Gemini 4 Carbon: the default
 # thinking level, computer use and locations, so every other fact is that of Gemini 4 Carbon.
-# Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon
+# Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/gemini/4-carbon
 models:
   authorId: google
   name: Gemini 4 Carbon for cyber
@@ -10,7 +10,7 @@ models:
   maxOutputTokens: 65536
   inputModalities: [text, image, audio, video]
   outputModalities: [text]
-  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/thinking
+  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/capabilities/thinking
   reasoning: required
   reasoningEfforts: [low, medium, high]
   reasoningDefault: high
@@ -23,7 +23,7 @@ models:
     presencePenalty: false
     seed: false
   promptCacheMinimumTokens: 4096
-  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions
+  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/model-versions
   releaseDate: 2026-11-10
   # Section 31(a)(ii) of Google's Service Specific Terms, which Section 31(b) applies to Google
   # Frontier Cyber Models. Reviewed 2026-12-03: https://cloud.google.com/terms/service-terms

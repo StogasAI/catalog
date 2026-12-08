@@ -3,8 +3,8 @@
 # and :streamGenerateContent?alt=sse, in Gemini's own format. The gateway serves Chat Completions
 # and Responses requests through it.
 # An explicit context cache is a resource that a request names, which the gateway never creates.
-# Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-1-flash-lite
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+# Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-flash-lite
+# and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
 routes:
   providerId: google-cloud
   interface: generate_content
@@ -54,7 +54,7 @@ routes:
   # monitor abuse, and caches inputs for up to 24 hours until the project turns caching off. It names
   # no place for the cache, and the global endpoint has no region.
   # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
-  # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+  # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
   dataHandling:
     retentionDays: 90
   # Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
@@ -64,7 +64,7 @@ routes:
     # month for each billing account, and no tokens for the results. It keeps the queries for up to
     # three days, which no project can turn off, and names no place for them.
     # Reviewed 2026-11-29: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-    # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - tool: web_search
       pricing:
         google_search_calls:
@@ -105,7 +105,7 @@ routes:
     # for 1,000, and no reply counts the queries (capture
     # google-cloud/generate-content-grounding-tools), so the offer has no price.
     # Reviewed 2026-11-30: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps
-    # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - tool: google_maps
       dataHandling:
         processingLocation: unknown

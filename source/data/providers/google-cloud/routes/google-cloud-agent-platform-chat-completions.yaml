@@ -6,11 +6,11 @@
 # States multi-region endpoint too. Google announces each open model's
 # retirement on its deprecations page while the model still runs. The gateway serves Responses
 # requests through the route.
-# Reviewed 2026-11-22: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/call-open-model-apis,
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/use-open-models,
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deprecations/open-models,
-# and 2026-12-02: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok
+# Reviewed 2026-11-22: https://docs.cloud.google.com/gemini/platform/models/maas/call-open-model-apis,
+# https://docs.cloud.google.com/gemini/platform/models/maas/use-open-models,
+# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
+# and https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models,
+# and 2026-12-02: https://docs.cloud.google.com/gemini/platform/models/partner-models/grok
 routes:
   providerId: google-cloud
   interface: chat_completions
@@ -46,8 +46,8 @@ routes:
   # otherwise, and its documentation says that the certifications of generative AI on Agent
   # Platform still apply when an open model runs as a managed API, and that Google trains on no
   # managed model's data, preview models' included.
-  # Reviewed 2026-11-22: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/use-open-models,
-  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+  # Reviewed 2026-11-22: https://docs.cloud.google.com/gemini/platform/models/maas/use-open-models,
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
   # and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
   dataHandling:
     isolatedPromptCache: false

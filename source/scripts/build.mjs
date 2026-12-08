@@ -309,7 +309,7 @@ const INFERENCE_GEO_PROCESSING = {
 // names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself,
 // which is the cloud region's own place.
 // Reviewed 2026-12-03:
-// https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/sonnet-4-6
+// https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/sonnet-4-6
 const GOOGLE_REGION_PROCESSING = {
 	'asia-southeast1': 'google-cloud-asia-southeast1',
 	'europe-west1': 'eu',
@@ -364,7 +364,7 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 	// where it keeps data. Google's documentation still says that it trains on no data of a model
 	// that it serves, previews included. Reviewed 2026-12-03:
 	// https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/flex-paygo,
-	// https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+	// https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
 	// and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
 	if (providerId === 'google-cloud' && upstream.serviceTier === 'flex') {
 		selected.storageLocation = 'unknown';
@@ -1141,11 +1141,12 @@ function servedFacts(graph, model, deployment, hosting) {
 			dataHandling.retentionDays < model.minimumRetentionDays
 		)
 			dataHandling.retentionDays = model.minimumRetentionDays;
-		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's versions
-		// after the basic one, so a deployment that another company hosts on a route that both serve,
-		// as Azure does, offers no code execution and runs the first version that the route lists.
+		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's or the
+		// MCP connector's versions after the basic one, so a deployment that another company hosts on
+		// a route that both serve, as Azure does, offers no code execution and runs the first version
+		// that the route lists.
 		// Reviewed 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
-		// and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/web-search
+		// and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
 		const versions = (offer) =>
 			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
 		const offers = route.hostedTools.filter(
@@ -1273,18 +1274,20 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 	const offers = (source ?? []).map((offer, index) => {
 		const owner = `${routeId}.hostedTools[${index}]`;
 		if (!hostedToolRanks.has(offer.tool)) throw new Error(`${owner}: unknown tool ${offer.tool}`);
-		// Claude's API names a web tool's version in its type, and its hostings run different
-		// versions, so each such offer lists those that it runs, oldest first.
-		const versioned =
-			routeInterface === 'messages' && (offer.tool === 'web_search' || offer.tool === 'web_fetch');
-		if (versioned !== Boolean(offer.versions))
+		// Claude's API names a web tool's version in its type and the MCP connector's version in the
+		// anthropic-beta header, and its hostings run different versions, so each such offer lists
+		// those that it runs, oldest first.
+		const versionPrefix =
+			routeInterface === 'messages' &&
+			{ web_search: 'web_search_', web_fetch: 'web_fetch_', mcp: 'mcp-client-' }[offer.tool];
+		if (Boolean(versionPrefix) !== Boolean(offer.versions))
 			throw new Error(
-				`${owner}: ${versioned ? 'list the versions that it runs' : 'only a Claude web tool lists versions'}`
+				`${owner}: ${versionPrefix ? 'list the versions that it runs' : 'only a Claude web tool or MCP connector lists versions'}`
 			);
 		if (
 			offer.versions?.some(
 				(version, at) =>
-					!version.startsWith(`${offer.tool}_`) || (at > 0 && version <= offer.versions[at - 1])
+					!version.startsWith(versionPrefix) || (at > 0 && version <= offer.versions[at - 1])
 			)
 		)
 			throw new Error(`${owner}: list each version of ${offer.tool} once, oldest first`);

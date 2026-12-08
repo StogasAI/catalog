@@ -2,8 +2,8 @@
 # Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service Gemma-4 Input Token, Cached
 # Input Token and Output Token), reviewed 2026-11-22: https://cloud.google.com/skus
 # Launch stage, modalities and features reviewed 2026-11-22:
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/google/gemma-4-26b-a4b-it
+# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
+# and https://docs.cloud.google.com/gemini/platform/models/maas/google/gemma-4-26b-a4b-it
 deployments:
   modelId: gemma-4-26b-a4b
   routeIds: [google-cloud-agent-platform-chat-completions]
@@ -16,7 +16,7 @@ deployments:
       # google-cloud/chat-completions-tool-choice-none).
       toolChoiceNone: false
     # Google turns thinking off by default, and the model ignores every effort. Reviewed 2026-11-22:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/capabilities/thinking
+    # https://docs.cloud.google.com/gemini/platform/models/maas/capabilities/thinking
     # and capture google-cloud/chat-completions-reasoning.
     reasoningDefault: none
     # Google documents a minimum of 4,096 tokens, but caches every token of a repeated prompt but

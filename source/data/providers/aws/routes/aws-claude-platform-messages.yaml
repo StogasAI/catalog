@@ -80,6 +80,10 @@ routes:
     # Claude Platform on AWS runs the MCP connector for every current Claude model, and Bedrock runs
     # none. Reviewed 2026-12-02: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
     - tool: mcp
+      # Only the Claude API and Claude on Google Cloud that Anthropic manages take
+      # mcp-client-2026-09-15, which lists and pins a server's tools. Reviewed 2026-12-08:
+      # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#pin-mcp-tool-list
+      versions: [mcp-client-2025-11-20]
     # Code execution runs where a web search or web fetch lets code call it (dynamic filtering). Its
     # container keeps what it processed for up to 30 days, outside zero data retention and the
     # business associate agreement, and inference_geo does not cover it. Reviewed 2026-12-04:

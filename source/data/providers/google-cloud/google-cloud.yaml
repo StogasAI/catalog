@@ -1,5 +1,6 @@
 providers:
   name: Google Cloud
+  websiteUrl: https://cloud.google.com
   aliases: [gcp]
   stogasByok: true
   companyId: google
@@ -42,9 +43,9 @@ providers:
     # program can turn on for any of these models at any time. It covers Claude Opus 4.7, Sonnet 5,
     # Haiku 5.5 and later models; the Fable models share already. Reviewed 2026-12-04:
     # https://support.claude.com/en/articles/14604842-cyber-verification-program,
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program,
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program,
     # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring and
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
       routes:
@@ -54,14 +55,14 @@ providers:
       dataHandling:
         sharedWith: [anthropic]
     # Google gives Gemini 4 Carbon and Neon only to verified enterprise customers. Reviewed
-    # 2026-12-04: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon
+    # 2026-12-04: https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
     - id: verified-enterprise-access
       name: Verified enterprise access
       routes: [google-cloud-agent-platform-generate-content]
     # Google serves each of its cyber models only to the projects on that model's allowlist, which
     # a customer joins through its Google team or the Fairwind Program. An approval for one model
     # opens no other. Reviewed 2026-12-04:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-neon
+    # https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
     - id: gemini-3.8-flash-cyber-access
       name: Gemini 3.8 Flash Cyber access
       routes: [google-cloud-agent-platform-generate-content]
@@ -78,7 +79,7 @@ providers:
     # logging and that turns caching off (disableCache), which no request or reply shows. Google
     # keeps the logs of its Frontier Models for up to 30 days under any agreement, so their
     # deployments leave the option out. Reviewed 2026-12-03:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
     - id: google-zero-data-retention
       name: Google zero data retention
@@ -106,7 +107,7 @@ providers:
     # Organizations never share Claude's prompt caches, on Google Cloud too, and Google never serves
     # Gemini's cache of one project to another. Reviewed 2026-11-19:
     # https://platform.claude.com/docs/en/build-with-claude/prompt-caching and 2026-11-20:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention
+    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     isolatedPromptCache: true
     certifications:
       - soc2-type2

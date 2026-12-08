@@ -13,8 +13,12 @@ package catalog
 // such as Qwen, is an author.
 #Company: close({
 	name:                 string & !=""
+	// The group's own site.
+	websiteUrl:           #WebsiteUrl
 	headquarteredCountry: #CountryCode
 })
+
+#WebsiteUrl: =~"^https://[^\\s]+$"
 
 // A company that companies lists, or unknown for one that no source names.
 #CompanyRef: #Id | "unknown"

@@ -4,8 +4,8 @@
 # Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service GLM-5.2 Input Token, Cached
 # Text Input Token and Output Token), reviewed 2026-11-22: https://cloud.google.com/skus
 # Launch stage, modalities and features reviewed 2026-11-22:
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/zaiorg/glm-52
+# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
+# and https://docs.cloud.google.com/gemini/platform/models/maas/zaiorg/glm-52
 deployments:
   modelId: glm-5.2
   routeIds: [google-cloud-agent-platform-chat-completions]

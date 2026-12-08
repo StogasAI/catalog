@@ -1,5 +1,6 @@
 providers:
   name: Chutes
+  websiteUrl: https://chutes.ai
   stogasByok: true
   stogasManaged: true
   companyId: chutes

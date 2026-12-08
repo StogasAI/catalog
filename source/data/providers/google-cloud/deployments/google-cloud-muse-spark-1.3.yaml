@@ -1,7 +1,7 @@
 # Agent Platform's global endpoint. Vertex AI lists no SKUs for Meta's models, so these prices come
 # from the partner model pricing page. Reviewed 2026-11-22:
 # https://cloud.google.com/model-garden/partner-models/pricing and
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/meta
 deployments:
   modelId: muse-spark-1.3
   routeIds: [google-cloud-agent-platform-meta-responses]

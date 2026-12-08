@@ -1,5 +1,6 @@
 providers:
   name: AWS
+  websiteUrl: https://aws.amazon.com/bedrock/
   stogasByok: true
   companyId: amazon
   # Claude Platform on AWS follows the retention of Anthropic's own API and offers both of its

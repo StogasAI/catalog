@@ -6,7 +6,7 @@ models:
   maxOutputTokens: 65536
   inputModalities: [text, image, audio, video]
   outputModalities: [text]
-  # Thinking cannot be turned off. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash
+  # Thinking cannot be turned off. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash
   reasoning: required
   reasoningEfforts: [low, medium, high]
   reasoningDefault: medium
@@ -20,7 +20,7 @@ models:
     frequencyPenalty: false
     presencePenalty: false
   # Agent Platform caches at least 6,144 tokens for 3.8 Flash, which caches implicitly only.
-  # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview
+  # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/capabilities/context-caching
   promptCacheMinimumTokens: 6144
   releaseDate: 2026-09-02
   succeeds: gemini-3.5-flash

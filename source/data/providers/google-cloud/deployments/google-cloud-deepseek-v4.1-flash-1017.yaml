@@ -5,8 +5,8 @@
 # Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-11-22:
 # https://cloud.google.com/skus
 # Launch stage, modalities and features reviewed 2026-11-22:
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/deepseek/deepseek-v41-flash
+# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
+# and https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash
 deployments:
   modelId: deepseek-v4.1-flash-1017
   routeIds: [google-cloud-agent-platform-chat-completions]

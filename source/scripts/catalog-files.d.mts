@@ -90,7 +90,10 @@ export type CatalogSummaries = {
 };
 
 /** The companies that records name, by ID. */
-export type Companies = Record<string, { name: string; headquarteredCountry: string }>;
+export type Companies = Record<
+	string,
+	{ name: string; websiteUrl?: string; headquarteredCountry: string }
+>;
 
 /**
  * The root: the locations, the companies, a summary of every record, the parts that hold the records of models,

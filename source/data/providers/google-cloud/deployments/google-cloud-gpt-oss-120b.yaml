@@ -2,8 +2,8 @@
 # Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service OpenAI gpt-oss-120b Input
 # Token and Output Token), reviewed 2026-11-22: https://cloud.google.com/skus
 # Launch stage, modalities and features reviewed 2026-11-22:
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/maas/openai/gpt-oss-120b
+# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
+# and https://docs.cloud.google.com/gemini/platform/models/maas/openai/gpt-oss-120b
 deployments:
   modelId: gpt-oss-120b
   routeIds: [google-cloud-agent-platform-chat-completions]

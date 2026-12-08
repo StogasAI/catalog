@@ -1,5 +1,6 @@
 providers:
   name: OpenAI
+  websiteUrl: https://platform.openai.com
   aliases: [open-ai]
   stogasByok: true
   companyId: openai

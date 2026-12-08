@@ -144,6 +144,7 @@ export type ProviderOnboardingContract = {
 		dataHandling: DataHandlingContract;
 		companyId: string;
 		headquarteredCountry: string;
+		websiteUrl: string;
 		id: string;
 		name: string;
 	};
@@ -190,7 +191,8 @@ export function assertProviderOnboardingContract(
 		aliases: contract.provider.aliases,
 		name: contract.provider.name,
 		companyId: contract.provider.companyId,
-		headquarteredCountry: contract.provider.headquarteredCountry
+		headquarteredCountry: contract.provider.headquarteredCountry,
+		websiteUrl: contract.provider.websiteUrl
 	};
 	expect(graph.providers[providerId]).toEqual(provider);
 
@@ -280,7 +282,8 @@ export function assertProviderOnboardingContract(
 		// matches, except the data handling that the cloud changes, its own request limits and the
 		// account options, which are each provider's own, so only the need for one compares.
 		// A hosted tool keeps those certifications of the record that its list names, so each tool's
-		// list compares under the cloud's own.
+		// list compares under the cloud's own. The MCP connector's versions are each platform's own,
+		// which the route's contract pins: Claude Platform on AWS runs the first alone.
 		type Served = {
 			dataHandling: { certifications: string[] };
 			hostedTools: Record<string, { dataHandling: { certifications?: string[] } }>;
@@ -306,6 +309,7 @@ export function assertProviderOnboardingContract(
 								tool,
 								{
 									...offer,
+									...(tool === 'mcp' && { versions: undefined }),
 									dataHandling: {
 										...effect,
 										...(kept &&

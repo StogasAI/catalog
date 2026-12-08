@@ -50,7 +50,10 @@ export const claudeWebFetchVersions = [
 	'web_fetch_20260318'
 ];
 
-/** Anthropic's MCP connector, whose server the request names, so the build states nothing known. */
+/**
+ * Anthropic's MCP connector, whose server the request names, so the build states nothing known. The
+ * Claude API and Claude on Google Cloud that Anthropic manages run both versions.
+ */
 export const claudeMCPOffer = {
 	dataHandling: {
 		certifications: [],
@@ -64,8 +67,9 @@ export const claudeMCPOffer = {
 		trainingUse: null,
 		zeroDataRetention: false
 	},
-	tool: 'mcp'
-} as const;
+	tool: 'mcp',
+	versions: ['mcp-client-2025-11-20', 'mcp-client-2026-09-15']
+};
 
 /**
  * The code execution that a web search or web fetch lets code call (dynamic filtering). Its

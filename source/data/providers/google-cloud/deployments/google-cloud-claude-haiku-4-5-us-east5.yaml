@@ -10,11 +10,11 @@ deployments:
     model: claude-haiku-4-5
     inferenceGeo: us-east5
   # Google's page for the model names the day. Reviewed 2026-12-03:
-  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/haiku-4-5
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-4-5
   retirementDate: 2027-02-28
   overrides:
     # The Cyber Verification Program does not cover this model. Reviewed 2026-12-01:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program
     accountOptions:
       cyber-verification-program: false
   pricing:

@@ -12,7 +12,7 @@ deployments:
     inferenceGeo: europe-west1
   overrides:
     # The Cyber Verification Program does not cover this model. Reviewed 2026-12-01:
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/cyber-verification-program
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program
     accountOptions:
       cyber-verification-program: false
   pricing:

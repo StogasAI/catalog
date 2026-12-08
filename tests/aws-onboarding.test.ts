@@ -366,7 +366,8 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 		tool: 'web_fetch',
 		versions: claudeWebFetchVersions
 	},
-	claudeMCPOffer,
+	// Claude Platform on AWS runs the connector's first version alone.
+	{ ...claudeMCPOffer, versions: claudeMCPOffer.versions.slice(0, 1) },
 	claudeCodeExecutionOffer
 ];
 // Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
@@ -876,7 +877,8 @@ describe('AWS onboarding contract', () => {
 				companyId: 'amazon',
 				headquarteredCountry: 'US',
 				id: 'aws',
-				name: 'AWS'
+				name: 'AWS',
+				websiteUrl: 'https://aws.amazon.com/bedrock/'
 			},
 			routes: [
 				{

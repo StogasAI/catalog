@@ -70,6 +70,10 @@ routes:
     # Batch requests run the MCP connector as Messages requests do. Reviewed 2026-12-02:
     # https://platform.claude.com/docs/en/build-with-claude/batch-processing#server-tools-and-the-agentic-loop
     - tool: mcp
+      # From mcp-client-2026-09-15 a reply starts with the tools that each server lists, a request
+      # takes them back, and a toolset can pin them. Reviewed 2026-12-08:
+      # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+      versions: [mcp-client-2025-11-20, mcp-client-2026-09-15]
     # Code execution runs where a web search or web fetch lets code call it (dynamic filtering). Its
     # container keeps what it processed for up to 30 days, outside zero data retention, and
     # inference_geo does not cover it. Reviewed 2026-12-04:

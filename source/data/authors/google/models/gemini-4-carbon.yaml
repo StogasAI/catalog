@@ -5,17 +5,17 @@ models:
   # Input and output share the window. Long decodes on v1beta1 extend one reply to the whole window.
   contextWindowTokens: 1048576
   # One generateContent reply on v1 is one foreground segment of at most 65,536 tokens, and
-  # 32,768 without streaming. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon
+  # 32,768 without streaming. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/4-carbon
   maxOutputTokens: 65536
   inputModalities: [text, image, audio, video]
   outputModalities: [text]
-  # Thinking cannot be turned off. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon
+  # Thinking cannot be turned off. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/4-carbon
   reasoning: required
   reasoningEfforts: [low, medium, high]
   reasoningDefault: medium
   openWeights: false
   # Google ignores custom temperature, top_p and top_k. It states nothing about penalties or a
-  # seed for the model, so the gateway sends neither. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-carbon
+  # seed for the model, so the gateway sends neither. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/4-carbon
   sampling:
     temperature: false
     topP: false

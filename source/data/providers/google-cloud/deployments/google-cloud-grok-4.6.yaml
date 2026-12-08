@@ -5,8 +5,8 @@
 # Google takes the efforts minimal, low, medium and high and refuses xhigh, which SpaceXSI
 # documents for the model (capture google-cloud/chat-completions-grok-4).
 # Reviewed 2026-12-03: https://cloud.google.com/model-garden/partner-models/pricing,
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok and
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/grok/grok-4-6
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/grok and
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/grok/grok-4-6
 deployments:
   modelId: grok-4.6
   routeIds: [google-cloud-agent-platform-chat-completions]

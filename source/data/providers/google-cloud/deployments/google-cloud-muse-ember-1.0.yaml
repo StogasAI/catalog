@@ -2,7 +2,7 @@
 # Vertex AI lists no SKUs for Meta's models, so these prices come from the partner model pricing
 # page, which charges every token of a request with more than 200,000 input tokens at the higher
 # rates. Reviewed 2026-11-22: https://cloud.google.com/model-garden/partner-models/pricing and
-# https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/meta
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/meta
 deployments:
   modelId: muse-ember-1.0
   routeIds: [google-cloud-agent-platform-meta-responses]

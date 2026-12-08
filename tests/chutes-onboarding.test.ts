@@ -550,7 +550,8 @@ describe('Chutes provider onboarding contract', () => {
 				companyId: 'chutes',
 				headquarteredCountry: 'US',
 				id: 'chutes',
-				name: 'Chutes'
+				name: 'Chutes',
+				websiteUrl: 'https://chutes.ai'
 			},
 			routes: [
 				{

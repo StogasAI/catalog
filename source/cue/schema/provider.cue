@@ -2,6 +2,8 @@ package catalog
 
 #Provider: close({
 	name: string & !=""
+	// Where the provider sells access to models.
+	websiteUrl: #WebsiteUrl
 	aliases?: [...#Slug]
 	// The company that sells access through this provider, which gives its headquarters. It runs
 	// the provider's models unless a route or a deployment names another hosting.

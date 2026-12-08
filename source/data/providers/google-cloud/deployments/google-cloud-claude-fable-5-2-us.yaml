@@ -7,7 +7,7 @@
 # Vertex AI lists no SKUs for this model, so these prices come from the partner model pricing page,
 # reviewed 2026-11-10: https://cloud.google.com/model-garden/partner-models/pricing
 # Reviewed 2026-11-10: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#global-multi-region-and-regional-endpoints
-# and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/partner-models/claude/fable-5-2
+# and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2
 deployments:
   modelId: claude-fable-5-2
   routeIds: [google-cloud-agent-platform-messages]

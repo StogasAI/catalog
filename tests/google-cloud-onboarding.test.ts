@@ -916,7 +916,8 @@ describe('Google Cloud onboarding contract', () => {
 				companyId: 'google',
 				headquarteredCountry: 'US',
 				id: 'google-cloud',
-				name: 'Google Cloud'
+				name: 'Google Cloud',
+				websiteUrl: 'https://cloud.google.com'
 			},
 			routes: [
 				{
