@@ -144,6 +144,8 @@ export type ProviderOnboardingContract = {
 		dataHandling: DataHandlingContract;
 		companyId: string;
 		headquarteredCountry: string;
+		/** Whether the gateway refuses a classical key exchange on its connections to the provider. */
+		postQuantumTls: boolean;
 		websiteUrl: string;
 		id: string;
 		name: string;
@@ -192,6 +194,7 @@ export function assertProviderOnboardingContract(
 		name: contract.provider.name,
 		companyId: contract.provider.companyId,
 		headquarteredCountry: contract.provider.headquarteredCountry,
+		postQuantumTls: contract.provider.postQuantumTls,
 		websiteUrl: contract.provider.websiteUrl
 	};
 	expect(graph.providers[providerId]).toEqual(provider);

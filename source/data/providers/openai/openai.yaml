@@ -3,6 +3,7 @@ providers:
   websiteUrl: https://openai.com/api/
   stogasByok: true
   companyId: openai
+  postQuantumTls: true
   # OpenAI approves an organization or a project for zero data retention or for modified abuse
   # monitoring. Each keeps customer content out of the abuse monitoring logs, which OpenAI
   # otherwise holds for up to 30 days. The gateway never asks OpenAI to store a response, so on

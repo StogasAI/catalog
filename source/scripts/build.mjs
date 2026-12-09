@@ -761,6 +761,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				{
 					...provider,
 					headquarteredCountry: headquarteredCountry('provider', id, provider.companyId),
+					postQuantumTls: provider.postQuantumTls ?? false,
 					aliases: [...(provider.aliases ?? [])],
 					accountOptions: (provider.accountOptions ?? []).map((option) => ({
 						...option,

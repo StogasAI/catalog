@@ -18,6 +18,7 @@ const structuralFields = new Set([
 	'modelId',
 	'parentIds',
 	'periods',
+	'postQuantumTls',
 	'providerId',
 	'requiredAccountOptions',
 	'retirementDate',

@@ -26,6 +26,10 @@ package catalog
 	// serves in neither way.
 	stogasByok?:    true
 	stogasManaged?: true
+	// The gateway reaches the provider's API only over TLS 1.3 with a post-quantum hybrid key
+	// exchange, and refuses a connection that would use a classical one. Omitted while any of the
+	// provider's endpoints lacks a hybrid: the gateway then accepts P-384 there as well.
+	postQuantumTls?: true
 	notes?:           #Note
 	periods?: [#Period, ...#Period]
 })

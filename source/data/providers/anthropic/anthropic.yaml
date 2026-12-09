@@ -3,6 +3,7 @@ providers:
   websiteUrl: https://claude.com/platform/api
   stogasByok: true
   companyId: anthropic
+  postQuantumTls: true
   # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has
   # returned the response, but it still keeps content that its trust and safety systems flag, for
   # up to 2 years, so the option ends routine retention without zero data retention, as Azure's

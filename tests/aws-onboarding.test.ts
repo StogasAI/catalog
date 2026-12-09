@@ -875,6 +875,7 @@ describe('AWS onboarding contract', () => {
 				stogasManaged: false,
 				dataHandling: providerHandling,
 				companyId: 'amazon',
+				postQuantumTls: false,
 				headquarteredCountry: 'US',
 				id: 'aws',
 				name: 'AWS',

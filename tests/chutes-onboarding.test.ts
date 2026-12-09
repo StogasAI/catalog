@@ -548,6 +548,7 @@ describe('Chutes provider onboarding contract', () => {
 				stogasManaged: true,
 				dataHandling,
 				companyId: 'chutes',
+				postQuantumTls: true,
 				headquarteredCountry: 'US',
 				id: 'chutes',
 				name: 'Chutes',

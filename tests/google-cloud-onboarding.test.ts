@@ -914,6 +914,7 @@ describe('Google Cloud onboarding contract', () => {
 				stogasManaged: false,
 				dataHandling: providerHandling,
 				companyId: 'google',
+				postQuantumTls: true,
 				headquarteredCountry: 'US',
 				id: 'google-cloud',
 				name: 'Google Cloud',

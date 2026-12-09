@@ -376,7 +376,8 @@ describe('catalog source compiler invariants', () => {
 			aliases: [],
 			companyId: 'openai',
 			headquarteredCountry: 'US',
-			name: 'OpenAI'
+			name: 'OpenAI',
+			postQuantumTls: false
 		});
 	});
 

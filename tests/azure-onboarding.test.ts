@@ -521,6 +521,7 @@ describe('Azure provider onboarding contract', () => {
 			],
 			aliases: [],
 			companyId: 'microsoft',
+			postQuantumTls: false,
 			headquarteredCountry: 'US',
 			name: 'Azure',
 			websiteUrl: 'https://azure.microsoft.com'

@@ -4,6 +4,7 @@ providers:
   aliases: [gcp]
   stogasByok: true
   companyId: google
+  postQuantumTls: true
   # Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own API
   # and offers both of its retention arrangements and its business associate agreement with HIPAA
   # readiness (anthropic.yaml). An arrangement with Anthropic's own API does not carry over.
