@@ -2,7 +2,8 @@ package catalog
 
 #Provider: close({
 	name: string & !=""
-	// Where the provider sells access to models.
+	// The provider's public page for the platform that serves models: one that a visitor reads
+	// without an account, and the platform's own address where it sells several products.
 	websiteUrl: #WebsiteUrl
 	aliases?: [...#Slug]
 	// The company that sells access through this provider, which gives its headquarters. It runs

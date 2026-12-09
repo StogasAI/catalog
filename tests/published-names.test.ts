@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { droppedNames, reviewDroppedNames } from '../source/scripts/published-names.mjs';
 
-type Records = Record<string, { aliases?: string[]; accountOptions?: { id: string }[] }>;
+type Records = Record<
+	string,
+	{ aliases?: string[]; accountOptions?: { id: string }[]; modelId?: string }
+>;
 
 function catalog(records: Partial<Record<string, Records>> = {}, companies: string[] = ['openai']) {
 	return {
@@ -26,8 +29,14 @@ describe('published names', () => {
 	test('a rename keeps the earlier ID and its aliases as aliases', () => {
 		const renamed = (aliases: string[]) => catalog({ models: { 'gpt-5.6-solar': { aliases } } });
 		expect(names(catalog(), renamed(['gpt-5.6-sol', 'gpt-5.6']))).toEqual([]);
-		// Another spelling that a request's model field reads as the same name is the same name.
-		expect(names(catalog(), renamed(['GPT-5_6-Sol', 'gpt-5-6']))).toEqual([]);
+		// A policy's expression compares an ID as written, so another spelling is another name.
+		expect(names(catalog(), renamed(['GPT-5_6-Sol', 'gpt-5-6']))).toEqual([
+			'model gpt-5.6-sol',
+			'model gpt-5.6'
+		]);
+		expect(names(catalog(), catalog({ routes: { openai_responses: {} } }))).toEqual([
+			'route openai-responses'
+		]);
 		expect(names(catalog(), renamed(['gpt-5.6']))).toEqual(['model gpt-5.6-sol']);
 		expect(names(catalog(), renamed(['gpt-5.6-sol']))).toEqual(['model gpt-5.6']);
 	});
@@ -43,6 +52,27 @@ describe('published names', () => {
 				problem:
 					'this alias of gpt-5.6-sol now names gpt-5.6-luna, where gpt-5.6-sol is gpt-5.6-sol.'
 			}
+		]);
+	});
+
+	test('a name keeps its own record', () => {
+		const two = { models: { 'gpt-5.6-sol': { aliases: ['gpt-5.6'] }, 'gpt-6': { aliases: [] } } };
+		// One record cannot take over the name of another one that the release had.
+		const merged = catalog({ models: { 'gpt-6': { aliases: ['gpt-5.6-sol', 'gpt-5.6'] } } });
+		expect(droppedNames(catalog(two), merged)).toEqual([
+			{
+				kind: 'model',
+				name: 'gpt-5.6-sol',
+				problem:
+					'this model is now an alias of gpt-6, which was another model. A name keeps its own record.'
+			}
+		]);
+		// A record that moves to another author, provider or model is another record.
+		const parents = (modelId: string) =>
+			catalog({ deployments: { 'openai-gpt-5.6-sol': { modelId } } });
+		expect(names(parents('gpt-5.6-sol'), parents('gpt-5.6-sol'))).toEqual([]);
+		expect(names(parents('gpt-5.6-sol'), parents('gpt-6'))).toEqual([
+			'deployment openai-gpt-5.6-sol'
 		]);
 	});
 
@@ -74,9 +104,22 @@ describe('published names', () => {
 
 	test('the reviewed list covers a name only after the release that it names', () => {
 		const dropped = droppedNames(catalog(), catalog({ routes: {} }));
-		const entry = { kind: 'route', name: 'openai-responses', lastRelease: 46, reason: 'Merged.' };
+		const entry = {
+			kind: 'route',
+			name: 'openai-responses',
+			lastRelease: 46,
+			reason: 'Merged into the Chat Completions route.'
+		};
 		expect(reviewDroppedNames(dropped, [entry], 46)).toEqual({ refused: [], unused: [] });
 		expect(reviewDroppedNames(dropped, [entry], 47)).toEqual({ refused: dropped, unused: [entry] });
 		expect(reviewDroppedNames([], [entry], 46)).toEqual({ refused: [], unused: [entry] });
+		for (const broken of [
+			{ ...entry, reason: '' },
+			{ ...entry, kind: 'tool' },
+			{ ...entry, lastRelease: Number.NaN },
+			{ ...entry, approvedBy: 'me' }
+		]) {
+			expect(() => reviewDroppedNames(dropped, [broken], 46)).toThrow('source/dropped-names.json');
+		}
 	});
 });

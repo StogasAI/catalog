@@ -20,7 +20,8 @@ try {
 	} else {
 		// The release before this commit. A release build checks out its own tag, which names the
 		// catalog under test.
-		const [tag] = git(
+		// A release tag is catalog-v and a number. Any other tag, such as a preview's, names no release.
+		const tag = git(
 			'tag',
 			'--list',
 			'catalog-v*',
@@ -29,7 +30,9 @@ try {
 			'--no-contains',
 			'HEAD',
 			'--sort=-version:refname'
-		).split('\n');
+		)
+			.split('\n')
+			.find((name) => /^catalog-v[1-9][0-9]*$/u.test(name));
 		if (!tag) {
 			throw new Error('This checkout has no earlier catalog-v* tag. Fetch the tags and run again.');
 		}

@@ -1,6 +1,6 @@
 providers:
   name: Anthropic
-  websiteUrl: https://platform.claude.com
+  websiteUrl: https://claude.com/platform/api
   stogasByok: true
   companyId: anthropic
   # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has

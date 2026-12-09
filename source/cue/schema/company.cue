@@ -18,7 +18,8 @@ package catalog
 	headquarteredCountry: #CountryCode
 })
 
-#WebsiteUrl: =~"^https://[^\\s]+$"
+// An https address of a public host, without a user name, a port, a query or a fragment.
+#WebsiteUrl: =~"^https://([a-z0-9-]+\\.)+[a-z]{2,}(/[A-Za-z0-9._~%/-]*)?$"
 
 // A company that companies lists, or unknown for one that no source names.
 #CompanyRef: #Id | "unknown"

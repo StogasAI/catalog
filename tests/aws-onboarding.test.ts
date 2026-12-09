@@ -878,7 +878,7 @@ describe('AWS onboarding contract', () => {
 				headquarteredCountry: 'US',
 				id: 'aws',
 				name: 'AWS',
-				websiteUrl: 'https://aws.amazon.com/bedrock/'
+				websiteUrl: 'https://aws.amazon.com'
 			},
 			routes: [
 				{

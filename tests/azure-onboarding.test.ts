@@ -523,7 +523,7 @@ describe('Azure provider onboarding contract', () => {
 			companyId: 'microsoft',
 			headquarteredCountry: 'US',
 			name: 'Azure',
-			websiteUrl: 'https://ai.azure.com'
+			websiteUrl: 'https://azure.microsoft.com'
 		});
 		// Stogas serves Azure only with your own credential, and no batch route at all.
 		expect(

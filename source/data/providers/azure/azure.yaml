@@ -1,6 +1,6 @@
 providers:
   name: Azure
-  websiteUrl: https://ai.azure.com
+  websiteUrl: https://azure.microsoft.com
   stogasByok: true
   companyId: microsoft
   # Microsoft approves a subscription for modified abuse monitoring, and then stores no prompt or
