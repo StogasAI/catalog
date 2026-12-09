@@ -40,5 +40,11 @@
 		"name": "openai/india-data-residency",
 		"lastRelease": 46,
 		"reason": "OpenAI no longer opens its India data residency endpoint through sales, so no option states it."
+	},
+	{
+		"kind": "author",
+		"name": "google-deepmind",
+		"lastRelease": 46,
+		"reason": "Google publishes its open weights under google on Hugging Face and providers name the author google, so the alias stood for no published name."
 	}
 ]
