@@ -1,7 +1,6 @@
 providers:
   name: OpenAI
   websiteUrl: https://openai.com/api/
-  aliases: [open-ai]
   stogasByok: true
   companyId: openai
   # OpenAI approves an organization or a project for zero data retention or for modified abuse

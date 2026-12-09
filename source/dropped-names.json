@@ -46,5 +46,17 @@
 		"name": "google-deepmind",
 		"lastRelease": 46,
 		"reason": "Google publishes its open weights under google on Hugging Face and providers name the author google, so the alias stood for no published name."
+	},
+	{
+		"kind": "author",
+		"name": "open-ai",
+		"lastRelease": 46,
+		"reason": "OpenAI, other gateways and Hugging Face all write openai, so the alias stood for no published name."
+	},
+	{
+		"kind": "provider",
+		"name": "open-ai",
+		"lastRelease": 46,
+		"reason": "OpenAI, other gateways and Hugging Face all write openai, so the alias stood for no published name."
 	}
 ]

@@ -241,7 +241,7 @@ describe('catalog editor graph', () => {
 		const index = indexGraphPaths(catalog);
 		const options = {
 			page: 999,
-			query: 'OPEN-AI',
+			query: 'DEEPSEEK-AI',
 			selectedKeys: [],
 			visibleTypes: {
 				author: true,

@@ -140,8 +140,8 @@ describe('compiled catalog', () => {
 		).toEqual(['claude', 'claude-4', 'claude-haiku', 'claude-haiku-4']);
 		expect(selectors.size).toBeGreaterThan(50);
 		expect(catalog).not.toHaveProperty('aliases');
-		expect(catalog.graph.authors.openai.aliases).toEqual(['open-ai']);
-		expect(catalog.graph.providers.openai.aliases).toEqual(['open-ai']);
+		expect(catalog.graph.authors.deepseek.aliases).toEqual(['deepseek-ai']);
+		expect(catalog.graph.providers['google-cloud'].aliases).toEqual(['gcp']);
 	});
 
 	test('keeps models that their providers retired, with the dates that the providers gave', () => {
