@@ -8,8 +8,8 @@ deployments:
   weightPrecision: int4
   pricing:
     input_tokens:
-      per_mill_tokens: '0.39'
+      per_mill_tokens: '0.54'
     cached_input_tokens:
-      per_mill_tokens: '0.039'
+      per_mill_tokens: '0.054'
     output_tokens:
-      per_mill_tokens: '1.8'
+      per_mill_tokens: '2.28'

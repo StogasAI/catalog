@@ -8,8 +8,8 @@ deployments:
   weightPrecision: fp8
   pricing:
     input_tokens:
-      per_mill_tokens: '0.9'
+      per_mill_tokens: '0.94'
     cached_input_tokens:
-      per_mill_tokens: '0.09'
+      per_mill_tokens: '0.141'
     output_tokens:
-      per_mill_tokens: '2.9'
+      per_mill_tokens: '2.95'

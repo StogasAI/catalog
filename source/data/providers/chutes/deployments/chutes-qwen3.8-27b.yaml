@@ -10,8 +10,8 @@ deployments:
     contextWindowTokens: 262144
   pricing:
     input_tokens:
-      per_mill_tokens: '0.039'
+      per_mill_tokens: '0.034'
     cached_input_tokens:
-      per_mill_tokens: '0.0039'
+      per_mill_tokens: '0.01632'
     output_tokens:
       per_mill_tokens: '1.25'

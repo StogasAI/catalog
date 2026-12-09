@@ -363,7 +363,7 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
 	// where it keeps data. Google's documentation still says that it trains on no data of a model
 	// that it serves, previews included. Reviewed 2026-12-03:
-	// https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/flex-paygo,
+	// https://docs.cloud.google.com/gemini/platform/models/consumption-options/paygo/flex,
 	// https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
 	// and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
 	if (providerId === 'google-cloud' && upstream.serviceTier === 'flex') {
