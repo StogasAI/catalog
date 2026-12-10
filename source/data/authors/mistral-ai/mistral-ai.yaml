@@ -1,5 +1,8 @@
+# Clients name Mistral AI mistralai, as OpenRouter and Hugging Face do, or mistral, as Vercel AI
+# Gateway and LiteLLM do. Reviewed 2026-12-10: https://openrouter.ai/api/v1/models and
+# https://ai-gateway.vercel.sh/v1/models
 authors:
   name: Mistral AI
   websiteUrl: https://mistral.ai
-  aliases: [mistralai]
+  aliases: [mistralai, mistral]
   companyId: mistral-ai

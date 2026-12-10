@@ -1,6 +1,7 @@
 models:
   authorId: google
   name: Gemma 4 31B
+  aliases: [gemma-4-31b-it]
   groupIds: [gemma-4]
   contextWindowTokens: 262144
   maxOutputTokens: 65536

@@ -1,4 +1,7 @@
+# Hugging Face and the hosts of its open weights name MiniMax MiniMaxAI. Reviewed 2026-12-10:
+# https://huggingface.co/MiniMaxAI
 authors:
   name: MiniMax
   websiteUrl: https://www.minimax.io
+  aliases: [minimaxai]
   companyId: minimax

@@ -468,6 +468,37 @@ describe('catalog source compiler invariants', () => {
 		expect(Object.keys(built.groups)).toEqual(['gpt']);
 	});
 
+	test("accepts the name of a model's weights repository, with or without its author and precision", () => {
+		const names = [
+			'openai-gpt-test-120b-bf16',
+			'gpt-test-120b-bf16',
+			'openai-gpt-test-120b',
+			'gpt-test-120b'
+		];
+		const built = buildCatalog(
+			changed((source) =>
+				Object.assign(source.graph.models['gpt-test'], {
+					openWeights: true,
+					weightsUrl: 'https://huggingface.co/openai/OpenAI-GPT-Test-120B-BF16',
+					aliases: names
+				})
+			)
+		).graph;
+		expect(built.models['gpt-test'].aliases).toEqual(names);
+		// A word that the repository's name lacks names another model.
+		expect(() =>
+			buildCatalog(
+				changed((source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						openWeights: true,
+						weightsUrl: 'https://huggingface.co/openai/GPT-Test-120B-BF16',
+						aliases: ['gpt-test-120b-instruct']
+					})
+				)
+			)
+		).toThrow('gpt-test: alias gpt-test-120b-instruct must move one word');
+	});
+
 	test('is deterministic across source map insertion order', () => {
 		const source = sourceFixture();
 		const reversed = structuredClone(source);
@@ -2469,7 +2500,7 @@ describe('catalog source compiler invariants', () => {
 			[
 				'alias that names another model',
 				(source: Source) => (source.graph.models['gpt-test'].aliases = ['gpt-latest']),
-				'gpt-test: alias gpt-latest must move one word of the ID across its version, add or remove its snapshot date, or name its group whose ID begins the ID'
+				'gpt-test: alias gpt-latest must move one word of the ID across its version, name its weights repository, add or remove its snapshot date, or name its group whose ID begins the ID'
 			],
 			[
 				'alias that moves the first word',

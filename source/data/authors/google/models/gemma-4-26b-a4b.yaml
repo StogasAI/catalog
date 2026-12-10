@@ -1,6 +1,7 @@
 models:
   authorId: google
   name: Gemma 4 26B A4B
+  aliases: [gemma-4-26b-a4b-it]
   groupIds: [gemma-4]
   contextWindowTokens: 262144
   # Google's model card states no output limit, and Chutes takes 65,536 output tokens. Reviewed

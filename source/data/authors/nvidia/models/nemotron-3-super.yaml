@@ -1,6 +1,7 @@
 models:
   authorId: nvidia
   name: Nemotron 3 Super
+  aliases: [nemotron-3-super-120b-a12b]
   groupIds: [nemotron-3, nemotron-super]
   contextWindowTokens: 1048576
   maxOutputTokens: 262144

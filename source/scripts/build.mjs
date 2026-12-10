@@ -607,15 +607,19 @@ function same(left, right) {
 /**
  * Whether an alias is another name that clients send for the model, compared as requests match
  * IDs. It moves one word of the ID, other than the first, to the other side of the version beside
- * it, as gateways that write Claude models version first send them (`claude-4.5-opus`). Where the
- * author's API serves the name as this model, it can also add or remove the snapshot date as the
- * last part (`gpt-5.5`), or be the model's group whose ID begins the model's (`gpt-5.6` for
- * `gpt-5.6-sol`).
+ * it, as gateways that write Claude models version first send them (`claude-4.5-opus`). It can be
+ * the name of the model's weights repository, which the hosts of open weights and the gateways
+ * that list them send, as OpenRouter and Vercel send `gemma-4-31b-it`, often without the author's
+ * name that begins it or the precision that ends it (`nemotron-3-ultra-550b-a55b` for
+ * `NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16`). Where the author's API serves the name as this model,
+ * it can also add or remove the snapshot date as the last part (`gpt-5.5`), or be the model's
+ * group whose ID begins the model's (`gpt-5.6` for `gpt-5.6-sol`).
  */
-function isModelAlias(modelId, model, alias) {
+function isModelAlias(modelId, model, alias, authorNames) {
 	const id = selectorKey(modelId);
 	const name = selectorKey(alias);
 	if (versionSwaps(id.split('-')).includes(name)) return true;
+	if (weightsNames(model, authorNames).includes(name)) return true;
 	if (model.snapshot !== null) {
 		for (const date of [model.snapshot, model.snapshot.replaceAll('-', '')])
 			if (name === `${id}-${date}` || id === `${name}-${date}`) return true;
@@ -623,6 +627,22 @@ function isModelAlias(modelId, model, alias) {
 	return model.groupIds.some(
 		(groupId) => selectorKey(groupId) === name && id.startsWith(`${name}-`)
 	);
+}
+
+// The weight formats that end a repository's name, which name how its files store the weights and
+// not another model.
+const weightPrecisions = new Set(['bf16', 'fp16', 'fp8', 'fp4', 'nvfp4', 'mxfp4', 'int8', 'int4']);
+
+/** The names of a model's weights repository, with and without its author's name and precision. */
+function weightsNames(model, authorNames) {
+	if (!model.weightsUrl) return [];
+	const repository = selectorKey(new URL(model.weightsUrl).pathname.split('/').at(-1));
+	const parts = repository.split('-');
+	const names = [];
+	for (const end of weightPrecisions.has(parts.at(-1)) ? [parts.length, -1] : [parts.length])
+		for (const start of authorNames.has(parts[0]) ? [0, 1] : [0])
+			names.push(parts.slice(start, end).join('-'));
+	return names;
 }
 
 /** The spellings of an ID's parts with one word, other than the first, moved across the version beside it. */
@@ -2203,9 +2223,12 @@ function compileGraph(source, places, companies) {
 					`${modelId}: alias ${alias} only respells the ID, which requests match with case ignored and dots and underscores read as hyphens`
 				);
 			}
-			if (!isModelAlias(modelId, model, alias)) {
+			const authorNames = new Set(
+				[model.authorId, ...(graph.authors[model.authorId].aliases ?? [])].map(selectorKey)
+			);
+			if (!isModelAlias(modelId, model, alias, authorNames)) {
 				throw new Error(
-					`${modelId}: alias ${alias} must move one word of the ID across its version, add or remove its snapshot date, or name its group whose ID begins the ID`
+					`${modelId}: alias ${alias} must move one word of the ID across its version, name its weights repository, add or remove its snapshot date, or name its group whose ID begins the ID`
 				);
 			}
 			addSelector(selectors, alias, 'model', modelId);

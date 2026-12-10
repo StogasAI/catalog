@@ -1,6 +1,7 @@
 models:
   authorId: nvidia
   name: Nemotron 3 Nano Omni 30B
+  aliases: [nemotron-3-nano-omni-30b-a3b-reasoning]
   groupIds: [nemotron-3-nano]
   contextWindowTokens: 262144
   maxOutputTokens: 262144
