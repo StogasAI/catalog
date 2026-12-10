@@ -392,19 +392,53 @@ describe('catalog source compiler invariants', () => {
 		const compiled = buildCatalog(source).graph as unknown as typeof graph;
 		const plain = buildCatalog(sourceFixture()).graph as unknown as typeof graph;
 		const note = (kind: string) => ({ kind, id: Object.keys(compiled[`${kind}s`])[0], text });
-		// A route also holds its provider's notes, and a deployment those of its routes and its model.
+		// A route also holds its provider's notes, a model its author's, and a deployment those of its
+		// routes and its model.
 		expect(Object.values(compiled.authors)[0].notes).toEqual([note('author')]);
-		expect(Object.values(compiled.models)[0].notes).toEqual([note('model')]);
+		expect(Object.values(compiled.models)[0].notes).toEqual([note('author'), note('model')]);
 		expect(Object.values(compiled.providers)[0].notes).toEqual([note('provider')]);
 		expect(Object.values(compiled.routes)[0].notes).toEqual([note('provider'), note('route')]);
 		expect(Object.values(compiled.deployments)[0].notes).toEqual([
 			note('provider'),
 			note('route'),
+			note('author'),
 			note('model'),
 			note('deployment')
 		]);
 		for (const kind of kinds)
 			expect(Object.values(plain[kind]).map((node) => node.notes)).toEqual([undefined]);
+	});
+
+	test("lists the notes of a record's author and of each group above it, top down, once each", () => {
+		const source = sourceFixture();
+		const { graph } = source as unknown as {
+			graph: Record<string, Record<string, Record<string, unknown>>>;
+		};
+		graph.groups = {
+			gpt: { authorId: 'openai', name: 'GPT', notes: 'Every GPT model.' },
+			'gpt-5': { authorId: 'openai', name: 'GPT-5', parentIds: ['gpt'], notes: 'GPT-5.' },
+			'gpt-mini': { authorId: 'openai', name: 'GPT mini', parentIds: ['gpt'] }
+		};
+		graph.authors.openai.notes = 'OpenAI.';
+		Object.assign(graph.models['gpt-test'], {
+			groupIds: ['gpt-mini', 'gpt-5'],
+			notes: 'This model.'
+		});
+		const compiled = buildCatalog(source).graph as unknown as Record<
+			string,
+			Record<string, { notes?: unknown }>
+		>;
+		const author = { kind: 'author', id: 'openai', text: 'OpenAI.' };
+		const gpt = { kind: 'group', id: 'gpt', text: 'Every GPT model.' };
+		const gpt5 = { kind: 'group', id: 'gpt-5', text: 'GPT-5.' };
+		const model = { kind: 'model', id: 'gpt-test', text: 'This model.' };
+		expect(compiled.groups.gpt.notes).toEqual([author, gpt]);
+		expect(compiled.groups['gpt-5'].notes).toEqual([author, gpt, gpt5]);
+		expect(compiled.groups['gpt-mini'].notes).toEqual([author, gpt]);
+		// Both of the model's groups sit under GPT, whose note it lists once.
+		expect(compiled.models['gpt-test'].notes).toEqual([author, gpt, gpt5, model]);
+		const [deployment] = Object.values(compiled.deployments);
+		expect(deployment.notes).toEqual([author, gpt, gpt5, model]);
 	});
 
 	test('accepts aliases that move a word across the version, add or remove the snapshot date, or name a group', () => {

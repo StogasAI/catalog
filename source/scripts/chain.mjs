@@ -4,9 +4,10 @@
 // the route keep only what the deployment does not state. A route's retirement date is its own:
 // the deployment's date covers all its routes, so the route keeps an earlier date of its own.
 // Each node keeps the notes that it states, so a chain shows each note once, on its node; the
-// records of a route and a deployment also repeat the notes of their parents. Group membership,
-// the model's efforts for each interface, its successors and the account options that do not
-// reach the record are not facts of the path, so a new model or option elsewhere keeps the hash.
+// records of a route, a model and a deployment also repeat the notes of their parents. A group's
+// note, group membership, the model's efforts for each interface, its successors and the account
+// options that do not reach the record are not facts of the path, so a new model or option
+// elsewhere keeps the hash.
 // Nor is what the root derives for an option from the other deployments that it reaches: its
 // retirement date and whether Stogas serves any of them.
 export function catalogChain(graph, deploymentId, routeId) {
@@ -23,7 +24,10 @@ export function catalogChain(graph, deploymentId, routeId) {
 	const { accountOptions, ...provider } = requireNode(graph.providers, route.providerId);
 	return {
 		author: { id: model.authorId, data: requireNode(graph.authors, model.authorId) },
-		model: { id: deployment.modelId, data: noted(unstated(model, served), model.notes) },
+		model: {
+			id: deployment.modelId,
+			data: noted(unstated(model, served), ownNotes(model.notes, 'model'))
+		},
 		deployment: { id: deploymentId, data: served },
 		route: {
 			id: routeId,

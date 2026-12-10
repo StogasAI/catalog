@@ -48,7 +48,7 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 			for (const key of Object.keys(node.data))
 				if (key !== 'notes' && (node !== chain.route || key !== 'retirementDate'))
 					expect(Object.hasOwn(chain.deployment.data, key)).toBe(false);
-		expect(chain.model.data.notes).toEqual(catalog.graph.models[chain.model.id].notes);
+		expect(chain.model.data.notes).toEqual(own(catalog.graph.models[chain.model.id], 'model'));
 		expect(chain.route.data.retirementDate).toBe(
 			catalog.graph.routes[entry.routeId].retirementDate
 		);
@@ -56,16 +56,18 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 		expect(chain.deployment.data.notes).toEqual(
 			own(catalog.graph.deployments[entry.deploymentId], 'deployment')
 		);
-		// What the deployment doesn't state, the model and the route keep.
+		// What the deployment doesn't state, the model and the route keep, apart from the notes above.
 		const {
 			groupIds: _groups,
+			notes: _modelNotes,
 			reasoningEffortsByInterface: _efforts,
 			successorIds: _successors,
 			...model
 		} = catalog.graph.models[chain.model.id];
+		const { notes: _routeNotes, ...route } = catalog.graph.routes[entry.routeId];
 		for (const [key, value] of Object.entries(model))
 			if (!Object.hasOwn(chain.deployment.data, key)) expect(chain.model.data[key]).toEqual(value);
-		for (const [key, value] of Object.entries(catalog.graph.routes[entry.routeId]))
+		for (const [key, value] of Object.entries(route))
 			if (!Object.hasOwn(chain.deployment.data, key)) expect(chain.route.data[key]).toEqual(value);
 	}
 });

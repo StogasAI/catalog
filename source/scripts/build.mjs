@@ -19,7 +19,7 @@ import { STOGAS_MODES } from './catalog-files.mjs';
 import { earliest, partitionCatalog } from './catalog-parts.mjs';
 import { CATALOG_PARTS_DIRECTORY, CATALOG_ROOT, catalogFileList } from './release-format.mjs';
 import { WORLD, isLocation, isPlaceId, placeIndex } from './locations.mjs';
-import { orderModelGroups } from './model-groups.mjs';
+import { ancestorGroupIds, orderModelGroups } from './model-groups.mjs';
 import { periodStates } from './periods.mjs';
 import { resolvedCatalogChains } from './resolved-chains.mjs';
 import { selectorKey } from './selectors.mjs';
@@ -685,8 +685,8 @@ function rejectRedundantOverride(base, override, owner) {
 
 /**
  * A record's own note as the list that compiled records hold, where each note names the record
- * that states it. A route record also holds its provider's notes, and a deployment record those of
- * its routes and its model, since their facts shape what it serves.
+ * that states it. A route record also holds its provider's notes, a group and a model those of
+ * their author and groups, and a deployment record those of its routes and its model.
  */
 function ownNotes(kind, id, text) {
 	return text === undefined ? [] : [{ kind, id, text }];
@@ -1889,6 +1889,7 @@ function compileGraph(source, places, companies) {
 		}
 	}
 	for (const [id, model] of Object.entries(sourceGraph.models)) {
+		requireNode(sourceGraph.authors, model.authorId, id);
 		if (new Set(model.groupIds).size !== model.groupIds.length) {
 			throw new Error(`Model ${id}: groupIds must be unique`);
 		}
@@ -1898,6 +1899,25 @@ function compileGraph(source, places, companies) {
 			}
 		}
 	}
+	// A group and a model also list the notes of their author and of each group above them, top
+	// down, as a deployment lists its model's, so the page of every record that a note applies to
+	// shows it. A group that two paths reach adds its note once.
+	const inheritedNotes = (authorId, groupIds, own) => [
+		...sourceGraph.authors[authorId].notes,
+		...ancestorGroupIds(sourceGraph.groups, groupIds).flatMap((groupId) =>
+			sourceGraph.groups[groupId].notes.filter(
+				(note) => note.kind === 'group' && note.id === groupId
+			)
+		),
+		...own
+	];
+	const groupNotes = Object.entries(sourceGraph.groups).map(([id, group]) => [
+		group,
+		inheritedNotes(group.authorId, group.parentIds, group.notes)
+	]);
+	for (const [group, notes] of groupNotes) group.notes = notes;
+	for (const model of Object.values(sourceGraph.models))
+		model.notes = inheritedNotes(model.authorId, model.groupIds, model.notes);
 	// Who runs the models of each route unless a deployment names another hosting. A deployment's
 	// record states its hosting, so a route's record does not.
 	const hostings = new Map();
@@ -2067,7 +2087,6 @@ function compileGraph(source, places, companies) {
 
 	for (const [modelId, model] of Object.entries(graph.models)) {
 		validateAliasCount(model.aliases, 'model', modelId);
-		requireNode(graph.authors, model.authorId, modelId);
 		if (model.maxInputTokens > model.contextWindowTokens) {
 			throw new Error(`${modelId}: input limit must fit inside the context window`);
 		}
