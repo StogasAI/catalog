@@ -18,9 +18,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
+      # The name check needs the commits and tags of the full history, and one earlier file, which
+      # it fetches when it reads it, so the clone stays small as releases add catalog files.
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
@@ -30,7 +33,7 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - run: bun run check
-      # Compares names with the release before this commit, which needs the tags of the full history.
+      # Compares names with the release before this commit.
       - run: bun run check:names
       - run: bun run test:release
       - run: bun run build:editor

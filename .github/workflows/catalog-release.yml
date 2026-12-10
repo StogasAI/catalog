@@ -31,9 +31,9 @@ jobs:
       - name: Validate tag
         run: '[[ "$GITHUB_REF" =~ ^refs/tags/catalog-v[1-9][0-9]*$ ]]'
 
+      # The build reads only the tagged commit, as GitLab's build of depth 1 does.
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
-          fetch-depth: 0
           ref: ${{ github.ref }}
           persist-credentials: false
 
