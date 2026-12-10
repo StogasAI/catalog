@@ -4,7 +4,22 @@
 	"license": "Apache-2.0",
 	"private": true,
 	"type": "module",
+	"files": [
+		"generated/",
+		"source/scripts/canonical-json.*",
+		"source/scripts/catalog-files.*",
+		"source/scripts/chain.*",
+		"source/scripts/generated-catalog.*",
+		"source/scripts/index.*",
+		"source/scripts/locations.*",
+		"source/scripts/model-groups.*",
+		"source/scripts/release-format.*",
+		"source/scripts/schedule.*",
+		"source/scripts/selectors.*",
+		"FORMAT.md"
+	],
 	"exports": {
+		".": "./source/scripts/index.mjs",
 		"./chains": "./source/scripts/chain.mjs",
 		"./groups": "./source/scripts/model-groups.mjs",
 		"./locations": "./source/scripts/locations.mjs",

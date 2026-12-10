@@ -20,15 +20,16 @@ The models, providers, deployments, prices, and data handling facts that the Sto
 
 ## Use it in your project
 
-The catalog is plain JSON, and the package reads it without dependencies. Install it from this repository, at a release tag such as `catalog-v37` when you need fixed data:
+Install the package from this repository. It reads the catalog without dependencies:
 
 ```sh
 npm install github:StogasAI/catalog
 ```
 
+pnpm and Bun take the same specifier. To pin the data, add a tag or a commit, such as `github:StogasAI/catalog#catalog-v46`.
+
 ```js
-import { readGeneratedCatalog } from '@stogas/catalog/generated';
-import { catalogAt } from '@stogas/catalog/schedule';
+import { catalogAt, readGeneratedCatalog } from '@stogas/catalog';
 
 // Every record, with the dated periods that apply now.
 const { catalog } = readGeneratedCatalog({ unserved: true });
@@ -43,7 +44,31 @@ for (const [id, deployment] of Object.entries(deployments)) {
 
 A compiled deployment states every fact itself, so you resolve no inheritance: its limits, prices and upstream selector, and for each route its capabilities and data handling. Leave out `unserved` to read only what Stogas serves, and pass `at` to read the catalog of another moment.
 
-In another language, parse `generated/catalog.json`, then each file in `generated/catalog.parts/` that it names. A part's `graph` holds the full `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider.
+### Other languages
+
+Read `generated/catalog.json`, then each part that its `parts` list names. This Python example reads them over HTTPS:
+
+```python
+import hashlib, json, urllib.request
+
+base = "https://raw.githubusercontent.com/StogasAI/catalog/main/generated"
+
+
+def read(path):
+    with urllib.request.urlopen(f"{base}/{path}") as response:
+        return response.read()
+
+
+catalog = json.loads(read("catalog.json"))
+deployments = {}
+for part in catalog["parts"]:
+    data = read(f"catalog.parts/{part['sha256']}.json")
+    # A part's name is its SHA-256, so a changed part fails here.
+    assert hashlib.sha256(data).hexdigest() == part["sha256"]
+    deployments.update(json.loads(data)["graph"]["deployments"])
+```
+
+Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. A part's `graph` holds the full `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the dated periods that change records for a time, such as a promotional price, which `catalogAt` applies in JavaScript.
 
 ## Develop
 
