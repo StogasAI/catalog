@@ -1610,6 +1610,29 @@ function rejectUnservedModelFacts(graph, modelId, model, deployments) {
 		if (kept && deployments.every(({ deployment }) => deployment.overrides?.[field] !== undefined))
 			throw new Error(`${modelId}.${field} is replaced by each of its deployments`);
 	}
+	// A closed model's window, output and reasoning are what its author's own API serves, their only
+	// source, so where the catalog lists the author's deployments, the widest of them states each. A
+	// host of open weights can serve less than the model card states, as hosts serve 262,144 tokens
+	// of Qwen's 1,010,000.
+	const author = graph.authors[model.authorId].companyId;
+	const own = deployments.filter(({ hosting }) => hosting === author);
+	if (!model.openWeights && own.length > 0) {
+		const widest = Math.max(...own.map(({ served }) => served.contextWindowTokens));
+		if (widest !== model.contextWindowTokens)
+			throw new Error(
+				`${modelId}.contextWindowTokens is ${model.contextWindowTokens}, but its author's deployments serve at most ${widest}`
+			);
+		const outputs = new Set(own.flatMap(({ served }) => served.outputModalities));
+		const unserved = model.outputModalities.filter((modality) => !outputs.has(modality));
+		if (unserved.length > 0)
+			throw new Error(
+				`${modelId}.outputModalities lists ${unserved.join(', ')}, which none of its author's deployments serves`
+			);
+		if (!own.some(({ served }) => served.reasoning === model.reasoning))
+			throw new Error(
+				`${modelId}.reasoning is ${model.reasoning}, which none of its author's deployments serves`
+			);
+	}
 	if (
 		model.promptCacheMinimumTokens !== null &&
 		deployments.every(({ deployment, hosting, served }) =>

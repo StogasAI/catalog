@@ -1609,6 +1609,7 @@ describe('catalog source compiler invariants', () => {
 	describe('permits only deployment narrowing and real overrides', () => {
 		test('keeps independent input and combined context limits', () => {
 			const source = sourceFixture();
+			addPlainDeployment(source);
 			const base = buildCatalog(source).graph.deployments['openai-gpt-test'];
 			expect(base.maxInputTokens).toBe(1000);
 			source.graph.models['gpt-test'].maxInputTokens = 900;
@@ -1668,6 +1669,7 @@ describe('catalog source compiler invariants', () => {
 
 		test('lets a request turn off reasoning that the model always uses', () => {
 			const valid = changed((source) => {
+				addPlainDeployment(source);
 				source.graph.models['gpt-test'].reasoning = 'required';
 				source.graph.deployments['openai-gpt-test'].overrides = { reasoning: 'optional' };
 			});
@@ -1675,6 +1677,48 @@ describe('catalog source compiler invariants', () => {
 				reasoning: 'optional',
 				routes: { 'openai-responses': { reasoningEfforts: ['low', 'high'] } }
 			});
+		});
+
+		test("states a closed model's window and reasoning as its author serves them", () => {
+			const narrowed = (source: Source) => {
+				source.graph.models['gpt-test'].reasoningEfforts = [];
+				source.graph.deployments['openai-gpt-test'].overrides = {
+					contextWindowTokens: 800,
+					reasoning: 'unsupported'
+				};
+			};
+			expect(() => buildCatalog(changed(narrowed))).toThrow(
+				"gpt-test.contextWindowTokens is 1000, but its author's deployments serve at most 800"
+			);
+			expect(() =>
+				buildCatalog(
+					changed((source) => {
+						narrowed(source);
+						delete source.graph.deployments['openai-gpt-test'].overrides.contextWindowTokens;
+					})
+				)
+			).toThrow("gpt-test.reasoning is optional, which none of its author's deployments serves");
+			// A model card states what open weights take, which a host can serve less of.
+			const open = changed((source) => {
+				narrowed(source);
+				Object.assign(source.graph.models['gpt-test'], {
+					openWeights: true,
+					weightsUrl: 'https://huggingface.co/openai/gpt-test'
+				});
+			});
+			expect(buildCatalog(open).graph.deployments['openai-gpt-test']).toMatchObject({
+				contextWindowTokens: 800,
+				reasoning: 'unsupported'
+			});
+			// Another company's server says nothing about the author's API.
+			const hosted = changed((source) => {
+				narrowed(source);
+				source.companies.lab = { name: 'Lab', headquarteredCountry: 'US' };
+				source.graph.authors.openai.companyId = 'lab';
+			});
+			expect(buildCatalog(hosted).graph.deployments['openai-gpt-test'].contextWindowTokens).toBe(
+				800
+			);
 		});
 
 		testRejections([
