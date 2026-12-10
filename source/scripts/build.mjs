@@ -72,8 +72,12 @@ const reasoningDefaults = new Set(['none', 'enabled', ...canonicalEffortOrder]);
 // Each kind of input that a provider limits, with the limits that it can state in fixed order.
 const inputLimitFields = {
 	images: ['count', 'bytes', 'totalBytes', 'pixels'],
-	documents: ['count', 'bytes', 'totalBytes', 'pages']
+	documents: ['count', 'bytes', 'totalBytes', 'pages'],
+	audio: ['count', 'bytes', 'totalBytes', 'seconds'],
+	video: ['count', 'bytes', 'totalBytes', 'seconds']
 };
+// The limits of a whole request rather than of one kind of input.
+const requestLimitFields = ['requestBytes', 'urlBytes'];
 const dataHandlingFields = [
 	'processingLocation',
 	'storageLocation',
@@ -1034,7 +1038,9 @@ function narrowestInputLimits(...sources) {
 		return stated.length > 0 ? Math.min(...stated) : null;
 	};
 	return {
-		requestBytes: smallest(sources.map((source) => source.requestBytes)),
+		...Object.fromEntries(
+			requestLimitFields.map((field) => [field, smallest(sources.map((source) => source[field]))])
+		),
 		...Object.fromEntries(
 			Object.entries(inputLimitFields).map(([kind, fields]) => [
 				kind,
@@ -1052,6 +1058,8 @@ function narrowestInputLimits(...sources) {
 function withoutUnusable(record, hostedTools) {
 	const images = record.inputModalities.includes('image');
 	const documents = record.documentFormats.mediaTypes.length > 0;
+	const audio = record.inputModalities.includes('audio');
+	const video = record.inputModalities.includes('video');
 	const functions = record.capabilities.functionCalling;
 	const none = (kind) => Object.fromEntries(inputLimitFields[kind].map((field) => [field, null]));
 	return {
@@ -1067,7 +1075,9 @@ function withoutUnusable(record, hostedTools) {
 		inputLimits: {
 			...record.inputLimits,
 			...(!images && { images: none('images') }),
-			...(!documents && { documents: none('documents') })
+			...(!documents && { documents: none('documents') }),
+			...(!audio && { audio: none('audio') }),
+			...(!video && { video: none('video') })
 		}
 	};
 }
@@ -1087,7 +1097,7 @@ function unusableFacts(record, hostedTools) {
 
 function validateInputLimits(owner, limits) {
 	for (const [kind, value] of Object.entries(limits)) {
-		if (kind === 'requestBytes') continue;
+		if (requestLimitFields.includes(kind)) continue;
 		if (!Object.hasOwn(inputLimitFields, kind) || Object.keys(value).length === 0) {
 			throw new Error(`${owner}.inputLimits.${kind} states no limit`);
 		}
@@ -1594,7 +1604,7 @@ function rejectMaskedOverrides(graph, deploymentId, model, deployment, served, h
 			? Object.keys(value).map((name) => [key, name])
 			: key === 'inputLimits'
 				? Object.entries(value).flatMap(([kind, limit]) =>
-						kind === 'requestBytes'
+						requestLimitFields.includes(kind)
 							? [[key, kind]]
 							: Object.keys(limit).map((field) => [key, kind, field])
 					)
@@ -1675,7 +1685,9 @@ function rejectImpliedModelFacts(modelId, model) {
 			model.capabilities.parallelFunctionCalling === false &&
 			'capabilities.parallelFunctionCalling',
 		!images && model.capabilities.toolResultImages === false && 'capabilities.toolResultImages',
-		!images && model.inputLimits.images && 'inputLimits.images'
+		!images && model.inputLimits.images && 'inputLimits.images',
+		!model.inputModalities.includes('audio') && model.inputLimits.audio && 'inputLimits.audio',
+		!model.inputModalities.includes('video') && model.inputLimits.video && 'inputLimits.video'
 	].filter(Boolean);
 	if (implied.length > 0)
 		throw new Error(

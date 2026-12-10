@@ -27,7 +27,10 @@ routes:
     seed: true
     logitBias: true
   # Reviewed 2026-11-15: https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/gpt-with-vision
+  # and, for audio files, 2026-12-10: https://learn.microsoft.com/en-us/azure/foundry/openai/audio-completions-quickstart
   inputLimits:
     images:
       count: 10
+      bytes: 20000000
+    audio:
       bytes: 20000000

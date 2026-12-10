@@ -66,13 +66,15 @@ package catalog
 })
 
 // The provider's limits on what one request carries, each omitted when the provider states none.
-// requestBytes is the largest request body. For images and documents, count is the most parts in
-// one request, bytes the largest file before any encoding, and totalBytes the most that all of
-// them hold together; pixels is an image's longest side, and pages the most pages that the
-// request's documents hold together. A megabyte counts as 1,000,000 bytes, the smaller reading,
-// and a limit that the provider states on the base64 text is three quarters of it.
+// requestBytes is the largest request body, and urlBytes the largest file that the provider fetches
+// from a URL. For each kind of file, count is the most parts in one request, bytes the largest file
+// before any encoding, and totalBytes the most that all of them hold together; pixels is an image's
+// longest side, pages the most pages that the request's documents hold together, and seconds the
+// longest audio or video that the request holds together. A megabyte counts as 1,000,000 bytes, the
+// smaller reading, and a limit that the provider states on the base64 text is three quarters of it.
 #InputLimits: close({
 	requestBytes?: int & >0
+	urlBytes?:     int & >0
 	images?: close({
 		count?:      int & >0
 		bytes?:      int & >0
@@ -85,6 +87,15 @@ package catalog
 		totalBytes?: int & >0
 		pages?:      int & >0
 	})
+	audio?: #MediaLimits
+	video?: #MediaLimits
+})
+
+#MediaLimits: close({
+	count?:      int & >0
+	bytes?:      int & >0
+	totalBytes?: int & >0
+	seconds?:    int & >0
 })
 
 #WeightPrecision:       "fp32" | "bf16" | "fp16" | "fp8" | "fp6" | "fp4" | "nvfp4" | "mxfp4" | "int8" | "int4"

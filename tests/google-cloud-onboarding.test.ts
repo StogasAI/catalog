@@ -988,7 +988,14 @@ describe('Google Cloud onboarding contract', () => {
 						mediaTypes: ['application/pdf', 'text/plain']
 					},
 					hostedTools: geminiHostedTools,
-					inputLimits: { images: { count: 3000 }, documents: { count: 3000 } },
+					inputLimits: {
+						requestBytes: 524288000,
+						urlBytes: 15728640,
+						images: { count: 3000, bytes: 256000000 },
+						documents: { count: 3000, bytes: 256000000 },
+						audio: { count: 1000, bytes: 256000000, seconds: 30240 },
+						video: { count: 10, bytes: 256000000, seconds: 2700 }
+					},
 					id: 'google-cloud-agent-platform-generate-content',
 					inputModalities: ['text', 'image', 'audio', 'video'],
 					interface: 'generate_content',

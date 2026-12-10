@@ -33,8 +33,11 @@ export type ProviderRouteContract = {
 	/** The provider's limits on one request; a limit that it does not state is omitted. */
 	inputLimits?: {
 		requestBytes?: number;
+		urlBytes?: number;
 		images?: { bytes?: number; count?: number; pixels?: number; totalBytes?: number };
 		documents?: { bytes?: number; count?: number; pages?: number; totalBytes?: number };
+		audio?: { bytes?: number; count?: number; seconds?: number; totalBytes?: number };
+		video?: { bytes?: number; count?: number; seconds?: number; totalBytes?: number };
 	};
 	/** The URL that every account calls, omitted where it names an account's region, project or resource. */
 	endpoint?: string;
@@ -217,6 +220,7 @@ export function assertProviderOnboardingContract(
 			documentFormats: route.documentFormats,
 			inputLimits: {
 				requestBytes: route.inputLimits?.requestBytes ?? null,
+				urlBytes: route.inputLimits?.urlBytes ?? null,
 				images: {
 					bytes: null,
 					count: null,
@@ -230,6 +234,20 @@ export function assertProviderOnboardingContract(
 					pages: null,
 					totalBytes: null,
 					...route.inputLimits?.documents
+				},
+				audio: {
+					bytes: null,
+					count: null,
+					seconds: null,
+					totalBytes: null,
+					...route.inputLimits?.audio
+				},
+				video: {
+					bytes: null,
+					count: null,
+					seconds: null,
+					totalBytes: null,
+					...route.inputLimits?.video
 				}
 			},
 			sampling: Object.fromEntries(

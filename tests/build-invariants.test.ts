@@ -3697,3 +3697,72 @@ describe('route document formats', () => {
 		expect(() => buildCatalog(source)).toThrow(/documentFormats/);
 	});
 });
+
+describe('input limits', () => {
+	const audio = (source: Source) => {
+		source.graph.routes['openai-responses'].inputModalities = ['text', 'image', 'audio'];
+		Object.assign(source.graph.routes['openai-responses'], {
+			inputLimits: { requestBytes: 2000, urlBytes: 1000, audio: { count: 10, seconds: 600 } }
+		});
+		Object.assign(source.graph.models['gpt-test'], {
+			inputModalities: ['text', 'image', 'audio'],
+			inputLimits: { urlBytes: 500, audio: { seconds: 300 } }
+		});
+	};
+	const servedLimits = (source: Source) =>
+		buildCatalog(source).graph.deployments['openai-gpt-test'].routes['openai-responses']
+			.inputLimits;
+
+	test('give a deployment the lowest limit of its route and model, and none for input that it cannot take', () => {
+		const source = changed(audio);
+		expect(servedLimits(source)).toMatchObject({
+			requestBytes: 2000,
+			urlBytes: 500,
+			audio: { count: 10, bytes: null, totalBytes: null, seconds: 300 },
+			video: { count: null, bytes: null, totalBytes: null, seconds: null }
+		});
+		Object.assign(source.graph.models['gpt-test'], {
+			inputModalities: ['text', 'image'],
+			inputLimits: { urlBytes: 500 }
+		});
+		expect(servedLimits(source)).toMatchObject({
+			urlBytes: 500,
+			audio: { count: null, bytes: null, totalBytes: null, seconds: null }
+		});
+	});
+
+	testRejections([
+		[
+			'audio limits on a route without audio',
+			(source: Source) =>
+				Object.assign(source.graph.routes['openai-responses'], {
+					inputLimits: { audio: { count: 1 } }
+				}),
+			'openai-responses: inputLimits.audio needs content or a tool that the route does not take'
+		],
+		[
+			'video limits on a model without video',
+			(source: Source) =>
+				Object.assign(source.graph.models['gpt-test'], { inputLimits: { video: { seconds: 60 } } }),
+			'gpt-test: inputLimits.video follows from its other facts, so leave it out'
+		],
+		[
+			'an empty kind of limit',
+			(source: Source) => {
+				audio(source);
+				Object.assign(source.graph.models['gpt-test'], { inputLimits: { audio: {} } });
+			},
+			'inputLimits.audio states no limit'
+		],
+		[
+			'an override of a URL limit that the model states',
+			(source: Source) => {
+				audio(source);
+				Object.assign(source.graph.deployments['openai-gpt-test'], {
+					overrides: { inputLimits: { urlBytes: 500 } }
+				});
+			},
+			'openai-gpt-test.overrides.inputLimits.urlBytes does not change what the deployment serves'
+		]
+	]);
+});
