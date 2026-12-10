@@ -2502,6 +2502,10 @@ function compileGraph(source, places, companies) {
 				throw new Error(
 					`${deploymentId} on ${routeId}: Stogas's own account shares its prompt cache`
 				);
+			// The gateway sends no cap on hosted calls that the client left uncapped, and a remote MCP
+			// server decides how large each result is, so a hold could not bound their cost there.
+			if (modes.stogasManaged && Object.keys(route.hostedTools).length > 0)
+				throw new Error(`${deploymentId} on ${routeId}: Stogas's own account runs no hosted tools`);
 		}
 		validateServedFacts(
 			graph,

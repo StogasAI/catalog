@@ -49,7 +49,7 @@ A record serves until its date ends everywhere on Earth, at 12:00 UTC the next d
 
 ## How Stogas serves
 
-The catalog lists the whole market, including what Stogas does not serve. Stogas serves a record in up to two ways: with the customer's own credential for the provider, and with Stogas's own provider account. A provider offers each way with `stogasByok: true` and `stogasManaged: true`. A route or deployment withdraws a way that its parents offer with `stogasByok: false` or `stogasManaged: false`, and the build rejects a `false` that withdraws nothing. A deployment's routes must agree on each way, so a route that differs needs deployments of its own.
+The catalog lists the whole market, including what Stogas does not serve. Stogas serves a record in up to two ways: with the customer's own credential for the provider, and with Stogas's own provider account. A provider offers each way with `stogasByok: true` and `stogasManaged: true`. A route or deployment withdraws a way that its parents offer with `stogasByok: false` or `stogasManaged: false`, and the build rejects a `false` that withdraws nothing. A deployment's routes must agree on each way, so a route that differs needs deployments of its own. A deployment that Stogas serves with its own account offers no hosted tools, because their cost depends on calls and results that the request does not bound, and Stogas would pay for them.
 
 A record that offers neither way is unserved. A model, provider, author, or group offers a way once one of its records in the retirement table above does, and a part once one of the records in it does. Compiled route and deployment records, every summary in the root, and every part that the root names state `stogasByok` and `stogasManaged` as `true` or `false`.
 

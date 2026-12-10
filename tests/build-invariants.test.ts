@@ -1163,6 +1163,14 @@ describe('catalog source compiler invariants', () => {
 			'openai-gpt-test: split the routes that offer stogasByok from the others'
 		],
 		[
+			'rejects a hosted tool on a route that Stogas serves with its own account',
+			(source) => {
+				source.graph.providers.openai.stogasManaged = true;
+				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+			},
+			"openai-gpt-test on openai-responses: Stogas's own account runs no hosted tools"
+		],
+		[
 			'rejects a route that withdraws a way that its provider does not offer',
 			(source) => {
 				Object.assign(source.graph.routes['openai-responses'], { stogasManaged: false });
