@@ -1966,7 +1966,7 @@ function compileGraph(source, places, companies) {
 		),
 		...own
 	];
-	const groupNotes = Object.entries(sourceGraph.groups).map(([id, group]) => [
+	const groupNotes = Object.values(sourceGraph.groups).map((group) => [
 		group,
 		inheritedNotes(group.authorId, group.parentIds, group.notes)
 	]);
