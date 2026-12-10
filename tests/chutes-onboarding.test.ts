@@ -24,36 +24,42 @@ const chuteIds: Record<string, string> = {
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
 	'chutes-ergo': '53acf3b1-e0a0-5a20-940e-a3972b14d68f',
+	'chutes-gemma-4-26b-a4b': 'b7b1b4f3-284f-52f6-99c1-65097fab1ad5',
 	'chutes-gemma-4-31b': '42ee92ba-a537-5a73-8741-876067750db7',
 	'chutes-gemma-4-31b-it-heretic': '9643396e-db40-50b0-96ae-af7c26469fa2',
 	'chutes-glm-5.1': 'b048fe26-0352-5c46-acf7-335e527e7f3d',
 	'chutes-glm-5.2': '08901219-159f-55a7-87cf-9d0d02744668',
 	'chutes-glm-5.3-flash-uncensored': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
+	'chutes-inkling-2-mini': '05541a55-e5aa-5b4e-baaa-afe391d06f0a',
 	'chutes-kimi-k2.6': 'aac09863-35b4-5d9b-9b67-6e6a9d54273a',
 	'chutes-kimi-k3': '0bb5d4c2-b5da-587d-b88e-62b4839028ec',
 	'chutes-qwen3.5-27b': 'd24fc0ce-25e3-5377-8e8a-af99ee9bb70d',
 	'chutes-qwen3.5-397b-a17b': '51a4284a-a5a0-5e44-a9cc-6af5a2abfbcf',
 	'chutes-qwen3.6-27b': '7aa5e899-c0ba-5482-af48-d3f31d635c9f',
 	'chutes-qwen3.8-27b': '9ecb73cc-909b-5334-9cd8-74985945cff5',
-	'chutes-qwen3.8-27b-uncensored': 'efb78c51-998a-5b4b-b9cc-2242b7ae87e9'
+	'chutes-qwen3.8-27b-uncensored': 'efb78c51-998a-5b4b-b9cc-2242b7ae87e9',
+	'chutes-qwen4-35b-a3b': 'f4b3e1af-1a2d-5791-b824-9e2432cb6d3e'
 };
 const gpuCounts: Record<string, number> = {
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 8,
 	'chutes-ergo': 8,
+	'chutes-gemma-4-26b-a4b': 1,
 	'chutes-gemma-4-31b': 1,
 	'chutes-gemma-4-31b-it-heretic': 1,
 	'chutes-glm-5.1': 8,
 	'chutes-glm-5.2': 8,
 	'chutes-glm-5.3-flash-uncensored': 8,
+	'chutes-inkling-2-mini': 1,
 	'chutes-kimi-k2.6': 8,
 	'chutes-kimi-k3': 8,
 	'chutes-qwen3.5-27b': 1,
 	'chutes-qwen3.5-397b-a17b': 8,
 	'chutes-qwen3.6-27b': 1,
 	'chutes-qwen3.8-27b': 1,
-	'chutes-qwen3.8-27b-uncensored': 1
+	'chutes-qwen3.8-27b-uncensored': 1,
+	'chutes-qwen4-35b-a3b': 1
 };
 const dataHandling = {
 	processingLocation: 'world',
@@ -111,8 +117,8 @@ const deployments: ProviderDeploymentContract[] = [
 		131072,
 		65536,
 		'fp4',
-		'0.138',
-		'0.08142',
+		'0.12',
+		'0.0708',
 		'0.37',
 		true,
 		['text', 'image', 'video'],
@@ -121,6 +127,28 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ contextWindowTokens: 262144 }
 	),
+	{
+		...deployment(
+			'chutes-gemma-4-26b-a4b',
+			'gemma-4-26b-a4b',
+			'google',
+			'google/gemma-4-26B-A4B-it-TEE',
+			262144,
+			65536,
+			'fp4',
+			'0.0433',
+			'0.011691',
+			'0.159',
+			true,
+			['text', 'image', 'video'],
+			'optional',
+			[],
+			null,
+			{}
+		),
+		// Chutes lists no seed for this chute.
+		withoutSampling: ['seed']
+	},
 	deployment(
 		'chutes-glm-5.1',
 		'glm-5.1',
@@ -211,6 +239,28 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ contextWindowTokens: 1_000_000 }
 	),
+	{
+		...deployment(
+			'chutes-qwen4-35b-a3b',
+			'qwen4-35b-a3b',
+			'alibaba',
+			'Qwen/Qwen4-35B-A3B-TEE',
+			1048576,
+			65536,
+			'fp4',
+			'0.039',
+			'0.002925',
+			'0.29',
+			true,
+			['text', 'image', 'video'],
+			'optional',
+			['low', 'high', 'xhigh'],
+			null,
+			{}
+		),
+		// Chutes lists no seed for this chute.
+		withoutSampling: ['seed']
+	},
 	deployment(
 		'chutes-kimi-k2.6',
 		'kimi-k2.6',
@@ -247,6 +297,28 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ maxOutputTokens: 1048576 }
 	),
+	{
+		...deployment(
+			'chutes-inkling-2-mini',
+			'inkling-2-mini',
+			'thinking-machines-lab',
+			'thinkingmachines/Inkling-2-Mini-TEE',
+			262144,
+			65536,
+			'fp4',
+			'0.0241',
+			'0.006989',
+			'0.0965',
+			true,
+			['text', 'image'],
+			'required',
+			['minimal', 'low', 'medium', 'high', 'max'],
+			null,
+			{ contextWindowTokens: 1048576 }
+		),
+		// Chutes lists no seed for this chute.
+		withoutSampling: ['seed']
+	},
 	// The models below are other models with their refusals removed by an edit of the weights. Each
 	// is a model of the publisher of the edited weights, whose company no source names.
 	deployment(

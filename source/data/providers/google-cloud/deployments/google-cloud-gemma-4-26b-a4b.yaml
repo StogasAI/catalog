@@ -11,6 +11,8 @@ deployments:
     model: google/gemma-4-26b-a4b-it-maas
     inferenceGeo: global
   overrides:
+    # Google refuses a max_tokens above 32,768 (capture google-cloud/chat-completions-limits).
+    maxOutputTokens: 32768
     capabilities:
       # The model calls the tool under tool_choice none (capture
       # google-cloud/chat-completions-tool-choice-none).

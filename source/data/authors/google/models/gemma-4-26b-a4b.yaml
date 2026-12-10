@@ -3,8 +3,9 @@ models:
   name: Gemma 4 26B A4B
   groupIds: [gemma-4]
   contextWindowTokens: 262144
-  # Google refuses a max_tokens above 32,768 (capture google-cloud/chat-completions-limits).
-  maxOutputTokens: 32768
+  # Google's model card states no output limit, and Chutes takes 65,536 output tokens. Reviewed
+  # 2026-12-10: https://ai.google.dev/gemma/docs/core/model_card_4
+  maxOutputTokens: 65536
   inputModalities: [text, image, video]
   outputModalities: [text]
   reasoning: optional

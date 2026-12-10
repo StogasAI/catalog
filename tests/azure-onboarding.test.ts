@@ -415,7 +415,11 @@ describe('Azure provider onboarding contract', () => {
 				['fast', 'global']
 			]),
 			...gptTargets('gpt-6-astra', '2026-09-03', [...standardNodes, ['flex', 'global']]),
-			...gptTargets('gpt-6-luna', '2026-09-22', [...standardNodes, ['flex', 'global']]),
+			...gptTargets('gpt-6-luna', '2026-09-22', [
+				...standardNodes,
+				['standard', 'apac'],
+				['flex', 'global']
+			]),
 			...gptTargets('gpt-6-sol', '2026-09-22', [
 				...standardNodes,
 				['flex', 'global'],

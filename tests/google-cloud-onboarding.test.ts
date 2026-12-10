@@ -517,8 +517,10 @@ const openModels: Omit<
 		contextWindowTokens: 262144,
 		id: 'google-cloud-gemma-4-26b-a4b',
 		inputModalities: ['text', 'image', 'video'],
+		// Chutes serves more output than Google's server.
 		maxOutputTokens: 32768,
 		modelId: 'gemma-4-26b-a4b',
+		modelMaxOutputTokens: 65536,
 		modelReasoning: 'optional',
 		pricing: geminiPrices('0.15', '0.015', '0.6'),
 		promptCacheMinimumTokens: 1,

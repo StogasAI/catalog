@@ -37,6 +37,7 @@
 			"https://huggingface.co/tencent/Hy4",
 			"https://github.com/TencentCloud/octop-harness/pull/225"
 		],
+		"thinking-machines-lab": ["https://huggingface.co/thinkingmachines"],
 		"z-ai": ["https://huggingface.co/zai-org"]
 	},
 	"providers": {
