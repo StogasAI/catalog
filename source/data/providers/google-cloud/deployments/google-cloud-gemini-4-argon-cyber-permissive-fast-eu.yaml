@@ -17,7 +17,7 @@ deployments:
   stogasByok: false
   # A Google Frontier Cyber Model: Google may keep its prompts and responses in the project for up
   # to 30 days to monitor abuse, under any agreement. Reviewed 2026-12-03:
-  # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+  # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
   overrides:
     accountOptions:
       google-zero-data-retention: false

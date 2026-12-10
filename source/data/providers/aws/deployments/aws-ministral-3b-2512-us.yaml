@@ -14,6 +14,9 @@ deployments:
     model: mistral.ministral-3-3b-instruct
     inferenceGeo: us
     regions: [us-east-1, us-east-2, us-west-2]
+  # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html
+  retirementDate: 2027-04-25
   overrides:
     # The model card states a 128K window, half of the model's own.
     contextWindowTokens: 131072

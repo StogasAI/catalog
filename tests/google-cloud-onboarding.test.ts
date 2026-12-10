@@ -682,6 +682,14 @@ const muse: Pick<
 		}
 	},
 	{
+		capabilities: { ...museCapabilities, toolChoiceNone: false },
+		id: 'google-cloud-muse-ember-1.1',
+		maxOutputTokens: 524288,
+		modelId: 'muse-ember-1.1',
+		modelReasoningEfforts: [...museEfforts, 'max'],
+		pricing: geminiPrices('0.07', '0.002', '0.35')
+	},
+	{
 		capabilities: museCapabilities,
 		id: 'google-cloud-muse-spark-1.3',
 		maxOutputTokens: 1048576,

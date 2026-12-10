@@ -31,7 +31,6 @@
 			"https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16/blob/77df655d5e9f8362164ed14dd8b48f8bce657498/tokenizer.json"
 		],
 		"openai": ["https://developers.openai.com/api/docs/models"],
-		"openuncensored": ["https://huggingface.co/OpenUncensored"],
 		"orcarouter": ["https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored"],
 		"spacex": ["https://docs.x.ai/docs/models", "https://x.ai/news"],
 		"tencent": [

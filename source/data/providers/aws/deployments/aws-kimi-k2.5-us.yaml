@@ -13,6 +13,9 @@ deployments:
     model: moonshotai.kimi-k2.5
     inferenceGeo: us
     regions: [us-east-1, us-east-2, us-west-2]
+  # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k2-5.html
+  retirementDate: 2027-04-25
   overrides:
     # No page states how Bedrock turns this model's reasoning on. For the three models with a
     # reasoning switch that it runs the same way, it answered without reasoning when a request

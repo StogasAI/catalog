@@ -53,7 +53,7 @@ routes:
   # Google may keep the prompts of a Gemini model other than its Frontier Models for up to 90 days to
   # monitor abuse, and caches inputs for up to 24 hours until the project turns caching off. It names
   # no place for the cache, and the global endpoint has no region.
-  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
   # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
   dataHandling:
     retentionDays: 90

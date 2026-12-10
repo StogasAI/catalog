@@ -478,7 +478,9 @@ for (const { profile, global, us, ...facts } of [
 		modelId: 'ergo',
 		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
 		profile: 'amazon.ergo-1.0',
-		us: kimiPrices('1.1', '0.033', '1.375', '3.3')
+		us: kimiPrices('1.1', '0.033', '1.375', '3.3'),
+		// Bedrock takes temperature only at 1 and top_p only at 0.99.
+		withoutSampling: ['temperature', 'topP']
 	},
 	{
 		authorId: 'z-ai',
@@ -671,6 +673,7 @@ for (const expected of [
 		inputModalities: ['text', 'image', 'video'],
 		maxOutputTokens: 262144,
 		modelId: 'kimi-k2.5',
+		retirementDate: '2027-04-25',
 		pricing: tokens('0.6', '3'),
 		upstream: 'moonshotai.kimi-k2.5',
 		withoutSampling: ['logitBias']
@@ -693,6 +696,7 @@ for (const expected of [
 		maxOutputTokens: 131072,
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-14b-2512',
+		retirementDate: '2027-04-25',
 		pricing: tokens('0.2', '0.2'),
 		upstream: 'mistral.ministral-3-14b-instruct',
 		withoutSampling: ['logitBias']
@@ -705,6 +709,7 @@ for (const expected of [
 		maxOutputTokens: 131072,
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-8b-2512',
+		retirementDate: '2027-04-25',
 		pricing: tokens('0.15', '0.15'),
 		upstream: 'mistral.ministral-3-8b-instruct',
 		withoutSampling: ['logitBias']
@@ -717,6 +722,7 @@ for (const expected of [
 		maxOutputTokens: 131072,
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-3b-2512',
+		retirementDate: '2027-04-25',
 		pricing: tokens('0.1', '0.1'),
 		upstream: 'mistral.ministral-3-3b-instruct',
 		withoutSampling: ['logitBias']
@@ -778,6 +784,7 @@ for (const expected of [
 		contextWindowTokens: 202752,
 		maxOutputTokens: 131072,
 		modelId: 'glm-5',
+		retirementDate: '2027-04-25',
 		pricing: tokens('1', '3.2'),
 		upstream: 'zai.glm-5',
 		withoutSampling: ['logitBias']

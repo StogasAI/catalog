@@ -41,7 +41,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 115, providers: 6, routes: 24, deployments: 812 });
+		).toEqual({ authors: 17, models: 115, providers: 6, routes: 24, deployments: 811 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -1092,18 +1092,28 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules the Ultrafast launch price of the GPT-6.2 models', () => {
+	test('schedules the launch prices of GPT-6.2 Ultrafast and Muse Ember 1.1', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
-		// OpenAI charges half the list price until March 1, 2027, Pacific time.
+		// OpenAI charges half the list price until March 1, 2027, and Google nothing for Muse Ember
+		// 1.1 from December 8 through December 15, 2026, Pacific time.
 		expect(catalog.schedule.map(({ start }) => start)).toEqual([
 			'2026-11-18T00:00:00Z',
+			'2026-12-08T08:00:00Z',
+			'2026-12-16T08:00:00Z',
 			'2027-03-01T08:00:00Z'
 		]);
 		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
+		const ember = 'google-cloud-muse-ember-1.1';
 		expect(
 			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([ultrafast, []]);
+		).toEqual([ultrafast, [ember, ...ultrafast], ultrafast, []]);
 		expect(catalog.schedule.at(-1)!.graph).toEqual({});
+		const free = { per_mill_tokens: '0' };
+		expect(catalog.schedule[1]!.graph.deployments![ember]!.pricing).toEqual({
+			cached_input_tokens: free,
+			input_tokens: free,
+			output_tokens: free
+		});
 		// Each launch price is half of the list price.
 		const dated = catalog.schedule[0]!.graph.deployments!;
 		for (const id of ultrafast) {

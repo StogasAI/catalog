@@ -1,0 +1,21 @@
+# Meta's model pages state the window, the output ceiling and text, image, video, audio and PDF
+# input, which Muse Ember 1.1 shares with 1.0. The model always reasons, at minimal to max, max by
+# default, and takes the request body of 1.0, without frequency_penalty or presence_penalty.
+# Reviewed 2026-12-10: https://dev.meta.ai/docs/muse-ember and https://dev.meta.ai/docs/reasoning.
+# Released 2026-12-07: https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1
+models:
+  authorId: meta
+  name: Muse Ember 1.1
+  groupIds: [muse-ember]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 524288
+  inputModalities: [text, image, audio, video]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [minimal, low, medium, high, xhigh, max]
+  reasoningDefault: max
+  sampling:
+    frequencyPenalty: false
+    presencePenalty: false
+  openWeights: false
+  releaseDate: 2026-12-07

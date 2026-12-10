@@ -6,8 +6,8 @@
 # https://research.meta.ai/blog/muse-ember
 models:
   authorId: meta
-  name: Muse Ember
-  groupIds: [muse]
+  name: Muse Ember 1.0
+  groupIds: [muse-ember]
   contextWindowTokens: 1048576
   # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
   # context window (capture google-cloud/responses-limits).

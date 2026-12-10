@@ -13,6 +13,12 @@ deployments:
     model: us.amazon.ergo-1.0
     inferenceGeo: us
   overrides:
+    # Bedrock takes temperature only at 1 and top_p only at 0.99, the values that Amazon's card for
+    # the weights recommends, and answers 400 to any other, as LiteLLM found on December 4, 2026:
+    # https://github.com/BerriAI/litellm/pull/57002
+    sampling:
+      temperature: false
+      topP: false
     # No request has shown that Ergo reads a file on Bedrock, which answers 200 for a file that
     # some of its models never see (capture aws/chat-completions-in-region-files).
     documentFormats:

@@ -45,7 +45,7 @@ providers:
     # Haiku 5.5 and later models; the Fable models share already. Reviewed 2026-12-04:
     # https://support.claude.com/en/articles/14604842-cyber-verification-program,
     # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program,
-    # https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring and
+    # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring and
     # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
@@ -81,7 +81,7 @@ providers:
     # keeps the logs of its Frontier Models for up to 30 days under any agreement, so their
     # deployments leave the option out. Reviewed 2026-12-03:
     # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-    # and https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring
+    # and https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
     - id: google-zero-data-retention
       name: Google zero data retention
       routes: [google-cloud-agent-platform-generate-content]
