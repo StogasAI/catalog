@@ -20,13 +20,13 @@ The models, providers, deployments, prices, and data handling facts that the Sto
 
 ## Use it in your project
 
-Install the package from this repository. It reads the catalog without dependencies:
+Install the package from this repository with npm, pnpm, Yarn or Bun. It reads the catalog without dependencies:
 
 ```sh
-npm install github:StogasAI/catalog
+npm install @stogas/catalog@github:StogasAI/catalog
 ```
 
-pnpm and Bun take the same specifier. To pin the data, add a tag or a commit, such as `github:StogasAI/catalog#catalog-v46`.
+`pnpm add`, `yarn add` and `bun add` take the same specifier. To pin the data, end it with `#` and a release tag or a full commit hash. Yarn 4 installs from GitHub only after you add `https://github.com/StogasAI/catalog.git` to `approvedGitRepositories` in `.yarnrc.yml`.
 
 ```js
 import { catalogAt, readGeneratedCatalog } from '@stogas/catalog';
@@ -68,7 +68,7 @@ for part in catalog["parts"]:
     deployments.update(json.loads(data)["graph"]["deployments"])
 ```
 
-Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. A part's `graph` holds the full `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the dated periods that change records for a time, such as a promotional price, which `catalogAt` applies in JavaScript.
+Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. For the catalog that Stogas routes with now, request `https://api.stogas.ai/v1/catalog` and each part at `/v1/catalog/parts/{sha256}`. A part's `graph` holds the full `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the dated periods that change records for a time, such as a promotional price, which `catalogAt` applies in JavaScript.
 
 ## Develop
 
