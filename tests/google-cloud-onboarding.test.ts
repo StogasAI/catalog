@@ -408,8 +408,9 @@ const gemini: {
 		multiRegions: ['us'],
 		requiredAccountOptions: ['gemini-3.8-flash-cyber-access'],
 		stogasByok: false,
-		// Google runs neither URL context nor Grounding with Google Maps for the model.
-		withoutHostedTools: ['web_fetch', 'google_maps'],
+		// Google runs neither URL context, Grounding with Google Maps nor grounding with a data store
+		// for the model.
+		withoutHostedTools: ['web_fetch', 'google_maps', 'vertex_ai_search'],
 		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
 	}
 ];
@@ -763,6 +764,11 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		tool: 'google_maps'
+	},
+	{
+		dataHandling: { processingLocation: 'unknown' },
+		pricing: { google_vertex_ai_search_calls: { per_1k_calls: '2.5' } },
+		tool: 'vertex_ai_search'
 	}
 ];
 

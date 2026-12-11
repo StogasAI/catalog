@@ -68,6 +68,7 @@ type HostedToolContract = {
 		| 'code_interpreter'
 		| 'enterprise_web_search'
 		| 'google_maps'
+		| 'vertex_ai_search'
 		| 'mcp'
 		| 'web_fetch'
 		| 'web_search';

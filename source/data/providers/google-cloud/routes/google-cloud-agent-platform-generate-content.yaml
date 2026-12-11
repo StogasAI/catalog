@@ -75,7 +75,7 @@ routes:
   dataHandling:
     retentionDays: 90
   # Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
-  # for Enterprise and Grounding with Google Maps.
+  # for Enterprise, Grounding with Google Maps and grounding with a data store of Agent Search.
   hostedTools:
     # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a
     # month for each billing account, and no tokens for the results. It keeps the queries for up to
@@ -129,3 +129,16 @@ routes:
         storageLocation: unknown
         retentionDays: 30
         zeroDataRetention: false
+    # Grounding with Agent Search reads a data store or a search app in the customer's own project,
+    # which the request names. Google bills each request that it grounds at $2.50 for 1,000 and no
+    # tokens for what it retrieved (capture google-cloud/generate-content-data-store), and bills
+    # the data store's index to the project by size, which no request measures. The search runs
+    # where the data store is, which the request's deployment does not state.
+    # Reviewed 2026-12-10: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-vertex-ai-search
+    # and https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+    - tool: vertex_ai_search
+      pricing:
+        google_vertex_ai_search_calls:
+          per_1k_calls: '2.5'
+      dataHandling:
+        processingLocation: unknown

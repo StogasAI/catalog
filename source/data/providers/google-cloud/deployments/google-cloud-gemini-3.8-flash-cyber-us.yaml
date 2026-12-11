@@ -14,12 +14,13 @@ deployments:
   # customer can send it requests through Stogas within those terms. Reviewed 2026-12-04:
   # https://cloud.google.com/terms/service-terms
   stogasByok: false
-  # Google runs neither URL context nor Grounding with Google Maps for the model. Reviewed
-  # 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-cyber
+  # Google runs neither URL context, Grounding with Google Maps nor grounding with a data store
+  # for the model. Reviewed 2026-12-10: https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-cyber
   overrides:
     hostedTools:
       web_fetch: false
       google_maps: false
+      vertex_ai_search: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.65'
