@@ -19,10 +19,7 @@ test('the package holds the generated catalog and every module that it exports',
 	const { exports } = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')) as {
 		exports: Record<string, string>;
 	};
-	// The viewer is the editor's TypeScript, which the dashboard builds from this checkout.
-	const modules = Object.entries(exports)
-		.filter(([name]) => !name.startsWith('./viewer'))
-		.map(([, target]) => normalize(target));
+	const modules = Object.values(exports).map((target) => normalize(target));
 	const seen = new Set<string>();
 	while (modules.length) {
 		const module = modules.pop()!;
