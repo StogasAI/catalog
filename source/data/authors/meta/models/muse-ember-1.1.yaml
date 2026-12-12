@@ -19,3 +19,4 @@ models:
     presencePenalty: false
   openWeights: false
   releaseDate: 2026-12-07
+  succeeds: muse-ember-1.0

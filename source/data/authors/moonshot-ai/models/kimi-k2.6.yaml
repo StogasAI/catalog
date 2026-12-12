@@ -10,3 +10,4 @@ models:
   openWeights: true
   weightsUrl: https://huggingface.co/moonshotai/Kimi-K2.6
   releaseDate: 2026-04-20
+  succeeds: kimi-k2.5

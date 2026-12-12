@@ -2108,6 +2108,21 @@ function compileGraph(source, places, companies) {
 		}
 	}
 
+	/**
+	 * A model's line: its name, or an alias, without the version number. A parameter count, such as
+	 * 27B or A3B, is a size and stays.
+	 */
+	function modelLine(name) {
+		return name
+			.split(/[\s-]+/)
+			.flatMap((word) => {
+				if (/^(\d+(\.\d+)*[bkt]|a\d+b)$/i.test(word)) return [word.toLowerCase()];
+				const rest = word.replace(/\d+(\.\d+)*$/, '');
+				return rest ? [rest.toLowerCase()] : [];
+			})
+			.join(' ');
+	}
+
 	function validateAliasCount(aliases, kind, id) {
 		if (aliases.length > maxAliasesPerNode) {
 			throw new Error(`${kind} ${id}: select at most ${maxAliasesPerNode} aliases`);
@@ -2166,7 +2181,21 @@ function compileGraph(source, places, companies) {
 		if ((model.openWeights === true) !== (model.weightsUrl !== null)) {
 			throw new Error(`${modelId}: state weightsUrl exactly when openWeights is true`);
 		}
-		if (model.succeeds !== null) {
+		if (model.succeeds === null) {
+			// The author's names say what a model follows, so a later version of a line states it.
+			const lines = new Set([model.name, ...model.aliases].map(modelLine));
+			const earlier = Object.entries(graph.models).find(
+				([, other]) =>
+					other.authorId === model.authorId &&
+					other.releaseDate < model.releaseDate &&
+					lines.has(modelLine(other.name))
+			);
+			if (earlier) {
+				throw new Error(
+					`${modelId}: state succeeds, because ${earlier[0]} is an earlier version of its line`
+				);
+			}
+		} else {
 			const earlier = graph.models[model.succeeds];
 			// A version follows an earlier one of its author, so the links form no loop.
 			if (

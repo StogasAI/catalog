@@ -18,4 +18,5 @@ models:
   # Reviewed 2026-11-15: https://developers.openai.com/api/docs/guides/prompt-caching
   promptCacheMinimumTokens: 1024
   releaseDate: 2026-07-09
+  succeeds: gpt-5.5-2026-04-23
   knowledgeCutoff: 2026-02-16

@@ -885,6 +885,31 @@ describe('catalog source compiler invariants', () => {
 				'succeeds must name a model of the same author that was released earlier'
 			],
 			[
+				'a later version of a line that names no earlier one',
+				(source: Source) => {
+					const models: Record<string, object> = source.graph.models;
+					models['gpt-test-2'] = {
+						...models['gpt-test'],
+						name: 'GPT Test 2',
+						releaseDate: '2026-02-02'
+					};
+				},
+				'gpt-test-2: state succeeds, because gpt-test is an earlier version of its line'
+			],
+			[
+				'a model whose alias continues an earlier line',
+				(source: Source) => {
+					const models: Record<string, object> = source.graph.models;
+					models['gpt-next-sol'] = {
+						...models['gpt-test'],
+						name: 'GPT Next Sol',
+						aliases: ['gpt-test-2'],
+						releaseDate: '2026-02-02'
+					};
+				},
+				'gpt-next-sol: state succeeds, because gpt-test is an earlier version of its line'
+			],
+			[
 				'invalid knowledge cutoff',
 				(source: Source) => (source.graph.models['gpt-test'].knowledgeCutoff = '2026-13-01'),
 				'knowledgeCutoff is invalid'
