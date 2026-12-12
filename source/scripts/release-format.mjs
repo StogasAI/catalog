@@ -72,7 +72,7 @@ export function catalogManifest(repositoryRoot, sequenceInput) {
 	return {
 		minimum_gateway_sequence: gatewayReleaseSequence(releasePolicy.minimum_gateway_release),
 		artifacts,
-		schema: 'stogas.catalog.release.v2',
+		schema: 'stogas.catalog.release.v1',
 		sequence,
 		source
 	};
@@ -109,7 +109,7 @@ export function parseCatalogReleaseManifest(value) {
 	const sequence = (input) => Number.isSafeInteger(input) && input > 0;
 	if (
 		!hasKeys(value, ['artifacts', 'minimum_gateway_sequence', 'schema', 'sequence', 'source']) ||
-		value.schema !== 'stogas.catalog.release.v2' ||
+		value.schema !== 'stogas.catalog.release.v1' ||
 		!sequence(value.sequence) ||
 		!sequence(value.minimum_gateway_sequence) ||
 		!hasKeys(value.source, ['commit', 'repository', 'sha256', 'tag']) ||

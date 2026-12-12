@@ -189,7 +189,7 @@ describe('catalog release metadata', () => {
 			expect(Object.keys(envelope).sort()).toEqual(['document', 'gitlab_provenance', 'provenance']);
 			expect(envelope.provenance).toEqual(proof);
 			expect(envelope.gitlab_provenance).toEqual(gitlabProof);
-			expect(envelope.document.schema).toBe('stogas.catalog.release.v2');
+			expect(envelope.document.schema).toBe('stogas.catalog.release.v1');
 			const { minimum_gateway_release } = JSON.parse(
 				readFileSync('source/release-policy.json', 'utf8')
 			);
@@ -249,7 +249,7 @@ describe('catalog release metadata', () => {
 				},
 				{ ...envelope, manifest: envelope.document },
 				{ ...envelope, document: { ...envelope.document, extra: true } },
-				{ ...envelope, document: { ...envelope.document, schema: 'stogas.catalog.release.v1' } },
+				{ ...envelope, document: { ...envelope.document, schema: 'stogas.catalog.v1' } },
 				{
 					...envelope,
 					document: { ...envelope.document, source: { ...source, tree: source.commit } }

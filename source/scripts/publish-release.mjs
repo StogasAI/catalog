@@ -296,7 +296,7 @@ function verifyIndependentBuild(proposalRoot) {
 function parseEnvelope(path) {
 	const envelope = parseCatalogReleaseEvidence(parseJsonFile(path));
 	if (
-		envelope.document?.schema !== 'stogas.catalog.release.v2' ||
+		envelope.document?.schema !== 'stogas.catalog.release.v1' ||
 		envelope.document.sequence !== sequence
 	) {
 		throw new Error('Generated catalog release is invalid.');
