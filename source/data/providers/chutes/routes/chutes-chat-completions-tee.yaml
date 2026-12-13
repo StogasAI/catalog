@@ -34,4 +34,4 @@ routes:
   dataHandling:
     endToEndEncrypted: true
     tee: true
-  notes: Independent network operators supply the GPUs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that Chutes' evidence does not cover.
+  notes: Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover.
