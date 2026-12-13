@@ -1,0 +1,24 @@
+models:
+  authorId: openai
+  name: GPT-6.3 Astra
+  groupIds: [gpt-6.3, gpt-6-astra]
+  contextWindowTokens: 1050000
+  maxInputTokens: 922000
+  maxOutputTokens: 128000
+  inputModalities: [text, image, audio]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  reasoningEffortsByInterface:
+    chat_completions: [low, medium, high, xhigh]
+  openWeights: false
+  # OpenAI takes these only at reasoning effort none, which this model lacks.
+  # Reviewed 2026-12-13: https://developers.openai.com/api/docs/guides/latest-model
+  sampling:
+    temperature: false
+    topP: false
+  # Reviewed 2026-12-13: https://developers.openai.com/api/docs/guides/prompt-caching
+  promptCacheMinimumTokens: 1024
+  releaseDate: 2026-12-11
+  succeeds: gpt-6.2-astra
+  knowledgeCutoff: 2026-05-18

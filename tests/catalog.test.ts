@@ -41,7 +41,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 117, providers: 6, routes: 24, deployments: 819 });
+		).toEqual({ authors: 18, models: 118, providers: 6, routes: 24, deployments: 826 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -989,7 +989,7 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('publishes exact GPT-6 tier prices and Ultrafast only for the Astra and newer Sol models', () => {
+	test('publishes exact GPT-6 tier prices and Ultrafast only for the models that OpenAI offers it on', () => {
 		const deployments = catalog.graph.deployments;
 		expect(
 			Object.fromEntries(
@@ -1012,7 +1012,8 @@ describe('compiled catalog', () => {
 			'gpt-6.1-sol': ['2', '0.1', '10'],
 			'gpt-6.1-terra': ['1', '0.05', '5'],
 			'gpt-6.2-astra': ['8', '0.4', '40'],
-			'gpt-6.2-sol': ['2', '0.1', '10']
+			'gpt-6.2-sol': ['2', '0.1', '10'],
+			'gpt-6.3-astra': ['8', '0.4', '40']
 		} as const;
 		const tierScale = {
 			standard: [1n, 1n],
@@ -1060,7 +1061,7 @@ describe('compiled catalog', () => {
 			if (chat) expect(chat.reasoningEfforts).toEqual(['low', 'medium', 'high', 'xhigh']);
 			checked.push(deploymentId);
 		}
-		expect(checked).toHaveLength(75);
+		expect(checked).toHaveLength(82);
 	});
 
 	test('puts each place in every place that holds all of its countries, and in no other', () => {
