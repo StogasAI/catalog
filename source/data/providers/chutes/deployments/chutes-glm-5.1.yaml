@@ -10,6 +10,6 @@ deployments:
     input_tokens:
       per_mill_tokens: '0.94'
     cached_input_tokens:
-      per_mill_tokens: '0.141'
+      per_mill_tokens: '0.17014'
     output_tokens:
       per_mill_tokens: '2.95'

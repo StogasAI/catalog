@@ -5,6 +5,9 @@ deployments:
     model: moonshotai/Kimi-K2.6-TEE
     chuteId: aac09863-35b4-5d9b-9b67-6e6a9d54273a
     gpuCount: 8
+  # Chutes deleted the chute after the drift check of December 10, 2026 and before that of
+  # December 13, so this is the earliest date that cannot stop the record before Chutes did.
+  retirementDate: 2026-12-12
   weightPrecision: int4
   pricing:
     input_tokens:

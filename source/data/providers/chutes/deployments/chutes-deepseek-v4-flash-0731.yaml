@@ -5,6 +5,9 @@ deployments:
     model: deepseek-ai/DeepSeek-V4-Flash-0731-TEE
     chuteId: b4d58772-e72b-55d1-9d73-d30dff6d2ed8
     gpuCount: 8
+  # Chutes deleted the chute after the drift check of December 10, 2026 and before that of
+  # December 13, so this is the earliest date that cannot stop the record before Chutes did.
+  retirementDate: 2026-12-12
   weightPrecision: fp8
   pricing:
     input_tokens:

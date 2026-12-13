@@ -11,8 +11,8 @@ deployments:
       seed: false
   pricing:
     input_tokens:
-      per_mill_tokens: '0.0433'
+      per_mill_tokens: '0.032'
     cached_input_tokens:
-      per_mill_tokens: '0.011691'
+      per_mill_tokens: '0.00864'
     output_tokens:
-      per_mill_tokens: '0.159'
+      per_mill_tokens: '0.117'
