@@ -4,8 +4,7 @@
 # shares them with Anthropic to monitor abuse, for each model location it enables.
 # Google states nothing else about how long it keeps Claude's data, so retention stays unknown.
 # Sharing reviewed 2026-11-12: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
-# Vertex AI lists no SKUs for this model, so these prices come from the partner model pricing page,
-# reviewed 2026-11-10: https://cloud.google.com/model-garden/partner-models/pricing
+# Prices from Vertex AI's SKUs (service C7E2-9256-1C43).
 # Reviewed 2026-11-10: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#global-multi-region-and-regional-endpoints
 # and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2
 deployments:

@@ -2397,14 +2397,16 @@ function compileGraph(source, places, companies) {
 				)) ||
 			// Anthropic takes no inference geography for models before Claude 4.6, only global and us
 			// for the others, and Fast only where it runs the model itself. Google runs Gemini at its
-			// Flex and Priority tiers on generateContent alone.
+			// Flex and Priority tiers on generateContent, and Claude at Fast on the Messages API.
 			((providerId === 'aws' || providerId === 'google-cloud') &&
 				(hosting === 'anthropic'
 					? [undefined, 'global', 'us'].includes(deployment.upstream.inferenceGeo)
 					: selectorKeys.includes('inferenceGeo') &&
 						(deployment.upstream.serviceTier === undefined ||
 							(hosting === 'google' &&
-								deployment.routeIds.join() === 'google-cloud-agent-platform-generate-content'))) &&
+								(deployment.routeIds.join() === 'google-cloud-agent-platform-generate-content' ||
+									(deployment.routeIds.join() === 'google-cloud-agent-platform-messages' &&
+										deployment.upstream.serviceTier === 'fast'))))) &&
 				selectorKeys.every(
 					(key) =>
 						['inferenceGeo', 'model', 'serviceTier'].includes(key) ||

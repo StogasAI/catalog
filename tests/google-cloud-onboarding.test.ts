@@ -69,17 +69,23 @@ const singleRegions = {
 
 // Agent Platform's prices for each model: the global endpoint's first, then the us and eu
 // multi-regions', which cost 10 percent more. Older models have no multi-region endpoint and run in
-// single regions instead, at the same premium.
+// single regions instead, at the same premium. Fast mode runs at the global endpoint and the
+// multi-regions.
 const agentPlatform: {
 	model: ClaudeModelId;
 	global: Prices;
 	regional?: Prices;
 	regions?: (keyof typeof singleRegions)[];
+	fast?: { global: Prices; regional: Prices };
 }[] = [
 	{
 		model: 'claude-fable-5-2',
 		global: tokenPrices('8', '0.2', '10', '16', '40'),
-		regional: tokenPrices('8.8', '0.22', '11', '17.6', '44')
+		regional: tokenPrices('8.8', '0.22', '11', '17.6', '44'),
+		fast: {
+			global: tokenPrices('16', '0.4', '20', '32', '80'),
+			regional: tokenPrices('17.6', '0.44', '22', '35.2', '88')
+		}
 	},
 	{
 		model: 'claude-fable-5-1',
@@ -152,7 +158,8 @@ function deployment(
 	model: ClaudeModelId,
 	upstream: Record<string, string>,
 	dataHandling: Partial<DataHandlingContract>,
-	pricing: Prices
+	pricing: Prices,
+	serviceTier = 'standard'
 ): ProviderDeploymentContract {
 	return {
 		...claudeModels[model],
@@ -166,12 +173,12 @@ function deployment(
 		hosting: 'google',
 		// Google shares Fable's prompts and responses with Anthropic to monitor abuse.
 		...(model.startsWith('claude-fable-') ? { sharedWith: ['anthropic'] } : {}),
-		upstream: { ...upstream, model, serviceTier: 'standard' }
+		upstream: { ...upstream, model, serviceTier }
 	};
 }
 
 const deployments: ProviderDeploymentContract[] = agentPlatform.flatMap(
-	({ model, global, regional, regions }) => [
+	({ model, global, regional, regions, fast }) => [
 		deployment(`google-cloud-${model}`, model, { inferenceGeo: 'global' }, {}, global),
 		...(regions ?? []).map((region) =>
 			deployment(
@@ -197,6 +204,34 @@ const deployments: ProviderDeploymentContract[] = agentPlatform.flatMap(
 						{ inferenceGeo: 'us' },
 						{ processingLocation: 'US' },
 						regional
+					)
+				]
+			: []),
+		...(fast
+			? [
+					deployment(
+						`google-cloud-${model}-fast`,
+						model,
+						{ inferenceGeo: 'global' },
+						{},
+						fast.global,
+						'fast'
+					),
+					deployment(
+						`google-cloud-${model}-fast-eu`,
+						model,
+						{ inferenceGeo: 'eu' },
+						{ processingLocation: 'eu' },
+						fast.regional,
+						'fast'
+					),
+					deployment(
+						`google-cloud-${model}-fast-us`,
+						model,
+						{ inferenceGeo: 'us' },
+						{ processingLocation: 'US' },
+						fast.regional,
+						'fast'
 					)
 				]
 			: [])
