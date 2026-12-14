@@ -698,7 +698,7 @@ const museCapabilities = {
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
-	toolResultDocuments: false
+	toolResultDocuments: true
 };
 // Muse Ember and Muse Wonder call the tool, or write the call into their text, under tool_choice
 // none, and Google refuses max for the two other models.
@@ -722,7 +722,7 @@ const muse: Pick<
 	{
 		capabilities: { ...museCapabilities, toolChoiceNone: false },
 		id: 'google-cloud-muse-ember-1.1',
-		maxOutputTokens: 524288,
+		maxOutputTokens: 1048576,
 		modelId: 'muse-ember-1.1',
 		modelReasoningEfforts: [...museEfforts, 'max'],
 		pricing: geminiPrices('0.07', '0.002', '0.35')

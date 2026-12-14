@@ -21,8 +21,8 @@ routes:
     extensions: [.pdf]
     mediaTypes: [application/pdf]
   # Google caches a repeated prompt by itself (capture google-cloud/responses-caching). A function
-  # output carries an image that the model reads, and Google refuses a PDF there (capture
-  # google-cloud/responses-files). Google documents only tool_choice auto, but every model called
+  # output carries an image or a PDF that the model reads (capture google-cloud/responses-files).
+  # Google documents only tool_choice auto, but every model called
   # the tool that tool_choice required or named, and Muse Spark 1.3 answered thirty questions in
   # text under none (capture google-cloud/responses-tools).
   capabilities:
@@ -36,7 +36,7 @@ routes:
     toolChoice: true
     toolChoiceNone: true
     toolResultImages: true
-    toolResultDocuments: false
+    toolResultDocuments: true
   # The models apply temperature and top_p. Meta says that its Responses API applies no other
   # sampling field (capture google-cloud/responses-fields).
   # Reviewed 2026-11-22: https://dev.meta.ai/docs/protocols/responses

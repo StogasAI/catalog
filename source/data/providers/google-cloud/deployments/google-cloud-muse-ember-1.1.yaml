@@ -1,6 +1,6 @@
 # Agent Platform's global endpoint. Google states the same route, inputs and efforts as for
-# Muse Ember 1.0, with max as the default effort. No request of ours has tested its features, so the
-# record takes those that 1.0 showed.
+# Muse Ember 1.0, with max as the default effort, and the captures of the route show the same
+# features for both.
 # Vertex AI lists no SKUs for Meta's models, so these prices come from the partner model pricing
 # page, which charges every token at one rate. Reviewed 2026-12-10:
 # https://cloud.google.com/model-garden/partner-models/pricing and
@@ -22,8 +22,8 @@ deployments:
         pricing.output_tokens.per_mill_tokens: '0'
   overrides:
     capabilities:
-      # Muse Ember 1.0 called the tool or wrote the call into its text under tool_choice none
-      # (capture google-cloud/responses-tools).
+      # The model calls the tool or writes the call into its text under tool_choice none (capture
+      # google-cloud/responses-tools).
       toolChoiceNone: false
   pricing:
     input_tokens:
