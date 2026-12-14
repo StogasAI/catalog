@@ -41,7 +41,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 118, providers: 6, routes: 24, deployments: 826 });
+		).toEqual({ authors: 18, models: 118, providers: 6, routes: 25, deployments: 836 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -700,6 +700,16 @@ describe('compiled catalog', () => {
 			'google-cloud-gemini-4-neon-fast-eu',
 			'google-cloud-gemini-4-neon-fast-us',
 			'google-cloud-gemini-4-neon-us',
+			'google-cloud-gpt-6-luna',
+			'google-cloud-gpt-6-luna-us',
+			'google-cloud-gpt-6.1-terra',
+			'google-cloud-gpt-6.1-terra-us',
+			'google-cloud-gpt-6.2-astra',
+			'google-cloud-gpt-6.2-astra-us',
+			'google-cloud-gpt-6.2-sol',
+			'google-cloud-gpt-6.2-sol-us',
+			'google-cloud-gpt-6.3-astra',
+			'google-cloud-gpt-6.3-astra-us',
 			// OpenAI opens its India and United Arab Emirates endpoints through sales.
 			'openai-gpt-5.2-2025-12-11-ae',
 			'openai-gpt-5.5-2026-04-23-ae',

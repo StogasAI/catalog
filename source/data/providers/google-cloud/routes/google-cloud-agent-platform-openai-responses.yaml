@@ -1,0 +1,54 @@
+# OpenAI's GPT models on Agent Platform: OpenAI's Responses API at
+# https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/publishers/openai/v1/responses
+# and at the us multi-region endpoint, which names the model with its bare ID in the body. Google
+# runs the models as managed APIs and serves no other API for them. The gateway sends store: false
+# and serves Chat Completions requests through the route.
+# Google serves no hosted tool for these models, and OpenAI lists text and image input, PDF text,
+# function, custom and namespace tools, structured outputs, reasoning with encrypted content, and
+# implicit and explicit prompt caching. No account of ours has access, so no request of ours has
+# tested the route: the record states what OpenAI and Google document.
+# Reviewed 2026-12-14: https://docs.cloud.google.com/gemini/platform/models/partner-models/openai,
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/openai/responses
+# and https://developers.openai.com/api/docs/guides/google-cloud
+routes:
+  providerId: google-cloud
+  interface: responses
+  acceptedInterfaces: [chat_completions, responses]
+  # Google takes text and images for every model, GPT-6.3 Astra included, which reads audio on
+  # OpenAI's own API. Images arrive inline, and a PDF gives the model its text.
+  inputModalities: [text, image]
+  documentFormats:
+    extensions: [.pdf]
+    mediaTypes: [application/pdf]
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    implicitPromptCaching: true
+    explicitPromptCaching: true
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: true
+    toolResultImages: true
+    toolResultDocuments: false
+  # The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
+  sampling:
+    temperature: true
+    topP: true
+    topK: false
+    frequencyPenalty: true
+    presencePenalty: true
+    repetitionPenalty: false
+    seed: false
+    logitBias: false
+  # Google logs the prompts and responses of these models for up to 30 days in storage that it
+  # owns in the United States, to monitor abuse, and no person reads them. A project that OpenAI
+  # approved for zero data retention has none logged. Neither company says anything about keeping
+  # prompt caches apart between projects.
+  # Reviewed 2026-12-14: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+  # and https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+  dataHandling:
+    storageLocation: US
+    retentionDays: 30
+    isolatedPromptCache: false

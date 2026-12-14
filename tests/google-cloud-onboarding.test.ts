@@ -758,6 +758,102 @@ for (const facts of muse) {
 		upstream: { inferenceGeo: 'global', model: facts.modelId, serviceTier: 'standard' }
 	});
 }
+// OpenAI's GPT models, which Google runs on OpenAI's Responses API at the global endpoint and the
+// United States multi-region endpoint, for the projects that OpenAI approved. Google charges
+// OpenAI's own prices at the global endpoint and 10 percent more at the multi-region one.
+const gptCapabilities = {
+	explicitPromptCaching: true,
+	functionCalling: true,
+	implicitPromptCaching: true,
+	parallelFunctionCalling: true,
+	streaming: true,
+	structuredOutputs: true,
+	systemMessages: true,
+	toolChoice: true,
+	toolChoiceNone: true,
+	toolResultImages: true,
+	toolResultDocuments: false
+};
+const gptPrices = (
+	[input, cacheRead, cacheWrite, output]: [string, string, string, string],
+	[longInput, longCacheRead, longCacheWrite, longOutput]: [string, string, string, string]
+) => ({
+	cache_write_input_tokens: {
+		per_mill_context_gt_272k: longCacheWrite,
+		per_mill_tokens: cacheWrite
+	},
+	cached_input_tokens: { per_mill_context_gt_272k: longCacheRead, per_mill_tokens: cacheRead },
+	input_tokens: { per_mill_context_gt_272k: longInput, per_mill_tokens: input },
+	output_tokens: { per_mill_context_gt_272k: longOutput, per_mill_tokens: output }
+});
+const astraPrices = {
+	global: gptPrices(['8', '0.4', '10', '40'], ['16', '0.8', '20', '60']),
+	us: gptPrices(['8.8', '0.44', '11', '44'], ['17.6', '0.88', '22', '66'])
+};
+const gpt: {
+	modelId: string;
+	inputModalities?: string[];
+	prices: { global: Prices; us: Prices };
+	reasoning: 'optional' | 'required';
+}[] = [
+	{
+		// Google takes no audio for the model, which reads it on OpenAI's own API.
+		inputModalities: ['text', 'image', 'audio'],
+		modelId: 'gpt-6.3-astra',
+		prices: astraPrices,
+		reasoning: 'required'
+	},
+	{ modelId: 'gpt-6.2-astra', prices: astraPrices, reasoning: 'required' },
+	{
+		modelId: 'gpt-6.2-sol',
+		prices: {
+			global: gptPrices(['2', '0.1', '2.5', '10'], ['4', '0.2', '5', '15']),
+			us: gptPrices(['2.2', '0.11', '2.75', '11'], ['4.4', '0.22', '5.5', '16.5'])
+		},
+		reasoning: 'required'
+	},
+	{
+		modelId: 'gpt-6.1-terra',
+		prices: {
+			global: gptPrices(['1', '0.05', '1.25', '5'], ['2', '0.1', '2.5', '7.5']),
+			us: gptPrices(['1.1', '0.055', '1.375', '5.5'], ['2.2', '0.11', '2.75', '8.25'])
+		},
+		reasoning: 'optional'
+	},
+	{
+		modelId: 'gpt-6-luna',
+		prices: {
+			global: gptPrices(['0.1', '0.01', '0.125', '0.5'], ['0.2', '0.02', '0.25', '0.75']),
+			us: gptPrices(['0.11', '0.011', '0.1375', '0.55'], ['0.22', '0.022', '0.275', '0.825'])
+		},
+		reasoning: 'optional'
+	}
+];
+for (const { modelId, inputModalities, prices, reasoning } of gpt)
+	for (const [suffix, inferenceGeo] of [
+		['', 'global'],
+		['-us', 'us']
+	] as const)
+		deployments.push({
+			authorId: 'openai',
+			capabilities: gptCapabilities,
+			contextWindowTokens: 1050000,
+			...(inferenceGeo === 'us' && { dataHandling: { processingLocation: 'US' } }),
+			hosting: 'google',
+			id: `google-cloud-${modelId}${suffix}`,
+			inputModalities: inputModalities ?? ['text', 'image'],
+			maxInputTokens: 922000,
+			maxOutputTokens: 128000,
+			modelId,
+			modelReasoning: reasoning,
+			modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+			outputModalities: ['text'],
+			pricing: prices[inferenceGeo],
+			requiredAccountOptions: ['openai-model-access'],
+			retirementDate: null,
+			routeIds: ['google-cloud-agent-platform-openai-responses'],
+			upstream: { inferenceGeo, model: modelId, serviceTier: 'standard' }
+		});
 // Claude on Google Cloud (Anthropic managed) is Anthropic's own API, so each of its deployments
 // serves what Anthropic's does, and it offers every model of the Claude API.
 const platformModels = Object.keys(claudeModels) as ClaudeModelId[];
@@ -950,6 +1046,22 @@ describe('Google Cloud onboarding contract', () => {
 						stogasByok: false
 					},
 					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'openai-model-access',
+						name: 'OpenAI model access',
+						routes: ['google-cloud-agent-platform-openai-responses']
+					},
+					{
+						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },
+						grants: [],
+						group: null,
+						id: 'openai-zero-data-retention',
+						name: 'OpenAI zero data retention',
+						routes: ['google-cloud-agent-platform-openai-responses']
+					},
+					{
 						dataHandling: { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true },
 						grants: [],
 						group: null,
@@ -1053,6 +1165,18 @@ describe('Google Cloud onboarding contract', () => {
 					interface: 'responses',
 					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP']
+				},
+				{
+					capabilities: gptCapabilities,
+					// Google logs prompts and responses for up to 30 days in the United States, and
+					// neither company says anything about keeping prompt caches apart.
+					dataHandling: { isolatedPromptCache: false, retentionDays: 30, storageLocation: 'US' },
+					documentFormats: { extensions: ['.pdf'], mediaTypes: ['application/pdf'] },
+					id: 'google-cloud-agent-platform-openai-responses',
+					inputModalities: ['text', 'image'],
+					interface: 'responses',
+					acceptedInterfaces: ['chat_completions', 'responses'],
+					sampling: ['temperature', 'topP', 'frequencyPenalty', 'presencePenalty']
 				},
 				{
 					capabilities: chatCompletionsCapabilities,

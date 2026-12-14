@@ -76,6 +76,23 @@ providers:
     - id: gemini-4-neon-cyber-access
       name: Gemini 4 Neon cyber access
       routes: [google-cloud-agent-platform-generate-content]
+    # Google serves OpenAI's GPT models only to the projects that OpenAI approved. A customer applies
+    # through its Google Cloud account team, OpenAI reviews the application, and the project then
+    # accepts a private offer and enables each model in Model Garden. Reviewed 2026-12-14:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+    - id: openai-model-access
+      name: OpenAI model access
+      routes: [google-cloud-agent-platform-openai-responses]
+    # Google logs nothing of OpenAI's models for a project that OpenAI approved for zero data
+    # retention, which no request or reply shows. Reviewed 2026-12-14:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+    - id: openai-zero-data-retention
+      name: OpenAI zero data retention
+      routes: [google-cloud-agent-platform-openai-responses]
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
     # Google keeps no Gemini prompt for a project that a Cloud Master Agreement exempts from abuse
     # logging and that turns caching off (disableCache), which no request or reply shows. Google
     # keeps the logs of its Frontier Models for up to 30 days under any agreement, so their

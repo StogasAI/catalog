@@ -2450,15 +2450,17 @@ function compileGraph(source, places, companies) {
 			serviceTier: deployment.upstream.serviceTier ?? 'standard'
 		};
 		// AWS and Google Cloud serve Claude through Anthropic's Messages API, and other models through
-		// routes of their own: OpenAI's format on AWS, and on Google Cloud Gemini's own format or, for
-		// the open models that Google runs, OpenAI's format at one endpoint.
+		// routes of their own: OpenAI's format on AWS, and on Google Cloud Gemini's own format,
+		// OpenAI's format at one endpoint for the open models that Google runs, or the Responses API
+		// of Meta or OpenAI for that company's models.
 		const cloud = providerId === 'aws' || providerId === 'google-cloud';
 		const otherModelRoutes = {
 			aws: ['aws-bedrock-chat-completions'],
 			'google-cloud': [
 				'google-cloud-agent-platform-chat-completions',
 				'google-cloud-agent-platform-generate-content',
-				'google-cloud-agent-platform-meta-responses'
+				'google-cloud-agent-platform-meta-responses',
+				'google-cloud-agent-platform-openai-responses'
 			]
 		}[providerId];
 		const anthropicWire =
@@ -2496,6 +2498,14 @@ function compileGraph(source, places, companies) {
 			// Meta's Responses API sits under Meta's publisher path, which serves no other author.
 			if (routeId === 'google-cloud-agent-platform-meta-responses' && model.authorId !== 'meta') {
 				throw new Error(`${deploymentId}: only Meta's models use the ${routeId} route`);
+			}
+			// OpenAI's Responses API sits under OpenAI's publisher path in the same way. Google runs
+			// OpenAI's open models at the endpoint of the open models instead.
+			if (
+				routeId === 'google-cloud-agent-platform-openai-responses' &&
+				(model.authorId !== 'openai' || model.openWeights)
+			) {
+				throw new Error(`${deploymentId}: only OpenAI's GPT models use the ${routeId} route`);
 			}
 			// The open models' endpoint takes the publisher and model in the body, as
 			// openai/gpt-oss-120b-maas, while generateContent's URL and Meta's body name the model

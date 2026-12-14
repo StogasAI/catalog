@@ -1,0 +1,28 @@
+# Agent Platform's global endpoint, which routes to any region with capacity.
+# Google serves the model in Limited GA to the projects that OpenAI approved, so no request of ours
+# has tested the record: it takes the model's limits and efforts from OpenAI's own API.
+# Vertex AI lists no SKUs for OpenAI's models, so these prices come from the partner model pricing
+# page, which charges every token of a request with more than 272,000 input tokens at the higher
+# rates and states one price for a cache write. Reviewed 2026-12-14:
+# https://cloud.google.com/model-garden/partner-models/pricing and
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+deployments:
+  modelId: gpt-6.3-astra
+  routeIds: [google-cloud-agent-platform-openai-responses]
+  upstream:
+    model: gpt-6.3-astra
+    inferenceGeo: global
+  requiredAccountOptions: [openai-model-access]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '8'
+      per_mill_context_gt_272k: '16'
+    cached_input_tokens:
+      per_mill_tokens: '0.4'
+      per_mill_context_gt_272k: '0.8'
+    cache_write_input_tokens:
+      per_mill_tokens: '10'
+      per_mill_context_gt_272k: '20'
+    output_tokens:
+      per_mill_tokens: '40'
+      per_mill_context_gt_272k: '60'
