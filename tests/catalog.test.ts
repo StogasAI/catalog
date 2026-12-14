@@ -1103,22 +1103,27 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules the launch prices of GPT-6.2 Ultrafast and Muse Ember 1.1', () => {
+	test('schedules launch prices and the cache write price of Gemini 4', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
-		// OpenAI charges half the list price until March 1, 2027, and Google nothing for Muse Ember
-		// 1.1 from December 8 through December 15, 2026, Pacific time.
+		// OpenAI charges half the list price until March 1, 2027, Google nothing for Muse Ember 1.1
+		// from December 8 through December 15, 2026, and Google bills the cache writes of Gemini 4
+		// Neon and Hydrogen from January 12, 2027, all Pacific time.
 		expect(catalog.schedule.map(({ start }) => start)).toEqual([
 			'2026-11-18T00:00:00Z',
 			'2026-12-08T08:00:00Z',
 			'2026-12-16T08:00:00Z',
+			'2027-01-12T08:00:00Z',
 			'2027-03-01T08:00:00Z'
 		]);
 		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
 		const ember = 'google-cloud-muse-ember-1.1';
+		const writes = Object.keys(catalog.graph.deployments)
+			.filter((id) => /^google-cloud-gemini-4-(?:neon|hydrogen)(?:-|$)/.test(id))
+			.sort();
+		expect(writes).toHaveLength(18);
 		expect(
 			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([ultrafast, [ember, ...ultrafast], ultrafast, []]);
-		expect(catalog.schedule.at(-1)!.graph).toEqual({});
+		).toEqual([ultrafast, [ember, ...ultrafast], ultrafast, [...writes, ...ultrafast], writes]);
 		const free = { per_mill_tokens: '0' };
 		expect(catalog.schedule[1]!.graph.deployments![ember]!.pricing).toEqual({
 			cached_input_tokens: free,
@@ -1134,6 +1139,21 @@ describe('compiled catalog', () => {
 					expect(coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * 2n).toBe(
 						coefficient(rate)
 					);
+		}
+		// A cache write costs 1.25 times the input price from its date, and nothing prices one before.
+		for (const id of writes) {
+			const listed = catalog.graph.deployments[id]!.pricing;
+			expect(listed.cache_write_input_tokens, id).toBeUndefined();
+			for (const state of catalog.schedule.slice(3)) {
+				const pricing = state.graph.deployments![id]!.pricing as typeof listed;
+				expect(pricing, id).toEqual({
+					...listed,
+					cache_write_input_tokens: pricing.cache_write_input_tokens!
+				});
+				expect(coefficient(pricing.cache_write_input_tokens!.per_mill_tokens!) * 4n, id).toBe(
+					coefficient(listed.input_tokens!.per_mill_tokens!) * 5n
+				);
+			}
 		}
 	});
 

@@ -9,6 +9,13 @@ deployments:
     model: gemini-4-hydrogen
     inferenceGeo: eu
     serviceTier: fast
+  # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
+  # Reviewed 2026-12-14: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+  periods:
+    - name: 'Paid cache writes'
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing.cache_write_input_tokens.per_mill_tokens: '3.7125'
   pricing:
     input_tokens:
       per_mill_tokens: '2.97'
