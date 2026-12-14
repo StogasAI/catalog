@@ -3,9 +3,10 @@ deployments:
   routeIds: [openai-chat-completions, openai-responses]
   upstream:
     model: gpt-6.3-astra
-  # OpenAI takes audio for this model only on the Responses API, whose audio part the gateway
-  # refuses, so the deployment takes no audio.
-  # Reviewed 2026-12-13: https://developers.openai.com/api/docs/guides/audio-understanding
+  # OpenAI takes audio for this model only on the Responses API and bills it by its length, which
+  # the reply's usage does not count, so the gateway refuses the audio part and the deployment
+  # takes no audio.
+  # Reviewed 2026-12-14: https://developers.openai.com/api/docs/guides/audio-understanding
   overrides:
     inputModalities: [text, image]
   pricing:
