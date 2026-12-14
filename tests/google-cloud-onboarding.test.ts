@@ -1077,7 +1077,6 @@ describe('Google Cloud onboarding contract', () => {
 				stogasManaged: false,
 				dataHandling: providerHandling,
 				companyId: 'google',
-				postQuantumTls: true,
 				headquarteredCountry: 'US',
 				id: 'google-cloud',
 				name: 'Google Cloud',
@@ -1093,6 +1092,7 @@ describe('Google Cloud onboarding contract', () => {
 					},
 					hostedTools: googleClaudeHostedTools,
 					id: 'google-cloud-agent-platform-messages',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
@@ -1112,6 +1112,7 @@ describe('Google Cloud onboarding contract', () => {
 						documents: { pages: 600 }
 					},
 					id: 'google-cloud-anthropic-managed-messages',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
@@ -1150,6 +1151,7 @@ describe('Google Cloud onboarding contract', () => {
 						video: { count: 10, bytes: 256000000, seconds: 2700 }
 					},
 					id: 'google-cloud-agent-platform-generate-content',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image', 'audio', 'video'],
 					interface: 'generate_content',
 					acceptedInterfaces: ['chat_completions', 'responses'],
@@ -1161,6 +1163,7 @@ describe('Google Cloud onboarding contract', () => {
 					dataHandling: { isolatedPromptCache: false },
 					documentFormats: { extensions: ['.pdf'], mediaTypes: ['application/pdf'] },
 					id: 'google-cloud-agent-platform-meta-responses',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'responses',
 					acceptedInterfaces: ['chat_completions', 'responses'],
@@ -1173,6 +1176,7 @@ describe('Google Cloud onboarding contract', () => {
 					dataHandling: { isolatedPromptCache: false, retentionDays: 30, storageLocation: 'US' },
 					documentFormats: { extensions: ['.pdf'], mediaTypes: ['application/pdf'] },
 					id: 'google-cloud-agent-platform-openai-responses',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'responses',
 					acceptedInterfaces: ['chat_completions', 'responses'],
@@ -1184,6 +1188,7 @@ describe('Google Cloud onboarding contract', () => {
 					dataHandling: { isolatedPromptCache: false },
 					documentFormats: { extensions: [], mediaTypes: [] },
 					id: 'google-cloud-agent-platform-chat-completions',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'chat_completions',
 					acceptedInterfaces: ['chat_completions', 'responses'],

@@ -67,6 +67,11 @@ package catalog
 	// stream that the client stops for no more than its last report. The gateway then stops the
 	// provider call when the client stops, and bills the usage that the stream reported.
 	supportsCancellation?: true
+	// The gateway reaches the route's API only over TLS 1.3 with a post-quantum hybrid key
+	// exchange, and refuses a connection that would use a classical one. Omitted while any host
+	// of the route lacks a hybrid: the gateway then accepts P-384 there as well. A route that
+	// Stogas does not serve states none, because the gateway makes no connection to it.
+	postQuantumTls?: true
 
 	// Content the route carries to the provider. A deployment accepts the
 	// modalities that both its model and the route accept.

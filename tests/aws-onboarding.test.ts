@@ -882,7 +882,6 @@ describe('AWS onboarding contract', () => {
 				stogasManaged: false,
 				dataHandling: providerHandling,
 				companyId: 'amazon',
-				postQuantumTls: false,
 				headquarteredCountry: 'US',
 				id: 'aws',
 				name: 'AWS',
@@ -955,6 +954,7 @@ describe('AWS onboarding contract', () => {
 						documents: { pages: 600 }
 					},
 					id: 'aws-claude-platform-messages',
+					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']

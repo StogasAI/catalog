@@ -3,6 +3,7 @@ routes:
   endpoint: https://api.chutes.ai/e2e/invoke
   interface: chat_completions
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   inputModalities: [text]
   # Chutes holds no model to tool_choice none, and most of its models call the tool or write the
   # call into their text under it (capture chutes/tool-choice-none).

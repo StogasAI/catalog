@@ -12,6 +12,7 @@ routes:
   providerId: google-cloud
   interface: responses
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   # Google says that the models read text and images but no PDF, audio or video. Every model read a
   # PDF all the same, inline and by URL, and Google fetched images by URL, but refused audio and text
   # files (capture google-cloud/responses-files).

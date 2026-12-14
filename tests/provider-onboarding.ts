@@ -52,6 +52,8 @@ export type ProviderRouteContract = {
 	/** The route is a batch API. */
 	batch?: true;
 	supportsCancellation?: true;
+	/** The gateway refuses a classical key exchange on its connections to the route. */
+	postQuantumTls?: true;
 	hostedTools?: HostedToolContract[];
 	/** The ways of serving that the route withdraws from what its provider offers. */
 	stogasByok?: false;
@@ -148,8 +150,6 @@ export type ProviderOnboardingContract = {
 		dataHandling: DataHandlingContract;
 		companyId: string;
 		headquarteredCountry: string;
-		/** Whether the gateway refuses a classical key exchange on its connections to the provider. */
-		postQuantumTls: boolean;
 		websiteUrl: string;
 		id: string;
 		name: string;
@@ -198,7 +198,6 @@ export function assertProviderOnboardingContract(
 		name: contract.provider.name,
 		companyId: contract.provider.companyId,
 		headquarteredCountry: contract.provider.headquarteredCountry,
-		postQuantumTls: contract.provider.postQuantumTls,
 		websiteUrl: contract.provider.websiteUrl
 	};
 	expect(graph.providers[providerId]).toEqual(provider);
@@ -262,6 +261,7 @@ export function assertProviderOnboardingContract(
 			acceptedInterfaces: route.acceptedInterfaces,
 			batch: route.batch === true,
 			supportsCancellation: route.supportsCancellation === true,
+			postQuantumTls: route.postQuantumTls === true,
 			hostedTools: (route.hostedTools ?? []).map((offer) => ({ dataHandling: {}, ...offer })),
 			providerId,
 			endpoint: route.endpoint ?? null,

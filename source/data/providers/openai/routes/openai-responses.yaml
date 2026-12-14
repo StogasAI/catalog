@@ -3,6 +3,7 @@ routes:
   endpoint: https://api.openai.com/v1/responses
   interface: responses
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   inputModalities: [text, image]
   capabilities:
     streaming: true

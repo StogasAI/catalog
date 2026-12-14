@@ -3,6 +3,7 @@ routes:
   endpoint: https://api.anthropic.com/v1/messages
   interface: messages
   acceptedInterfaces: [chat_completions, responses, messages]
+  postQuantumTls: true
   inputModalities: [text, image]
   capabilities:
     streaming: true

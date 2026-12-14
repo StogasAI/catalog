@@ -590,7 +590,6 @@ describe('Chutes provider onboarding contract', () => {
 				stogasManaged: true,
 				dataHandling,
 				companyId: 'chutes',
-				postQuantumTls: true,
 				headquarteredCountry: 'US',
 				id: 'chutes',
 				name: 'Chutes',
@@ -599,6 +598,7 @@ describe('Chutes provider onboarding contract', () => {
 			routes: [
 				{
 					id: 'chutes-chat-completions-tee',
+					postQuantumTls: true,
 					endpoint: 'https://api.chutes.ai/e2e/invoke',
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],
@@ -611,6 +611,7 @@ describe('Chutes provider onboarding contract', () => {
 				{
 					dataHandling: { endToEndEncrypted: false, trainingUse: null, tee: false },
 					id: 'chutes-chat-completions',
+					postQuantumTls: true,
 					endpoint: 'https://llm.chutes.ai/v1/chat/completions',
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],

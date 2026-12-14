@@ -376,8 +376,7 @@ describe('catalog source compiler invariants', () => {
 			aliases: [],
 			companyId: 'openai',
 			headquarteredCountry: 'US',
-			name: 'OpenAI',
-			postQuantumTls: false
+			name: 'OpenAI'
 		});
 	});
 
@@ -1216,6 +1215,14 @@ describe('catalog source compiler invariants', () => {
 				source.graph.routes['openai-responses'].batch = true;
 			},
 			'openai-responses: a batch route cannot stream'
+		],
+		[
+			'rejects a key exchange stated for a route that the gateway never connects to',
+			(source) => {
+				asBatch(source, 'openai-responses');
+				source.graph.routes['openai-responses'].postQuantumTls = true;
+			},
+			'openai-responses: postQuantumTls is stated for a route that Stogas does not serve'
 		],
 		[
 			'rejects a deployment that withdraws a way that its routes do not offer',

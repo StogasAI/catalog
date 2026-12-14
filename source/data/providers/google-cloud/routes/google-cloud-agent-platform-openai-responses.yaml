@@ -14,6 +14,7 @@ routes:
   providerId: google-cloud
   interface: responses
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   # Google takes text and images for every model, GPT-6.3 Astra included, which reads audio on
   # OpenAI's own API. Images arrive inline, and a PDF gives the model its text.
   inputModalities: [text, image]

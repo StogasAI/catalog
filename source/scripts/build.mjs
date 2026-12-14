@@ -788,7 +788,6 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				{
 					...provider,
 					headquarteredCountry: headquarteredCountry('provider', id, provider.companyId),
-					postQuantumTls: provider.postQuantumTls ?? false,
 					aliases: [...(provider.aliases ?? [])],
 					accountOptions: (provider.accountOptions ?? []).map((option) => ({
 						...option,
@@ -2025,6 +2024,11 @@ function compileGraph(source, places, companies) {
 				// A batch runs a file of requests as one job and returns none of them as a stream.
 				if (route.batch === true && capabilities.streaming === true)
 					throw new Error(`${routeId}: a batch route cannot stream`);
+				// The statement is what the gateway requires of its own connections to the route.
+				if (route.postQuantumTls === true && !STOGAS_MODES.some((mode) => modes[mode]))
+					throw new Error(
+						`${routeId}: postQuantumTls is stated for a route that Stogas does not serve`
+					);
 				validateInputLimits(routeId, route.inputLimits);
 				rejectRedundantOverride(
 					provider.dataHandling,
@@ -2059,6 +2063,7 @@ function compileGraph(source, places, companies) {
 					acceptedInterfaces: [...route.acceptedInterfaces],
 					batch: route.batch === true,
 					supportsCancellation: route.supportsCancellation === true,
+					postQuantumTls: route.postQuantumTls === true,
 					inputModalities: [...route.inputModalities],
 					documentFormats: structuredClone(route.documentFormats),
 					inputLimits: narrowestInputLimits(route.inputLimits),

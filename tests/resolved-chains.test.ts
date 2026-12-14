@@ -84,6 +84,7 @@ test('a chain shows each fact once, as the path runs it', () => {
 		'batch',
 		'endpoint',
 		'interface',
+		'postQuantumTls',
 		'providerId',
 		'retirementDate',
 		'supportsCancellation'

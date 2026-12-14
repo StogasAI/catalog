@@ -5,6 +5,7 @@ routes:
   # A Responses request reaches the models that OpenAI serves on Chat Completions alone, the
   # search models, through this route. Every other model takes it on its Responses route.
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   inputModalities: [text, image, audio]
   capabilities:
     streaming: true
