@@ -60,7 +60,7 @@ routes:
   # for Claude Fable and for OpenAI's models other than gpt-oss and gpt-oss-safeguard, and may
   # store an image that its scan flags as apparent child sexual abuse material, to confirm and
   # report it.
-  # Reviewed 2026-11-20: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # Reviewed 2026-12-14: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
   # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
   # AWS says nothing about keeping the prompt caches of these models apart between accounts.
   # Reviewed 2026-11-20: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html

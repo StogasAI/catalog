@@ -14,7 +14,11 @@ providers:
   # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/
   # Bedrock's own Enterprise Frontier Safeguards is a beta whose controls and retention AWS says
   # can differ from Anthropic's, so no option states it. AWS's API reports none of these.
-  # Reviewed 2026-12-04: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # OpenAI ZDR, the preview program that an account opts in to so that Bedrock keeps nothing of
+  # OpenAI's GPT models, reaches no record here: the only OpenAI models that the catalog lists on
+  # Bedrock are gpt-oss and gpt-oss-safeguard, of which Bedrock keeps nothing without it.
+  # Reviewed 2026-12-14: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
   accountOptions:
     - id: zero-data-retention
       name: Anthropic legacy zero data retention
