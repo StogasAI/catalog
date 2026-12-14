@@ -3058,6 +3058,18 @@ describe('catalog source compiler invariants', () => {
 				)
 			).toEqual(['data-sharing']);
 		});
+		test('an option under the required retention cannot also share content or allow training', () => {
+			for (const worse of [{ sharedWith: ['microsoft'] }, { trainingUse: true }]) {
+				expect(() =>
+					buildCatalog(
+						withOptions((source) => {
+							source.graph.models['gpt-test'].minimumRetentionDays = 30;
+							Object.assign(source.graph.providers.openai.accountOptions![0]!.dataHandling!, worse);
+						})
+					)
+				).toThrow('state the two in separate options');
+			}
+		});
 		test('with an option that covers the retention that the model requires', () => {
 			const source = withOptions((source) => {
 				source.graph.models['gpt-test'].minimumRetentionDays = 30;

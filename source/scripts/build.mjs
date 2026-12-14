@@ -1174,6 +1174,20 @@ function servedFacts(graph, model, deployment, hosting) {
 			dataHandling.retentionDays < model.minimumRetentionDays
 		)
 			dataHandling.retentionDays = model.minimumRetentionDays;
+		// An option under that retention stays off the record whole, which would also hide a company
+		// that it shares content with or a use for training. Such an option states two arrangements.
+		for (const option of graph.providers[route.providerId].accountOptions) {
+			if (
+				option.routes.includes(routeId) &&
+				!option.coversRequiredRetention &&
+				option.dataHandling.retentionDays < model.minimumRetentionDays &&
+				(option.dataHandling.sharedWith?.length || option.dataHandling.trainingUse)
+			) {
+				throw new Error(
+					`${route.providerId}: account option ${option.id} sets a retention under the ${model.minimumRetentionDays} days that a model on ${routeId} requires and also shares content or allows training; state the two in separate options`
+				);
+			}
+		}
 		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's or the
 		// MCP connector's versions after the basic one, so a deployment that another company hosts on
 		// a route that both serve, as Azure does, offers no code execution and runs the first version
