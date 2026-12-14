@@ -35,13 +35,15 @@ providers:
     # project turns it on for each model and location (advancedAiEnabled with
     # dataSharingEnabledProvider ANTHROPIC), and no request field selects it. Google then logs the
     # prompts and responses of every request to that model for up to 30 days and shares them with
-    # Anthropic, as it does for every Fable and Mythos model, unless the project is in Enterprise
-    # Frontier Safeguards. Without the program, Google logs nothing of Claude Opus, Sonnet and
-    # Haiku. The option cannot state the 30 days, because Enterprise Frontier Safeguards removes
-    # them and both options cover Anthropic's own routes, so the Claude route on Agent Platform
-    # leaves retention unknown and the option states only the sharing, which a project in the
-    # program can turn on for any of these models at any time. It covers Claude Opus 4.7, Sonnet 5,
-    # Haiku 5.5 and later models; the Fable models share already. Reviewed 2026-12-04:
+    # Anthropic, as it does for every Fable and Mythos model. Enterprise Frontier Safeguards ends
+    # that logging for the Fable and Mythos models, and for Claude Opus, Sonnet and Haiku with the
+    # program only an arrangement with Google's or Anthropic's account team does. Without the
+    # program, Google logs nothing of Claude Opus, Sonnet and Haiku. The option cannot state the 30
+    # days, because such an arrangement removes them and both options cover Anthropic's own routes,
+    # so the Claude route on Agent Platform leaves retention unknown and the option states only the
+    # sharing, which a project in the program can turn on for any of these models at any time. It
+    # covers Claude Opus 4.7, Sonnet 5, Haiku 5.5 and later models; the Fable models share already.
+    # Reviewed 2026-12-14:
     # https://support.claude.com/en/articles/14604842-cyber-verification-program,
     # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program,
     # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring and

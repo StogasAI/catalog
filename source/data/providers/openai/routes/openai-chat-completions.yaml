@@ -6,7 +6,10 @@ routes:
   # search models, through this route. Every other model takes it on its Responses route.
   acceptedInterfaces: [chat_completions, responses]
   postQuantumTls: true
-  inputModalities: [text, image, audio]
+  # OpenAI's Chat Completions API takes audio only for its audio models, which the catalog does not
+  # list, and refuses it for a model that reads audio on the Responses API (capture
+  # openai/audio-understanding), so the route carries none.
+  inputModalities: [text, image]
   capabilities:
     streaming: true
     functionCalling: true

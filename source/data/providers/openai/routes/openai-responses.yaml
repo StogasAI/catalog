@@ -4,7 +4,10 @@ routes:
   interface: responses
   acceptedInterfaces: [chat_completions, responses]
   postQuantumTls: true
-  inputModalities: [text, image]
+  # An input_audio part holds a data URL or a file ID. OpenAI bills audio as input tokens, 1,200 a
+  # minute, which a reply's input_tokens counts (capture openai/audio-understanding).
+  # Reviewed 2026-12-14: https://developers.openai.com/api/docs/guides/audio-understanding
+  inputModalities: [text, image, audio]
   capabilities:
     streaming: true
     functionCalling: true
@@ -38,6 +41,12 @@ routes:
     documents:
       bytes: 50000000
       totalBytes: 50000000
+    # A data URL of 50 MiB with its base64 encoding holds 37.5 MiB of audio, and a request, with
+    # its earlier turns, 64 MiB.
+    audio:
+      bytes: 39321600
+      totalBytes: 67108864
+      seconds: 1200
   # Native document formats reviewed 2026-10-05: https://developers.openai.com/api/docs/guides/file-inputs#supported-file-types
   # Live checks on 2026-11-13 also read text/tab-separated-values, which the page omits.
   documentFormats:

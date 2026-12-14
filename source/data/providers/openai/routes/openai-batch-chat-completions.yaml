@@ -11,7 +11,7 @@ routes:
   interface: chat_completions
   acceptedInterfaces: [chat_completions]
   batch: true
-  inputModalities: [text, image, audio]
+  inputModalities: [text, image]
   capabilities:
     streaming: false
     functionCalling: true
