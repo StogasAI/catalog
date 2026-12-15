@@ -8,6 +8,10 @@ deployments:
   weightPrecision: fp4
   overrides:
     maxOutputTokens: 65535
+    # The model answered a forced tool_choice in text before its call, or in text alone until the
+    # output limit (capture chutes/tool-choice).
+    capabilities:
+      toolChoice: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.25'

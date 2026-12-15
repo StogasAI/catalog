@@ -4,6 +4,11 @@ deployments:
   upstream:
     model: moonshotai/Kimi-K2.7-Code
     chuteId: 36e54170-0e13-59b7-8aab-8ed348dabd49
+  overrides:
+    # The model answered in text when tool_choice named a function, and required returns 400 in its
+    # thinking mode (capture chutes/tool-choice).
+    capabilities:
+      toolChoice: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.832'

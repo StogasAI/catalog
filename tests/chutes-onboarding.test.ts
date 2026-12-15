@@ -61,6 +61,13 @@ const gpuCounts: Record<string, number> = {
 	'chutes-qwen3.8-27b-uncensored': 1,
 	'chutes-qwen4-35b-a3b': 1
 };
+// The models on confidential instances that answer a forced tool_choice in text.
+const answersForcedChoiceInText = [
+	'chutes-glm-5.1',
+	'chutes-glm-5.2',
+	'chutes-glm-5.3-flash-uncensored',
+	'chutes-kimi-k3'
+];
 const dataHandling = {
 	processingLocation: 'world',
 	storageLocation: 'unknown',
@@ -516,7 +523,8 @@ const deployments: ProviderDeploymentContract[] = [
 			reasoning: 'optional',
 			reasoningEfforts: ['high', 'max']
 		},
-		['2.45', '0.49', '7.7']
+		['2.45', '0.49', '7.7'],
+		{ toolChoice: false }
 	),
 	standard(
 		'chutes-kimi-k2.7-code-unknown-hosted',
@@ -526,7 +534,8 @@ const deployments: ProviderDeploymentContract[] = [
 		'36e54170-0e13-59b7-8aab-8ed348dabd49',
 		{ contextWindowTokens: 262144, maxOutputTokens: 16384 },
 		{ inputModalities: ['text', 'image', 'video'], maxOutputTokens: 16384, reasoning: 'required' },
-		['0.832', '0.167', '3.5']
+		['0.832', '0.167', '3.5'],
+		{ toolChoice: false }
 	),
 	standard(
 		'chutes-qwen3.8-2.4t-a95b-unknown-hosted',
@@ -552,7 +561,8 @@ const deployments: ProviderDeploymentContract[] = [
 		'cb177979-3b79-5508-bcbe-5e7f3f5cec75',
 		{ contextWindowTokens: 1000000, maxInputTokens: 991808, maxOutputTokens: 131072 },
 		{ inputModalities: ['text', 'image', 'video'], reasoning: 'optional' },
-		['2', '0.25', '6']
+		['2', '0.25', '6'],
+		{ toolChoice: false }
 	),
 	standard(
 		'chutes-qwen4-max-unknown-hosted',
@@ -645,7 +655,11 @@ function deployment(
 	const gpuCount = gpuCounts[id];
 	return {
 		authorId,
-		capabilities: { ...capabilities, structuredOutputs },
+		capabilities: {
+			...capabilities,
+			structuredOutputs,
+			toolChoice: !answersForcedChoiceInText.includes(id)
+		},
 		contextWindowTokens: contextTokens,
 		id,
 		inputModalities,
