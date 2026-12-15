@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 import { catalog } from './generated-catalog';
 
 type AzureTarget = {
@@ -821,6 +822,26 @@ describe('Azure provider onboarding contract', () => {
 				output_tokens: { per_mill_tokens: output, per_mill_context_gt_200k: twice(output) }
 			});
 		}
+	});
+
+	test('leaves the retention of newer OpenAI models unknown once modified abuse monitoring ends', () => {
+		// Microsoft ends it on January 15, 2027, which starts first at UTC+14, for GPT-6.2 and every
+		// OpenAI model released after it, and has not described what replaces it.
+		const { deployments, models } = catalogAt(catalog, Date.parse('2027-01-14T10:00:00Z'));
+		const ended = azureDeployments()
+			.filter(([, { modelId }]) => {
+				const model = models![modelId]!;
+				return model.authorId === 'openai' && model.releaseDate >= '2026-11-17';
+			})
+			.map(([id]) => id);
+		expect(ended).toContain('azure-gpt-6.2-sol');
+		for (const id of ended)
+			for (const { accountOptions, dataHandling } of Object.values(deployments![id]!.routes))
+				expect([
+					id,
+					dataHandling.retentionDays,
+					accountOptions.includes('modified-abuse-monitoring')
+				]).toEqual([id, null, false]);
 	});
 
 	test('keeps public regions conservative and does not invent capacity-metered deployments', () => {

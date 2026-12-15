@@ -1103,16 +1103,18 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules launch prices and the cache write price of Gemini 4', () => {
+	test('schedules launch prices, Gemini 4 cache writes and the end of an Azure option', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
 		// OpenAI charges half the list price until March 1, 2027, Google nothing for Muse Ember 1.1
 		// from December 8 through December 15, 2026, and Google bills the cache writes of Gemini 4
-		// Neon and Hydrogen from January 12, 2027, all Pacific time.
+		// Neon and Hydrogen from January 12, 2027, all Pacific time. Microsoft ends modified abuse
+		// monitoring for GPT-6.2 on January 15, 2027, which starts first at UTC+14.
 		expect(catalog.schedule.map(({ start }) => start)).toEqual([
 			'2026-11-18T00:00:00Z',
 			'2026-12-08T08:00:00Z',
 			'2026-12-16T08:00:00Z',
 			'2027-01-12T08:00:00Z',
+			'2027-01-14T10:00:00Z',
 			'2027-03-01T08:00:00Z'
 		]);
 		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
@@ -1121,9 +1123,19 @@ describe('compiled catalog', () => {
 			.filter((id) => /^google-cloud-gemini-4-(?:neon|hydrogen)(?:-|$)/.test(id))
 			.sort();
 		expect(writes).toHaveLength(18);
+		const monitored = ['astra', 'sol'].flatMap((model) =>
+			['', '-apac', '-eu', '-us'].map((zone) => `azure-gpt-6.2-${model}${zone}`)
+		);
 		expect(
 			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([ultrafast, [ember, ...ultrafast], ultrafast, [...writes, ...ultrafast], writes]);
+		).toEqual([
+			ultrafast,
+			[ember, ...ultrafast],
+			ultrafast,
+			[...writes, ...ultrafast],
+			[...monitored, ...writes, ...ultrafast],
+			[...monitored, ...writes]
+		]);
 		const free = { per_mill_tokens: '0' };
 		expect(catalog.schedule[1]!.graph.deployments![ember]!.pricing).toEqual({
 			cached_input_tokens: free,

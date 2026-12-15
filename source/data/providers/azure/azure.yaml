@@ -6,9 +6,11 @@ providers:
   # Microsoft approves a subscription for modified abuse monitoring, and then stores no prompt or
   # completion for human review. The account reports the capability ContentLogging as false, which
   # the gateway reads with each check of a credential. It covers the models that Azure sells and
-  # runs. For each model made available from November 1, 2026, it ends on a date that Microsoft
-  # will announce at least 30 days ahead, and a period on each of the model's deployments then
-  # withdraws the option from that date. Reviewed 2026-11-21:
+  # runs. On January 15, 2027 it ends for GPT-6.2 Astra, GPT-6.2 Sol and every later OpenAI model,
+  # and for another model made available from November 1, 2026 on a date that Microsoft announces at
+  # least 30 days ahead. Microsoft then keeps content under an approach that it has not described,
+  # so a period on each of the model's deployments makes the retention unknown from that date, and
+  # the option leaves the record. Reviewed 2026-12-15:
   # https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
   # Microsoft's product terms include its business associate agreement for a customer that HIPAA
   # covers. Claude in Foundry needs Anthropic's agreement and the HIPAA configuration that Anthropic
