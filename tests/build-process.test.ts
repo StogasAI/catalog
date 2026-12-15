@@ -159,7 +159,7 @@ describe('catalog build process boundaries', () => {
 		expectBuildSuccess(runBuild(root, ['--validate-only']));
 	});
 
-	test('validates and checks without changing artifacts, then cleans only its copied outputs', () => {
+	test('validates, checks and cleans without changing the generated artifacts', () => {
 		const root = catalogCopy();
 		const catalog = readFileSync(join(root, 'generated/catalog.json'), 'utf8');
 
@@ -176,7 +176,7 @@ describe('catalog build process boundaries', () => {
 		);
 		mkdirSync(join(root, 'source/.tmp-catalog-build'));
 		expectBuildSuccess(runBuild(root, ['--clean']));
-		expect(existsSync(join(root, 'generated'))).toBe(false);
+		expect(readFileSync(join(root, 'generated/catalog.json'), 'utf8')).toBe(catalog);
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 

@@ -2781,8 +2781,8 @@ export async function main(argv = process.argv.slice(2)) {
 		throw new Error('--check and --validate-only cannot be combined');
 	}
 
+	// generated/ is tracked, so a clean removes only what a killed build left behind.
 	if (args.has('--clean')) {
-		rmSync(generatedRoot, { force: true, recursive: true });
 		rmSync(tempBuildRoot, { force: true, recursive: true });
 		return;
 	}
