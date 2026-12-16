@@ -550,10 +550,11 @@ describe('Azure provider onboarding contract', () => {
 		// Global input, cached input, and output prices; EU Data Zone price in tenths of Global;
 		// retirement. US Data Zones cost 1.1 times Global, Asia Pacific Data Zones 1.2 times and
 		// Standard in Australia 1.25 times. Microsoft prices 12-hour cache writes in EU Data Zones at
-		// 1.2 times Global for every model.
+		// 1.2 times Global for every model. These are the regular prices; catalog.test.ts checks what
+		// the promotion of GPT-5.6 Sol takes off.
 		const models = {
 			'gpt-5.6-luna': [['0.2', '0.02', '1.2'], 11n, '2028-01-11'],
-			'gpt-5.6-sol': [['4', '0.4', '20'], 11n, '2028-01-11'],
+			'gpt-5.6-sol': [['5', '0.5', '30'], 11n, '2028-01-11'],
 			'gpt-5.6-terra': [['2', '0.2', '12'], 11n, '2028-01-11'],
 			'gpt-6-astra': [['10', '1', '50'], 12n, '2028-01-11'],
 			'gpt-6-luna': [['0.1', '0.01', '0.5'], 12n, '2028-03-11'],
@@ -824,24 +825,22 @@ describe('Azure provider onboarding contract', () => {
 		}
 	});
 
-	test('leaves the retention of newer OpenAI models unknown once modified abuse monitoring ends', () => {
-		// Microsoft ends it on January 15, 2027, which starts first at UTC+14, for GPT-6.2 and every
-		// OpenAI model released after it, and has not described what replaces it.
-		const { deployments, models } = catalogAt(catalog, Date.parse('2027-01-14T10:00:00Z'));
-		const ended = azureDeployments()
-			.filter(([, { modelId }]) => {
-				const model = models![modelId]!;
-				return model.authorId === 'openai' && model.releaseDate >= '2026-11-17';
-			})
-			.map(([id]) => id);
-		expect(ended).toContain('azure-gpt-6.2-sol');
-		for (const id of ended)
-			for (const { accountOptions, dataHandling } of Object.values(deployments![id]!.routes))
-				expect([
-					id,
-					dataHandling.retentionDays,
-					accountOptions.includes('modified-abuse-monitoring')
-				]).toEqual([id, null, false]);
+	test('offers modified abuse monitoring for the OpenAI models that Microsoft offers it for', () => {
+		// Microsoft keeps it for models made available before January 15, 2027, offers it for none
+		// after, and has not described what replaces it, so the retention of a later model is unknown.
+		const { deployments, models } = catalogAt(catalog, Date.parse('2027-02-01T00:00:00Z'));
+		const offered = new Set<string>();
+		for (const [id, { modelId }] of azureDeployments()) {
+			const model = models![modelId]!;
+			if (model.authorId !== 'openai') continue;
+			for (const { accountOptions, dataHandling } of Object.values(deployments![id]!.routes)) {
+				const reaches = accountOptions.includes('modified-abuse-monitoring');
+				if (reaches) offered.add(modelId);
+				if (model.releaseDate >= '2027-01-15')
+					expect([id, dataHandling.retentionDays, reaches]).toEqual([id, null, false]);
+			}
+		}
+		expect(offered).toContain('gpt-6.2-sol');
 	});
 
 	test('keeps public regions conservative and does not invent capacity-metered deployments', () => {

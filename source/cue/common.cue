@@ -100,19 +100,14 @@ package catalog
 
 #WeightPrecision:       "fp32" | "bf16" | "fp16" | "fp8" | "fp6" | "fp4" | "nvfp4" | "mxfp4" | "int8" | "int4"
 
-// A dotted path to a field of the node that owns the period, such as
-// pricing.input_tokens.per_mill_tokens. A key below the first can be an ID, as in
-// overrides.accountOptions.modified-abuse-monitoring.
-#FieldPath: string & =~"^[a-z][A-Za-z0-9_]*([.][a-z0-9][A-Za-z0-9_-]*)*$"
-
-// A dated change to one node, such as a promotion or an announced price change.
-// From start until end, each set path takes its value, null included, and each
-// unset path is removed. An omitted end lasts until the catalog changes. The name
-// tells readers why the facts differ, such as "November output discount".
+// A dated change to one node, such as a promotion or an announced price change. From start until
+// end, the node states the facts in set in place of its own, in the same form: an object changes
+// only the keys that it names, and any other value, null included, replaces the node's whole. An
+// omitted end lasts until the catalog changes. The name tells readers why the facts differ, such
+// as "November output discount". The build validates the catalog that each start and each end give.
 #Period: close({
 	name:  string & !=""
 	start: #Timestamp
 	end?:  #Timestamp
-	set?: close({[#FieldPath]: _})
-	unset?: [#FieldPath, ...#FieldPath]
+	set: {[string]: _}
 })

@@ -7,8 +7,7 @@ deployments:
   # Chutes passes reasoning_effort and the switch in chat_template_kwargs to DeepSeek's chat
   # template, which reasons less at low than at high and not at all with the switch off (capture
   # chutes/deepseek-reasoning-efforts).
-  overrides:
-    contextWindowTokens: 1000000
+  contextWindowTokens: 1000000
   pricing:
     input_tokens:
       per_mill_tokens: '0.85'

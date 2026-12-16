@@ -13,15 +13,14 @@ deployments:
     model: us.zai.glm-5.3
     inferenceGeo: us
   requiredAccountOptions: [glm-5.3-access]
-  overrides:
-    # Without an effort GLM 5.3 reasons at max on Bedrock, by its model card.
-    reasoningDefault: max
-    promptCacheMinimumTokens: 1024
-    # No request has shown that GLM 5.3 reads a file on Bedrock, which answers 200 for a file that
-    # some of its models never see (capture aws/chat-completions-in-region-files).
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  # Without an effort GLM 5.3 reasons at max on Bedrock, by its model card.
+  reasoningDefault: max
+  promptCacheMinimumTokens: 1024
+  # No request has shown that GLM 5.3 reads a file on Bedrock, which answers 200 for a file that
+  # some of its models never see (capture aws/chat-completions-in-region-files).
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '1.848'

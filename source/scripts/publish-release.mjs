@@ -14,7 +14,7 @@ import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { getS3Object, putS3Object } from './aws-s3.mjs';
-import { CATALOG_ROOT_LIMIT } from './catalog-files.mjs';
+import { CATALOG_CHAINS_LIMIT, CATALOG_ROOT_LIMIT } from './catalog-files.mjs';
 import { readBoundedResponseBuffer, readBoundedResponseText } from './http.mjs';
 import {
 	CATALOG_ROOT,
@@ -52,15 +52,15 @@ if (publicationEnvironment !== 'staging' && publicationEnvironment !== 'prod') {
 }
 const immutableCacheControl = 'public, max-age=31536000, immutable';
 const requestTimeoutMs = 30_000;
-// The root is the largest object.
-const maxObjectBytes = CATALOG_ROOT_LIMIT;
+// The root or the file of chain hashes is the largest object.
+const maxObjectBytes = Math.max(CATALOG_ROOT_LIMIT, CATALOG_CHAINS_LIMIT);
 const maxErrorBytes = 64 * 1024;
 const retryableObjectStoreStatus = new Set([409, 429, 500, 502, 503, 504]);
 // Uploads and readbacks at once; a large catalog has hundreds of parts.
 const objectConcurrency = 8;
 let r2CredentialsPromise;
 // A catalog becomes current only when Control lists its approval in signed evidence, so
-// publication uploads just its content-addressed root and the parts that the root names to both
+// publication uploads just its content-addressed root and the files that the root names to both
 // evidence origins. Each object that an origin already holds stays as it is.
 const destinations = [
 	{ get: getR2Object, name: 'R2', put: putR2Object },
@@ -285,7 +285,7 @@ function verifyIndependentBuild(proposalRoot) {
 	if (canonicalJsonValue(proposedManifest) !== canonicalJsonValue(expectedManifest)) {
 		throw new Error('GitHub Actions and Stogas produced different catalog manifests.');
 	}
-	// The root names each part by SHA-256, so equal roots mean equal parts.
+	// The root names every other file by SHA-256, so equal roots mean equal files.
 	const local = catalogArtifact(repositoryRoot).bytes;
 	const github = readBoundedRegularFile(join(proposalRoot, CATALOG_ROOT));
 	if (!local.equals(github)) {
@@ -357,7 +357,7 @@ function artifactPaths(root) {
 		entries.some((entry) => !entry.isFile() || !expected.has(entry.name))
 	) {
 		throw new Error(
-			"Catalog release must contain exactly the root that its manifest names and the root's parts."
+			'Catalog release must contain exactly the root that its manifest names and the files that the root names.'
 		);
 	}
 	for (const artifact of blobs) blob(artifact);

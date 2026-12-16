@@ -17,14 +17,17 @@ deployments:
       start: 2026-12-08T08:00:00Z
       end: 2026-12-16T08:00:00Z
       set:
-        pricing.input_tokens.per_mill_tokens: '0'
-        pricing.cached_input_tokens.per_mill_tokens: '0'
-        pricing.output_tokens.per_mill_tokens: '0'
-  overrides:
-    capabilities:
-      # The model calls the tool or writes the call into its text under tool_choice none (capture
-      # google-cloud/responses-tools).
-      toolChoiceNone: false
+        pricing:
+          input_tokens:
+            per_mill_tokens: '0'
+          cached_input_tokens:
+            per_mill_tokens: '0'
+          output_tokens:
+            per_mill_tokens: '0'
+  capabilities:
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # google-cloud/responses-tools).
+    toolChoiceNone: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.07'

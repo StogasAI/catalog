@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
+import { catalogFiles } from '../source/scripts/catalog-files.mjs';
 import {
 	canonicalJsonValue,
 	parseCatalogReleaseEvidence,
@@ -180,7 +181,7 @@ describe('catalog release metadata', () => {
 			expect(create(proofPath).exitCode).not.toBe(0);
 			expect(create(proofPath, gitlabProofPath).exitCode).toBe(0);
 
-			// Control lists the approval in signed evidence, so only the root and the parts that it
+			// Control lists the approval in signed evidence, so only the root and the files that it
 			// names are published.
 			expect(readdirSync(output).sort()).toEqual(['SHA256SUMS', 'blobs', 'catalog-approval.json']);
 			const envelopeBytes = readFileSync(join(output, 'catalog-approval.json'));
@@ -208,7 +209,7 @@ describe('catalog release metadata', () => {
 			expect(root.parts.length).toBeGreaterThan(0);
 			const blobs = [
 				envelope.document.artifacts['catalog.json'].sha256,
-				...root.parts.map(({ sha256 }: { sha256: string }) => sha256)
+				...catalogFiles(root).map(({ sha256 }) => sha256)
 			];
 			expect(readdirSync(join(output, 'blobs/sha256')).sort()).toEqual(
 				blobs.map((digest) => `${digest}.json`).sort()
@@ -403,10 +404,10 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 	}
 
 	test('publishes exactly the blobs that a release names', () => {
-		const { parts } = JSON.parse(readFileSync('generated/catalog.json', 'utf8'));
+		const named = catalogFiles(JSON.parse(readFileSync('generated/catalog.json', 'utf8'))).length;
 		for (const [added, count] of [
-			[false, 1 + parts.length],
-			[true, 2 + parts.length]
+			[false, 1 + named],
+			[true, 2 + named]
 		] as const) {
 			const { root, release, blobs } = fixture();
 			try {
@@ -447,6 +448,15 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 					writeSums(release);
 				},
 				'differs from its approved digest'
+			],
+			[
+				'missing chain hashes',
+				(release, blobs) => {
+					const { chains } = rooted(release, () => {});
+					rmSync(join(blobs, `${chains.sha256}.json`));
+					writeSums(release);
+				},
+				'exactly the root'
 			],
 			[
 				'an invalid part',

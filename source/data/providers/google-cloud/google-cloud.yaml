@@ -6,9 +6,10 @@ providers:
   companyId: google
   # Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own API
   # and offers both of its retention arrangements and its business associate agreement with HIPAA
-  # readiness (anthropic.yaml). An arrangement with Anthropic's own API does not carry over.
-  # Google's API reports none of these. Reviewed 2026-12-04:
-  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention and
+  # readiness, which Enterprise Frontier Safeguards leaves out (anthropic.yaml). An arrangement with
+  # Anthropic's own API does not carry over. Google's API reports none of these. Reviewed
+  # 2026-12-16: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview and
   # https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
   accountOptions:
     - id: zero-data-retention
@@ -21,41 +22,54 @@ providers:
       name: Anthropic Enterprise Frontier Safeguards
       group: data-retention
       routes: [google-cloud-anthropic-managed-messages]
-      coversRequiredRetention: true
       dataHandling:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
+        certifications: [soc2-type2, iso-27001, iso-42001]
     - id: anthropic-business-associate-agreement
       name: Anthropic business associate agreement
       routes: [google-cloud-anthropic-managed-messages]
       grants: [hipaa]
+    # For the Claude models that Google runs, a project enrolls separately, and Google then keeps
+    # nothing of the Fable and Mythos models and shares nothing with Anthropic. Every enrolled
+    # project gets that as legacy zero data retention, which ends for these models after June 30,
+    # 2027. The other form, which writes the content to the customer's own bucket, is a preview
+    # under Google's Pre-GA terms, so no option states it. Reviewed 2026-12-16:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/enterprise-frontier-safeguards
+    # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+    - id: agent-platform-legacy-zero-data-retention
+      name: Claude legacy zero data retention on Agent Platform
+      routes: [google-cloud-agent-platform-messages]
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
+        sharedWith: []
     # Anthropic's Cyber Verification Program opens Claude Mythos to a project that it approved and
-    # lifts Claude's blocks on dual-use security work. On the Claude models that Google runs, the
-    # project turns it on for each model and location (advancedAiEnabled with
+    # lifts Claude's blocks on dual-use security work. On the Claude models that Google runs, a
+    # preview, the project turns it on for each model and location (advancedAiEnabled with
     # dataSharingEnabledProvider ANTHROPIC), and no request field selects it. Google then logs the
     # prompts and responses of every request to that model for up to 30 days and shares them with
-    # Anthropic, as it does for every Fable and Mythos model. Enterprise Frontier Safeguards ends
-    # that logging for the Fable and Mythos models, and for Claude Opus, Sonnet and Haiku with the
-    # program only an arrangement with Google's or Anthropic's account team does. Without the
-    # program, Google logs nothing of Claude Opus, Sonnet and Haiku. The option cannot state the 30
-    # days, because such an arrangement removes them and both options cover Anthropic's own routes,
-    # so the Claude route on Agent Platform leaves retention unknown and the option states only the
-    # sharing, which a project in the program can turn on for any of these models at any time. It
-    # covers Claude Opus 4.7, Sonnet 5, Haiku 5.5 and later models; the Fable models share already.
-    # Reviewed 2026-12-14:
-    # https://support.claude.com/en/articles/14604842-cyber-verification-program,
+    # Anthropic, until an arrangement with one of their account teams ends that. Reviewed
+    # 2026-12-16: https://support.claude.com/en/articles/14604842-cyber-verification-program,
     # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program,
     # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring and
     # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
+      routes: [google-cloud-agent-platform-messages]
+      dataHandling:
+        storageLocation: unknown
+        retentionDays: 30
+        zeroDataRetention: false
+        sharedWith: [anthropic]
+        certifications: []
+    - id: cyber-verification-program
+      name: Anthropic Cyber Verification Program
       routes:
-        - google-cloud-agent-platform-messages
         - google-cloud-anthropic-managed-message-batches
         - google-cloud-anthropic-managed-messages
-      dataHandling:
-        sharedWith: [anthropic]
     # Google gives Gemini 4 Carbon and Neon only to verified enterprise customers. Reviewed
     # 2026-12-04: https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
     - id: verified-enterprise-access
@@ -107,10 +121,9 @@ providers:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
-  # Google states how long it keeps data for its own models, which the Gemini route states, and for
-  # Claude, whose route leaves retention unknown for the reason that the Cyber Verification Program
-  # option gives. It says that its rules don't define zero retention for other partner models, so
-  # retention is unknown.
+  # Google states how long it keeps data for its own models, for Claude and for OpenAI's models, which
+  # their routes state. It says that its rules don't define zero retention for other partner models,
+  # so their retention is unknown.
   # Request-response logging writes to a BigQuery table of the project, which is the customer's own
   # storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
   # Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says

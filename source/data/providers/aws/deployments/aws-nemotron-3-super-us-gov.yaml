@@ -18,19 +18,18 @@ deployments:
     model: us-gov.nvidia.nemotron-super-3-120b
     inferenceGeo: us-gov
   stogasByok: false
-  overrides:
-    dataHandling:
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
-    # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
-    # Bedrock's commercial endpoint did for the same model (aws-nemotron-3-super-us).
-    contextWindowTokens: 262144
-    reasoningDefault: none
-    capabilities:
-      implicitPromptCaching: false
-      explicitPromptCaching: false
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
+  # Bedrock's commercial endpoint did for the same model (aws-nemotron-3-super-us).
+  contextWindowTokens: 262144
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '0.18'

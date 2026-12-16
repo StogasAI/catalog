@@ -23,6 +23,10 @@ models:
       count: 100
     documents:
       pages: 100
+  # Anthropic's Cyber Verification Program does not cover this model. Reviewed 2026-12-16:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program
+  accountOptions:
+    cyber-verification-program: false
   snapshot: 2025-10-01
   releaseDate: 2025-10-15
   knowledgeCutoff: 2025-02-01

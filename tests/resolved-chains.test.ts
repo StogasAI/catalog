@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import { catalog } from './generated-catalog';
+import { stogasServes } from '../source/scripts/catalog-files.mjs';
+import { readGeneratedChains } from '../source/scripts/generated-catalog.mjs';
 import {
 	everyStateCatalogChains,
 	resolvedCatalogChains
@@ -26,10 +28,8 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 	);
 	expect(new Set(resolved.map((entry) => entry.hash)).size).toBe(resolved.length);
 	for (const entry of resolved) {
-		const { chainHash, ...facts } =
-			catalog.graph.deployments[entry.deploymentId].routes[entry.routeId];
+		const facts = catalog.graph.deployments[entry.deploymentId].routes[entry.routeId];
 		const chain = JSON.parse(entry.json);
-		expect(chainHash).toBe(entry.hash);
 		// A chain holds what the deployment serves on its own route and nothing of other routes.
 		expect(chain.deployment.data).toMatchObject(facts);
 		expect(chain.deployment.data.routes).toBeUndefined();
@@ -115,24 +115,41 @@ test("a chain keeps its route's retirement date beside its deployment's", () => 
 	expect(chain.route.data.retirementDate).toBe('2099-01-01');
 });
 
-test('every dated state names the chains in effect, and history holds each once', () => {
-	// The check inside everyStateCatalogChains compares each state's stored hashes with the chains
-	// that the state resolves to, so it fails when a period changes a fact and keeps a hash.
+test('the gateway gets the hash of every chain that Stogas serves, in every dated state', () => {
+	const file = readGeneratedChains();
 	const history = new Set([...everyStateCatalogChains(catalog)].map((entry) => entry.hash));
+	const servedIds = Object.entries(catalog.graph.deployments)
+		.filter(([, deployment]) => stogasServes(deployment as never))
+		.map(([id]) => id);
+	expect(Object.keys(file.graph)).toEqual(servedIds);
+	expect(file.schedule.map(({ start }) => start)).toEqual(
+		catalog.schedule.map(({ start }) => start)
+	);
 	const base = new Set(chains().map((entry) => entry.hash));
-	const dated = new Set<string>();
-	for (const { start, graph } of catalog.schedule) {
-		const state = catalogAt(catalog, Date.parse(start));
-		for (const [id, deployment] of Object.entries(state.deployments))
-			for (const { chainHash } of Object.values(deployment.routes)) {
-				expect(history.has(chainHash)).toBe(true);
-				// Only a deployment that the state lists can leave its base chain.
-				if (!graph.deployments?.[id]) expect(base.has(chainHash)).toBe(true);
-				if (!base.has(chainHash)) dated.add(chainHash);
-			}
+	const named = new Map(Object.entries(file.graph));
+	let dated = 0;
+	for (const [at, changed] of [
+		[-Infinity, {}],
+		...file.schedule.map(({ start, graph }) => [Date.parse(start), graph] as const)
+	] as [number, typeof file.graph][]) {
+		// An entry names a deployment only when one of its hashes changes then.
+		for (const [id, routes] of Object.entries(changed)) {
+			expect(routes).not.toEqual(named.get(id)!);
+			named.set(id, routes);
+			dated += Object.values(routes).filter((hash) => !base.has(hash)).length;
+		}
+		const resolved = chains(catalogAt(catalog, at)).filter(({ deploymentId }) =>
+			named.has(deploymentId)
+		);
+		expect(resolved).toHaveLength(
+			[...named.values()].reduce((sum, routes) => sum + Object.keys(routes).length, 0)
+		);
+		for (const { deploymentId, routeId, hash } of resolved) {
+			expect(named.get(deploymentId)![routeId]).toBe(hash);
+			expect(history.has(hash)).toBe(true);
+		}
 	}
-	expect(dated.size).toBeGreaterThan(0);
-	expect(history.size).toBe(base.size + dated.size);
+	expect(dated).toBeGreaterThan(0);
 });
 
 test('node order does not change chain identities', () => {

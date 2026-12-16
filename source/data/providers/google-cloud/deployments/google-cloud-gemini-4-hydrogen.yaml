@@ -13,7 +13,9 @@ deployments:
     - name: 'Paid cache writes'
       start: 2027-01-12T08:00:00Z
       set:
-        pricing.cache_write_input_tokens.per_mill_tokens: '1.875'
+        pricing:
+          cache_write_input_tokens:
+            per_mill_tokens: '1.875'
   pricing:
     input_tokens:
       per_mill_tokens: '1.5'

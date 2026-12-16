@@ -8,11 +8,10 @@ deployments:
   upstream:
     model: muse-wonder-1.0
     inferenceGeo: global
-  overrides:
-    capabilities:
-      # The model calls the tool or writes the call into its text under tool_choice none (capture
-      # google-cloud/responses-tools).
-      toolChoiceNone: false
+  capabilities:
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # google-cloud/responses-tools).
+    toolChoiceNone: false
   pricing:
     input_tokens:
       per_mill_tokens: '4'

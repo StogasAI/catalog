@@ -35,9 +35,10 @@ package catalog
 // associate agreement, or it opens deployments that the provider serves only to accounts it has
 // approved, which name it in requiredAccountOptions, or both, as a program can. Records state the
 // facts of an account that holds none. For a request with a credential whose account holds an
-// option, the gateway sets each fact that the option states, before it joins the request's hosted
-// tools, and then adds each granted certification to a record that lists its -eligible entry. An
-// option changes no upstream, price, limit or TEE fact.
+// option, each fact that the option states replaces the record's, and then each granted
+// certification joins a record that still lists its -eligible entry. Two options that state one
+// fact of one record share a group, so a request never has two answers for a fact. An option
+// changes no upstream, price, limit or TEE fact.
 #AccountOption: close({
 	id: #Id
 	// The provider's own name for the option.
@@ -45,22 +46,21 @@ package catalog
 	// A setting with several values: an account holds one option of a group at most.
 	group?: #Id
 	// The provider's routes whose requests the option covers. It reaches each deployment on them
-	// that requires it or whose record it changes, but one that removes it in overrides, one whose
-	// own terms leave unknown a fact that the option sets, and one whose model's
-	// minimumRetentionDays is over the retention that the option sets, unless the option covers
-	// required retention.
+	// that requires it or whose record it changes, but one whose model or that itself answers false
+	// for it in accountOptions, and one that itself leaves unknown a fact that the option states.
+	// An option that changes something else on another route has an entry for each, with the same
+	// ID, name and group.
 	routes: [#Id, ...#Id]
-	// The provider applies the option also to models whose developer requires a retention, as an
-	// arrangement that keeps their content in the customer's own storage does.
-	coversRequiredRetention?: true
 	dataHandling?: close({
 		storageLocation?:   #StorageLocation
 		retentionDays?:     int & >=0
 		trainingUse?:       bool
-		zeroDataRetention?: true
-		// Companies that receive request content under the option, which join the record's, but
-		// for the deployment's hosting, which receives every request already.
-		sharedWith?: [#CompanyRef, ...#CompanyRef]
+		zeroDataRetention?: bool
+		// Every company that receives request content under the option, but for the provider's own. An
+		// empty list ends the sharing that a record states.
+		sharedWith?: [...#CompanyRef]
+		// The certifications of a record that still cover its requests under the option.
+		certifications?: [...#Certification]
 	})
 	// The certifications that hold once the account holds the option.
 	grants?: [#GrantedCertification, ...#GrantedCertification]

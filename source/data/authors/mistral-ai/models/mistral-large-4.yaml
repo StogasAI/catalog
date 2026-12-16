@@ -4,12 +4,15 @@
 # Reviewed 2026-11-19: https://mistral.ai/news/mistral-large-4,
 # https://docs.mistral.ai/models/mistral-large-4-0 and
 # https://huggingface.co/mistralai/Mistral-Large-4-1T-A52B
+# Neither states an output limit. Azure, the only provider here, refuses a max_tokens above 262,144
+# and names that limit, while the 128k window and 4,096 output tokens of Microsoft's model page are
+# the same for every Mistral model (probed 2026-12-16, capture azure/mistral-output-limits).
 models:
   authorId: mistral-ai
   name: Mistral Large 4
   groupIds: [mistral-large, mistral-4]
   contextWindowTokens: 1048576
-  maxOutputTokens: 1048576
+  maxOutputTokens: 262144
   inputModalities: [text, image]
   outputModalities: [text]
   reasoning: required

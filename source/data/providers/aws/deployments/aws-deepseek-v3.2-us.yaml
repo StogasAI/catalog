@@ -15,19 +15,18 @@ deployments:
   # Bedrock takes up to 163,840 tokens of prompt and output, the positions of the model's config,
   # and the deployment keeps the 128K that DeepSeek states (capture
   # aws/chat-completions-in-region-limits).
-  overrides:
-    # The model reasons only at reasoning_effort high, which the gateway sends to turn reasoning
-    # on, and answers without reasoning when a request sets no effort (capture
-    # aws/chat-completions-in-region-reasoning).
-    reasoningDefault: none
-    # Bedrock caches no prompt and leaves every document out of the prompt (captures
-    # aws/chat-completions-in-region-caching and aws/chat-completions-in-region-files).
-    capabilities:
-      implicitPromptCaching: false
-      explicitPromptCaching: false
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  # The model reasons only at reasoning_effort high, which the gateway sends to turn reasoning
+  # on, and answers without reasoning when a request sets no effort (capture
+  # aws/chat-completions-in-region-reasoning).
+  reasoningDefault: none
+  # Bedrock caches no prompt and leaves every document out of the prompt (captures
+  # aws/chat-completions-in-region-caching and aws/chat-completions-in-region-files).
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '0.62'

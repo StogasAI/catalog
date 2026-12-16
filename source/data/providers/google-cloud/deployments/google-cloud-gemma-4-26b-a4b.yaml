@@ -10,20 +10,19 @@ deployments:
   upstream:
     model: google/gemma-4-26b-a4b-it-maas
     inferenceGeo: global
-  overrides:
-    # Google refuses a max_tokens above 32,768 (capture google-cloud/chat-completions-limits).
-    maxOutputTokens: 32768
-    capabilities:
-      # The model calls the tool under tool_choice none (capture
-      # google-cloud/chat-completions-tool-choice-none).
-      toolChoiceNone: false
-    # Google turns thinking off by default, and the model ignores every effort. Reviewed 2026-11-22:
-    # https://docs.cloud.google.com/gemini/platform/models/maas/capabilities/thinking
-    # and capture google-cloud/chat-completions-reasoning.
-    reasoningDefault: none
-    # Google documents a minimum of 4,096 tokens, but caches every token of a repeated prompt but
-    # the last, on few repeats (capture google-cloud/chat-completions-caching).
-    promptCacheMinimumTokens: 1
+  # Google refuses a max_tokens above 32,768 (capture google-cloud/chat-completions-limits).
+  maxOutputTokens: 32768
+  capabilities:
+    # The model calls the tool under tool_choice none (capture
+    # google-cloud/chat-completions-tool-choice-none).
+    toolChoiceNone: false
+  # Google turns thinking off by default, and the model ignores every effort. Reviewed 2026-11-22:
+  # https://docs.cloud.google.com/gemini/platform/models/maas/capabilities/thinking
+  # and capture google-cloud/chat-completions-reasoning.
+  reasoningDefault: none
+  # Google documents a minimum of 4,096 tokens, but caches every token of a repeated prompt but
+  # the last, on few repeats (capture google-cloud/chat-completions-caching).
+  promptCacheMinimumTokens: 1
   pricing:
     input_tokens:
       per_mill_tokens: '0.15'

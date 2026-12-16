@@ -10,9 +10,8 @@ deployments:
   retirementDate: 2027-01-15
   # Anthropic operates Claude on Azure's systems as an independent data processor. Reviewed 2026-11-16:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
-  overrides:
-    dataHandling:
-      sharedWith: [anthropic]
+  dataHandling:
+    sharedWith: [anthropic]
   pricing:
     input_tokens:
       per_mill_tokens: '8'

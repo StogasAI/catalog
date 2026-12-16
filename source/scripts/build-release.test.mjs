@@ -9,6 +9,8 @@ import { test } from 'node:test';
 const driverUrl = new URL('./build-release.mjs', import.meta.url).href;
 const json = (value) => `${JSON.stringify(value)}\n`;
 const digest = (value) => createHash('sha256').update(value).digest('hex');
+const chainsFile = '{"chains":true}\n';
+const chains = { sha256: digest(chainsFile), size: Buffer.byteLength(chainsFile) };
 
 function fixture(t, probe = '', part = null) {
 	const parent = mkdtempSync(join(tmpdir(), 'stogas-catalog-isolation-'));
@@ -44,15 +46,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
-const root = { schema: 'stogas.catalog.v1', locations: {}, companies: {}, summaries: {}, parts: ${JSON.stringify(parts)}, containerId: hostname() };
-mkdirSync('generated', { recursive: true });
+const root = { schema: 'stogas.catalog.v1', locations: {}, companies: {}, summaries: {}, parts: ${JSON.stringify(parts)}, chains: ${JSON.stringify(chains)}, containerId: hostname() };
+mkdirSync('generated/catalog.parts', { recursive: true });
 writeFileSync('generated/catalog.json', JSON.stringify(root));
+writeFileSync('generated/catalog.parts/${chains.sha256}.json', ${JSON.stringify(chainsFile)});
 const part = ${JSON.stringify(part)};
 const partPath = ${JSON.stringify(part && `generated/catalog.parts/${digest(part)}.json`)};
-if (part) {
-	mkdirSync('generated/catalog.parts');
-	writeFileSync(partPath, part);
-}
+if (part) writeFileSync(partPath, part);
 const secretFile = ${JSON.stringify(secretFile)};
 const canary = ${JSON.stringify(canary)};
 ${probe}
@@ -149,7 +149,8 @@ helper.unref();
 			locations: {},
 			companies: {},
 			summaries: {},
-			parts: source.parts
+			parts: source.parts,
+			chains
 		});
 		assert.match(containerId, /^[a-f0-9]{12}$/);
 		const state = spawnSync('docker', ['inspect', containerId], { encoding: 'utf8' });
@@ -159,7 +160,7 @@ helper.unref();
 );
 
 test(
-	'installs the parts that the root names, and removes every other generated file',
+	'installs the files that the root names, and removes every other generated file',
 	{ timeout: 900_000 },
 	(t) => {
 		const part = '{"part":true}\n';
@@ -167,6 +168,7 @@ test(
 		const named = fixture(t, '', part);
 		assert.equal(build(named).status, 0);
 		assert.equal(readFileSync(join(parts(named), `${digest(part)}.json`), 'utf8'), part);
+		assert.equal(readFileSync(join(parts(named), `${chains.sha256}.json`), 'utf8'), chainsFile);
 
 		const unnamed = fixture(t);
 		mkdirSync(parts(unnamed), { recursive: true });
@@ -194,10 +196,10 @@ for (const [name, probe, message, part = null] of [
 	[
 		'changed part',
 		"writeFileSync(partPath, part.replace('true', 'TRUE'));",
-		/part [0-9a-f]{64} differs from the root/,
+		/file [0-9a-f]{64} differs from the root/,
 		'{"part":true}\n'
 	],
-	['missing part', 'rmSync(partPath);', /parts differ from the root/, '{"part":true}\n']
+	['missing part', 'rmSync(partPath);', /files differ from the root/, '{"part":true}\n']
 ]) {
 	test(`rejects ${name} before installing any build output`, { timeout: 900_000 }, (t) => {
 		const source = fixture(t, probe, part);

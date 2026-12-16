@@ -159,7 +159,7 @@ offer(
 const GEOGRAPHY_PLACES = { eu: 'eu', jp: 'JP', au: 'AU', in: 'IN', ca: 'CA' } as const;
 const geographies: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES)[]>> = {
 	'claude-haiku-4-5': ['eu', 'jp', 'au', 'in'],
-	'claude-haiku-5-5': ['eu', 'jp', 'au', 'ca'],
+	'claude-haiku-5-5': ['eu', 'jp', 'au', 'ca', 'in'],
 	'claude-opus-4-7': ['eu', 'jp', 'au'],
 	'claude-opus-4-8': ['eu', 'jp', 'au'],
 	'claude-opus-5': ['eu', 'au', 'in'],
@@ -831,7 +831,7 @@ describe('AWS onboarding contract', () => {
 						routes: ['aws-claude-platform-messages']
 					},
 					{
-						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
+						dataHandling: { ...kept, certifications: anthropicCertifications },
 						grants: [],
 						group: 'data-retention',
 						id: 'enterprise-frontier-safeguards',
@@ -845,6 +845,16 @@ describe('AWS onboarding contract', () => {
 						id: 'anthropic-business-associate-agreement',
 						name: 'Anthropic business associate agreement',
 						routes: ['aws-claude-platform-messages']
+					},
+					// Under the mode none, Bedrock keeps nothing of any model and refuses a model that
+					// requires retention to an account without AWS's approval.
+					{
+						dataHandling: kept,
+						grants: [],
+						group: null,
+						id: 'bedrock-zero-data-retention',
+						name: 'Bedrock data retention mode none',
+						routes: ['aws-bedrock-messages']
 					},
 					{
 						dataHandling: {},

@@ -126,46 +126,44 @@ package catalog
 	stogasByok?:    false
 	stogasManaged?: false
 	notes?:         #Note
-	// Narrower facts than the deployment inherits from its model and routes, on all of its routes.
-	// Any fact that a provider's offer of a model can change has one: limits, modalities, document
-	// formats, capabilities, sampling, efforts and hosted tools only narrow, and the provider's own
-	// values replace the model's. What the model is, such as its release date, and what a route's
-	// API is, such as its interfaces, have none: a different checkpoint is another model, and a
-	// different API is another route.
-	overrides?: close({
-		contextWindowTokens?: int & >0
-		maxInputTokens?:      int & >0
-		maxOutputTokens?:     int & >0
-		inputModalities?: [#Modality, ...#Modality]
-		outputModalities?: [#Modality, ...#Modality]
-		// The document formats of its routes that the provider reads for this deployment's model,
-		// where it reads fewer, and empty lists where it reads none: Bedrock leaves every document
-		// out of the prompt of a model that runs in the Region of each request.
-		documentFormats?: close({
-			mediaTypes: [...#MediaType]
-			extensions: [...#Extension]
-		})
-		capabilities?: #UnsupportedCapabilities
-		// Whether the deployment always reasons, never reasons or lets the request choose, where
-		// its provider differs from the model's author. No provider gives reasoning to a model that
-		// has none.
-		reasoning?: #Reasoning
-		reasoningEfforts?: [...#ReasoningEffort]
-		reasoningMaxTokens?: null | #ReasoningMaxTokens
-		// What this provider's deployment does without a reasoning control, or null when it is
-		// not stated, where that differs from the model's.
-		reasoningDefault?: null | #ReasoningDefault
-		sampling?:         #UnsupportedSampling
-		// The provider's own minimum for this deployment, or null when it states none.
-		promptCacheMinimumTokens?: null | (int & >0)
-		inputLimits?:              #InputLimits
-		dataHandling?:             #DeploymentDataHandlingOverride
-		// Hosted tools of its routes that the provider does not run for this deployment's model.
-		hostedTools?: close({[#HostedToolId]: false})
-		// Account options of its provider that do not reach this deployment although they cover
-		// its routes.
-		accountOptions?: close({[#Id]: false})
+	// Where the provider's offer differs from what the deployment inherits from its model and its
+	// routes, it states the fact below, for all of its routes, and the build refuses one that changes
+	// nothing. Limits, modalities, document formats, capabilities, sampling, efforts and hosted tools
+	// only narrow, and the provider's own values replace the model's. What the model is, such as its
+	// release date, and what a route's API is, such as its interfaces, have no field here: a
+	// different checkpoint is another model, and a different API is another route.
+	contextWindowTokens?: int & >0
+	maxInputTokens?:      int & >0
+	maxOutputTokens?:     int & >0
+	inputModalities?: [#Modality, ...#Modality]
+	outputModalities?: [#Modality, ...#Modality]
+	// The document formats of its routes that the provider reads for this deployment's model,
+	// where it reads fewer, and empty lists where it reads none: Bedrock leaves every document
+	// out of the prompt of a model that runs in the Region of each request.
+	documentFormats?: close({
+		mediaTypes: [...#MediaType]
+		extensions: [...#Extension]
 	})
+	capabilities?: #UnsupportedCapabilities
+	// Whether the deployment always reasons, never reasons or lets the request choose, where
+	// its provider differs from the model's author. No provider gives reasoning to a model that
+	// has none.
+	reasoning?: #Reasoning
+	reasoningEfforts?: [...#ReasoningEffort]
+	reasoningMaxTokens?: null | #ReasoningMaxTokens
+	// What this provider's deployment does without a reasoning control, or null when it is
+	// not stated, where that differs from the model's.
+	reasoningDefault?: null | #ReasoningDefault
+	sampling?:         #UnsupportedSampling
+	// The provider's own minimum for this deployment, or null when it states none.
+	promptCacheMinimumTokens?: null | (int & >0)
+	inputLimits?:              #InputLimits
+	dataHandling?:             #DeploymentDataHandling
+	// Hosted tools of its routes that the provider does not run for this deployment's model.
+	hostedTools?: close({[#HostedToolId]: false})
+	// Account options of its provider that do not reach this deployment although they cover
+	// its routes.
+	accountOptions?: close({[#Id]: false})
 	pricing: #DeploymentPricing
 	periods?: [#Period, ...#Period]
 })

@@ -7,14 +7,13 @@ deployments:
     modelVersion: '1'
     deploymentType: global_standard
   retirementDate: 2027-09-15
-  overrides:
-    capabilities:
-      parallelFunctionCalling: false
-      implicitPromptCaching: false
-      explicitPromptCaching: false
-      # The model calls the tool or writes the call into its text under tool_choice none (capture
-      # azure/other-model-formats-tool-choice-none).
-      toolChoiceNone: false
+  capabilities:
+    parallelFunctionCalling: false
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # azure/other-model-formats-tool-choice-none).
+    toolChoiceNone: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.15'

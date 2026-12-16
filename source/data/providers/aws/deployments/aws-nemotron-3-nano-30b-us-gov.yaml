@@ -17,21 +17,20 @@ deployments:
     model: us-gov.nvidia.nemotron-nano-3-30b
     inferenceGeo: us-gov
   stogasByok: false
-  overrides:
-    dataHandling:
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
-    # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
-    # the commercial record states (aws-nemotron-3-nano-30b-us).
-    contextWindowTokens: 262144
-    reasoningDefault: none
-    capabilities:
-      implicitPromptCaching: false
-      explicitPromptCaching: false
-    sampling:
-      logitBias: false
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
+  # the commercial record states (aws-nemotron-3-nano-30b-us).
+  contextWindowTokens: 262144
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '0.072'

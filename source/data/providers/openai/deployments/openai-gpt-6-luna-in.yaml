@@ -13,14 +13,13 @@ deployments:
   notes: OpenAI runs no hosted tools here and sells only the Standard tier.
   # OpenAI's data residency guide lists processing in this region for none of its hosted tools.
   # Reviewed 2026-11-22: https://developers.openai.com/api/docs/guides/data-residency
-  overrides:
-    hostedTools:
-      web_search: false
-      mcp: false
-      file_search: false
-      code_interpreter: false
-      shell: false
-      image_generation: false
+  hostedTools:
+    web_search: false
+    mcp: false
+    file_search: false
+    code_interpreter: false
+    shell: false
+    image_generation: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.11'

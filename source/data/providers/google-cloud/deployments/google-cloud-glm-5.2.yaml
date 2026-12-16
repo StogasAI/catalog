@@ -12,20 +12,19 @@ deployments:
   upstream:
     model: zai-org/glm-5.2-maas
     inferenceGeo: global
-  overrides:
-    # The model ignored tool_choice required or naming a function in some answers and wrote text
-    # until the output limit (capture google-cloud/chat-completions-fields).
-    capabilities:
-      toolChoice: false
-      # The model calls the tool under tool_choice none (capture
-      # google-cloud/chat-completions-tool-choice-none).
-      toolChoiceNone: false
-    # The model reasons at max without an effort and at every effort but high (capture
-    # google-cloud/chat-completions-reasoning).
-    reasoningDefault: max
-    # Google documents a minimum of 4,096 tokens, but caches the prompt in blocks of 64 tokens from
-    # the first block on (capture google-cloud/chat-completions-caching).
-    promptCacheMinimumTokens: 64
+  # The model ignored tool_choice required or naming a function in some answers and wrote text
+  # until the output limit (capture google-cloud/chat-completions-fields).
+  capabilities:
+    toolChoice: false
+    # The model calls the tool under tool_choice none (capture
+    # google-cloud/chat-completions-tool-choice-none).
+    toolChoiceNone: false
+  # The model reasons at max without an effort and at every effort but high (capture
+  # google-cloud/chat-completions-reasoning).
+  reasoningDefault: max
+  # Google documents a minimum of 4,096 tokens, but caches the prompt in blocks of 64 tokens from
+  # the first block on (capture google-cloud/chat-completions-caching).
+  promptCacheMinimumTokens: 64
   pricing:
     input_tokens:
       per_mill_tokens: '1.4'

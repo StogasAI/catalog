@@ -6,9 +6,8 @@ deployments:
     chuteId: f4b3e1af-1a2d-5791-b824-9e2432cb6d3e
     gpuCount: 1
   weightPrecision: fp4
-  overrides:
-    sampling:
-      seed: false
+  sampling:
+    seed: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.029'

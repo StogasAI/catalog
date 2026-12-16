@@ -8,19 +8,43 @@ deployments:
     deploymentType: data_zone_standard_apac
     reasoningMode: pro
   retirementDate: 2028-01-11
+  # Microsoft's promotional prices end with December 31, 2026, as it told its customers in December
+  # 2026. The regular prices cost 1.25 times as much for input and 1.5 times for output. Reviewed
+  # 2026-12-15: https://azure.microsoft.com/en-us/blog/gpt-5-6-now-available-in-microsoft-foundry/
+  periods:
+    - name: 'Promotional price'
+      start: 2026-09-01T00:00:00Z
+      end: 2027-01-01T00:00:00Z
+      set:
+        pricing:
+          input_tokens:
+            per_mill_tokens: '4.8'
+            per_mill_context_gt_272k: '9.6'
+          cached_input_tokens:
+            per_mill_tokens: '0.48'
+            per_mill_context_gt_272k: '0.96'
+          cache_write_input_tokens:
+            per_mill_tokens: '6'
+            per_mill_context_gt_272k: '12'
+          cache_write_12h_input_tokens:
+            per_mill_tokens: '12'
+            per_mill_context_gt_272k: '24'
+          output_tokens:
+            per_mill_tokens: '24'
+            per_mill_context_gt_272k: '36'
   pricing:
     input_tokens:
-      per_mill_tokens: '4.8'
-      per_mill_context_gt_272k: '9.6'
-    cached_input_tokens:
-      per_mill_tokens: '0.48'
-      per_mill_context_gt_272k: '0.96'
-    cache_write_input_tokens:
       per_mill_tokens: '6'
       per_mill_context_gt_272k: '12'
+    cached_input_tokens:
+      per_mill_tokens: '0.6'
+      per_mill_context_gt_272k: '1.2'
+    cache_write_input_tokens:
+      per_mill_tokens: '7.5'
+      per_mill_context_gt_272k: '15'
     cache_write_12h_input_tokens:
-      per_mill_tokens: '12'
-      per_mill_context_gt_272k: '24'
+      per_mill_tokens: '15'
+      per_mill_context_gt_272k: '30'
     output_tokens:
-      per_mill_tokens: '24'
-      per_mill_context_gt_272k: '36'
+      per_mill_tokens: '36'
+      per_mill_context_gt_272k: '54'

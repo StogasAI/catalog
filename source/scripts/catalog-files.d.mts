@@ -2,6 +2,7 @@ import type { Locations } from './locations.mjs';
 
 export const CATALOG_SCHEMA: 'stogas.catalog.v1';
 export const CATALOG_PART_SCHEMA: 'stogas.catalog.part.v1';
+export const CATALOG_CHAINS_SCHEMA: 'stogas.catalog.chains.v1';
 export const CATALOG_KINDS: readonly [
 	'authors',
 	'groups',
@@ -14,13 +15,31 @@ export const CATALOG_KINDS: readonly [
 export const WHOLE_KINDS: readonly ['authors', 'groups', 'providers'];
 /** The kinds whose records parts hold, and the record fields that their summaries repeat. */
 export const PART_KINDS: Readonly<Record<PartKind, readonly string[]>>;
+/**
+ * The facts of a deployment, and of its record on each route, that a part holds once for each
+ * distinct value.
+ */
+export const SHARED_FACTS: readonly [
+	'accountOptions',
+	'capabilities',
+	'dataHandling',
+	'documentFormats',
+	'hostedTools',
+	'inputLimits',
+	'inputModalities',
+	'pricing',
+	'reasoningEfforts',
+	'sampling'
+];
 export const CATALOG_ROOT_LIMIT: number;
 export const CATALOG_PART_LIMIT: number;
+export const CATALOG_CHAINS_LIMIT: number;
 export const CATALOG_LIMIT: number;
 
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 export type WholeKind = (typeof WHOLE_KINDS)[number];
 export type PartKind = 'models' | 'routes' | 'deployments';
+export type SharedFact = (typeof SHARED_FACTS)[number];
 
 type Nodes = Record<string, object>;
 
@@ -32,16 +51,13 @@ export function retiredFrom(date: string): number;
 /** Whether a record that retires on `date`, or never when null, has retired at `at`. */
 export function isRetired(date: string | null | undefined, at?: Date | number): boolean;
 
+/** A file that the root names: the SHA-256 of its bytes in hex, and its size. */
+export type CatalogFile = { sha256: string; size: number };
 /**
- * A part that the root names: the SHA-256 of its bytes in hex, its size, the latest retirement
- * date of its records, or null when one of them has none, and whether it holds records that
- * Stogas serves or records that it does not.
+ * A part that the root names, with the latest retirement date of its records, or null when one of
+ * them has none, and how Stogas serves every record in it.
  */
-export type CatalogPartFile = {
-	sha256: string;
-	size: number;
-	through: string | null;
-} & Serving;
+export type CatalogPartFile = CatalogFile & { through: string | null } & Serving;
 
 /** A note of a compiled record, with the record that states it. */
 export type CatalogNote = {
@@ -56,9 +72,14 @@ export type CatalogNote = {
  */
 export type Serving = { stogasByok: boolean; stogasManaged: boolean };
 export const STOGAS_MODES: readonly (keyof Serving)[];
-/** Whether Stogas serves a record, summary or part in either way. */
+/** Whether Stogas serves a record or a part in either way. */
 export function stogasServes(record: Serving): boolean;
-type Summary = { part: number; retirementDate: string | null } & Serving;
+/** What says how Stogas serves a summary's record: its part, or the summary of a whole record. */
+export function servingOf(
+	root: { parts: readonly CatalogPartFile[] },
+	summary: { part: number } | Serving
+): Serving;
+type Summary = { part: number; retirementDate?: string };
 export type ModelSummary = Summary & {
 	aliases: string[];
 	authorId: string;
@@ -74,10 +95,13 @@ export type RouteSummary = Summary & {
 	providerId: string;
 };
 export type DeploymentSummary = Summary & { modelId: string; routeIds: string[] };
-/** An author, group or provider: its whole record, its retirement date, and how Stogas serves it. */
+/**
+ * An author, group or provider: its whole record, its retirement date when it has one, and how
+ * Stogas serves it.
+ */
 export type WholeSummary = Record<string, unknown> & {
 	notes?: CatalogNote[];
-	retirementDate: string | null;
+	retirementDate?: string;
 } & Serving;
 
 export type CatalogSummaries = {
@@ -96,9 +120,9 @@ export type Companies = Record<
 >;
 
 /**
- * The root: the locations, the companies, a summary of every record, the parts that hold the records of models,
- * routes and deployments, the dated periods, and for each scheduled state the summaries that
- * differ.
+ * The root: the locations, the companies, a summary of every record, the parts that hold the
+ * records of models, routes and deployments, the file of chain hashes, the dated periods, and for
+ * each date on which a record changes, the summaries that change then, as they are from then on.
  */
 export type CatalogRoot = {
 	schema: typeof CATALOG_SCHEMA;
@@ -106,20 +130,39 @@ export type CatalogRoot = {
 	companies: Companies;
 	summaries: CatalogSummaries;
 	parts: CatalogPartFile[];
+	chains: CatalogFile;
 	periods: object[];
 	schedule: { start: string; summaries: Partial<CatalogSummaries> }[];
 };
 
+/**
+ * A part: each distinct value of the facts that deployments share, and the records, whose
+ * deployments name these values by position, with those that change on each date that changes one.
+ */
 export type CatalogPart = {
 	schema: typeof CATALOG_PART_SCHEMA;
+	facts: Record<SharedFact, unknown[]>;
 	graph: Partial<Record<PartKind, Nodes>>;
 	schedule: { start: string; graph: Partial<Record<PartKind, Nodes>> }[];
 };
 
 /**
+ * The hash of each chain, by deployment and route, of the deployments that Stogas serves, and for
+ * each date that changes one, the hashes of those deployments from then on.
+ */
+export type CatalogChains = {
+	schema: typeof CATALOG_CHAINS_SCHEMA;
+	graph: ChainHashes;
+	schedule: { start: string; graph: ChainHashes }[];
+};
+type ChainHashes = Record<string, Record<string, string>>;
+
+/**
  * A catalog from a root and the parts that a reader read: every whole record and each record of
- * the parts read, with the root's summaries of every record and the positions of the parts read.
- * Each schedule entry keeps the root's summaries that differ then, and the records read that do.
+ * the parts read, with its shared facts in place, the root's summaries of every record and the
+ * positions of the parts read. Each schedule entry keeps the root's summaries that change then, and
+ * the records read that do, each as it is from then on. Records that share a fact share one value,
+ * so no reader may change a record.
  */
 export type Catalog = {
 	schema: typeof CATALOG_SCHEMA;
@@ -137,20 +180,31 @@ export type Catalog = {
 	}[];
 };
 
-/** What the root keeps of a record that a part holds, or of a whole record. */
+/**
+ * What the root keeps of a record: for one that a part holds, its part, its retirement date when it
+ * has one and the fields that readers list and link by, and for any other the whole record, with
+ * how Stogas serves it.
+ */
 export function recordSummary(
 	kind: CatalogKind,
 	record: object,
-	part: number | undefined,
-	retirementDate: string | null,
-	modes: Serving
+	facts: { part?: number; retirementDate?: string | null; serving?: Serving }
 ): object;
 
+/** A deployment with each shared fact, its own and its routes', as `replace(field, value)` gives it. */
+export function withSharedFacts(
+	deployment: object,
+	replace: (field: SharedFact, value: unknown) => unknown
+): object;
+
+/** Every file that a root names: its parts and its file of chain hashes. */
+export function catalogFiles(root: CatalogRoot): CatalogFile[];
+
 /**
- * Each part that a root of `rootSize` bytes names, after checking each name, size and date and the
- * size of the root with every part. Throws when one fails.
+ * Checks a root of `rootSize` bytes before a reader downloads the files that it names: each name,
+ * size and date, and the size of the root with every file. Throws when one fails.
  */
-export function checkedCatalogFiles(root: unknown, rootSize: number): CatalogPartFile[];
+export function checkCatalogRoot(root: unknown, rootSize: number): asserts root is CatalogRoot;
 
 /**
  * The positions of the parts that hold a record that has not retired at `at`. Without
@@ -174,6 +228,33 @@ export function partsOfRecords(
  * `Assembled` names the caller's own type for the result.
  */
 export function assembleCatalog<Assembled = Catalog>(
-	root: CatalogRoot,
+	root: Omit<CatalogRoot, 'chains'>,
 	parts: readonly (CatalogPart | null | undefined)[]
+): Assembled;
+
+/**
+ * The records of a part by kind and ID, with their shared facts in place, and those that change at
+ * each start.
+ */
+export type PartRecords<Graph = Partial<Record<PartKind, Nodes>>> = {
+	graph: Graph;
+	schedule: { start: string; graph: Graph }[];
+};
+/**
+ * The records of the part that a root names at `index`. A reader of a few records of a large
+ * catalog keeps these of each part and drops the rest, so it never holds the whole catalog. Throws
+ * when the part does not match the root.
+ */
+export function partRecords<Graph = Partial<Record<PartKind, Nodes>>>(
+	root: Omit<CatalogRoot, 'chains'>,
+	index: number,
+	part: CatalogPart
+): PartRecords<Graph>;
+/**
+ * The catalog from a root and the records that a reader kept of its parts, each list as
+ * `partRecords` gives it, with or without some of its records. Its `read` is empty.
+ */
+export function catalogOfRecords<Assembled = Catalog, Graph = Partial<Record<PartKind, Nodes>>>(
+	root: Omit<CatalogRoot, 'chains'>,
+	kept: readonly PartRecords<Graph>[]
 ): Assembled;

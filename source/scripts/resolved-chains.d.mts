@@ -15,11 +15,14 @@ type Chain = {
 	json: string;
 };
 
-/** The input is a validated catalog graph. */
-export function resolvedCatalogChains(graph: Graph): Generator<Chain>;
+/** The chains of a validated catalog graph, or of these of its deployments. */
+export function resolvedCatalogChains(
+	graph: Graph,
+	deploymentIds?: readonly string[]
+): Generator<Chain>;
 
-/**
- * Chains of the base graph and of every dated state, each once, after checking that each
- * deployment names the hash of its chain.
- */
+/** The deployments whose chains hold a record that a schedule entry changes. */
+export function deploymentsWithChanges(graph: Graph, changed: Partial<Graph>): string[];
+
+/** Chains of the base graph and of every dated state, each once. */
 export function everyStateCatalogChains(catalog: Catalog): Generator<Chain>;

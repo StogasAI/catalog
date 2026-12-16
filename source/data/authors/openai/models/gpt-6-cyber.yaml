@@ -18,6 +18,11 @@ models:
   # abuse monitoring, unless the project writes them to its own storage through Private Safety
   # Processing. Reviewed 2026-12-04:
   # https://developers.openai.com/api/docs/guides/private-safety-processing#models-that-require-psp
-  minimumRetentionDays: 30
+  dataHandling:
+    retentionDays: 30
+  accountOptions:
+    modified-abuse-monitoring: false
+    private-safety-processing: true
+    zero-data-retention: false
   releaseDate: 2026-11-05
   succeeds: gpt-5.6-cyber

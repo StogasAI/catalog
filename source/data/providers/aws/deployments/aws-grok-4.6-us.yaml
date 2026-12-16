@@ -12,20 +12,19 @@ deployments:
   upstream:
     model: us.xai.grok-4.6
     inferenceGeo: us
-  overrides:
-    # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
-    reasoningDefault: low
-    # On this endpoint AWS lists implicit prompt caching without explicit caching for Grok 4.6 and
-    # marks structured outputs unsupported. It names client tool calling only for bedrock-mantle,
-    # which the route does not call, and marks only server tools unsupported here.
-    capabilities:
-      explicitPromptCaching: false
-      structuredOutputs: false
-    # No request has shown that Grok 4.6 reads a file on Bedrock, which answers 200 for a file that
-    # some of its models never see (capture aws/chat-completions-in-region-files).
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
+  reasoningDefault: low
+  # On this endpoint AWS lists implicit prompt caching without explicit caching for Grok 4.6 and
+  # marks structured outputs unsupported. It names client tool calling only for bedrock-mantle,
+  # which the route does not call, and marks only server tools unsupported here.
+  capabilities:
+    explicitPromptCaching: false
+    structuredOutputs: false
+  # No request has shown that Grok 4.6 reads a file on Bedrock, which answers 200 for a file that
+  # some of its models never see (capture aws/chat-completions-in-region-files).
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '2.2'

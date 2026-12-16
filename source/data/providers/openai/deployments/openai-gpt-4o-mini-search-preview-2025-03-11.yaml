@@ -6,12 +6,11 @@ deployments:
   # OpenAI shut it down on July 23, 2026, at these prices.
   # Reviewed 2026-11-13: https://developers.openai.com/api/docs/deprecations
   retirementDate: 2026-07-23
-  overrides:
-    # OpenAI reads a PDF as its text and an image of each page, and only for a model that takes
-    # images. Reviewed 2026-12-02: https://developers.openai.com/api/docs/guides/file-inputs
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  # OpenAI reads a PDF as its text and an image of each page, and only for a model that takes
+  # images. Reviewed 2026-12-02: https://developers.openai.com/api/docs/guides/file-inputs
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '0.15'

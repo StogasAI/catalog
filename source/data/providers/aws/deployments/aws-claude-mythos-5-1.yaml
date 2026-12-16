@@ -14,10 +14,8 @@ deployments:
     model: global.anthropic.claude-mythos-5-1
     inferenceGeo: global
   requiredAccountOptions: [cyber-verification-program]
-  overrides:
-    dataHandling:
-      storageLocation: world
-      zeroDataRetention: false
+  dataHandling:
+    storageLocation: world
   pricing:
     input_tokens:
       per_mill_tokens: '10'

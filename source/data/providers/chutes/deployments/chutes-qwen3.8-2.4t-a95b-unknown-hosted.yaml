@@ -4,13 +4,12 @@ deployments:
   upstream:
     model: Qwen/Qwen3.8-2.4T-A95B
     chuteId: d86bda6f-f327-538c-9e23-44f7372e1cb8
-  overrides:
-    contextWindowTokens: 1000000
-    # Probed 2026-11-07: replies ignore the json_schema, and tool_choice required or a named
-    # function returns 400 while the model reasons, which it always does.
-    capabilities:
-      structuredOutputs: false
-      toolChoice: false
+  contextWindowTokens: 1000000
+  # Probed 2026-11-07: replies ignore the json_schema, and tool_choice required or a named
+  # function returns 400 while the model reasons, which it always does.
+  capabilities:
+    structuredOutputs: false
+    toolChoice: false
   pricing:
     input_tokens:
       per_mill_tokens: '2'

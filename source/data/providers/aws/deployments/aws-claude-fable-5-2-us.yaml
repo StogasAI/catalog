@@ -11,10 +11,8 @@ deployments:
   upstream:
     model: us.anthropic.claude-fable-5-2
     inferenceGeo: us
-  overrides:
-    dataHandling:
-      storageLocation: US
-      zeroDataRetention: false
+  dataHandling:
+    storageLocation: US
   pricing:
     input_tokens:
       per_mill_tokens: '8.8'

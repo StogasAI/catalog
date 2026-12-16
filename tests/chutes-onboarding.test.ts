@@ -23,6 +23,7 @@ const chuteIds: Record<string, string> = {
 	'chutes-deepseek-v3.2': '398651e1-5f85-5e50-a513-7c5324e8e839',
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
+	'chutes-deepseek-v4.1-flash-1214': '567d2b06-2bd7-5df8-9d45-a4164743116c',
 	'chutes-ergo': '53acf3b1-e0a0-5a20-940e-a3972b14d68f',
 	'chutes-gemma-4-26b-a4b': 'b7b1b4f3-284f-52f6-99c1-65097fab1ad5',
 	'chutes-gemma-4-31b': '42ee92ba-a537-5a73-8741-876067750db7',
@@ -44,6 +45,7 @@ const gpuCounts: Record<string, number> = {
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 8,
+	'chutes-deepseek-v4.1-flash-1214': 8,
 	'chutes-ergo': 8,
 	'chutes-gemma-4-26b-a4b': 1,
 	'chutes-gemma-4-31b': 1,
@@ -335,6 +337,24 @@ const deployments: ProviderDeploymentContract[] = [
 		// Chutes lists no seed for this chute.
 		withoutSampling: ['seed']
 	},
+	deployment(
+		'chutes-deepseek-v4.1-flash-1214',
+		'deepseek-v4.1-flash-1214',
+		'deepseek',
+		'deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE',
+		1048576,
+		393216,
+		'fp8',
+		'0.35',
+		'0.049',
+		'1.4',
+		true,
+		['text', 'image'],
+		'optional',
+		['low', 'high', 'max'],
+		null,
+		{}
+	),
 	// The models below are other models with their refusals removed by an edit of the weights. Each
 	// is a model of the publisher of the edited weights, whose company no source names.
 	deployment(

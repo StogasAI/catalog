@@ -4,13 +4,19 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { canonicalJson } from './canonical-json.mjs';
-import { CATALOG_LIMIT, CATALOG_ROOT_LIMIT, checkedCatalogFiles } from './catalog-files.mjs';
+import {
+	CATALOG_CHAINS_LIMIT,
+	CATALOG_LIMIT,
+	CATALOG_ROOT_LIMIT,
+	catalogFiles,
+	checkCatalogRoot
+} from './catalog-files.mjs';
 
 export { canonicalJsonValue, canonicalJson } from './canonical-json.mjs';
 
-/** The release's one artifact, the catalog's root, which names every part. */
+/** The release's one artifact, the catalog's root, which names every other file. */
 export const CATALOG_ROOT = 'catalog.json';
-/** Where the build writes each part that the root names, by its SHA-256. */
+/** Where the build writes each part that the root names and its file of chain hashes, by SHA-256. */
 export const CATALOG_PARTS_DIRECTORY = 'catalog.parts';
 
 /** Rejects a size over its limit and warns once it passes three quarters of it. */
@@ -27,31 +33,36 @@ function checkSize(name, bytes, limit) {
 }
 
 /**
- * Every part that a root names, each by SHA-256, size and latest retirement date, after checking
- * the root, each part and the root with every part. Warns as the root or the whole nears its limit.
+ * The SHA-256 and size of every file that a root names, after checking the root, each file and the
+ * root with every file. Warns as one nears its limit.
  */
 export function catalogFileList(rootBytes) {
 	const size = Buffer.byteLength(rootBytes);
 	const root = JSON.parse(Buffer.from(rootBytes).toString('utf8'));
-	const parts = checkedCatalogFiles(root, size);
+	checkCatalogRoot(root, size);
+	const files = catalogFiles(root).map(({ sha256: digest, size: bytes }) => ({
+		sha256: digest,
+		size: bytes
+	}));
 	checkSize('The catalog root', size, CATALOG_ROOT_LIMIT);
+	checkSize('The file of chain hashes', root.chains.size, CATALOG_CHAINS_LIMIT);
 	checkSize(
-		'The catalog with its parts',
-		parts.reduce((sum, part) => sum + part.size, size),
+		'The catalog with its files',
+		files.reduce((sum, file) => sum + file.size, size),
 		CATALOG_LIMIT
 	);
-	return parts;
+	return files;
 }
 
-/** The build's parts, each checked against the root. */
-export function catalogPartArtifacts(repositoryRoot) {
+/** The files that the build's root names, each checked against it. */
+export function catalogFileArtifacts(repositoryRoot) {
 	return catalogFileList(catalogArtifact(repositoryRoot).bytes).map(({ sha256: digest, size }) => {
 		const path = join(repositoryRoot, 'generated', CATALOG_PARTS_DIRECTORY, `${digest}.json`);
 		const stats = lstatSync(path);
 		if (stats.isSymbolicLink() || !stats.isFile() || stats.size !== size)
-			throw new Error(`Catalog part ${digest} is not a regular file of its size.`);
+			throw new Error(`Catalog file ${digest} is not a regular file of its size.`);
 		const bytes = readFileSync(path);
-		if (sha256(bytes) !== digest) throw new Error(`Catalog part ${digest} differs.`);
+		if (sha256(bytes) !== digest) throw new Error(`Catalog file ${digest} differs.`);
 		return { bytes, digest: `sha256:${digest}` };
 	});
 }
@@ -281,8 +292,8 @@ function gitBytes(repositoryRoot, args, input) {
 		cwd: repositoryRoot,
 		env: minimalProcessEnvironment(),
 		input,
-		// The tracked generated artifacts take at most 128 MiB, and the source is far smaller.
-		maxBuffer: 256 * 1024 * 1024,
+		// The tracked generated artifacts take at most 256 MiB, and the source is far smaller.
+		maxBuffer: 512 * 1024 * 1024,
 		stdio: ['pipe', 'pipe', 'inherit']
 	});
 }

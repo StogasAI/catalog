@@ -20,13 +20,12 @@ deployments:
     modelVersion: '2026-07-09'
     deploymentType: data_zone_standard_us_gov
   stogasByok: false
-  overrides:
-    # Nothing shows that these regions take the cache settings that bill a cache write, which
-    # their price list has no meter for.
-    capabilities:
-      explicitPromptCaching: false
-    dataHandling:
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4]
+  # Nothing shows that these regions take the cache settings that bill a cache write, which
+  # their price list has no meter for.
+  capabilities:
+    explicitPromptCaching: false
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4]
   pricing:
     input_tokens:
       per_mill_tokens: '0.275'

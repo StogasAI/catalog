@@ -1,12 +1,18 @@
 /**
- * A catalog is a root and the parts that it names by SHA-256 and size; the gateway, the website and
+ * A catalog is a root and the files that it names by SHA-256 and size; the gateway, the website and
  * every other reader read the same files. The root holds the locations, the places that data
  * handling names, and the companies that records name, and summarizes every record of every kind,
- * current or retired: what readers need to list, link, search and resolve selectors. Authors, groups and providers are few and small, so
- * their summaries are their whole records; a model, route or deployment summary names the part that
- * holds its record, with the record's scheduled versions.
+ * current or retired: what readers need to list, link, search and resolve selectors. Authors,
+ * groups and providers are few and small, so their summaries are their whole records; a model,
+ * route or deployment summary names the part that holds its record, with the record's scheduled
+ * versions.
  *
- * Each summary also gives the record's retirement date. The provider can name one for a
+ * Many deployments repeat the same price list, data handling or document formats. A part holds each
+ * distinct value of these facts once, in `facts`, and its deployments name it by its position there
+ * (SHARED_FACTS), so a file that lists a hundred deployments of a provider states what they share
+ * once. A reader puts the values back as it opens the part, so nothing else meets a position.
+ *
+ * A summary gives the record's retirement date when it has one. The provider can name one for a
  * deployment, a route or itself; a provider's date ends each of its routes, and a deployment also
  * retires once its routes have all retired. Any record retires with the last of the records it
  * exists for, once all of them have dates: a model or a route with its deployments, a provider
@@ -15,17 +21,28 @@
  * root gives each part the latest date in it. A reader skips each part whose records have all
  * retired, so a record leaves what readers load as it retires, without a release.
  *
- * The catalog also lists what Stogas does not serve, so that it shows the whole market. Each
- * summary says whether Stogas serves its record, and the records that it does not serve sit in
- * parts of their own after the others, which the root marks. The gateway never reads those parts,
- * so it never routes to them.
+ * Records can change on dates that their providers announce. The root lists every such start in its
+ * `schedule`, and an entry of any file's schedule holds what changes in that file at its start, as
+ * it is from then on. So a file grows with its own changes, a new date rewrites only the files that
+ * it changes, and a reader gets the state at an instant from the base graph and each entry that has
+ * started, in order.
  *
- * The root and its parts share a schema version, and a change to either names a new version of
- * both, so a reader knows from the root alone whether it reads a catalog, and readers that find
- * another format keep the newest catalog whose root they read.
+ * The catalog also lists what Stogas does not serve, so that it shows the whole market. A part
+ * holds only records that Stogas serves in the same ways, and the root says on the part which ways
+ * those are, so the summary of such a record does not repeat it (servingOf). The gateway never reads
+ * the parts of records that Stogas does not serve, so it never routes to them.
+ *
+ * The gateway logs the hash of the chain that served each request. Only the gateway reads the
+ * hashes, they change with every record on their path, and hashes do not compress, so they sit in
+ * a file of their own, which the root names beside the parts (chain-hashes.mjs).
+ *
+ * The root and its files share a schema version, and a change to one names a new version of all,
+ * so a reader knows from the root alone whether it reads a catalog, and readers that find another
+ * format keep the newest catalog whose root they read.
  */
 export const CATALOG_SCHEMA = 'stogas.catalog.v1';
 export const CATALOG_PART_SCHEMA = 'stogas.catalog.part.v1';
+export const CATALOG_CHAINS_SCHEMA = 'stogas.catalog.chains.v1';
 
 export const CATALOG_KINDS = Object.freeze([
 	'authors',
@@ -41,16 +58,35 @@ export const WHOLE_KINDS = Object.freeze(['authors', 'groups', 'providers']);
 export const PART_KINDS = Object.freeze({
 	models: Object.freeze(['aliases', 'authorId', 'groupIds', 'name', 'releaseDate', 'succeeds']),
 	routes: Object.freeze(['acceptedInterfaces', 'interface', 'providerId']),
-	deployments: Object.freeze(['modelId', 'retirementDate'])
+	deployments: Object.freeze(['modelId'])
 });
+/**
+ * The facts of a deployment, and of its record on each route, that a part holds once for each
+ * distinct value.
+ */
+export const SHARED_FACTS = Object.freeze([
+	'accountOptions',
+	'capabilities',
+	'dataHandling',
+	'documentFormats',
+	'hostedTools',
+	'inputLimits',
+	'inputModalities',
+	'pricing',
+	'reasoningEfforts',
+	'sampling'
+]);
 
 /**
- * The largest root and part, and the largest root with every part, in bytes. The build rejects
- * larger ones, so readers can refuse them before they download them.
+ * The largest root, part and file of chain hashes, and the largest root with every file that it
+ * names, in bytes. The build rejects larger ones, so readers can refuse them before they download
+ * them. A root reaches its limit first, at about 100,000 deployments: a reader with the memory of a
+ * Cloudflare Worker, 128 MB, could not parse a much larger one.
  */
 export const CATALOG_ROOT_LIMIT = 16 * 1024 * 1024;
 export const CATALOG_PART_LIMIT = 1024 * 1024;
-export const CATALOG_LIMIT = 128 * 1024 * 1024;
+export const CATALOG_CHAINS_LIMIT = 32 * 1024 * 1024;
+export const CATALOG_LIMIT = 256 * 1024 * 1024;
 
 const DAY = 86_400_000;
 
@@ -70,27 +106,54 @@ export function isRetired(date, at = Date.now()) {
 
 /**
  * The ways that Stogas serves a record: with a customer's own credential, and with its own account,
- * which it bills the customer for. Every route, deployment, summary and part states both.
+ * which it bills the customer for. Every route, deployment, part, and whole record of the root
+ * states both.
  */
 export const STOGAS_MODES = Object.freeze(['stogasByok', 'stogasManaged']);
 
-/** Whether Stogas serves a record, summary or part in either way. */
+/** Whether Stogas serves a record or a part in either way. */
 export function stogasServes(record) {
 	return record.stogasByok || record.stogasManaged;
 }
 
+/** What says how Stogas serves a summary's record: its part, or the summary of a whole record. */
+export function servingOf(root, summary) {
+	return Object.hasOwn(summary, 'part') ? root.parts[summary.part] : summary;
+}
+
 /**
- * What the root keeps of a record that a part holds, or of a whole record, with how Stogas serves
- * it.
+ * What the root keeps of a record: for one that a part holds, where it is, when it retires and what
+ * readers list and link by, and for any other the whole record, with its retirement date and how
+ * Stogas serves it.
  */
-export function recordSummary(kind, record, part, retirementDate, modes) {
-	const serving = Object.fromEntries(STOGAS_MODES.map((mode) => [mode, modes[mode]]));
+export function recordSummary(kind, record, { part, retirementDate, serving }) {
+	const dated = retirementDate ? { retirementDate } : {};
 	const fields = Object.hasOwn(PART_KINDS, kind) ? PART_KINDS[kind] : null;
-	if (!fields) return { ...record, retirementDate, ...serving };
-	const summary = { part, retirementDate, ...serving };
+	if (!fields)
+		return {
+			...record,
+			...dated,
+			...Object.fromEntries(STOGAS_MODES.map((mode) => [mode, serving[mode]]))
+		};
+	const summary = { part, ...dated };
 	for (const field of fields) if (Object.hasOwn(record, field)) summary[field] = record[field];
 	if (kind === 'deployments') summary.routeIds = Object.keys(record.routes).sort();
 	return summary;
+}
+
+/** A deployment with each shared fact, its own and its routes', as `replace(field, value)` gives it. */
+export function withSharedFacts(deployment, replace) {
+	const replaced = (record) => {
+		const result = { ...record };
+		for (const field of SHARED_FACTS)
+			if (Object.hasOwn(result, field)) result[field] = replace(field, result[field]);
+		return result;
+	};
+	const result = replaced(deployment);
+	result.routes = Object.fromEntries(
+		Object.entries(deployment.routes).map(([id, route]) => [id, replaced(route)])
+	);
+	return result;
 }
 
 /** A whole record from its summary in the root. */
@@ -104,12 +167,16 @@ function wholeRecord(summary) {
 	return record;
 }
 
+/** Every file that a root names: its parts and its file of chain hashes. */
+export function catalogFiles(root) {
+	return [...root.parts, root.chains];
+}
+
 /**
- * Each part that a root of `rootSize` bytes names, after checking each name, size and date and
- * the size of the root with every part, so that a reader can refuse a catalog before it downloads
- * it. Throws when one fails.
+ * Checks a root of `rootSize` bytes before a reader downloads the files that it names: each name,
+ * size and date, and the size of the root with every file. Throws when one fails.
  */
-export function checkedCatalogFiles(root, rootSize) {
+export function checkCatalogRoot(root, rootSize) {
 	if (
 		root?.schema !== CATALOG_SCHEMA ||
 		!Array.isArray(root.parts) ||
@@ -120,27 +187,22 @@ export function checkedCatalogFiles(root, rootSize) {
 		throw new Error('The catalog root is invalid.');
 	if (!(Number.isSafeInteger(rootSize) && rootSize > 0 && rootSize <= CATALOG_ROOT_LIMIT))
 		throw new Error(`The catalog root is ${rootSize} bytes; the limit is ${CATALOG_ROOT_LIMIT}.`);
-	const seen = new Set();
-	let bytes = rootSize;
-	for (const file of root.parts) {
+	for (const part of root.parts)
 		if (
-			!hasKeys(file, ['sha256', 'size', 'through', ...STOGAS_MODES]) ||
-			STOGAS_MODES.some((mode) => typeof file[mode] !== 'boolean') ||
-			typeof file.sha256 !== 'string' ||
-			!/^[0-9a-f]{64}$/.test(file.sha256) ||
-			seen.has(file.sha256) ||
-			!Number.isSafeInteger(file.size) ||
-			file.size < 1 ||
-			file.size > CATALOG_PART_LIMIT ||
-			!(file.through === null || isDate(file.through))
+			!hasKeys(part, ['sha256', 'size', 'through', ...STOGAS_MODES]) ||
+			STOGAS_MODES.some((mode) => typeof part[mode] !== 'boolean') ||
+			!(part.through === null || isDate(part.through)) ||
+			!isFile(part, CATALOG_PART_LIMIT)
 		)
 			throw new Error('The catalog names an invalid part.');
-		seen.add(file.sha256);
-		bytes += file.size;
-	}
+	if (!hasKeys(root.chains, ['sha256', 'size']) || !isFile(root.chains, CATALOG_CHAINS_LIMIT))
+		throw new Error('The catalog names an invalid file of chain hashes.');
+	const files = catalogFiles(root);
+	if (new Set(files.map(({ sha256 }) => sha256)).size !== files.length)
+		throw new Error('The catalog names a file twice.');
+	const bytes = files.reduce((total, { size }) => total + size, rootSize);
 	if (bytes > CATALOG_LIMIT)
-		throw new Error(`The catalog with its parts is ${bytes} bytes; the limit is ${CATALOG_LIMIT}.`);
-	return root.parts;
+		throw new Error(`The catalog with its files is ${bytes} bytes; the limit is ${CATALOG_LIMIT}.`);
 }
 
 /**
@@ -166,12 +228,13 @@ export function partsOfRecords(root, records) {
 
 /**
  * The catalog from a root and the parts that a reader read: `parts` has one entry for each part
- * that the root names, null for one not read. It keeps the root's locations and companies. The graph holds every
- * whole record and each record of the parts read, in the root's order, and each schedule entry
- * keeps the root's summaries that differ then, with every such record that differs from the base
- * graph. `summaries` is the root's, so a reader also knows the records that it did not read, and
- * `read` lists the parts read. Work grows with the parts read, not the root. Throws when a part
- * does not match the root.
+ * that the root names, null for one not read. It keeps the root's locations and companies. The
+ * graph holds every whole record and each record of the parts read, with its shared facts in place,
+ * in the root's order, and each schedule entry keeps the root's summaries that change then, with
+ * every such record that changes. Records that share a fact share one value, so no reader may
+ * change a record. `summaries` is the root's, so a reader also knows the records that it did not
+ * read, and `read` lists the parts read. Work grows with the parts read, not the root. Throws when
+ * a part does not match the root.
  */
 export function assembleCatalog(root, parts) {
 	if (
@@ -185,140 +248,192 @@ export function assembleCatalog(root, parts) {
 		throw new Error('The catalog root is invalid.');
 	if (!Array.isArray(parts) || parts.length !== root.parts.length)
 		throw new Error('The catalog parts differ from the root.');
-	const members = partMembers(root);
-	const starts = new Map(root.schedule.map((entry, index) => [entry.start, index]));
-	// The records that the parts read hold, by kind and ID, in the base graph and in each state.
-	const held = Array.from({ length: root.schedule.length + 1 }, () => new Map());
-	const records = (position, kind) => {
-		let found = held[position].get(kind);
-		if (!found) held[position].set(kind, (found = new Map()));
-		return found;
-	};
-	const hold = (position, kind, id, record, summary, index) => {
+	const read = parts.flatMap((part, index) => (part === null || part === undefined ? [] : [index]));
+	const records = read.map((index) => partRecords(root, index, parts[index]));
+	return { ...catalogOfRecords(root, records), read };
+}
+
+/**
+ * The records of the part that a root names at `index`, with their shared facts in place: `graph`
+ * by kind and ID, and in `schedule` those that change at each start. A reader of a few records of
+ * a large catalog keeps these of each part and drops the rest, so it never holds the whole catalog.
+ * Throws when the part does not match the root.
+ */
+export function partRecords(root, index, part) {
+	const records = openPart(part);
+	if (checkedParts.get(records) === root) return records;
+	const { changes, counts, starts, summaryAt } = rootChecks(root);
+	const check = (position, kind, id, record) => {
+		const summary = summaryAt(position, kind, id);
 		if (summary?.part !== index || !Object.hasOwn(PART_KINDS, kind))
 			throw new Error(`${kind} ${id} is not in this part.`);
-		records(position, kind).set(id, matching(kind, id, record, summary));
-	};
-	const read = [];
-	parts.forEach((part, index) => {
-		if (part === null || part === undefined) return;
+		requireSummary(kind, id, record, summary);
 		if (
-			part?.schema !== CATALOG_PART_SCHEMA ||
-			!isObject(part.graph) ||
-			!Array.isArray(part.schedule)
+			kind === 'deployments' &&
+			STOGAS_MODES.some((mode) => record[mode] !== root.parts[index][mode])
 		)
-			throw new Error('A catalog part is invalid.');
-		read.push(index);
-		for (const [kind, nodes] of Object.entries(part.graph))
-			for (const [id, record] of Object.entries(nodes))
-				hold(0, kind, id, record, own(root.summaries[kind], id), index);
-		for (const entry of part.schedule) {
-			const position = starts.get(entry.start);
-			if (position === undefined)
-				throw new Error(`Part schedule entry ${entry.start} is not in the root.`);
-			for (const [kind, nodes] of Object.entries(entry.graph)) {
-				const changed = root.schedule[position].summaries[kind];
-				for (const [id, record] of Object.entries(nodes))
-					hold(
-						position + 1,
-						kind,
-						id,
-						record,
-						own(changed, id) ?? own(root.summaries[kind], id),
-						index
-					);
-			}
+			throw new Error(`The part of deployment ${id} is served in other ways.`);
+	};
+	// A part holds every record whose summary names it. Each record that it holds is one of them, so
+	// it holds them all when there are as many.
+	let count = 0;
+	for (const [kind, nodes] of Object.entries(records.graph))
+		for (const [id, record] of Object.entries(nodes)) {
+			check(-1, kind, id, record);
+			count++;
 		}
-	});
-	// A part holds every record whose summary names it, and a summary in a schedule entry names a
-	// record that differs from the base graph, so the part that holds it lists it there too.
-	for (const index of read)
-		for (const [kind, id] of members[index])
-			if (!records(0, kind).has(id)) throw new Error(`The catalog parts omit ${kind} ${id}.`);
-	const isRead = new Set(read);
-	root.schedule.forEach(({ summaries }, position) => {
+	if (count !== counts[index])
 		for (const kind of Object.keys(PART_KINDS))
-			for (const [id, summary] of Object.entries(summaries[kind] ?? {}))
-				if (isRead.has(summary.part) && !records(position + 1, kind).has(id))
-					throw new Error(`The catalog parts omit ${kind} ${id} in a state.`);
-	});
-	// The records of one kind, in the root's order.
-	const inOrder = (kind, found) =>
-		Object.fromEntries(
-			[...found].sort(
-				([left], [right]) => order(root.summaries[kind], left) - order(root.summaries[kind], right)
-			)
-		);
-	const graph = {};
-	for (const kind of CATALOG_KINDS)
-		graph[kind] = WHOLE_KINDS.includes(kind)
+			for (const [id, summary] of Object.entries(root.summaries[kind] ?? {}))
+				if (summary.part === index && !own(records.graph[kind], id))
+					throw new Error(`The catalog parts omit ${kind} ${id}.`);
+	const dated = new Map();
+	for (const { start, graph } of records.schedule) {
+		const position = starts.get(start);
+		if (position === undefined) throw new Error(`Part schedule entry ${start} is not in the root.`);
+		for (const [kind, nodes] of Object.entries(graph))
+			for (const [id, record] of Object.entries(nodes)) check(position, kind, id, record);
+		dated.set(position, graph);
+	}
+	// A summary in a schedule entry is of a record that changes then, so the part that holds the
+	// record lists it there too.
+	for (const { position, kind, id } of changes[index])
+		if (!own(dated.get(position)?.[kind], id))
+			throw new Error(`The catalog parts omit a change of ${kind} ${id}.`);
+	checkedParts.set(records, root);
+	return records;
+}
+
+/**
+ * The catalog from a root and the records that a reader kept of its parts, each list as
+ * `partRecords` gives it, with or without some of its records.
+ */
+export function catalogOfRecords(root, kept) {
+	const dated = new Map(root.schedule.map(({ start }) => [start, []]));
+	for (const { schedule } of kept)
+		for (const { start, graph } of schedule) dated.get(start).push(graph);
+	// The records of one kind: whole ones from the root, and others from the parts, in the root's
+	// order, which is the order of their IDs.
+	const nodes = (kind, summaries, graphs) =>
+		WHOLE_KINDS.includes(kind)
 			? Object.fromEntries(
-					Object.entries(root.summaries[kind] ?? {}).map(([id, summary]) => [
-						id,
-						wholeRecord(summary)
-					])
+					Object.entries(summaries[kind] ?? {}).map(([id, summary]) => [id, wholeRecord(summary)])
 				)
-			: inOrder(kind, records(0, kind));
+			: Object.fromEntries(
+					graphs
+						.flatMap((graph) => Object.entries(graph[kind] ?? {}))
+						.sort(([left], [right]) => (left < right ? -1 : 1))
+				);
 	return {
 		schema: root.schema,
 		locations: root.locations,
 		companies: root.companies,
 		parts: root.parts,
-		read,
+		read: [],
 		periods: root.periods,
 		summaries: root.summaries,
-		graph,
-		schedule: root.schedule.map(({ start, summaries }, position) => {
-			const changed = {};
-			for (const kind of CATALOG_KINDS) {
-				if (WHOLE_KINDS.includes(kind)) {
-					const ids = Object.keys(summaries[kind] ?? {});
-					if (ids.length)
-						changed[kind] = Object.fromEntries(
-							ids.map((id) => [id, wholeRecord(summaries[kind][id])])
-						);
-				} else if (held[position + 1].get(kind)?.size)
-					changed[kind] = inOrder(kind, held[position + 1].get(kind));
-			}
-			return { start, summaries, graph: changed };
-		})
+		graph: Object.fromEntries(
+			CATALOG_KINDS.map((kind) => [
+				kind,
+				nodes(
+					kind,
+					root.summaries,
+					kept.map(({ graph }) => graph)
+				)
+			])
+		),
+		schedule: root.schedule.map(({ start, summaries }) => ({
+			start,
+			summaries,
+			graph: Object.fromEntries(
+				CATALOG_KINDS.map((kind) => [kind, nodes(kind, summaries, dated.get(start))]).filter(
+					([, changed]) => Object.keys(changed).length
+				)
+			)
+		}))
 	};
 }
 
-// The records that each part holds by the root, as kinds and IDs, once for each root.
-const memberships = new WeakMap();
-function partMembers(root) {
-	let members = memberships.get(root);
-	if (!members) {
-		members = root.parts.map(() => []);
-		for (const kind of Object.keys(PART_KINDS))
-			for (const [id, summary] of Object.entries(root.summaries[kind] ?? {})) {
-				if (!Number.isSafeInteger(summary?.part) || !members[summary.part])
-					throw new Error(`${kind} ${id} names no part of the root.`);
-				members[summary.part].push([kind, id]);
-			}
-		memberships.set(root, members);
-	}
-	return members;
+// The records of each part that a reader holds, with their shared facts in place, so a catalog
+// assembled again from the same part has the same records, and the root that each matched last.
+const openedParts = new WeakMap();
+const checkedParts = new WeakMap();
+function openPart(part) {
+	let opened = openedParts.get(part);
+	if (opened) return opened;
+	if (
+		part?.schema !== CATALOG_PART_SCHEMA ||
+		!hasKeys(part.facts, SHARED_FACTS) ||
+		!isObject(part.graph) ||
+		!Array.isArray(part.schedule)
+	)
+		throw new Error('A catalog part is invalid.');
+	const fact = (field, position) => {
+		const values = part.facts[field];
+		if (!Number.isSafeInteger(position) || !Object.hasOwn(values, position))
+			throw new Error(`A catalog part holds no ${field} at ${JSON.stringify(position)}.`);
+		return values[position];
+	};
+	const openGraph = ({ deployments, ...graph }) =>
+		deployments
+			? {
+					...graph,
+					deployments: Object.fromEntries(
+						Object.entries(deployments).map(([id, record]) => [id, withSharedFacts(record, fact)])
+					)
+				}
+			: graph;
+	opened = {
+		graph: openGraph(part.graph),
+		schedule: part.schedule.map(({ start, graph }) => ({ start, graph: openGraph(graph) }))
+	};
+	openedParts.set(part, opened);
+	return opened;
 }
 
-/** The record, after checking that the summary repeats its fields. */
-function matching(kind, id, record, summary) {
-	const expected = recordSummary(kind, record, summary.part, summary.retirementDate, summary);
+// What a root says of its parts, once for each root: how many records each holds and the summaries
+// of those that a schedule entry changes, the position of each entry, and a record's summary once
+// the entry at a position has started, or in the base graph before the first.
+const rootsChecked = new WeakMap();
+function rootChecks(root) {
+	let checks = rootsChecked.get(root);
+	if (checks) return checks;
+	const counts = root.parts.map(() => 0);
+	for (const kind of Object.keys(PART_KINDS))
+		for (const [id, summary] of Object.entries(root.summaries[kind] ?? {})) {
+			if (!Number.isSafeInteger(summary?.part) || counts[summary.part] === undefined)
+				throw new Error(`${kind} ${id} names no part of the root.`);
+			counts[summary.part]++;
+		}
+	const changes = root.parts.map(() => []);
+	const dated = new Map();
+	root.schedule.forEach(({ summaries }, position) => {
+		for (const kind of Object.keys(PART_KINDS))
+			for (const [id, summary] of Object.entries(summaries[kind] ?? {})) {
+				changes[summary.part]?.push({ position, kind, id });
+				const key = `${kind} ${id}`;
+				if (!dated.has(key)) dated.set(key, []);
+				dated.get(key).push({ position, summary });
+			}
+	});
+	checks = {
+		changes,
+		counts,
+		starts: new Map(root.schedule.map(({ start }, position) => [start, position])),
+		summaryAt: (at, kind, id) =>
+			dated.get(`${kind} ${id}`)?.findLast(({ position }) => position <= at)?.summary ??
+			own(root.summaries[kind], id)
+	};
+	rootsChecked.set(root, checks);
+	return checks;
+}
+
+/** Throws unless the summary repeats the record's fields, and a deployment's own date. */
+function requireSummary(kind, id, record, summary) {
+	const { retirementDate } = kind === 'deployments' ? record : summary;
+	const expected = recordSummary(kind, record, { part: summary.part, retirementDate });
 	if (canonical(expected) !== canonical(summary))
 		throw new Error(`${kind} ${id} differs from its summary.`);
-	return record;
-}
-
-// The position of a record in the root, so that assembled graphs keep the root's order.
-const positions = new WeakMap();
-function order(summaries, id) {
-	let ids = positions.get(summaries);
-	if (!ids) {
-		ids = new Map(Object.keys(summaries).map((key, at) => [key, at]));
-		positions.set(summaries, ids);
-	}
-	return ids.get(id);
 }
 
 function canonical(value) {
@@ -329,6 +444,17 @@ function canonical(value) {
 			.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
 			.join(',')}}`;
 	return JSON.stringify(value);
+}
+
+/** Whether a file has a SHA-256 in hex and a size of at most `limit` bytes. */
+function isFile({ sha256, size }, limit) {
+	return (
+		typeof sha256 === 'string' &&
+		/^[0-9a-f]{64}$/.test(sha256) &&
+		Number.isSafeInteger(size) &&
+		size > 0 &&
+		size <= limit
+	);
 }
 
 function isDate(value) {

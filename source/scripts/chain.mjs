@@ -7,13 +7,15 @@
 // records of a route, a model and a deployment also repeat the notes of their parents. A group's
 // note, group membership, the model's efforts for each interface, its successors and the account
 // options that do not reach the record are not facts of the path, so a new model or option
-// elsewhere keeps the hash.
-// Nor is what the root derives for an option from the other deployments that it reaches: its
-// retirement date and whether Stogas serves any of them.
+// elsewhere keeps the hash. Nor are the other routes that an option covers and what the root
+// derives for it from the other deployments that it reaches: its retirement date and whether Stogas
+// serves any of them.
 export function catalogChain(graph, deploymentId, routeId) {
 	const { routes, ...deployment } = requireNode(graph.deployments, deploymentId);
-	const { chainHash: _chainHash, ...routeFacts } = requireNode(routes, routeId);
-	const served = noted({ ...deployment, ...routeFacts }, ownNotes(deployment.notes, 'deployment'));
+	const served = noted(
+		{ ...deployment, ...requireNode(routes, routeId) },
+		ownNotes(deployment.notes, 'deployment')
+	);
 	const {
 		groupIds: _groups,
 		reasoningEffortsByInterface: _efforts,
@@ -44,8 +46,10 @@ export function catalogChain(graph, deploymentId, routeId) {
 			data: {
 				...provider,
 				accountOptions: accountOptions
-					.filter((option) => served.accountOptions.includes(option.id))
-					.map(({ retirementDate: _date, stogasByok: _byok, ...option }) => option)
+					.filter(
+						(option) => option.routes.includes(routeId) && served.accountOptions.includes(option.id)
+					)
+					.map(({ routes: _routes, retirementDate: _date, stogasByok: _byok, ...option }) => option)
 			}
 		}
 	};

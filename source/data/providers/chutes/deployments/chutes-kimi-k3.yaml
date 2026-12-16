@@ -6,11 +6,10 @@ deployments:
     chuteId: 0bb5d4c2-b5da-587d-b88e-62b4839028ec
     gpuCount: 8
   weightPrecision: mxfp4
-  overrides:
-    maxOutputTokens: 65535
-    # The model answered a forced tool_choice in text, without a call (capture chutes/tool-choice).
-    capabilities:
-      toolChoice: false
+  maxOutputTokens: 65535
+  # The model answered a forced tool_choice in text, without a call (capture chutes/tool-choice).
+  capabilities:
+    toolChoice: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.85'

@@ -22,11 +22,9 @@ deployments:
     inferenceGeo: us-gov
   stogasByok: false
   requiredAccountOptions: [cyber-verification-program]
-  overrides:
-    dataHandling:
-      storageLocation: US
-      zeroDataRetention: false
-      certifications: []
+  dataHandling:
+    storageLocation: US
+    certifications: []
   pricing:
     input_tokens:
       per_mill_tokens: '9.6'

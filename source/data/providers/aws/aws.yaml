@@ -4,16 +4,16 @@ providers:
   stogasByok: true
   companyId: amazon
   # Claude Platform on AWS follows the retention of Anthropic's own API and offers both of its
-  # retention arrangements and its business associate agreement with HIPAA readiness
-  # (anthropic.yaml).
-  # Reviewed 2026-12-04: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-  # and https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#hipaa-readiness
+  # retention arrangements and its business associate agreement with HIPAA readiness, which
+  # Enterprise Frontier Safeguards leaves out (anthropic.yaml).
+  # Reviewed 2026-12-16: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview and
+  # https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#hipaa-readiness
   # A customer accepts AWS's business associate agreement in AWS Artifact, and it covers Amazon
   # Bedrock and each of its generally available features, such as the Chat Completions API and
   # active models. Reviewed 2026-11-20:
   # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/
-  # Bedrock's own Enterprise Frontier Safeguards is a beta whose controls and retention AWS says
-  # can differ from Anthropic's, so no option states it. AWS's API reports none of these.
+  # AWS's API reports none of these to a credential that only runs inference.
   # OpenAI ZDR, the preview program that an account opts in to so that Bedrock keeps nothing of
   # OpenAI's GPT models, reaches no record here: the only OpenAI models that the catalog lists on
   # Bedrock are gpt-oss and gpt-oss-safeguard, of which Bedrock keeps nothing without it.
@@ -30,22 +30,37 @@ providers:
       name: Anthropic Enterprise Frontier Safeguards
       group: data-retention
       routes: [aws-claude-platform-messages]
-      coversRequiredRetention: true
       dataHandling:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
+        certifications: [soc2-type2, iso-27001, iso-42001]
     - id: anthropic-business-associate-agreement
       name: Anthropic business associate agreement
       routes: [aws-claude-platform-messages]
       grants: [hipaa]
+    # Under the data retention mode none, which a customer sets for an account or a project in each
+    # Region, Bedrock keeps nothing of any request. A model that requires retention, as Claude Fable
+    # and Mythos do, then answers only an account that AWS and Anthropic approved for zero data
+    # retention on it, and refuses every other. Bedrock's form of Enterprise Frontier Safeguards,
+    # which keeps the content in the customer's own bucket, is a preview that AWS limits to test
+    # traffic, so no option states it. Reviewed 2026-12-16:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html and
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/anthropic-efs-enterprise-data-controls.html
+    - id: bedrock-zero-data-retention
+      name: Bedrock data retention mode none
+      routes: [aws-bedrock-messages]
+      dataHandling:
+        storageLocation: none
+        retentionDays: 0
+        zeroDataRetention: true
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]
       grants: [hipaa]
-    # Bedrock serves Mythos to an account that Anthropic's Cyber Verification Program approved,
-    # for now only to organizations that use Enterprise Frontier Safeguards and that Anthropic
-    # exempted from retention. Claude Platform on AWS serves no Mythos model. Reviewed 2026-12-04:
+    # Bedrock serves Mythos to an account that Anthropic's Cyber Verification Program approved, for
+    # now only to organizations that Anthropic exempted from retention for the program. Claude
+    # Platform on AWS serves no Mythos model. Reviewed 2026-12-16:
     # https://support.claude.com/en/articles/14604842-cyber-verification-program
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program

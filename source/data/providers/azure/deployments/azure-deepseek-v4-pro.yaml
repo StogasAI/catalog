@@ -9,14 +9,13 @@ deployments:
   # Microsoft lists the retirement date, 1,000,000 input tokens and 384,000 output tokens.
   # Reviewed 2026-11-09: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#deepseek-models-sold-by-azure
   retirementDate: 2028-02-20
-  overrides:
-    contextWindowTokens: 1000000
-    # Probed 2026-10-14: several tool calls per turn, even with parallel_tool_calls false, and json_schema output holds.
-    capabilities:
-      explicitPromptCaching: false
-      # The model calls the tool or writes the call into its text under tool_choice none (capture
-      # azure/other-model-formats-tool-choice-none).
-      toolChoiceNone: false
+  contextWindowTokens: 1000000
+  # Probed 2026-10-14: several tool calls per turn, even with parallel_tool_calls false, and json_schema output holds.
+  capabilities:
+    explicitPromptCaching: false
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # azure/other-model-formats-tool-choice-none).
+    toolChoiceNone: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.74'

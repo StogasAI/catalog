@@ -20,11 +20,9 @@ deployments:
     model: us-gov.anthropic.claude-fable-5-1
     inferenceGeo: us-gov
   stogasByok: false
-  overrides:
-    dataHandling:
-      storageLocation: US
-      zeroDataRetention: false
-      certifications: [fedramp-moderate, fedramp-high, dod-il2]
+  dataHandling:
+    storageLocation: US
+    certifications: [fedramp-moderate, fedramp-high, dod-il2]
   pricing:
     input_tokens:
       per_mill_tokens: '12'

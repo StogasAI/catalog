@@ -2,13 +2,16 @@ import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import {
+	CATALOG_CHAINS_LIMIT,
 	CATALOG_LIMIT,
 	CATALOG_PART_LIMIT,
 	CATALOG_ROOT_LIMIT,
+	catalogFiles,
 	stogasServes
 } from '../source/scripts/catalog-files.mjs';
 import { ancestorGroupIds } from '../source/scripts/model-groups.mjs';
 import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
 import {
 	claudeCodeExecutionOffer,
@@ -20,7 +23,7 @@ import { catalog, catalogRoot } from './generated-catalog';
 
 const graphNodeTypes = ['authors', 'models', 'providers', 'routes', 'deployments'] as const;
 const rootBytes = readFileSync('generated/catalog.json');
-const partBytes = (sha256: string) => readFileSync(`generated/catalog.parts/${sha256}.json`);
+const fileBytes = (sha256: string) => readFileSync(`generated/catalog.parts/${sha256}.json`);
 const canonicalEffortOrder = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const canonicalEfforts = new Set(canonicalEffortOrder);
 const reasoningValues = new Set(['unsupported', 'optional', 'required']);
@@ -41,22 +44,23 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 118, providers: 6, routes: 25, deployments: 836 });
+		).toEqual({ authors: 18, models: 119, providers: 6, routes: 25, deployments: 838 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
 	});
 
-	test('names every part by its SHA-256 and size, within the limits', () => {
+	test('names every file by its SHA-256 and size, within the limits', () => {
 		expect(rootBytes.byteLength).toBeLessThanOrEqual(CATALOG_ROOT_LIMIT);
 		let total = rootBytes.byteLength;
-		for (const { sha256, size } of catalogRoot.parts) {
-			const bytes = partBytes(sha256);
+		for (const { sha256, size } of catalogFiles(catalogRoot)) {
+			const bytes = fileBytes(sha256);
 			expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256);
 			expect(bytes.byteLength).toBe(size);
-			expect(size).toBeLessThanOrEqual(CATALOG_PART_LIMIT);
 			total += size;
 		}
+		for (const { size } of catalogRoot.parts) expect(size).toBeLessThanOrEqual(CATALOG_PART_LIMIT);
+		expect(catalogRoot.chains.size).toBeLessThanOrEqual(CATALOG_CHAINS_LIMIT);
 		expect(total).toBeLessThanOrEqual(CATALOG_LIMIT);
 	});
 
@@ -161,7 +165,7 @@ describe('compiled catalog', () => {
 		expect(models['claude-opus-4-1'].retirementDate).toBe('2026-08-05');
 		expect(models['gpt-5-nano-2025-08-07'].retirementDate).toBe('2026-12-11');
 		expect(groups['gpt-4o'].retirementDate).toBe('2026-07-23');
-		expect(groups['claude-opus'].retirementDate).toBeNull();
+		expect(groups['claude-opus']).not.toHaveProperty('retirementDate');
 		for (const deployment of Object.values(catalog.graph.deployments))
 			expect(deployment).toHaveProperty('retirementDate');
 	});
@@ -203,7 +207,6 @@ describe('compiled catalog', () => {
 							canonicalEffortOrder.indexOf(left) - canonicalEffortOrder.indexOf(right)
 					)
 				);
-				expect(route.chainHash).toMatch(/^sha256:[0-9a-f]{64}$/);
 			}
 			expect(deployment).toHaveProperty('reasoningMaxTokens');
 			if (deployment.reasoningMaxTokens) {
@@ -330,7 +333,6 @@ describe('compiled catalog', () => {
 			expect(dataHandling.teeVerified && !dataHandling.tee).toBe(false);
 		}
 		expect(catalog.graph.deployments['chutes-qwen3.6-27b']).not.toHaveProperty('dataHandling');
-		expect(catalog.graph.deployments['chutes-qwen3.6-27b']).not.toHaveProperty('overrides');
 		expect(catalog).not.toHaveProperty('evidence');
 	});
 
@@ -1103,77 +1105,121 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules launch prices, Gemini 4 cache writes and the end of an Azure option', () => {
+	test('schedules launch and promotional prices, cache writes and the end of an option', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
 		// OpenAI charges half the list price until March 1, 2027, Google nothing for Muse Ember 1.1
 		// from December 8 through December 15, 2026, and Google bills the cache writes of Gemini 4
-		// Neon and Hydrogen from January 12, 2027, all Pacific time. Microsoft ends modified abuse
-		// monitoring for GPT-6.2 on January 15, 2027, which starts first at UTC+14.
+		// Neon and Hydrogen from January 12, 2027, all Pacific time. Microsoft's promotional prices of
+		// GPT-5.6 Sol run from September 1 through December 31, 2026, in UTC. Google offers legacy zero
+		// data retention for Fable through June 30, 2027, so it ends when July 1 first starts, at UTC+14.
 		expect(catalog.schedule.map(({ start }) => start)).toEqual([
+			'2026-09-01T00:00:00Z',
 			'2026-11-18T00:00:00Z',
 			'2026-12-08T08:00:00Z',
 			'2026-12-16T08:00:00Z',
+			'2027-01-01T00:00:00Z',
 			'2027-01-12T08:00:00Z',
-			'2027-01-14T10:00:00Z',
-			'2027-03-01T08:00:00Z'
+			'2027-03-01T08:00:00Z',
+			'2027-06-30T10:00:00Z'
 		]);
 		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
 		const ember = 'google-cloud-muse-ember-1.1';
+		const promoted = Object.keys(catalog.graph.deployments)
+			.filter((id) => /^azure-gpt-5\.6-sol(?:-|$)/.test(id))
+			.sort();
+		expect(promoted).toHaveLength(17);
 		const writes = Object.keys(catalog.graph.deployments)
 			.filter((id) => /^google-cloud-gemini-4-(?:neon|hydrogen)(?:-|$)/.test(id))
 			.sort();
 		expect(writes).toHaveLength(18);
-		const monitored = ['astra', 'sol'].flatMap((model) =>
-			['', '-apac', '-eu', '-us'].map((zone) => `azure-gpt-6.2-${model}${zone}`)
-		);
+		const option = 'agent-platform-legacy-zero-data-retention';
+		const fable = Object.entries(catalog.graph.deployments)
+			.filter(([, { routes }]) =>
+				Object.values(routes).some(({ accountOptions }) => accountOptions.includes(option))
+			)
+			.map(([id]) => id)
+			.sort();
+		expect(fable).toHaveLength(12);
 		expect(
 			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([
-			ultrafast,
-			[ember, ...ultrafast],
-			ultrafast,
-			[...writes, ...ultrafast],
-			[...monitored, ...writes, ...ultrafast],
-			[...monitored, ...writes]
-		]);
+		).toEqual([promoted, ultrafast, [ember], [ember], promoted, writes, ultrafast, fable]);
+		// The end of the option takes it from each record and leaves every other fact.
+		for (const id of fable)
+			for (const [routeId, route] of Object.entries(
+				catalog.schedule[7]!.graph.deployments![id]!.routes
+			)) {
+				const before = catalog.graph.deployments[id]!.routes[routeId]!;
+				expect(route).toEqual({
+					...before,
+					accountOptions: before.accountOptions.filter((held) => held !== option)
+				});
+			}
+		// A period that ends returns each record to what the base graph holds.
+		for (const [start, ids] of [
+			[3, [ember]],
+			[4, promoted],
+			[6, ultrafast]
+		] as const)
+			for (const id of ids)
+				expect(catalog.schedule[start]!.graph.deployments![id]).toEqual(
+					catalog.graph.deployments[id]!
+				);
 		const free = { per_mill_tokens: '0' };
-		expect(catalog.schedule[1]!.graph.deployments![ember]!.pricing).toEqual({
+		expect(catalog.schedule[2]!.graph.deployments![ember]!.pricing).toEqual({
 			cached_input_tokens: free,
 			input_tokens: free,
 			output_tokens: free
 		});
-		// Each launch price is half of the list price.
-		const dated = catalog.schedule[0]!.graph.deployments!;
-		for (const id of ultrafast) {
+		// Each launch price is half of the list price. Microsoft's promotion takes 20 percent off input
+		// and a third off output.
+		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
+		for (const id of [...ultrafast, ...promoted]) {
 			const listed = catalog.graph.deployments[id]!.pricing;
-			for (const [meter, rates] of Object.entries(listed))
+			for (const [meter, rates] of Object.entries(listed)) {
+				const [part, whole] = ultrafast.includes(id)
+					? ([1n, 2n] as const)
+					: meter === 'output_tokens'
+						? ([2n, 3n] as const)
+						: ([4n, 5n] as const);
 				for (const [key, rate] of Object.entries(rates))
-					expect(coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * 2n).toBe(
-						coefficient(rate)
-					);
+					expect(
+						coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * whole,
+						`${id} ${meter}.${key}`
+					).toBe(coefficient(rate) * part);
+			}
 		}
 		// A cache write costs 1.25 times the input price from its date, and nothing prices one before.
 		for (const id of writes) {
 			const listed = catalog.graph.deployments[id]!.pricing;
 			expect(listed.cache_write_input_tokens, id).toBeUndefined();
-			for (const state of catalog.schedule.slice(3)) {
-				const pricing = state.graph.deployments![id]!.pricing as typeof listed;
-				expect(pricing, id).toEqual({
-					...listed,
-					cache_write_input_tokens: pricing.cache_write_input_tokens!
-				});
-				expect(coefficient(pricing.cache_write_input_tokens!.per_mill_tokens!) * 4n, id).toBe(
-					coefficient(listed.input_tokens!.per_mill_tokens!) * 5n
-				);
-			}
+			const pricing = catalog.schedule[5]!.graph.deployments![id]!.pricing as typeof listed;
+			expect(pricing, id).toEqual({
+				...listed,
+				cache_write_input_tokens: pricing.cache_write_input_tokens!
+			});
+			expect(coefficient(pricing.cache_write_input_tokens!.per_mill_tokens!) * 4n, id).toBe(
+				coefficient(listed.input_tokens!.per_mill_tokens!) * 5n
+			);
 		}
 	});
 
 	test('orders parts so that they retire as a whole', () => {
-		// Parts of what Stogas does not serve come last, and the gateway never reads them.
+		// Parts follow by how Stogas serves their records, those of what it does not serve last, and
+		// the gateway never reads them.
 		const served = catalogRoot.parts.filter(stogasServes);
 		expect(catalogRoot.parts.slice(0, served.length)).toEqual(served);
-		for (const parts of [served, catalogRoot.parts.slice(served.length)]) {
+		const ways = [
+			[true, true],
+			[true, false],
+			[false, true],
+			[false, false]
+		].map(([byok, managed]) =>
+			catalogRoot.parts.filter(
+				({ stogasByok, stogasManaged }) => stogasByok === byok && stogasManaged === managed
+			)
+		);
+		expect(ways.flat()).toEqual(catalogRoot.parts);
+		for (const parts of ways) {
 			const dates = parts.map(({ through }) => through);
 			const undated = dates.filter((date) => date === null).length;
 			// Parts without a retirement date come first, and the others follow by their latest date.
@@ -1185,7 +1231,7 @@ describe('compiled catalog', () => {
 				if (!('part' in summary)) continue;
 				// A part's date is the latest of its records', and it has one only when they all do.
 				const { through } = catalogRoot.parts[summary.part]!;
-				if (summary.retirementDate === null) expect(through).toBeNull();
+				if (summary.retirementDate === undefined) expect(through).toBeNull();
 				else expect(through !== null && summary.retirementDate <= through, kind).toBe(true);
 			}
 	});

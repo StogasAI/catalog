@@ -13,12 +13,11 @@ deployments:
     deploymentType: global_standard
     serviceTier: fast
   requiredAccountOptions: [cyber-verification-program]
-  overrides:
-    # Foundry offers no max effort for Claude Fable and Mythos; its xhigh gives the same result.
-    # Reviewed 2026-11-10: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
-    reasoningEfforts: [low, medium, high, xhigh]
-    dataHandling:
-      processingLocation: unknown
+  # Foundry offers no max effort for Claude Fable and Mythos; its xhigh gives the same result.
+  # Reviewed 2026-11-10: https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
+  reasoningEfforts: [low, medium, high, xhigh]
+  dataHandling:
+    processingLocation: unknown
   pricing:
     input_tokens:
       per_mill_tokens: '16'

@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
 	catalogArtifact,
+	catalogFileArtifacts,
 	catalogManifest,
-	catalogPartArtifacts,
 	parseCatalogReleaseEvidence,
 	parseSequence,
 	resolveDestructiveOutput,
@@ -31,10 +31,10 @@ rmSync(outputRoot, { recursive: true, force: true });
 mkdirSync(join(outputRoot, 'blobs', 'sha256'), { recursive: true });
 const blobs = [
 	addBlob(catalogArtifact(repositoryRoot)),
-	...catalogPartArtifacts(repositoryRoot).map(addBlob)
+	...catalogFileArtifacts(repositoryRoot).map(addBlob)
 ];
 
-// Control lists this approval in signed evidence; only its root and the parts that the root names
+// Control lists this approval in signed evidence; only its root and the files that the root names
 // are published.
 writeFileSync(join(outputRoot, 'catalog-approval.json'), canonicalJson(envelope));
 writeFileSync(

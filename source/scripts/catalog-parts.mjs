@@ -1,27 +1,32 @@
 import { createHash } from 'node:crypto';
-import { canonicalJson } from './canonical-json.mjs';
+import { canonicalJson, canonicalJsonValue } from './canonical-json.mjs';
 import {
 	CATALOG_KINDS,
 	CATALOG_PART_LIMIT,
 	CATALOG_PART_SCHEMA,
 	CATALOG_SCHEMA,
 	PART_KINDS,
+	SHARED_FACTS,
 	STOGAS_MODES,
 	recordSummary,
-	stogasServes
+	withSharedFacts
 } from './catalog-files.mjs';
+import { chainHashes } from './chain-hashes.mjs';
 import { ancestorGroupIds } from './model-groups.mjs';
 
-// Records go to parts in a fixed order: those without a retirement date by kind, owner and ID,
-// then those with one by date, kind, owner and ID, so that a part's records retire together and a
-// release with later retirements adds parts after the others. The records that Stogas does not
-// serve follow in the same order in parts of their own, which the gateway never reads. A part ends before a record whose
-// kind and ID hash below the record's share of PART_BYTES, so parts take PART_BYTES on average
-// whatever the size of their records, and where a part ends depends only on the record there:
-// adding, changing or removing a record changes its part, and the part beside it only when the
-// record starts or stops ending one. A part also ends where the dated records start, and before
-// its file would pass the limit of a part.
+// Records go to parts by how Stogas serves them, those that it does not serve last, so each part
+// holds records that it serves in the same ways. Among these, the records without a retirement date
+// go by kind, owner and ID, and then those with one by date, kind, owner and ID, so that a part's
+// records retire together and a release with later retirements adds parts after the others. A part
+// ends before a record whose kind and ID hash below the record's share of PART_BYTES, so the records
+// of a part take PART_BYTES on average whatever the size of each, without the facts that they share,
+// and where a part ends depends only on the record there: adding, changing or removing a record
+// changes its part, and the part beside it only when the record starts or stops ending one. A part
+// also ends where the dated records start, and before its file would pass the limit of a part.
 export const PART_BYTES = 128 * 1024;
+// What stands for the position of a fact where the size of a record counts before its part is known:
+// no part has room for more values of one fact.
+const ANY_POSITION = 9999;
 const KIND_RANKS = new Map(Object.keys(PART_KINDS).map((kind, rank) => [kind, rank]));
 
 /**
@@ -55,8 +60,9 @@ function owner(graph, kind, record) {
 }
 
 /**
- * Splits a catalog into its root and parts. Each part's `json` is the exact file, which the root
- * names by SHA-256, size and the latest retirement date of its records.
+ * Splits a catalog into its root, its parts and its file of chain hashes. The `json` of each is the
+ * exact file, which the root names by SHA-256 and size, a part with the latest retirement date of
+ * its records too.
  */
 export function partitionCatalog(catalog) {
 	const { graph, schedule } = catalog;
@@ -65,30 +71,61 @@ export function partitionCatalog(catalog) {
 	const serving = stogasServing(graph);
 	const servingOf = (kind, id) => serving[kind][id];
 	const unservedOptions = optionsWithoutByok(graph);
+	// Each distinct value of a shared fact, once for the whole catalog.
+	const distinct = new Map();
+	const factOf = (field, value) => {
+		const json = canonicalJsonValue(value);
+		const key = `${field} ${json}`;
+		if (!distinct.has(key)) distinct.set(key, { field, value, size: byteLength(json) + 1 });
+		return distinct.get(key);
+	};
 	const records = Object.keys(PART_KINDS).flatMap((kind) =>
-		Object.entries(graph[kind]).map(([id, record]) => ({
-			kind,
-			id,
-			date: dateOf(kind, id),
-			unserved: !stogasServes(servingOf(kind, id)),
-			owner: owner(graph, kind, record),
-			// What the record adds to its part's file: its member, and its member of each schedule
-			// entry that changes it with that entry's frame, which is at least the file's share because
-			// records that change at the same start share one entry.
-			weight:
-				memberBytes(id, record) +
-				schedule.reduce(
-					(sum, { start, graph: changed }) =>
-						Object.hasOwn(changed[kind] ?? {}, id)
-							? sum + entryBytes(start, kind) + memberBytes(id, changed[kind][id])
-							: sum,
+		Object.entries(graph[kind]).map(([id, record]) => {
+			const changes = schedule.filter(({ graph: changed }) =>
+				Object.hasOwn(changed[kind] ?? {}, id)
+			);
+			// The record's versions with the entry of `distinct` in place of each shared fact.
+			const facts = new Set();
+			const shared = (version) =>
+				kind === 'deployments'
+					? withSharedFacts(version, (field, value) => {
+							const fact = factOf(field, value);
+							facts.add(fact);
+							return fact;
+						})
+					: version;
+			const versions = [
+				{ start: null, record: shared(record) },
+				...changes.map(({ start, graph: changed }) => ({
+					start,
+					record: shared(changed[kind][id])
+				}))
+			];
+			const sized = (version) =>
+				kind === 'deployments' ? withSharedFacts(version, () => ANY_POSITION) : version;
+			return {
+				kind,
+				id,
+				date: dateOf(kind, id),
+				// How Stogas serves the record: 0 in both ways, up to 3 in none.
+				modes: STOGAS_MODES.reduce((rank, mode) => rank * 2 + !servingOf(kind, id)[mode], 0),
+				owner: owner(graph, kind, record),
+				versions,
+				facts,
+				// What the record adds to its part's file without the facts: its member, and its member of
+				// each schedule entry that changes it with that entry's frame, which is at least the file's
+				// share because records that change at the same start share one entry.
+				weight: versions.reduce(
+					(sum, { start, record: version }) =>
+						sum + (start === null ? 0 : entryBytes(start, kind)) + memberBytes(id, sized(version)),
 					0
 				)
-		}))
+			};
+		})
 	);
 	records.sort(
 		(left, right) =>
-			Number(left.unserved) - Number(right.unserved) ||
+			left.modes - right.modes ||
 			Number(left.date !== null) - Number(right.date !== null) ||
 			compare(left.date ?? '', right.date ?? '') ||
 			KIND_RANKS.get(left.kind) - KIND_RANKS.get(right.kind) ||
@@ -97,42 +134,55 @@ export function partitionCatalog(catalog) {
 	);
 	const assignment = cut(records);
 	const contents = Array.from({ length: records.length ? assignment.at(-1) + 1 : 0 }, () => ({
+		facts: Object.fromEntries(SHARED_FACTS.map((field) => [field, []])),
+		positions: new Map(),
 		graph: {},
 		schedule: new Map(),
 		through: null,
-		...Object.fromEntries(STOGAS_MODES.map((mode) => [mode, false]))
+		serving: null
 	}));
 	const partOf = Object.fromEntries(Object.keys(PART_KINDS).map((kind) => [kind, new Map()]));
-	records.forEach(({ kind, id, date }, position) => {
-		const content = contents[assignment[position]];
-		for (const mode of STOGAS_MODES) content[mode] ||= servingOf(kind, id)[mode];
-		(content.graph[kind] ??= {})[id] = graph[kind][id];
+	records.forEach(({ kind, id, date, versions }, index) => {
+		const content = contents[assignment[index]];
+		const position = (field, fact) => {
+			if (!content.positions.has(fact))
+				content.positions.set(fact, content.facts[field].push(fact.value) - 1);
+			return content.positions.get(fact);
+		};
+		for (const { start, record } of versions) {
+			if (start !== null && !content.schedule.has(start))
+				content.schedule.set(start, { start, graph: {} });
+			const held = start === null ? content.graph : content.schedule.get(start).graph;
+			(held[kind] ??= {})[id] = kind === 'deployments' ? withSharedFacts(record, position) : record;
+		}
 		if (date !== null && (content.through === null || date > content.through))
 			content.through = date;
-		partOf[kind].set(id, assignment[position]);
+		content.serving ??= servingOf(kind, id);
+		partOf[kind].set(id, assignment[index]);
 	});
-	for (const { start, graph: changed } of schedule)
-		for (const kind of Object.keys(PART_KINDS))
-			for (const [id, record] of Object.entries(changed[kind] ?? {})) {
-				const entries = contents[partOf[kind].get(id)].schedule;
-				if (!entries.has(start)) entries.set(start, { start, graph: {} });
-				(entries.get(start).graph[kind] ??= {})[id] = record;
-			}
-	const parts = contents.map(({ graph: held, schedule: entries }) =>
-		file({ schema: CATALOG_PART_SCHEMA, graph: held, schedule: [...entries.values()] })
+	const parts = contents.map(({ facts, graph: held, schedule: entries }) =>
+		file({
+			schema: CATALOG_PART_SCHEMA,
+			facts,
+			graph: held,
+			schedule: schedule.flatMap(({ start }) => entries.get(start) ?? [])
+		})
 	);
 	for (const { size } of parts)
 		if (size > CATALOG_PART_LIMIT)
 			throw new Error(`A catalog part is ${size} bytes; the limit is ${CATALOG_PART_LIMIT}.`);
+	const chains = file(chainHashes(catalog));
 	const summarize = (kind, id, record) =>
 		recordSummary(
 			kind,
 			kind === 'providers'
 				? withOptionFacts(record, dates.options[id] ?? {}, unservedOptions.get(id) ?? new Set())
 				: record,
-			partOf[kind]?.get(id),
-			dateOf(kind, id),
-			servingOf(kind, id)
+			{
+				part: partOf[kind]?.get(id),
+				retirementDate: dateOf(kind, id),
+				serving: servingOf(kind, id)
+			}
 		);
 	const summaries = Object.fromEntries(
 		CATALOG_KINDS.map((kind) => [
@@ -142,6 +192,8 @@ export function partitionCatalog(catalog) {
 			)
 		])
 	);
+	// The summaries in effect as the schedule goes on.
+	const current = Object.fromEntries(CATALOG_KINDS.map((kind) => [kind, { ...summaries[kind] }]));
 	const root = {
 		schema: CATALOG_SCHEMA,
 		locations: catalog.locations,
@@ -151,8 +203,9 @@ export function partitionCatalog(catalog) {
 			sha256,
 			size,
 			through: contents[index].through,
-			...Object.fromEntries(STOGAS_MODES.map((mode) => [mode, contents[index][mode]]))
+			...contents[index].serving
 		})),
+		chains: { sha256: chains.sha256, size: chains.size },
 		periods: catalog.periods,
 		// Every start stays, because parts can change where the root does not.
 		schedule: schedule.map(({ start, graph: changed }) => {
@@ -160,13 +213,13 @@ export function partitionCatalog(catalog) {
 			for (const kind of CATALOG_KINDS)
 				for (const [id, record] of Object.entries(changed[kind] ?? {})) {
 					const summary = summarize(kind, id, record);
-					if (canonicalJson(summary) !== canonicalJson(summaries[kind][id]))
-						(differing[kind] ??= {})[id] = summary;
+					if (canonicalJson(summary) !== canonicalJson(current[kind][id]))
+						(differing[kind] ??= {})[id] = current[kind][id] = summary;
 				}
 			return { start, summaries: differing };
 		})
 	};
-	return { root, parts };
+	return { root, parts, chains };
 }
 
 /** The earlier of two dates, either of which can be null. */
@@ -348,33 +401,45 @@ function servedRecords(graph, mode) {
 
 /** The part of each record, in order. */
 function cut(records) {
-	const frame = byteLength(canonicalJson({ schema: CATALOG_PART_SCHEMA, graph: {}, schedule: [] }));
+	const frame = byteLength(
+		canonicalJson({
+			schema: CATALOG_PART_SCHEMA,
+			facts: Object.fromEntries(SHARED_FACTS.map((field) => [field, []])),
+			graph: {},
+			schedule: []
+		})
+	);
 	const parts = [];
 	let part = 0;
 	let size = 0;
 	let kinds = new Set();
-	let dated = false;
-	let partUnserved = false;
-	for (const { kind, id, date, unserved, weight } of records) {
-		// The first record of a kind in a part adds the kind's member too.
-		const grows = () => weight + (kinds.has(kind) ? 0 : byteLength(JSON.stringify(kind)) + 3);
+	let facts = new Set();
+	let last;
+	for (const record of records) {
+		const { kind, id, date, modes, weight } = record;
+		// The first record of a kind in a part adds the kind's member too, and the first with a fact
+		// the fact.
+		const grows = () =>
+			weight +
+			(kinds.has(kind) ? 0 : byteLength(JSON.stringify(kind)) + 3) +
+			[...record.facts].reduce((sum, fact) => (facts.has(fact) ? sum : sum + fact.size), 0);
 		if (
 			size > 0 &&
 			(isBoundary(kind, id, weight) ||
 				frame + size + grows() > CATALOG_PART_LIMIT ||
-				(date !== null && !dated) ||
-				unserved !== partUnserved)
+				modes !== last.modes ||
+				(date !== null && last.date === null))
 		) {
 			part += 1;
 			size = 0;
 			kinds = new Set();
+			facts = new Set();
 		}
-		// The records that Stogas does not serve start over, without and then with dates.
-		if (unserved !== partUnserved) [partUnserved, dated] = [unserved, false];
-		dated ||= date !== null;
 		parts.push(part);
 		size += grows();
 		kinds.add(kind);
+		for (const fact of record.facts) facts.add(fact);
+		last = record;
 	}
 	return parts;
 }

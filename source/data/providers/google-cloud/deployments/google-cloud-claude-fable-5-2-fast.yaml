@@ -2,9 +2,10 @@
 # global, us and eu endpoints and never with Provisioned Throughput.
 # Google keeps prompts and responses for up to 30 days to monitor abuse, under its Advanced AI Safety
 # Addendum, which each project accepts once in Model Garden. As Anthropic requires, the project also
-# shares them with Anthropic to monitor abuse, for each model location it enables.
-# Google states nothing else about how long it keeps Claude's data, so retention stays unknown.
-# Sharing reviewed 2026-11-12: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+# shares them with Anthropic to monitor abuse, for each model location it enables. Anthropic names no
+# place where it keeps its copy, so the storage location is unknown.
+# Retention and sharing reviewed 2026-12-16:
+# https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
 # Prices from Vertex AI's SKUs (service C7E2-9256-1C43): fast mode costs twice the standard rate of
 # every kind of token.
 # Reviewed 2026-12-13: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fast-mode
@@ -15,9 +16,8 @@ deployments:
     model: claude-fable-5-2
     serviceTier: fast
     inferenceGeo: global
-  overrides:
-    dataHandling:
-      sharedWith: [anthropic]
+  dataHandling:
+    sharedWith: [anthropic]
   pricing:
     input_tokens:
       per_mill_tokens: '16'

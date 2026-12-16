@@ -17,6 +17,10 @@ models:
   openWeights: false
   # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   promptCacheMinimumTokens: 4096
+  # Anthropic's Cyber Verification Program does not cover this model. Reviewed 2026-12-16:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program
+  accountOptions:
+    cyber-verification-program: false
   releaseDate: 2026-02-05
   succeeds: claude-opus-4-5
   knowledgeCutoff: 2025-05-01

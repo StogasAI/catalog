@@ -21,7 +21,6 @@ import { CATALOG_PARTS_DIRECTORY, CATALOG_ROOT, catalogFileList } from './releas
 import { WORLD, isLocation, isPlaceId, placeIndex } from './locations.mjs';
 import { ancestorGroupIds, orderModelGroups } from './model-groups.mjs';
 import { periodStates } from './periods.mjs';
-import { resolvedCatalogChains } from './resolved-chains.mjs';
 import { selectorKey } from './selectors.mjs';
 
 const sourceRoot = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
@@ -686,27 +685,28 @@ function isPlainObject(value) {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-// Missing values inherit, objects merge recursively, and every present scalar,
-// array, or null replaces the inherited value.
-function mergeFacts(base, override) {
-	if (override === undefined) return structuredClone(base);
-	if (!isPlainObject(base) || !isPlainObject(override)) return structuredClone(override);
-	const merged = structuredClone(base);
-	for (const [key, value] of Object.entries(override)) {
-		merged[key] = mergeFacts(base[key], value);
+// What a record states, in place of what it inherits: missing values inherit, objects merge
+// recursively, and every present scalar, array, or null replaces the inherited value.
+function mergeFacts(inherited, stated) {
+	if (stated === undefined) return structuredClone(inherited);
+	if (!isPlainObject(inherited) || !isPlainObject(stated)) return structuredClone(stated);
+	const merged = structuredClone(inherited);
+	for (const [key, value] of Object.entries(stated)) {
+		merged[key] = mergeFacts(inherited[key], value);
 	}
 	return merged;
 }
 
-function rejectRedundantOverride(base, override, owner) {
-	// A fact that the base does not state has nothing to repeat.
-	if (override === undefined || base === undefined) return;
-	if (!isPlainObject(base) || !isPlainObject(override)) {
-		if (same(base, override)) throw new Error(`${owner} redundantly repeats its inherited value`);
+function rejectRepeatedFacts(inherited, stated, owner) {
+	// A fact that the parent does not state has nothing to repeat.
+	if (stated === undefined || inherited === undefined) return;
+	if (!isPlainObject(inherited) || !isPlainObject(stated)) {
+		if (same(inherited, stated))
+			throw new Error(`${owner} redundantly repeats its inherited value`);
 		return;
 	}
-	for (const [key, value] of Object.entries(override)) {
-		rejectRedundantOverride(base[key], value, `${owner}.${key}`);
+	for (const [key, value] of Object.entries(stated)) {
+		rejectRepeatedFacts(inherited[key], value, `${owner}.${key}`);
 	}
 }
 
@@ -728,6 +728,10 @@ function normalizeSourceGraph(sourceGraph, companies) {
 			throw new Error(`${kind} ${id}: companies does not list ${companyId}`);
 		return companies[companyId].headquarteredCountry;
 	};
+	// The models that name each model in `succeeds`, which no record states.
+	const successors = new Map();
+	for (const [id, { succeeds }] of Object.entries(sourceGraph.models))
+		if (succeeds) successors.set(succeeds, [...(successors.get(succeeds) ?? []), id]);
 	return {
 		groups: Object.fromEntries(
 			Object.entries(sourceGraph.groups ?? {}).map(([id, group]) => [
@@ -770,14 +774,11 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					promptCacheMinimumTokens: model.promptCacheMinimumTokens ?? null,
 					refusalsRemoved: model.refusalsRemoved ?? false,
 					inputLimits: model.inputLimits ?? {},
-					minimumRetentionDays: model.minimumRetentionDays ?? null,
+					dataHandling: model.dataHandling ?? {},
+					accountOptions: model.accountOptions ?? {},
 					snapshot: model.snapshot ?? null,
 					succeeds: model.succeeds ?? null,
-					// The models that name this one in `succeeds`, which no record states.
-					successorIds: Object.entries(sourceGraph.models)
-						.filter(([, other]) => other.succeeds === id)
-						.map(([otherId]) => otherId)
-						.sort(),
+					successorIds: [...(successors.get(id) ?? [])].sort(),
 					weightsUrl: model.weightsUrl ?? null
 				}
 			])
@@ -913,32 +914,86 @@ function validateDataHandling(owner, value, places, companies) {
 	}
 }
 
+// A record's data handling with the days that the model's developer requires, where the record keeps
+// content for fewer. Content that is kept is kept somewhere, and ends zero data retention. An
+// unknown retention stays unknown.
+function withModelRetention(dataHandling, { retentionDays }) {
+	if (dataHandling.retentionDays === null || !(dataHandling.retentionDays < retentionDays))
+		return dataHandling;
+	return {
+		...dataHandling,
+		retentionDays,
+		storageLocation:
+			dataHandling.storageLocation === 'none' ? 'unknown' : dataHandling.storageLocation,
+		zeroDataRetention: false
+	};
+}
+
 // The certifications that an account option can grant, each to a record that lists the entry
 // that it names. No record lists a granted one.
 const grantedCertifications = { hipaa: 'hipaa-eligible' };
 
+// A record's data handling for an account that holds an option: each fact that the option states
+// replaces the record's. The company that runs the model receives every request, so a record of an
+// option that shares with it does not name it.
+function withAccountOption(dataHandling, option, hosting) {
+	const { sharedWith = dataHandling.sharedWith, ...facts } = option.dataHandling;
+	return { ...dataHandling, ...facts, sharedWith: sharedWith.filter((id) => id !== hosting) };
+}
+
+// Whether an option keeps content for fewer days than the model's developer requires. Some such
+// options meet the requirement, as one that moves the content to the customer's own storage does,
+// and others leave it in force, so the model says which.
+function isUnderModelRetention(model, option) {
+	return option.dataHandling.retentionDays < model.dataHandling.retentionDays;
+}
+
 /**
- * Throws unless each account option of each provider covers routes of the provider, changes a
- * fact, and leaves every record that it reaches valid. Two options that an account can hold
- * together set no fact twice on one route, so their order decides nothing.
+ * The account options of a provider that reach a deployment's record on a route, by ID, in the
+ * provider's order: those that cover the route, but one that the model or the deployment takes
+ * away, one that states a fact which the deployment itself leaves unknown, as Microsoft's preview
+ * terms leave retention, and one that changes nothing for the record, which then requires it not,
+ * states its facts already and is eligible for no certification that it grants. `own` holds the
+ * facts of `record` that the deployment states or its upstream fields decide.
  */
-function validateAccountOptions(graph, deployments, places, companies) {
+function reachingOptions(provider, routeId, model, deployment, hosting, record, own) {
+	return provider.accountOptions
+		.filter(
+			(option) =>
+				option.routes.includes(routeId) &&
+				(model.accountOptions[option.id] ?? !isUnderModelRetention(model, option)) &&
+				deployment.accountOptions?.[option.id] !== false &&
+				!Object.keys(option.dataHandling).some((field) => [null, 'unknown'].includes(own[field])) &&
+				(deployment.requiredAccountOptions?.includes(option.id) ||
+					!same(withAccountOption(record, option, hosting), record) ||
+					option.grants.some((id) => record.certifications.includes(grantedCertifications[id])))
+		)
+		.map((option) => option.id);
+}
+
+/**
+ * Throws unless each account option of each provider covers routes of the provider, changes a fact
+ * or opens a deployment, and leaves every record that it reaches valid. An option that changes
+ * something else on another route has an entry for each. Two options that state one fact of a record
+ * share a group, of which an account holds one at most, so no reader has to decide between them.
+ * Each entry reaches a deployment on each of its routes, but in a dated state, where a period can
+ * have ended it.
+ */
+function validateAccountOptions(graph, deployments, places, companies, dated) {
 	// Providers share option IDs, and a policy or a credential names an option once for all of
 	// them, so each spelling stands for one option ID.
-	const sharedOptions = new Map();
-	for (const [providerId, { accountOptions }] of Object.entries(graph.providers)) {
+	const spellings = new Map();
+	const onRoute = new Map(Object.keys(graph.routes).map((routeId) => [routeId, []]));
+	for (const entry of Object.entries(deployments))
+		for (const routeId of Object.keys(entry[1].routes)) onRoute.get(routeId).push(entry);
+	for (const [providerId, { accountOptions, companyId }] of Object.entries(graph.providers)) {
 		for (const [index, option] of accountOptions.entries()) {
 			const owner = `${providerId}.accountOptions.${option.id}`;
-			const effect = option.dataHandling;
-			const changes = [...Object.keys(effect), ...option.grants];
-			if (
-				accountOptions.findIndex(({ id }) => selectorKey(id) === selectorKey(option.id)) !== index
-			)
-				throw new Error(`${owner}: another option has this ID`);
-			const shared = sharedOptions.get(selectorKey(option.id));
-			if (shared !== undefined && shared !== option.id)
-				throw new Error(`${owner}: ${option.id} names ${shared} at another provider`);
-			sharedOptions.set(selectorKey(option.id), option.id);
+			const { certifications, sharedWith } = option.dataHandling;
+			const spelling = spellings.get(selectorKey(option.id)) ?? option.id;
+			if (spelling !== option.id)
+				throw new Error(`${owner}: ${option.id} and ${spelling} read as one option`);
+			spellings.set(selectorKey(option.id), option.id);
 			if (
 				option.routes.some(
 					(routeId, at) =>
@@ -946,59 +1001,77 @@ function validateAccountOptions(graph, deployments, places, companies) {
 				)
 			)
 				throw new Error(`${owner}: routes must list routes of ${providerId}, in order, once each`);
+			for (const other of accountOptions.slice(0, index)) {
+				if (other.id !== option.id) continue;
+				if (other.name !== option.name || other.group !== option.group)
+					throw new Error(`${owner}: its entries must have one name and one group`);
+				if (option.routes.some((routeId) => other.routes.includes(routeId)))
+					throw new Error(`${owner}: each route has one entry of the option`);
+				if (same([other.dataHandling, other.grants], [option.dataHandling, option.grants]))
+					throw new Error(`${owner}: two entries change the same, so list their routes in one`);
+			}
 			// An option that changes no fact opens deployments that require it.
 			if (
-				changes.length === 0 &&
-				!Object.values(deployments).some((deployment) =>
-					option.routes.some(
-						(routeId) =>
-							Object.hasOwn(deployment.routes, routeId) &&
-							deployment.requiredAccountOptions.includes(option.id)
-					)
+				Object.keys(option.dataHandling).length === 0 &&
+				option.grants.length === 0 &&
+				!option.routes.some((routeId) =>
+					onRoute
+						.get(routeId)
+						.some(([, deployment]) => deployment.requiredAccountOptions.includes(option.id))
 				)
 			)
 				throw new Error(`${owner}: changes nothing and no deployment requires it`);
+			if (sharedWith?.includes(companyId))
+				throw new Error(`${owner}: sharedWith names only companies other than the provider's`);
 			if (
 				option.grants.some(
 					(id, at) => !Object.hasOwn(grantedCertifications, id) || id <= option.grants[at - 1]
 				)
 			)
 				throw new Error(`${owner}: grants must list granted certifications, in order, once each`);
-			for (const other of accountOptions.slice(0, index)) {
-				const together = option.group === null || option.group !== other.group;
-				const set = [...Object.keys(other.dataHandling), ...other.grants];
-				if (
-					together &&
-					option.routes.some((routeId) => other.routes.includes(routeId)) &&
-					changes.some((change) => set.includes(change))
-				)
-					throw new Error(
-						`${owner}: changes what ${other.id} changes on a shared route, so give both one group`
-					);
-			}
-			// The provider's company receives every request already. A hosting does too, so an option
-			// that shares with one company adds nothing where that company runs the model, as Anthropic
-			// runs Mythos for Google Cloud.
-			if ((effect.sharedWith ?? []).includes(graph.providers[providerId].companyId))
-				throw new Error(`${owner}: sharedWith names only companies other than the provider's`);
 			for (const routeId of option.routes) {
-				const records = Object.entries(deployments).filter(([, deployment]) =>
-					deployment.routes[routeId]?.accountOptions.includes(option.id)
-				);
-				if (records.length === 0) throw new Error(`${owner}: reaches no deployment on ${routeId}`);
-				for (const [deploymentId, deployment] of records)
+				const records = onRoute
+					.get(routeId)
+					.filter(([, { routes }]) => routes[routeId].accountOptions.includes(option.id));
+				if (records.length === 0 && !dated)
+					throw new Error(`${owner}: reaches no deployment on ${routeId}`);
+				for (const [deploymentId, { hosting, routes }] of records) {
+					const record = routes[routeId].dataHandling;
+					const where = `${owner} on ${deploymentId}`;
+					const rival = accountOptions
+						.slice(0, index)
+						.find(
+							(other) =>
+								other.routes.includes(routeId) &&
+								routes[routeId].accountOptions.includes(other.id) &&
+								(other.group === null || other.group !== option.group) &&
+								Object.keys(other.dataHandling).some((field) =>
+									Object.hasOwn(option.dataHandling, field)
+								)
+						);
+					if (rival)
+						throw new Error(
+							`${where}: states a fact that ${rival.id} also states, so give both one group`
+						);
 					validateDataHandling(
-						`${owner} on ${deploymentId}`,
-						withAccountOption(deployment.routes[routeId].dataHandling, effect, deployment.hosting),
+						where,
+						withAccountOption(record, option, hosting),
 						places,
 						companies
 					);
+					if (certifications?.some((id) => !record.certifications.includes(id)))
+						throw new Error(`${where}: an option only takes certifications away`);
+					// An empty list says that the option ends the sharing.
+					const dropped =
+						sharedWith?.length && record.sharedWith.find((id) => !sharedWith.includes(id));
+					if (dropped)
+						throw new Error(`${where}: sharedWith leaves out ${dropped}, which the record names`);
+				}
 				for (const id of option.grants)
 					if (
-						!records.some(([, deployment]) =>
-							deployment.routes[routeId].dataHandling.certifications.includes(
-								grantedCertifications[id]
-							)
+						!dated &&
+						!records.some(([, { routes }]) =>
+							routes[routeId].dataHandling.certifications.includes(grantedCertifications[id])
 						)
 					)
 						throw new Error(
@@ -1009,17 +1082,32 @@ function validateAccountOptions(graph, deployments, places, companies) {
 	}
 }
 
-// A record's data handling for an account that holds an option: each fact that the option sets
-// replaces the record's, and the companies that it shares content with join the record's, but for
-// the hosting, which receives every request.
-function withAccountOption(dataHandling, { sharedWith = [], ...set }, hosting) {
-	return {
-		...dataHandling,
-		...set,
-		sharedWith: [
-			...new Set([...dataHandling.sharedWith, ...sharedWith.filter((id) => id !== hosting)])
-		].sort()
-	};
+// What a deployment states on who receives content, how long it is kept and whether it trains
+// applies to one deployment, so one that forgets it would show fewer recipients or a shorter
+// retention than its siblings.
+const likeFields = ['retentionDays', 'sharedWith', 'trainingUse'];
+
+/**
+ * Throws unless the deployments of one model on one route that the same company runs agree on the
+ * facts of likeFields, but for what their upstream fields decide.
+ */
+function rejectUnlikeSiblings(graph, servedDeployments) {
+	const siblings = new Map();
+	for (const [deploymentId, { deployment, hosting, served }] of servedDeployments)
+		for (const [routeId, { dataHandling }] of Object.entries(served.routes)) {
+			const { providerId } = graph.routes[routeId];
+			const decided = selectedDataHandling(graph, providerId, hosting, deployment);
+			for (const field of likeFields) {
+				if (Object.hasOwn(decided, field)) continue;
+				const key = [deployment.modelId, routeId, hosting, field].join(' ');
+				const first = siblings.get(key);
+				if (first === undefined) siblings.set(key, { deploymentId, value: dataHandling[field] });
+				else if (!same(first.value, dataHandling[field]))
+					throw new Error(
+						`${deploymentId} on ${routeId}: dataHandling.${field} differs from that of ${first.deploymentId}, the same model on the same route`
+					);
+			}
+		}
 }
 
 function providerForDeployment(graph, deploymentId, deployment) {
@@ -1152,42 +1240,24 @@ function validateReasoningDefault(owner, value, reasoning, efforts) {
 // tools that the route runs for it, with their call prices. Facts of the route alone, such as its
 // interfaces, stay on the route. A capability needs the route, the model and the deployment.
 function servedFacts(graph, model, deployment, hosting) {
-	const overrides = deployment.overrides ?? {};
-	const contextWindowTokens = overrides.contextWindowTokens ?? model.contextWindowTokens;
-	const reasoningEfforts = overrides.reasoningEfforts ?? model.reasoningEfforts;
+	const contextWindowTokens = deployment.contextWindowTokens ?? model.contextWindowTokens;
+	const reasoningEfforts = deployment.reasoningEfforts ?? model.reasoningEfforts;
 	const routes = {};
-	const required = deployment.requiredAccountOptions ?? [];
 	for (const routeId of [...deployment.routeIds].sort()) {
 		const route = graph.routes[routeId];
 		// Every request on a route reaches the provider's API, converted or not, so a model's
 		// shorter effort list for that API applies there.
 		const interfaceEfforts = model.reasoningEffortsByInterface[route.interface];
-		const selected = selectedDataHandling(graph, route.providerId, hosting, deployment);
-		const dataHandling = mergeFacts(
-			mergeFacts(route.dataHandling, selected),
-			overrides.dataHandling ?? {}
+		// What the deployment states replaces what its route and its model do, and where both of these
+		// state a retention, the longer one holds.
+		const own = mergeFacts(
+			selectedDataHandling(graph, route.providerId, hosting, deployment),
+			deployment.dataHandling
 		);
-		// The model's developer can require a retention wherever the model runs, which replaces a
-		// shorter one. An unknown retention stays unknown.
-		if (
-			dataHandling.retentionDays !== null &&
-			dataHandling.retentionDays < model.minimumRetentionDays
-		)
-			dataHandling.retentionDays = model.minimumRetentionDays;
-		// An option under that retention stays off the record whole, which would also hide a company
-		// that it shares content with or a use for training. Such an option states two arrangements.
-		for (const option of graph.providers[route.providerId].accountOptions) {
-			if (
-				option.routes.includes(routeId) &&
-				!option.coversRequiredRetention &&
-				option.dataHandling.retentionDays < model.minimumRetentionDays &&
-				(option.dataHandling.sharedWith?.length || option.dataHandling.trainingUse)
-			) {
-				throw new Error(
-					`${route.providerId}: account option ${option.id} sets a retention under the ${model.minimumRetentionDays} days that a model on ${routeId} requires and also shares content or allows training; state the two in separate options`
-				);
-			}
-		}
+		const dataHandling = mergeFacts(
+			withModelRetention(route.dataHandling, model.dataHandling),
+			own
+		);
 		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's or the
 		// MCP connector's versions after the basic one, so a deployment that another company hosts on
 		// a route that both serve, as Azure does, offers no code execution and runs the first version
@@ -1198,7 +1268,7 @@ function servedFacts(graph, model, deployment, hosting) {
 			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
 		const offers = route.hostedTools.filter(
 			(offer) =>
-				overrides.hostedTools?.[offer.tool] !== false &&
+				deployment.hostedTools?.[offer.tool] !== false &&
 				!(
 					offer.tool === 'code_interpreter' &&
 					route.interface === 'messages' &&
@@ -1207,35 +1277,21 @@ function servedFacts(graph, model, deployment, hosting) {
 		);
 		routes[routeId] = withoutUnusable(
 			{
-				// The provider's account options that reach this record: those that cover its route,
-				// that the deployment does not remove, that set no fact which the record leaves unknown,
-				// as Microsoft's preview terms leave retention, whose retention is not under its model's
-				// minimum unless they cover required retention, and that the deployment requires or that
-				// change the record, by a fact that differs or a certification that it is eligible for.
-				accountOptions: graph.providers[route.providerId].accountOptions
-					.filter(
-						(option) =>
-							option.routes.includes(routeId) &&
-							overrides.accountOptions?.[option.id] !== false &&
-							!Object.keys(option.dataHandling).some((field) => dataHandling[field] === null) &&
-							(option.coversRequiredRetention ||
-								!(option.dataHandling.retentionDays < model.minimumRetentionDays)) &&
-							(required.includes(option.id) ||
-								!same(
-									withAccountOption(dataHandling, option.dataHandling, hosting),
-									dataHandling
-								) ||
-								option.grants.some((id) =>
-									dataHandling.certifications.includes(grantedCertifications[id])
-								))
-					)
-					.map((option) => option.id),
+				accountOptions: reachingOptions(
+					graph.providers[route.providerId],
+					routeId,
+					model,
+					deployment,
+					hosting,
+					dataHandling,
+					own
+				),
 				capabilities: Object.fromEntries(
 					capabilityNames.map((name) => [
 						name,
 						route.capabilities[name] &&
 							model.capabilities[name] !== false &&
-							overrides.capabilities?.[name] !== false
+							deployment.capabilities?.[name] !== false
 					])
 				),
 				dataHandling: Object.fromEntries(
@@ -1245,7 +1301,7 @@ function servedFacts(graph, model, deployment, hosting) {
 					['extensions', 'mediaTypes'].map((field) => [
 						field,
 						route.documentFormats[field].filter(
-							(format) => overrides.documentFormats?.[field].includes(format) ?? true
+							(format) => deployment.documentFormats?.[field].includes(format) ?? true
 						)
 					])
 				),
@@ -1267,9 +1323,9 @@ function servedFacts(graph, model, deployment, hosting) {
 				inputLimits: narrowestInputLimits(
 					route.inputLimits,
 					model.inputLimits,
-					overrides.inputLimits ?? {}
+					deployment.inputLimits ?? {}
 				),
-				inputModalities: (overrides.inputModalities ?? model.inputModalities).filter((modality) =>
+				inputModalities: (deployment.inputModalities ?? model.inputModalities).filter((modality) =>
 					route.inputModalities.includes(modality)
 				),
 				sampling: Object.fromEntries(
@@ -1277,7 +1333,7 @@ function servedFacts(graph, model, deployment, hosting) {
 						name,
 						route.sampling[name] &&
 							model.sampling[name] !== false &&
-							overrides.sampling?.[name] !== false
+							deployment.sampling?.[name] !== false
 					])
 				),
 				reasoningEfforts: reasoningEfforts.filter(
@@ -1293,30 +1349,33 @@ function servedFacts(graph, model, deployment, hosting) {
 	);
 	return {
 		contextWindowTokens,
-		maxInputTokens: Math.min(overrides.maxInputTokens ?? model.maxInputTokens, contextWindowTokens),
-		maxOutputTokens: overrides.maxOutputTokens ?? model.maxOutputTokens,
-		outputModalities: [...(overrides.outputModalities ?? model.outputModalities)],
+		maxInputTokens: Math.min(
+			deployment.maxInputTokens ?? model.maxInputTokens,
+			contextWindowTokens
+		),
+		maxOutputTokens: deployment.maxOutputTokens ?? model.maxOutputTokens,
+		outputModalities: [...(deployment.outputModalities ?? model.outputModalities)],
 		pricing: structuredClone(deployment.pricing),
 		promptCacheMinimumTokens: !cachesPrompts
 			? null
-			: overrides.promptCacheMinimumTokens === undefined
+			: deployment.promptCacheMinimumTokens === undefined
 				? model.promptCacheMinimumTokens
-				: overrides.promptCacheMinimumTokens,
-		reasoning: overrides.reasoning ?? model.reasoning,
+				: deployment.promptCacheMinimumTokens,
+		reasoning: deployment.reasoning ?? model.reasoning,
 		reasoningDefault:
-			overrides.reasoningDefault === undefined
+			deployment.reasoningDefault === undefined
 				? model.reasoningDefault
-				: overrides.reasoningDefault,
+				: deployment.reasoningDefault,
 		reasoningMaxTokens:
-			overrides.reasoningMaxTokens === undefined
+			deployment.reasoningMaxTokens === undefined
 				? model.reasoningMaxTokens
-				: overrides.reasoningMaxTokens,
+				: deployment.reasoningMaxTokens,
 		routes
 	};
 }
 
 // A route's hosted tools in canonical order, each tool once, with only its own call meters and
-// places that locations lists. Each deployment of the route runs those that its overrides keep.
+// places that locations lists. Each deployment of the route runs those that it does not take away.
 function compileHostedTools(routeId, routeInterface, source, places, companies, certifications) {
 	const offers = (source ?? []).map((offer, index) => {
 		const owner = `${routeId}.hostedTools[${index}]`;
@@ -1379,8 +1438,8 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 	return offers;
 }
 
-// Overrides may only narrow what the model and routes offer, except the output limit of a
-// deployment that another company than the model's author runs: the model's limit is the one of its
+// A deployment may only narrow what its model and routes offer, except the output limit of one
+// that another company than the model's author runs: the model's limit is the one of its
 // author's API, and another company's server may take more, up to the context window, as Google's
 // does for DeepSeek and for Muse Ember.
 function validateServedFacts(
@@ -1394,7 +1453,6 @@ function validateServedFacts(
 	places,
 	companies
 ) {
-	const overrides = deployment.overrides ?? {};
 	if (served.contextWindowTokens > model.contextWindowTokens) {
 		throw new Error(`${deploymentId}: context limit may only narrow the model limit`);
 	}
@@ -1412,23 +1470,23 @@ function validateServedFacts(
 		throw new Error(`${deploymentId}: input limit may only narrow the model limit`);
 	}
 	for (const field of ['inputModalities', 'outputModalities']) {
-		if (!overrides[field]) continue;
-		validateCanonicalList(overrides[field], canonicalModalityRanks, `${deploymentId}: ${field}`);
-		for (const modality of overrides[field]) {
+		if (!deployment[field]) continue;
+		validateCanonicalList(deployment[field], canonicalModalityRanks, `${deploymentId}: ${field}`);
+		for (const modality of deployment[field]) {
 			if (!model[field].includes(modality)) {
-				throw new Error(`${deploymentId}.overrides.${field} may only remove a modality`);
+				throw new Error(`${deploymentId}.${field} may only remove a modality`);
 			}
 		}
 	}
-	for (const [tool, value] of Object.entries(overrides.hostedTools ?? {})) {
+	for (const [tool, value] of Object.entries(deployment.hostedTools ?? {})) {
 		if (!hostedToolRanks.has(tool) || value !== false) {
-			throw new Error(`${deploymentId}.overrides.hostedTools.${tool} may only remove a tool`);
+			throw new Error(`${deploymentId}.hostedTools.${tool} may only remove a tool`);
 		}
 	}
-	if (overrides.documentFormats) {
-		const owner = `${deploymentId}.overrides`;
-		validateDocumentFormats(overrides.documentFormats, owner);
-		for (const [field, formats] of Object.entries(overrides.documentFormats)) {
+	if (deployment.documentFormats) {
+		const owner = deploymentId;
+		validateDocumentFormats(deployment.documentFormats, owner);
+		for (const [field, formats] of Object.entries(deployment.documentFormats)) {
 			const read = deployment.routeIds.flatMap(
 				(routeId) => graph.routes[routeId].documentFormats[field]
 			);
@@ -1443,48 +1501,44 @@ function validateServedFacts(
 	// A provider decides whether its deployment always reasons, never reasons or lets the request
 	// choose, as a host's chat template can let a request turn off reasoning that the model's author
 	// always uses. No provider gives reasoning to a model that has none.
-	if (overrides.reasoning !== undefined && model.reasoning === 'unsupported') {
-		throw new Error(`${deploymentId}.overrides.reasoning gives reasoning to a model without it`);
+	if (deployment.reasoning !== undefined && model.reasoning === 'unsupported') {
+		throw new Error(`${deploymentId}.reasoning gives reasoning to a model without it`);
 	}
-	if (overrides.reasoning === model.reasoning) {
-		throw new Error(
-			`${deploymentId}.overrides.reasoning does not change what the deployment serves`
-		);
+	if (deployment.reasoning === model.reasoning) {
+		throw new Error(`${deploymentId}.reasoning does not change what the deployment serves`);
 	}
 	if (
 		served.reasoning === 'unsupported' &&
-		((overrides.reasoningEfforts ?? model.reasoningEfforts).length > 0 ||
+		((deployment.reasoningEfforts ?? model.reasoningEfforts).length > 0 ||
 			served.reasoningMaxTokens !== null)
 	) {
 		throw new Error(`${deploymentId}: unsupported reasoning cannot expose controls`);
 	}
-	for (const [name, value] of Object.entries(overrides.capabilities ?? {})) {
+	for (const [name, value] of Object.entries(deployment.capabilities ?? {})) {
 		if (!capabilityNames.includes(name) || value !== false) {
-			throw new Error(
-				`${deploymentId}.overrides.capabilities.${name} may only remove a capability`
-			);
+			throw new Error(`${deploymentId}.capabilities.${name} may only remove a capability`);
 		}
 	}
-	validateSamplingRemovals(`${deploymentId}.overrides`, overrides.sampling);
-	validateInputLimits(`${deploymentId}.overrides`, overrides.inputLimits ?? {});
+	validateSamplingRemovals(deploymentId, deployment.sampling);
+	validateInputLimits(deploymentId, deployment.inputLimits ?? {});
 	validateReasoningDefault(
 		deploymentId,
 		served.reasoningDefault,
 		served.reasoning,
-		overrides.reasoningEfforts ?? model.reasoningEfforts
+		deployment.reasoningEfforts ?? model.reasoningEfforts
 	);
 	if (
-		overrides.promptCacheMinimumTokens !== undefined &&
+		deployment.promptCacheMinimumTokens !== undefined &&
 		served.promptCacheMinimumTokens === null &&
-		overrides.promptCacheMinimumTokens !== null
+		deployment.promptCacheMinimumTokens !== null
 	) {
 		throw new Error(
 			`${deploymentId}: a deployment that caches no prompts has no promptCacheMinimumTokens`
 		);
 	}
-	if (overrides.reasoningEfforts) {
+	if (deployment.reasoningEfforts) {
 		let previousRank = -1;
-		for (const effort of overrides.reasoningEfforts) {
+		for (const effort of deployment.reasoningEfforts) {
 			const rank = canonicalEffortRanks.get(effort);
 			if (rank === undefined || rank <= previousRank) {
 				throw new Error(
@@ -1498,8 +1552,8 @@ function validateServedFacts(
 		}
 	}
 	// A route narrows the efforts to its interface's, and must keep one of a deployment that has
-	// some; only an override of [] says that a deployment takes none.
-	if ((overrides.reasoningEfforts ?? model.reasoningEfforts).length > 0) {
+	// some; only [] on the deployment says that it takes none.
+	if ((deployment.reasoningEfforts ?? model.reasoningEfforts).length > 0) {
 		for (const [routeId, route] of Object.entries(served.routes)) {
 			if (route.reasoningEfforts.length === 0) {
 				throw new Error(`${deploymentId}: ${routeId} serves none of its reasoning efforts`);
@@ -1507,7 +1561,7 @@ function validateServedFacts(
 		}
 	}
 	const reasoningMaxTokens = served.reasoningMaxTokens;
-	if (reasoningMaxTokens && overrides.reasoningMaxTokens) {
+	if (reasoningMaxTokens && deployment.reasoningMaxTokens) {
 		if (!model.reasoningMaxTokens) {
 			throw new Error(
 				`${deploymentId}: cannot enable a model-unsupported manual reasoning token limit`
@@ -1530,6 +1584,16 @@ function validateServedFacts(
 	}
 	for (const [routeId, route] of Object.entries(served.routes)) {
 		validateDataHandling(`${deploymentId} on ${routeId}`, route.dataHandling, places, companies);
+		const { providerId } = graph.routes[routeId];
+		for (const option of graph.providers[providerId].accountOptions)
+			if (
+				option.routes.includes(routeId) &&
+				isUnderModelRetention(model, option) &&
+				model.accountOptions[option.id] === undefined
+			)
+				throw new Error(
+					`${deployment.modelId}.accountOptions must say whether ${option.id} of ${providerId}, which keeps content for ${option.dataHandling.retentionDays} days, reaches the model, whose developer requires ${model.dataHandling.retentionDays}`
+				);
 		for (const offer of graph.routes[routeId].hostedTools) {
 			for (const meter of Object.keys(deployment.pricing)) {
 				if (offer.pricing?.[meter]) {
@@ -1612,29 +1676,57 @@ function validateServedFacts(
 	}
 }
 
-// Every override must change a fact that the deployment serves on at least one route, so the
-// source never states a value that the model, a route or its upstream fields already set.
-function rejectMaskedOverrides(graph, deploymentId, model, deployment, served, hosting) {
-	const overrides = deployment.overrides ?? {};
-	const paths = Object.entries(overrides).flatMap(([key, value]) =>
-		['accountOptions', 'capabilities', 'dataHandling', 'hostedTools', 'sampling'].includes(key)
-			? Object.keys(value).map((name) => [key, name])
-			: key === 'inputLimits'
-				? Object.entries(value).flatMap(([kind, limit]) =>
-						requestLimitFields.includes(kind)
-							? [[key, kind]]
-							: Object.keys(limit).map((field) => [key, kind, field])
-					)
-				: [[key]]
-	);
+// The facts that a deployment states in place of what its model, its routes and its upstream fields
+// give it, and of these the ones that hold a fact for each key.
+const inheritedFields = [
+	'accountOptions',
+	'capabilities',
+	'contextWindowTokens',
+	'dataHandling',
+	'documentFormats',
+	'hostedTools',
+	'inputLimits',
+	'inputModalities',
+	'maxInputTokens',
+	'maxOutputTokens',
+	'outputModalities',
+	'promptCacheMinimumTokens',
+	'reasoning',
+	'reasoningDefault',
+	'reasoningEfforts',
+	'reasoningMaxTokens',
+	'sampling'
+];
+const keyedFields = new Set([
+	'accountOptions',
+	'capabilities',
+	'dataHandling',
+	'hostedTools',
+	'sampling'
+]);
+
+// Each inherited fact that a deployment states must change what it serves on at least one route, so
+// the source never states a value that the model, a route or its upstream fields already set.
+function rejectFactsWithoutEffect(graph, deploymentId, model, deployment, served, hosting) {
+	const paths = inheritedFields.flatMap((field) => {
+		const value = deployment[field];
+		if (value === undefined) return [];
+		if (keyedFields.has(field)) return Object.keys(value).map((key) => [field, key]);
+		if (field !== 'inputLimits') return [[field]];
+		return Object.entries(value).flatMap(([kind, limit]) =>
+			requestLimitFields.includes(kind)
+				? [[field, kind]]
+				: Object.keys(limit).map((name) => [field, kind, name])
+		);
+	});
 	for (const path of paths) {
 		const without = structuredClone(deployment);
-		let target = without.overrides;
+		let target = without;
 		for (const key of path.slice(0, -1)) target = target[key];
 		delete target[path.at(-1)];
 		if (same(servedFacts(graph, model, without, hosting), served)) {
 			throw new Error(
-				`${deploymentId}.overrides.${path.join('.')} does not change what the deployment serves`
+				`${deploymentId}.${path.join('.')} does not change what the deployment serves`
 			);
 		}
 	}
@@ -1654,7 +1746,7 @@ function rejectUnservedModelFacts(graph, modelId, model, deployments) {
 		reasoningDefault: model.reasoningDefault !== null
 	};
 	for (const [field, kept] of Object.entries(stated)) {
-		if (kept && deployments.every(({ deployment }) => deployment.overrides?.[field] !== undefined))
+		if (kept && deployments.every(({ deployment }) => deployment[field] !== undefined))
 			throw new Error(`${modelId}.${field} is replaced by each of its deployments`);
 	}
 	// A closed model's window, output and reasoning are what its author's own API serves, their only
@@ -1680,18 +1772,31 @@ function rejectUnservedModelFacts(graph, modelId, model, deployments) {
 				`${modelId}.reasoning is ${model.reasoning}, which none of its author's deployments serves`
 			);
 	}
-	if (
-		model.promptCacheMinimumTokens !== null &&
+	const changesNothing = (facts) =>
 		deployments.every(({ deployment, hosting, served }) =>
-			same(
-				servedFacts(graph, { ...model, promptCacheMinimumTokens: null }, deployment, hosting),
-				served
-			)
-		)
-	)
+			same(servedFacts(graph, { ...model, ...facts }, deployment, hosting), served)
+		);
+	if (model.promptCacheMinimumTokens !== null && changesNothing({ promptCacheMinimumTokens: null }))
 		throw new Error(
 			`${modelId}.promptCacheMinimumTokens is a minimum that none of its deployments keeps`
 		);
+	// The model says which account options reach it only where the option or its own retention would
+	// otherwise decide the opposite, or where the build asks it to.
+	for (const id of Object.keys(model.accountOptions)) {
+		const { [id]: _answer, ...accountOptions } = model.accountOptions;
+		const asked = deployments.some(({ deployment }) =>
+			deployment.routeIds.some((routeId) =>
+				graph.providers[graph.routes[routeId].providerId].accountOptions.some(
+					(option) =>
+						option.id === id &&
+						option.routes.includes(routeId) &&
+						isUnderModelRetention(model, option)
+				)
+			)
+		);
+		if (!asked && changesNothing({ accountOptions }))
+			throw new Error(`${modelId}.accountOptions.${id} changes none of its deployments`);
+	}
 }
 
 // A model states nothing that its own content and tools rule out already.
@@ -1748,35 +1853,40 @@ export function buildCatalog(source) {
 	const places = placeIndex(locations);
 	const companies = source.companies;
 	const { base, states, periods } = periodStates(source.graph);
-	const graph = compileGraph(base, places, companies);
+	const compiled = compileGraph(base, places, companies);
 	const schedule = [];
-	const graphs = [graph];
-	for (const state of states) {
-		const compiled = compileGraph(state.graph, places, companies);
-		graphs.push(compiled);
-		addScheduleEntry(schedule, state.start, graph, compiled);
+	let current = compiled;
+	for (const { start, graph } of states) {
+		const next = compileGraph(graph, places, companies, current);
+		const changed = changedNodes(current.graph, next.graph);
+		// A period can change a source fact that every record which reads it replaces.
+		if (Object.keys(changed).length) schedule.push({ start, graph: changed });
+		current = next;
 	}
+	const graphs = [compiled.graph, ...schedule.map(({ graph }) => graph)];
 	requireNamedCompanies(companies, graphs);
 	requireNamedPlaces(locations, graphs);
-	return { locations, companies, graph, schedule, periods };
+	return { locations, companies, graph: compiled.graph, schedule, periods };
 }
 
 /**
  * Throws unless a record names each company, in the base graph or a dated state: as the company
- * of an author or a provider, as a hosting, or as one that requests are shared with.
+ * of an author or a provider, as a hosting, or as one that requests are shared with. `graphs` are
+ * the base graph and what each dated state changes.
  */
 function requireNamedCompanies(companies, graphs) {
 	const named = new Set();
 	for (const graph of graphs) {
+		const records = (kind) => Object.values(graph[kind] ?? {});
 		for (const kind of ['authors', 'providers'])
-			for (const { companyId } of Object.values(graph[kind])) named.add(companyId);
-		for (const { accountOptions } of Object.values(graph.providers))
+			for (const { companyId } of records(kind)) named.add(companyId);
+		for (const { accountOptions } of records('providers'))
 			for (const { dataHandling } of accountOptions)
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);
-		for (const { hostedTools } of Object.values(graph.routes))
+		for (const { hostedTools } of records('routes'))
 			for (const { dataHandling } of hostedTools)
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);
-		for (const { hosting, routes } of Object.values(graph.deployments)) {
+		for (const { hosting, routes } of records('deployments')) {
 			named.add(hosting);
 			for (const { dataHandling } of Object.values(routes))
 				for (const company of dataHandling.sharedWith) named.add(company);
@@ -1794,7 +1904,8 @@ const PLACE_FIELDS = new Set(['accountLocations', 'processingLocation', 'storage
  * lists every country and every cloud region that a provider's region lists name, because a policy
  * can name one before a deployment runs there and must keep it after the last one leaves. ISO
  * 3166-2 has thousands of subdivisions, so the catalog lists only those that a data handling or
- * account location names.
+ * account location names. `graphs` are the base graph and what each dated state changes, which is
+ * never which providers there are.
  */
 function requireNamedPlaces(locations, graphs) {
 	const named = new Set();
@@ -1810,7 +1921,7 @@ function requireNamedPlaces(locations, graphs) {
 	for (const [id, { kind, provider }] of Object.entries(locations)) {
 		if (kind === 'subdivision' && !named.has(id))
 			throw new Error(`Location ${id}: no record names it, so remove it`);
-		if (kind === CLOUD_REGION && !graphs.some((graph) => Object.hasOwn(graph.providers, provider)))
+		if (kind === CLOUD_REGION && !Object.hasOwn(graphs[0].providers, provider))
 			throw new Error(`Location ${id}: ${provider} is not a provider`);
 	}
 }
@@ -1925,31 +2036,31 @@ function compileLocations(source) {
 	return locations;
 }
 
-/** The files that a build writes: the root, and each part that it names by its SHA-256. */
-export function catalogFiles(catalog) {
-	const { root, parts } = partitionCatalog(catalog);
+/** The files that a build writes: the root, and each file that it names by its SHA-256. */
+export function catalogArtifacts(catalog) {
+	const { root, parts, chains } = partitionCatalog(catalog);
 	return {
 		rootJson: canonicalJson(root),
-		parts: new Map(parts.map(({ json, sha256 }) => [`${sha256}.json`, json]))
+		files: new Map([...parts, chains].map(({ json, sha256 }) => [`${sha256}.json`, json]))
 	};
 }
 
-// An entry lists every node that differs from the base graph, so a reader needs only the
-// base and the latest entry that has started. Periods cannot add or remove nodes.
-function addScheduleEntry(schedule, start, base, state) {
-	const graph = {};
-	for (const [kind, nodes] of Object.entries(state)) {
-		if (!same(Object.keys(nodes).sort(), Object.keys(base[kind]).sort())) {
-			throw new Error(`The ${kind} at ${start} differ from the base graph`);
-		}
-		for (const [id, node] of Object.entries(nodes)) {
-			if (!same(node, base[kind][id])) (graph[kind] ??= {})[id] = node;
-		}
-	}
-	if (!same(graph, schedule.at(-1)?.graph ?? {})) schedule.push({ start, graph });
+/** The nodes of a state that differ from the state before it. Periods never add or remove one. */
+function changedNodes(before, after) {
+	const changed = {};
+	for (const [kind, nodes] of Object.entries(after))
+		for (const [id, node] of Object.entries(nodes))
+			if (node !== before[kind][id] && !same(node, before[kind][id]))
+				(changed[kind] ??= {})[id] = node;
+	return changed;
 }
 
-function compileGraph(source, places, companies) {
+/**
+ * The compiled graph of a source graph, with what compiling a dated state after it reuses. Given
+ * the state before it as `before`, a deployment that reads only records which did not change keeps
+ * its compiled record, so a dated state costs what it changes.
+ */
+function compileGraph(source, places, companies, before) {
 	const sourceGraph = normalizeSourceGraph(source, companies);
 	orderModelGroups(sourceGraph.groups);
 	for (const [id, group] of Object.entries(sourceGraph.groups)) {
@@ -2044,11 +2155,7 @@ function compileGraph(source, places, companies) {
 						`${routeId}: postQuantumTls is stated for a route that Stogas does not serve`
 					);
 				validateInputLimits(routeId, route.inputLimits);
-				rejectRedundantOverride(
-					provider.dataHandling,
-					route.dataHandling,
-					`${routeId}.dataHandling`
-				);
+				rejectRepeatedFacts(provider.dataHandling, route.dataHandling, `${routeId}.dataHandling`);
 				const dataHandling = mergeFacts(provider.dataHandling, route.dataHandling);
 				for (const field of dataHandlingFields) {
 					if (!(field in dataHandling)) {
@@ -2109,6 +2216,22 @@ function compileGraph(source, places, companies) {
 	const groupSelectors = new Map();
 	const deployments = {};
 	const modelDeployments = new Map();
+	// What each deployment serves, by ID, before its record takes its final form.
+	const servedDeployments = new Map();
+	// A deployment reads its own source, its model with the notes of the model's author and groups,
+	// and its routes with their provider.
+	const isUnchanged = (deploymentId, { modelId, routeIds }) =>
+		before !== undefined &&
+		source.authors === before.source.authors &&
+		source.groups === before.source.groups &&
+		[
+			['deployments', deploymentId],
+			['models', modelId],
+			...routeIds.flatMap((routeId) => [
+				['routes', routeId],
+				['providers', graph.routes[routeId].providerId]
+			])
+		].every(([kind, id]) => source[kind][id] === before.source[kind][id]);
 
 	function validateQualifierAliases(nodes, kind) {
 		const qualifiers = new Map();
@@ -2307,7 +2430,22 @@ function compileGraph(source, places, companies) {
 		addSelector(routeSelectors, routeId, 'route', routeId);
 	}
 
+	const addDeployment = (deploymentId, record, served) => {
+		addSelector(selectors, deploymentId, 'deployment', deploymentId);
+		deployments[deploymentId] = record;
+		servedDeployments.set(deploymentId, served);
+		if (!modelDeployments.has(record.modelId)) modelDeployments.set(record.modelId, []);
+		modelDeployments.get(record.modelId).push(served);
+	};
 	for (const [deploymentId, sourceDeployment] of Object.entries(graph.deployments)) {
+		if (isUnchanged(deploymentId, sourceDeployment)) {
+			addDeployment(
+				deploymentId,
+				before.graph.deployments[deploymentId],
+				before.servedDeployments.get(deploymentId)
+			);
+			continue;
+		}
 		const deployment = structuredClone(sourceDeployment);
 		const model = requireNode(graph.models, deployment.modelId, deploymentId);
 		const providerId = providerForDeployment(graph, deploymentId, deployment);
@@ -2456,7 +2594,7 @@ function compileGraph(source, places, companies) {
 			deployment.upstream.completionWindow &&
 			(deployment.upstream.serviceTier !== undefined ||
 				deployment.routeIds.join() !== 'openai-responses' ||
-				deployment.overrides?.capabilities?.streaming !== false ||
+				deployment.capabilities?.streaming !== false ||
 				STOGAS_MODES.some((mode) => modes[mode]))
 		) {
 			throw new Error(
@@ -2556,10 +2694,6 @@ function compileGraph(source, places, companies) {
 			throw new Error(`${deploymentId}: fixed reasoning mode requires Responses routes`);
 		}
 		const served = servedFacts(graph, model, deployment, hosting);
-		modelDeployments.set(deployment.modelId, [
-			...(modelDeployments.get(deployment.modelId) ?? []),
-			{ deployment, hosting, served }
-		]);
 		// A required option reaches the record on each of the deployment's routes, in the provider's
 		// order, which no filter of servedFacts may undo.
 		const required = deployment.requiredAccountOptions ?? [];
@@ -2594,7 +2728,7 @@ function compileGraph(source, places, companies) {
 			places,
 			companies
 		);
-		rejectMaskedOverrides(graph, deploymentId, model, deployment, served, hosting);
+		rejectFactsWithoutEffect(graph, deploymentId, model, deployment, served, hosting);
 		if (
 			deployment.preview &&
 			(providerId !== 'azure' || hosting !== graph.providers.azure.companyId)
@@ -2602,12 +2736,11 @@ function compileGraph(source, places, companies) {
 			throw new Error(
 				`${deploymentId}.preview names Microsoft's terms for the models that it runs on Azure`
 			);
-		// Its upstream fields and preview status decide these facts, so an override cannot restate or
-		// change them.
+		// Its upstream fields and preview status decide these facts, so it cannot restate or change them.
 		for (const field of Object.keys(selectedDataHandling(graph, providerId, hosting, deployment)))
-			if (Object.hasOwn(deployment.overrides?.dataHandling ?? {}, field))
+			if (Object.hasOwn(deployment.dataHandling ?? {}, field))
 				throw new Error(
-					`${deploymentId}.overrides.dataHandling.${field} follows from its upstream fields or preview status`
+					`${deploymentId}.dataHandling.${field} follows from its upstream fields or preview status`
 				);
 		// The provider's company and the hosting receive every request, so sharedWith names neither.
 		for (const [routeId, route] of Object.entries(served.routes))
@@ -2624,7 +2757,7 @@ function compileGraph(source, places, companies) {
 			for (const routeId of deployment.routeIds)
 				if (
 					sourceGraph.routes[routeId].dataHandling.certifications === undefined &&
-					deployment.overrides?.dataHandling?.certifications === undefined
+					deployment.dataHandling?.certifications === undefined
 				)
 					throw new Error(
 						`${deploymentId} on ${routeId}: state the certifications of ${hosting}, which runs it`
@@ -2650,25 +2783,28 @@ function compileGraph(source, places, companies) {
 			throw new Error(`${deploymentId}: the deployment's facts name it ${expectedId}`);
 		}
 
-		addSelector(selectors, deploymentId, 'deployment', deploymentId);
-
-		deployments[deploymentId] = {
-			modelId: deployment.modelId,
-			hosting,
-			upstream,
-			requiredAccountOptions: required,
-			// Closed models do not disclose how their weights are stored.
-			weightPrecision: deployment.weightPrecision ?? 'unknown',
-			retirementDate,
-			...modes,
-			notes,
-			...served
-		};
+		addDeployment(
+			deploymentId,
+			withNotes({
+				modelId: deployment.modelId,
+				hosting,
+				upstream,
+				requiredAccountOptions: required,
+				// Closed models do not disclose how their weights are stored.
+				weightPrecision: deployment.weightPrecision ?? 'unknown',
+				retirementDate,
+				...modes,
+				notes,
+				...served
+			}),
+			{ deployment, hosting, served }
+		);
 	}
 
 	for (const [modelId, served] of modelDeployments)
 		rejectUnservedModelFacts(graph, modelId, graph.models[modelId], served);
-	validateAccountOptions(graph, deployments, places, companies);
+	validateAccountOptions(graph, deployments, places, companies, before !== undefined);
+	rejectUnlikeSiblings(graph, servedDeployments);
 
 	// A requested tier moves a model selector to, and the gateway bills a Fast request that the
 	// provider ran at Standard at, the one deployment of the model on the same route that matches
@@ -2682,18 +2818,24 @@ function compileGraph(source, places, companies) {
 		'inferenceGeo',
 		'completionWindow'
 	];
+	const standards = new Map();
+	for (const deployment of Object.values(deployments))
+		if (deployment.upstream.serviceTier === 'standard') {
+			if (!standards.has(deployment.modelId)) standards.set(deployment.modelId, []);
+			standards.get(deployment.modelId).push(deployment);
+		}
 	for (const [deploymentId, fast] of Object.entries(deployments)) {
 		if (fast.upstream.serviceTier !== 'fast') continue;
 		for (const routeId of Object.keys(fast.routes)) {
 			// Two Standard deployments that match these fields would share an ID, so one at most does.
-			const standard = Object.values(deployments).find(
-				(candidate) =>
-					candidate.upstream.serviceTier === 'standard' &&
-					candidate.modelId === fast.modelId &&
-					Object.hasOwn(candidate.routes, routeId) &&
-					candidate.hosting === fast.hosting &&
-					siblingFields.every((field) => candidate.upstream[field] === fast.upstream[field])
-			);
+			const standard = standards
+				.get(fast.modelId)
+				?.find(
+					(candidate) =>
+						Object.hasOwn(candidate.routes, routeId) &&
+						candidate.hosting === fast.hosting &&
+						siblingFields.every((field) => candidate.upstream[field] === fast.upstream[field])
+				);
 			if (
 				!standard ||
 				(standard.retirementDate !== null &&
@@ -2705,9 +2847,8 @@ function compileGraph(source, places, companies) {
 		}
 	}
 
-	// Routes and deployments carry resolved facts, so readers never combine records, and each
-	// route record names the hash of its chain. A provider's date, and whether Stogas serves it,
-	// are its routes' already.
+	// Routes and deployments carry resolved facts, so readers never combine records. A provider's
+	// date, and whether Stogas serves it, are its routes' already.
 	const compiled = {
 		...sourceGraph,
 		providers: Object.fromEntries(
@@ -2717,39 +2858,32 @@ function compileGraph(source, places, companies) {
 					retirementDate: _routesDate,
 					stogasByok: _routesByok,
 					stogasManaged: _routesManaged,
-					accountOptions,
 					...facts
 				} = provider;
-				// Whether an option covers required retention decides only which records it reaches,
-				// and those records list it already.
-				return [
-					id,
-					{
-						...facts,
-						accountOptions: accountOptions.map(
-							({ coversRequiredRetention: _reach, ...option }) => option
-						)
-					}
-				];
+				return [id, facts];
 			})
+		),
+		// Which account options reach a model is on the records that list them.
+		models: Object.fromEntries(
+			Object.entries(sourceGraph.models).map(([id, { accountOptions: _reach, ...model }]) => [
+				id,
+				model
+			])
 		),
 		routes: graph.routes,
 		deployments
 	};
-	// A record states every fact, even an empty one, so that a missing field is an error. Notes
-	// are not facts: a record without one leaves the field out.
-	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes', 'deployments']) {
+	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes'])
 		compiled[kind] = Object.fromEntries(
-			Object.entries(compiled[kind]).map(([id, { notes, ...facts }]) => [
-				id,
-				notes.length > 0 ? { ...facts, notes } : facts
-			])
+			Object.entries(compiled[kind]).map(([id, record]) => [id, withNotes(record)])
 		);
-	}
-	for (const { deploymentId, routeId, hash } of resolvedCatalogChains(compiled)) {
-		compiled.deployments[deploymentId].routes[routeId].chainHash = hash;
-	}
-	return compiled;
+	return { source, graph: compiled, servedDeployments };
+}
+
+// A record states every fact, even an empty one, so that a missing field is an error. Notes are
+// not facts: a record without one leaves the field out.
+function withNotes({ notes, ...facts }) {
+	return notes.length > 0 ? { ...facts, notes } : facts;
 }
 
 function writeIfChanged(path, content) {
@@ -2829,15 +2963,16 @@ export async function main(argv = process.argv.slice(2)) {
 				}, {})
 			}
 		});
-		// Each dated state must satisfy the same schema as the source. A state differs from the
-		// source only in the records that its periods change, so CUE reads those alone.
+		// Each dated state must satisfy the same schema as the source. A state differs from the one
+		// before it only in the records that its date changes, so CUE reads those alone.
 		const { base, states } = periodStates(source.graph);
 		await runLimited(
 			states.map((state, index) => () => {
+				const before = index === 0 ? base : states[index - 1].graph;
 				const changed = {};
 				for (const [kind, nodes] of Object.entries(state.graph))
 					for (const [id, node] of Object.entries(nodes)) {
-						if (node === base[kind][id]) continue;
+						if (node === before[kind][id]) continue;
 						const records =
 							kind === 'deployments'
 								? ((changed.deploymentsByProvider ??= {})[deploymentProviders.get(id)] ??= {})
@@ -2852,12 +2987,12 @@ export async function main(argv = process.argv.slice(2)) {
 			}),
 			cueRuns
 		);
-		const { rootJson, parts } = catalogFiles(buildCatalog(source));
-		// Checks the root and every part that it names, alone and together.
+		const { rootJson, files } = catalogArtifacts(buildCatalog(source));
+		// Checks the root and every file that it names, alone and together.
 		catalogFileList(rootJson);
 
 		if (!args.has('--validate-only')) {
-			const currentParts = existsSync(partsRoot) ? readdirSync(partsRoot).sort() : [];
+			const currentFiles = existsSync(partsRoot) ? readdirSync(partsRoot).sort() : [];
 			// Files that no longer belong to the build, such as those of an older format.
 			const strays = (existsSync(generatedRoot) ? readdirSync(generatedRoot) : []).filter(
 				(name) => name !== CATALOG_ROOT && name !== CATALOG_PARTS_DIRECTORY
@@ -2867,18 +3002,18 @@ export async function main(argv = process.argv.slice(2)) {
 				if (
 					strays.length ||
 					current(rootPath) !== rootJson ||
-					currentParts.join('\n') !== [...parts.keys()].sort().join('\n') ||
-					currentParts.some((name) => current(join(partsRoot, name)) !== parts.get(name))
+					currentFiles.join('\n') !== [...files.keys()].sort().join('\n') ||
+					currentFiles.some((name) => current(join(partsRoot, name)) !== files.get(name))
 				) {
 					throw new Error('Generated catalog artifacts are stale. Run `bun run build`.');
 				}
 			} else {
-				// Parts first, so a root never names a part that is not there yet.
+				// The root last, so it never names a file that is not there yet.
 				mkdirSync(partsRoot, { recursive: true });
-				for (const [name, json] of parts) writeIfChanged(join(partsRoot, name), json);
+				for (const [name, json] of files) writeIfChanged(join(partsRoot, name), json);
 				writeIfChanged(rootPath, rootJson);
-				for (const name of currentParts)
-					if (!parts.has(name)) rmSync(join(partsRoot, name), { force: true });
+				for (const name of currentFiles)
+					if (!files.has(name)) rmSync(join(partsRoot, name), { force: true });
 				for (const name of strays)
 					rmSync(join(generatedRoot, name), { force: true, recursive: true });
 			}

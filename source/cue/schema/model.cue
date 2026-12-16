@@ -41,10 +41,17 @@ package catalog
 	promptCacheMinimumTokens?: int & >0
 	// Limits of the model that are narrower than those of its routes.
 	inputLimits?: #InputLimits
-	// The retention that the model's developer requires wherever the model runs. Each record of the
-	// model takes it in place of a shorter one, and only an account option that covers required
-	// retention brings one under it.
-	minimumRetentionDays?: int & >0
+	// What the model's developer requires wherever the model runs. A deployment keeps content for the
+	// longer of these days and its route's unless it states its own, and an unknown retention stays
+	// unknown.
+	dataHandling?: close({
+		retentionDays: int & >0
+	})
+	// Whether an account option reaches the model, at each provider that has the option: false takes
+	// it away, and true says that it meets the retention above although it keeps content for fewer
+	// days, as one that moves the content to the customer's own storage does. The build asks for an
+	// answer to each option with fewer days.
+	accountOptions?: close({[#Id]: bool})
 	// The date of the immutable checkpoint that the model's ID pins, which the owner states or
 	// writes into a dated ID whose date it documents as the snapshot's. Omitted otherwise.
 	snapshot?:    #Date

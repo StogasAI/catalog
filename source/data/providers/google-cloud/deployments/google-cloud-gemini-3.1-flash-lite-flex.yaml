@@ -10,8 +10,7 @@ deployments:
     model: gemini-3.1-flash-lite
     inferenceGeo: global
     serviceTier: flex
-  overrides:
-    inputModalities: [text, image]
+  inputModalities: [text, image]
   pricing:
     input_tokens:
       per_mill_tokens: '0.125'

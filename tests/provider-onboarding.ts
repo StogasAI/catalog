@@ -284,7 +284,7 @@ export function assertProviderOnboardingContract(
 		Object.keys(deployment.routes).some((routeId) => graph.routes[routeId]?.batch === true);
 	for (const id of contract.anthropicHosted ?? []) {
 		const relayed = graph.deployments[id] as Record<string, unknown> & {
-			routes: Record<string, { chainHash: string }>;
+			routes: Record<string, object>;
 			upstream: Record<string, string>;
 		};
 		expect(relayed.hosting).toBe('anthropic');
@@ -300,9 +300,9 @@ export function assertProviderOnboardingContract(
 		);
 		expect(sources.map(([sourceId]) => sourceId)).toHaveLength(1);
 		const [, source] = sources[0]!;
-		// Route IDs, chain hashes and notes name the provider; everything that the routes serve
-		// matches, except the data handling that the cloud changes, its own request limits and the
-		// account options, which are each provider's own, so only the need for one compares.
+		// Route IDs and notes name the provider; everything that the routes serve matches, except the
+		// data handling that the cloud changes, its own request limits and the account options, which
+		// are each provider's own, so only the need for one compares.
 		// A hosted tool keeps those certifications of the record that its list names, so each tool's
 		// list compares under the cloud's own. The MCP connector's versions are each platform's own,
 		// which the route's contract pins: Claude Platform on AWS runs the first alone.
@@ -314,7 +314,7 @@ export function assertProviderOnboardingContract(
 			...deployment,
 			notes: undefined,
 			requiredAccountOptions: (deployment.requiredAccountOptions as string[]).length > 0,
-			routes: Object.values(deployment.routes).map(({ chainHash: _, ...route }) => {
+			routes: Object.values(deployment.routes).map((route) => {
 				const { dataHandling: own, hostedTools } = route as unknown as Served;
 				const handling = { ...own, ...dataHandling };
 				return {
@@ -462,15 +462,7 @@ export function assertProviderOnboardingContract(
 			upstream: expected.upstream,
 			weightPrecision: expected.weightPrecision ?? 'unknown'
 		};
-		expect(graph.deployments[expected.id]).toEqual({
-			...deployment,
-			routes: Object.fromEntries(
-				Object.entries(servedRoutes).map(([routeId, route]) => [
-					routeId,
-					{ ...route, chainHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) }
-				])
-			)
-		});
+		expect(graph.deployments[expected.id]).toEqual(deployment);
 
 		expect(graph.models[expected.modelId]).toMatchObject({
 			authorId: expected.authorId,

@@ -14,12 +14,11 @@ deployments:
     model: gpt-6-luna
     completionWindow: 2h
   stogasByok: false
-  overrides:
-    capabilities:
-      streaming: false
-    accountOptions:
-      zero-data-retention: false
-      modified-abuse-monitoring: false
+  capabilities:
+    streaming: false
+  accountOptions:
+    zero-data-retention: false
+    modified-abuse-monitoring: false
   pricing:
     input_tokens:
       per_mill_tokens: '0.07'

@@ -22,8 +22,8 @@ import {
 } from './release-format.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
-// The source and the tracked generated files, which take at most 128 MiB.
-const maxSnapshotBytes = 256 * 1024 * 1024;
+// The source and the tracked generated files, which take at most 256 MiB.
+const maxSnapshotBytes = 512 * 1024 * 1024;
 
 // Only this reviewed driver and the publisher run on the host. Package scripts
 // and their dependencies run in a container with no host process or write access.
@@ -95,11 +95,11 @@ export function buildCatalogRelease(root = repositoryRoot) {
 		// Docker has stopped every process before any output crosses the boundary.
 		// Read individual files through bounded tar streams; never extract a tree.
 		const catalog = readRoot(container);
-		const parts = readParts(container, work, catalog);
+		const files = readFiles(container, work, catalog);
 		if (captureSource(root).digest !== source.digest) {
 			throw new Error('Catalog source changed during the isolated release build.');
 		}
-		installArtifacts(root, catalog, parts);
+		installArtifacts(root, catalog, files);
 		console.log('Catalog release build and checks passed in an isolated container.');
 	} finally {
 		try {
@@ -168,10 +168,10 @@ function readRoot(container) {
 }
 
 /**
- * The parts that the root names, read from one bounded tar stream of the parts directory with one
- * more tar run, which writes them one after another in the archive's order.
+ * The files that the root names, read from one bounded tar stream of their directory with one more
+ * tar run, which writes them one after another in the archive's order.
  */
-function readParts(container, work, catalog) {
+function readFiles(container, work, catalog) {
 	// The container's own warnings stay inside it.
 	const listed = new Map(
 		catalogFileList(catalog).map(({ sha256: digest, size }) => [
@@ -181,7 +181,7 @@ function readParts(container, work, catalog) {
 	);
 	if (!listed.size) return new Map();
 	const total = [...listed.values()].reduce((sum, { size }) => sum + size, 0);
-	const archive = join(work, 'parts.tar');
+	const archive = join(work, 'files.tar');
 	writeFileSync(
 		archive,
 		run('docker', ['cp', `${container}:/workspace/generated/${CATALOG_PARTS_DIRECTORY}`, '-'], {
@@ -194,26 +194,26 @@ function readParts(container, work, catalog) {
 		.split('\n')
 		.filter((name) => listed.has(name));
 	if (names.length !== listed.size || new Set(names).size !== names.length)
-		throw new Error('The isolated catalog parts differ from the root.');
+		throw new Error('The isolated catalog files differ from the root.');
 	const bytes = run('tar', ['-xOf', archive, '--', ...names], { maxBuffer: total });
-	if (bytes.length !== total) throw new Error('The isolated catalog parts differ from the root.');
-	const parts = new Map();
+	if (bytes.length !== total) throw new Error('The isolated catalog files differ from the root.');
+	const files = new Map();
 	let offset = 0;
 	for (const name of names) {
 		const { digest, size } = listed.get(name);
-		const part = bytes.subarray(offset, (offset += size));
-		if (sha256(part) !== digest)
-			throw new Error(`Isolated catalog part ${digest} differs from the root.`);
-		parts.set(`${digest}.json`, part);
+		const file = bytes.subarray(offset, (offset += size));
+		if (sha256(file) !== digest)
+			throw new Error(`Isolated catalog file ${digest} differs from the root.`);
+		files.set(`${digest}.json`, file);
 	}
-	return parts;
+	return files;
 }
 
 /**
- * Writes the root and each part in place, and removes every other generated file, such as parts
- * that the root no longer names.
+ * Writes the root and each file that it names in place, and removes every other generated file, such
+ * as parts that the root no longer names.
  */
-function installArtifacts(root, catalog, parts) {
+function installArtifacts(root, catalog, files) {
 	const generated = join(root, 'generated');
 	const partsDirectory = join(generated, CATALOG_PARTS_DIRECTORY);
 	mkdirSync(partsDirectory, { recursive: true });
@@ -222,9 +222,9 @@ function installArtifacts(root, catalog, parts) {
 			throw new Error('The catalog output directories must not be symbolic links.');
 		}
 	}
-	// Parts first, so the root never names a part that is not there yet.
+	// The root last, so it never names a file that is not there yet.
 	const entries = [
-		...[...parts].map(([name, bytes]) => [join(partsDirectory, name), bytes]),
+		...[...files].map(([name, bytes]) => [join(partsDirectory, name), bytes]),
 		[join(generated, CATALOG_ROOT), catalog]
 	];
 	for (const [target, bytes] of entries) {
@@ -237,7 +237,7 @@ function installArtifacts(root, catalog, parts) {
 		}
 	}
 	for (const name of readdirSync(partsDirectory))
-		if (!parts.has(name)) rmSync(join(partsDirectory, name), { force: true });
+		if (!files.has(name)) rmSync(join(partsDirectory, name), { force: true });
 	for (const name of readdirSync(generated))
 		if (name !== CATALOG_ROOT && name !== CATALOG_PARTS_DIRECTORY)
 			rmSync(join(generated, name), { force: true, recursive: true });

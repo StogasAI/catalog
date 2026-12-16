@@ -3,18 +3,27 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { canonicalJson } from '../source/scripts/canonical-json.mjs';
 import {
+	CATALOG_CHAINS_LIMIT,
+	CATALOG_CHAINS_SCHEMA,
 	CATALOG_PART_LIMIT,
 	CATALOG_PART_SCHEMA,
 	CATALOG_SCHEMA,
+	SHARED_FACTS,
+	WHOLE_KINDS,
 	assembleCatalog,
+	catalogOfRecords,
 	isRetired,
+	partRecords,
 	partsInEffect,
 	partsOfRecords,
 	retiredFrom,
+	type CatalogChains,
 	type CatalogPart,
 	type CatalogRoot
 } from '../source/scripts/catalog-files.mjs';
 import { PART_BYTES, partitionCatalog, retirementDates } from '../source/scripts/catalog-parts.mjs';
+import { chainHashes } from '../source/scripts/chain-hashes.mjs';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 import { catalogFileList } from '../source/scripts/release-format.mjs';
 import type { Locations } from '../source/scripts/locations.mjs';
 import { catalog as built } from './generated-catalog';
@@ -94,7 +103,10 @@ function synthetic(
 				}
 			},
 			providers: Object.fromEntries(
-				providers.map((index) => [`provider-${index}`, { aliases: [], name: `Provider ${index}` }])
+				providers.map((index) => [
+					`provider-${index}`,
+					{ accountOptions: [], aliases: [], name: `Provider ${index}` }
+				])
 			),
 			routes: Object.fromEntries(
 				providers.map((index) => [
@@ -116,7 +128,12 @@ function synthetic(
 						retirementDate: date(index),
 						stogasByok: true,
 						stogasManaged: false,
-						routes: { [`route-${index % providers.length}`]: { notes: 'x'.repeat(bytes) } }
+						routes: {
+							[`route-${index % providers.length}`]: {
+								accountOptions: [],
+								extendedPromptCaching: 'x'.repeat(bytes)
+							}
+						}
 					}
 				])
 			)
@@ -125,6 +142,8 @@ function synthetic(
 		periods: []
 	};
 }
+
+type Served = Record<string, unknown> & { routes: Record<string, Record<string, unknown>> };
 
 /** The root and parts as their files hold them. */
 function files({ root, parts }: { root: object; parts: { json: string }[] }) {
@@ -162,6 +181,7 @@ describe('catalog parts', () => {
 		const version = /^stogas\.catalog\.(v[1-9][0-9]*)$/.exec(CATALOG_SCHEMA)?.[1];
 		expect(version).toBeDefined();
 		expect(CATALOG_PART_SCHEMA).toBe(`stogas.catalog.part.${version}`);
+		expect(CATALOG_CHAINS_SCHEMA).toBe(`stogas.catalog.chains.${version}`);
 	});
 
 	test('name each part by the SHA-256 and size of its exact bytes, and its latest date', () => {
@@ -189,10 +209,40 @@ describe('catalog parts', () => {
 	});
 
 	test('rebuild the build’s exact files from the catalog that they assemble to', () => {
-		const { root, parts } = partitionCatalog(source());
+		const { root, parts, chains } = partitionCatalog(source());
 		expect(canonicalJson(root)).toBe(readFileSync('generated/catalog.json', 'utf8'));
-		for (const { json, sha256 } of parts)
+		for (const { json, sha256 } of [...parts, chains])
 			expect(json).toBe(readFileSync(`generated/catalog.parts/${sha256}.json`, 'utf8'));
+	});
+
+	test('hold each distinct fact of their deployments once, which a reader puts back', () => {
+		const { root, parts } = files(partitionCatalog(source()));
+		for (const { facts, graph, schedule } of parts) {
+			expect(Object.keys(facts).sort()).toEqual([...SHARED_FACTS]);
+			const named = Object.fromEntries(SHARED_FACTS.map((field) => [field, new Set<number>()]));
+			for (const state of [graph, ...schedule.map(({ graph }) => graph)])
+				for (const deployment of Object.values(state.deployments ?? {}))
+					for (const record of [deployment, ...Object.values((deployment as Served).routes)])
+						for (const field of SHARED_FACTS)
+							if (Object.hasOwn(record, field)) named[field]!.add(record[field] as number);
+			for (const field of SHARED_FACTS) {
+				const values = facts[field].map((value) => canonicalJson(value));
+				expect(new Set(values).size).toBe(values.length);
+				// Every value serves a record, and every record names a value.
+				expect([...named[field]!].sort((a, b) => a - b)).toEqual([...values.keys()]);
+			}
+		}
+		// Each record gets its value back, which records that share it share too.
+		const { graph } = assembleCatalog<Source>(root, parts);
+		expect(canonicalJson(graph.deployments)).toBe(canonicalJson(built.graph.deployments));
+		const [first, second] = ['openai-gpt-5.6-sol', 'openai-gpt-5.6-terra'].map(
+			(id) => graph.deployments![id]!.routes['openai-responses']
+		);
+		expect(first.dataHandling).toBe(second.dataHandling);
+		// A part read twice gives the same records, so a reader keeps what it derived from one.
+		expect(assembleCatalog<Source>(root, parts).graph.deployments!['openai-gpt-5.6-sol']).toBe(
+			graph.deployments!['openai-gpt-5.6-sol']!
+		);
 	});
 
 	test('assemble to exactly the whole catalog, in the order of the root, at every scale', () => {
@@ -264,7 +314,8 @@ describe('catalog parts', () => {
 		for (let index = 50; index < 4500; index += 450) {
 			const id = `deployment-${index}`;
 			edits.push((copy) => {
-				copy.graph.deployments![id]!.routes[`route-${index % 40}`].notes = 'changed';
+				copy.graph.deployments![id]!.routes[`route-${index % 40}`].extendedPromptCaching =
+					'changed';
 			});
 			edits.push((copy) => {
 				copy.graph.deployments![`${id}-added`] = catalog.graph.deployments![id]!;
@@ -316,19 +367,24 @@ describe('catalog parts', () => {
 	const [authorId, author] = Object.entries(built.graph.authors!)[0]!;
 	const [deploymentId, deployment] = Object.entries(built.graph.deployments!)[0]!;
 	const renamed = { ...model, name: 'Renamed' };
-	const repriced = structuredClone(deployment);
-	(repriced as { pricing: object }).pricing = {};
-	/** The checkout's catalog, with a renamed model and a repriced deployment from December. */
+	const repriced = { ...deployment, pricing: {} };
+	const renamedAuthor = { ...author, name: 'Renamed author' };
+	/**
+	 * The checkout's catalog with a renamed model and a repriced deployment from December, a renamed
+	 * author from January, and all of them as they were from February, but for the price.
+	 */
 	function scheduled() {
 		const catalog = source();
-		const changed = { models: { [modelId]: renamed }, deployments: { [deploymentId]: repriced } };
 		catalog.schedule = [
-			{ start: '2026-12-01T00:00:00Z', graph: changed },
 			{
-				start: '2027-01-01T00:00:00Z',
-				graph: { ...changed, authors: { [authorId]: { ...author, name: 'Renamed author' } } }
+				start: '2026-12-01T00:00:00Z',
+				graph: { models: { [modelId]: renamed }, deployments: { [deploymentId]: repriced } }
 			},
-			{ start: '2027-02-01T00:00:00Z', graph: {} }
+			{ start: '2027-01-01T00:00:00Z', graph: { authors: { [authorId]: renamedAuthor } } },
+			{
+				start: '2027-02-01T00:00:00Z',
+				graph: { models: { [modelId]: model }, authors: { [authorId]: author } }
+			}
 		];
 		return catalog;
 	}
@@ -336,29 +392,80 @@ describe('catalog parts', () => {
 	test('keep every start in the root and changes beside the parts that hold them', () => {
 		const catalog = scheduled();
 		const { root, parts } = files(partitionCatalog(catalog));
-		const summary = { ...root.summaries.models[modelId]!, name: 'Renamed' };
+		const { authors, deployments, models } = root.summaries;
+		const summary = models[modelId]!;
 		expect(root.schedule).toEqual([
-			{ start: '2026-12-01T00:00:00Z', summaries: { models: { [modelId]: summary } } },
+			{
+				start: '2026-12-01T00:00:00Z',
+				summaries: { models: { [modelId]: { ...summary, name: 'Renamed' } } }
+			},
 			{
 				start: '2027-01-01T00:00:00Z',
-				summaries: {
-					authors: {
-						[authorId]: { ...root.summaries.authors[authorId]!, name: 'Renamed author' }
-					},
-					models: { [modelId]: summary }
-				}
+				summaries: { authors: { [authorId]: { ...authors[authorId]!, name: 'Renamed author' } } }
 			},
-			{ start: '2027-02-01T00:00:00Z', summaries: {} }
+			{
+				start: '2027-02-01T00:00:00Z',
+				summaries: { authors: { [authorId]: authors[authorId] }, models: { [modelId]: summary } }
+			}
 		]);
-		const entry = (part: number, start: string) =>
-			parts[part]!.schedule.find((each) => each.start === start)!.graph;
-		for (const start of ['2026-12-01T00:00:00Z', '2027-01-01T00:00:00Z']) {
-			expect(entry(root.summaries.models[modelId]!.part, start).models![modelId]).toEqual(renamed);
-			expect(
-				entry(root.summaries.deployments[deploymentId]!.part, start).deployments![deploymentId]
-			).toEqual(repriced);
-		}
+		// A part lists only the dates that change its own records.
+		const changes = (part: number, kind: 'deployments' | 'models', id: string) =>
+			parts[part]!.schedule.flatMap(({ start, graph }) =>
+				graph[kind]?.[id] ? [[start, graph[kind]![id]] as const] : []
+			);
+		expect(changes(summary.part, 'models', modelId)).toEqual([
+			['2026-12-01T00:00:00Z', renamed],
+			['2027-02-01T00:00:00Z', model]
+		]);
+		const { part } = deployments[deploymentId]!;
+		const [[start, dated], ...rest] = changes(part, 'deployments', deploymentId) as [
+			readonly [string, Nodes[string]]
+		];
+		expect([start, rest]).toEqual(['2026-12-01T00:00:00Z', []]);
+		expect(parts[part]!.facts.pricing[dated.pricing as number]).toEqual({});
+		for (const { schedule } of parts)
+			expect(schedule.map(({ start }) => start)).not.toContain('2027-01-01T00:00:00Z');
 		expect(whole(assembleCatalog<Source>(root, parts))).toBe(whole(catalog));
+	});
+
+	test('give the state at an instant from each change that has started', () => {
+		const { root, parts } = files(partitionCatalog(scheduled()));
+		const catalog = assembleCatalog<Source>(root, parts);
+		const at = (time: string) => {
+			const { authors, deployments, models } = catalogAt(catalog, Date.parse(time));
+			return [models![modelId], authors![authorId], deployments![deploymentId]];
+		};
+		expect(at('2026-11-30T23:59:59Z')).toEqual([model, author, deployment]);
+		expect(at('2026-12-01T00:00:00Z')).toEqual([renamed, author, repriced]);
+		expect(at('2027-01-31T23:59:59Z')).toEqual([renamed, renamedAuthor, repriced]);
+		expect(at('2027-02-01T00:00:00Z')).toEqual([model, author, repriced]);
+	});
+
+	test('leave the chain hashes to a file that only the gateway reads', () => {
+		const catalog = scheduled();
+		const { root, chains } = partitionCatalog(catalog);
+		expect(root.chains).toEqual({
+			sha256: createHash('sha256').update(chains.json).digest('hex'),
+			size: Buffer.byteLength(chains.json)
+		});
+		const file: CatalogChains = JSON.parse(chains.json);
+		expect(file).toEqual(chainHashes(catalog) as never);
+		expect(file.schema).toBe(CATALOG_CHAINS_SCHEMA);
+		expect(JSON.stringify(partitionCatalog(catalog).parts)).not.toContain('sha256:');
+		// The renamed model is in the chain of each of its deployments, whose own records stay.
+		const [december, january, february] = file.schedule;
+		const renamedOnly = Object.entries(catalog.graph.deployments!).filter(
+			([id, { modelId: of }]) => of === modelId && id !== deploymentId && file.graph[id]
+		);
+		expect(renamedOnly.length).toBeGreaterThan(0);
+		for (const [id] of renamedOnly) {
+			expect(december!.graph[id]).toBeDefined();
+			expect(december!.graph[id]).not.toEqual(file.graph[id]!);
+		}
+		expect(Object.keys(january!.graph).length).toBeGreaterThan(Object.keys(december!.graph).length);
+		expect(february!.start).toBe('2027-02-01T00:00:00Z');
+		// The names return, and with them the hash of each chain that nothing else changed.
+		for (const [id] of renamedOnly) expect(february!.graph[id]).toEqual(file.graph[id]!);
 	});
 
 	test('refuse parts that do not match their root', () => {
@@ -380,19 +487,38 @@ describe('catalog parts', () => {
 		expect(assembling((copy) => (copy.parts[part]!.schema = 'other' as never))).toThrow(
 			'part is invalid'
 		);
+		expect(
+			assembling((copy) => delete (copy.parts[part]!.facts as object as Nodes).pricing)
+		).toThrow('part is invalid');
+		// A deployment that names a value which its part does not hold.
+		for (const position of [-1, 1.5, 100_000, '0', null, 'length'])
+			expect(
+				assembling(
+					(copy) =>
+						((copy.parts[part]!.graph.deployments![deploymentId] as Nodes[string]).pricing =
+							position)
+				)
+			).toThrow(`holds no pricing at ${JSON.stringify(position)}`);
+		expect(
+			assembling((copy) => {
+				const file = copy.root.parts[part]!;
+				file.stogasManaged = !file.stogasManaged;
+			})
+		).toThrow('is served in other ways');
 		expect(assembling((copy) => delete copy.parts[part]!.graph.deployments![deploymentId])).toThrow(
 			`The catalog parts omit deployments ${deploymentId}.`
 		);
 		expect(
-			assembling(
-				(copy) => (copy.root.summaries.deployments[deploymentId]!.part = part ? part - 1 : part + 1)
-			)
+			assembling((copy) => (copy.root.summaries.deployments[deploymentId]!.part = part + 1))
 		).toThrow('is not in this part');
 		expect(
 			assembling((copy) => (copy.parts[part]!.graph.authors = { [authorId]: author }) as never)
 		).toThrow(`authors ${authorId} is not in this part`);
 		expect(
-			assembling((copy) => (copy.parts[part]!.graph.deployments!.unknown = deployment))
+			assembling(
+				({ parts }) =>
+					(parts[part]!.graph.deployments!.unknown = parts[part]!.graph.deployments![deploymentId]!)
+			)
 		).toThrow('deployments unknown is not in this part');
 		expect(
 			assembling(
@@ -424,7 +550,7 @@ describe('catalog parts', () => {
 						({ graph }) => !graph.models
 					))
 			)
-		).toThrow(`The catalog parts omit models ${modelId} in a state.`);
+		).toThrow(`The catalog parts omit a change of models ${modelId}.`);
 		expect(assembling((copy) => (entry(copy, part).start = '2027-01-02T00:00:00Z'))).toThrow(
 			'is not in the root'
 		);
@@ -453,6 +579,51 @@ describe('catalog parts', () => {
 				parts.map(() => null)
 			).graph.deployments
 		).toEqual({});
+	});
+
+	test('assemble the records that a reader keeps of each part, with their changes', () => {
+		const { root, parts } = files(partitionCatalog(scheduled()));
+		const entire = assembleCatalog<Source>(root, parts);
+		const wanted: Record<string, string[]> = {
+			deployments: [deploymentId],
+			models: [modelId]
+		};
+		const pick = (graph: Source['graph']) =>
+			Object.fromEntries(
+				Object.entries(wanted).map(([kind, ids]) => [
+					kind,
+					Object.fromEntries(
+						ids.flatMap((id) => (graph[kind]?.[id] ? [[id, graph[kind][id]] as const] : []))
+					)
+				])
+			);
+		const kept = parts.map((part, index) => {
+			const { graph, schedule } = partRecords<Source['graph']>(root, index, part);
+			return {
+				graph: pick(graph),
+				schedule: schedule.map(({ start, graph }) => ({ start, graph: pick(graph) }))
+			};
+		});
+		const catalog = catalogOfRecords<Source & { read: number[] }, Source['graph']>(root, kept);
+		expect(catalog.read).toEqual([]);
+		for (const time of ['2026-11-30', '2026-12-01', '2027-01-15', '2027-02-01']) {
+			const [some, all] = [catalog, entire].map((read) => catalogAt(read, Date.parse(time)));
+			expect(some!.deployments).toEqual({ [deploymentId]: all!.deployments![deploymentId] });
+			expect(some!.models).toEqual({ [modelId]: all!.models![modelId] });
+			expect(some!.routes).toEqual({});
+			for (const kind of WHOLE_KINDS) expect(some![kind]).toEqual(all![kind]);
+		}
+		// A part that differs from its root is refused whatever a reader keeps of it.
+		const { part } = root.summaries.deployments[deploymentId]!;
+		const broken = structuredClone(parts[part]!);
+		delete broken.graph.deployments![deploymentId];
+		expect(() => partRecords(root, part, broken)).toThrow(
+			`The catalog parts omit deployments ${deploymentId}.`
+		);
+		// A part that matched one root is checked again for another.
+		const other = structuredClone(root);
+		other.summaries.deployments[deploymentId]!.modelId = 'another-model';
+		expect(() => partRecords(other, part, parts[part]!)).toThrow('differs from its summary');
 	});
 });
 
@@ -612,14 +783,19 @@ describe('catalog limits', () => {
 				companies: {},
 				summaries: {},
 				parts,
+				chains,
 				...fields
 			})
 		);
+	const chains = { sha256: 'f'.repeat(64), size: 1 };
 
-	test('list every part that a root names, and refuse an invalid one', () => {
+	test('list every file that a root names, and refuse an invalid one', () => {
 		const parts = [file(), file('b'.repeat(64), mib / 2, '2027-01-01')];
-		expect(catalogFileList(root(parts))).toEqual(parts);
-		expect(catalogFileList(root([]))).toEqual([]);
+		expect(catalogFileList(root(parts))).toEqual([
+			...parts.map(({ sha256, size }) => ({ sha256, size })),
+			chains
+		]);
+		expect(catalogFileList(root([]))).toEqual([chains]);
 		for (const invalid of [
 			root(undefined),
 			root({}),
@@ -630,7 +806,6 @@ describe('catalog limits', () => {
 		])
 			expect(() => catalogFileList(invalid)).toThrow('root is invalid');
 		for (const invalid of [
-			[file(), file()],
 			[file('A'.repeat(64))],
 			[file('a'.repeat(63))],
 			[file(undefined, 0)],
@@ -642,20 +817,37 @@ describe('catalog limits', () => {
 			[{ ...file(), extra: true }]
 		])
 			expect(() => catalogFileList(root(invalid))).toThrow('names an invalid part');
+		for (const invalid of [
+			undefined,
+			{ sha256: chains.sha256 },
+			{ ...chains, sha256: 'F'.repeat(64) },
+			{ ...chains, size: 0 },
+			{ ...chains, size: CATALOG_CHAINS_LIMIT + 1 },
+			{ ...chains, through: null }
+		])
+			expect(() => catalogFileList(root([], { chains: invalid }))).toThrow(
+				'names an invalid file of chain hashes'
+			);
+		for (const repeated of [[file(), file()], [file(chains.sha256)]])
+			expect(() => catalogFileList(root(repeated))).toThrow('names a file twice');
 	});
 
-	test('bound the root and the catalog with every part, warning past three quarters', () => {
+	test('bound the root, the chain hashes and the catalog with every file, warning past three quarters', () => {
 		const warn = spyOn(console, 'warn').mockImplementation(() => {});
 		const parts = (count: number) =>
 			Array.from({ length: count }, (_, index) => file(index.toString(16).padStart(64, '0'), mib));
 		try {
-			catalogFileList(root(parts(64)));
+			catalogFileList(root(parts(128)));
 			expect(warn).not.toHaveBeenCalled();
-			catalogFileList(root(parts(100)));
-			expect(warn.mock.calls.at(-1)?.[0]).toContain('78% of its 128 MiB limit');
-			expect(() => catalogFileList(root(parts(128)))).toThrow('the limit is 134217728');
+			catalogFileList(root(parts(200)));
+			expect(warn.mock.calls.at(-1)?.[0]).toContain('78% of its 256 MiB limit');
+			expect(() => catalogFileList(root(parts(256)))).toThrow('the limit is 268435456');
 			catalogFileList(root([], { padding: 'x'.repeat(13 * mib) }));
 			expect(warn.mock.calls.at(-1)?.[0]).toContain('81% of its 16 MiB limit');
+			catalogFileList(root([], { chains: { ...chains, size: 28 * mib } }));
+			expect(warn.mock.calls.at(-1)?.[0]).toContain(
+				'The file of chain hashes is 29360128 bytes, 87% of its 32 MiB limit'
+			);
 			expect(() => catalogFileList(root([], { padding: 'x'.repeat(16 * mib) }))).toThrow(
 				'the limit is 16777216'
 			);

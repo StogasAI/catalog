@@ -31,7 +31,7 @@ const capabilities = {
 	toolResultImages: true,
 	toolResultDocuments: true
 };
-// Google states no retention for partner models, and Gemini's route states its own.
+// Google states no retention for open models, and the routes of Claude and Gemini state theirs.
 // Anthropic runs its managed routes under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
@@ -148,6 +148,15 @@ const agentPlatform: {
 	}
 ];
 
+// Google keeps no prompt or response of Claude for abuse monitoring, except of Fable, whose content
+// it keeps for up to 30 days and shares with Anthropic. Neither says where Anthropic's copy lies.
+const kept = { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true } as const;
+const monitored = {
+	retentionDays: 30,
+	storageLocation: 'unknown',
+	zeroDataRetention: false
+} as const;
+
 // Google's model page names the day that it retires the model.
 const retirementDates: Partial<Record<ClaudeModelId, string>> = {
 	'claude-haiku-4-5': '2027-02-28'
@@ -164,14 +173,17 @@ function deployment(
 	return {
 		...claudeModels[model],
 		capabilities: claudeCapabilities(model, capabilities),
-		dataHandling: { ...providerHandling, ...dataHandling },
+		dataHandling: {
+			...providerHandling,
+			...(model.startsWith('claude-fable-') ? monitored : kept),
+			...dataHandling
+		},
 		id,
 		modelId: model,
 		pricing,
 		retirementDate: retirementDates[model] ?? null,
 		routeIds: ['google-cloud-agent-platform-messages'],
 		hosting: 'google',
-		// Google shares Fable's prompts and responses with Anthropic to monitor abuse.
 		...(model.startsWith('claude-fable-') ? { sharedWith: ['anthropic'] } : {}),
 		upstream: { ...upstream, model, serviceTier }
 	};
@@ -974,7 +986,7 @@ describe('Google Cloud onboarding contract', () => {
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
 					{
-						dataHandling: { storageLocation: 'none', retentionDays: 0, zeroDataRetention: true },
+						dataHandling: { ...kept, certifications: anthropicCertifications },
 						grants: [],
 						group: 'data-retention',
 						id: 'enterprise-frontier-safeguards',
@@ -990,13 +1002,30 @@ describe('Google Cloud onboarding contract', () => {
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
 					{
-						dataHandling: { sharedWith: ['anthropic'] },
+						dataHandling: { ...kept, sharedWith: [] },
+						grants: [],
+						group: null,
+						id: 'agent-platform-legacy-zero-data-retention',
+						name: 'Claude legacy zero data retention on Agent Platform',
+						routes: ['google-cloud-agent-platform-messages']
+					},
+					// Google shares the content of the program with Anthropic and offers it under its terms
+					// for previews, which leave out its audits. Anthropic's own platform has no such terms.
+					{
+						dataHandling: { ...monitored, sharedWith: ['anthropic'], certifications: [] },
+						grants: [],
+						group: null,
+						id: 'cyber-verification-program',
+						name: 'Anthropic Cyber Verification Program',
+						routes: ['google-cloud-agent-platform-messages']
+					},
+					{
+						dataHandling: {},
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',
 						name: 'Anthropic Cyber Verification Program',
 						routes: [
-							'google-cloud-agent-platform-messages',
 							'google-cloud-anthropic-managed-message-batches',
 							'google-cloud-anthropic-managed-messages'
 						]
@@ -1090,6 +1119,7 @@ describe('Google Cloud onboarding contract', () => {
 						images: { bytes: 7500000, count: 600, pixels: 8000 },
 						documents: { pages: 600 }
 					},
+					dataHandling: kept,
 					hostedTools: googleClaudeHostedTools,
 					id: 'google-cloud-agent-platform-messages',
 					postQuantumTls: true,

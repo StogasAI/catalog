@@ -46,6 +46,16 @@ routes:
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
+  # Google keeps no prompt or response of Claude Opus, Sonnet and Haiku, without any enrollment. It
+  # logs those of the Fable models, whose developer requires it, and those of a model on which a
+  # project turned the Cyber Verification Program on. Claude caches a prompt only when a request
+  # asks for it, in memory. Reviewed 2026-12-16:
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/prompt-caching
+  dataHandling:
+    storageLocation: none
+    retentionDays: 0
+    zeroDataRetention: true
   # Google sends web search queries to Brave, whose own terms govern them, outside Google's residency,
   # encryption and compliance commitments. It runs only where the organization policy
   # constraints/vertexai.allowedPartnerModelFeatures allows publishers/anthropic:web_search. Reviewed

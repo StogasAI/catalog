@@ -15,6 +15,8 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { catalogFiles } from '../source/scripts/catalog-files.mjs';
+import { readGeneratedChains } from '../source/scripts/generated-catalog.mjs';
 import { readCatalog } from './generated-catalog';
 
 // These cases launch real compilers; use the same bound as each build process, and a case that
@@ -352,13 +354,6 @@ exit 1
 			error: 'documentFormats'
 		},
 		{
-			name: 'overrides on a route, which states its own facts in full',
-			path: 'source/data/providers/openai/routes/openai-chat-completions.yaml',
-			from: '  providerId: openai',
-			to: '  providerId: openai\n  overrides:\n    capabilities: {streaming: false}',
-			error: 'overrides'
-		},
-		{
 			name: 'Azure upstream fields on an OpenAI deployment',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
 			from: '    model: gpt-5.6-sol\n',
@@ -373,17 +368,17 @@ exit 1
 			error: 'route anthropic-messages belongs to anthropic, not openai'
 		},
 		{
-			name: 'deployment override that adds a document format',
+			name: 'deployment that adds a document format',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
 			from: '  pricing:\n',
-			to: "  overrides:\n    documentFormats: {extensions: ['.zzz'], mediaTypes: ['application/x-zzz']}\n  pricing:\n",
+			to: "  documentFormats: {extensions: ['.zzz'], mediaTypes: ['application/x-zzz']}\n  pricing:\n",
 			error: 'may only remove a format'
 		},
 		{
-			name: 'deployment override that adds a capability',
+			name: 'deployment that adds a capability',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
 			from: '  pricing:\n',
-			to: '  overrides:\n    capabilities: {streaming: true}\n  pricing:\n',
+			to: '  capabilities: {streaming: true}\n  pricing:\n',
 			error: 'streaming'
 		},
 		{
@@ -454,7 +449,7 @@ exit 1
 			'      start: 2026-10-01T00:00:00Z',
 			'      end: 2026-11-01T00:00:00Z',
 			'      set:',
-			`        pricing.input_tokens.per_mill_tokens: '${price}'`,
+			`        pricing: {input_tokens: {per_mill_tokens: '${price}'}}`,
 			'  pricing:\n'
 		].join('\n');
 
@@ -467,8 +462,8 @@ exit 1
 			const partNames = () => readdirSync(partsPath).sort();
 			const before = partNames();
 			expect(before).toEqual(
-				readCatalog(generated)
-					.root.parts.map(({ sha256 }) => `${sha256}.json`)
+				catalogFiles(readCatalog(generated).root)
+					.map(({ sha256 }) => `${sha256}.json`)
 					.sort()
 			);
 			const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
@@ -476,9 +471,10 @@ exit 1
 			expect(runBuild(root, ['--check']).output).toContain('Generated catalog artifacts are stale');
 			expectBuildSuccess(runBuild(root));
 			const after = partNames();
-			expect(after.filter((name) => !before.includes(name))).toHaveLength(1);
-			expect(before.filter((name) => !after.includes(name))).toHaveLength(1);
-			for (const { sha256, size } of readCatalog(generated).root.parts) {
+			// The part that holds the record, and the chain hashes that its price is in.
+			expect(after.filter((name) => !before.includes(name))).toHaveLength(2);
+			expect(before.filter((name) => !after.includes(name))).toHaveLength(2);
+			for (const { sha256, size } of catalogFiles(readCatalog(generated).root)) {
 				const bytes = readFileSync(join(partsPath, `${sha256}.json`));
 				expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256);
 				expect(bytes.byteLength).toBe(size);
@@ -517,16 +513,21 @@ exit 1
 		replaceSource(root, path, '  pricing:\n', datedPrice('2'));
 		expectBuildSuccess(runBuild(root));
 		const { root: catalogFile, catalog } = readCatalog(join(root, 'generated'));
+		const id = 'openai-gpt-5.6-sol';
 		const starts = ['2026-10-01T00:00:00Z', '2026-11-01T00:00:00Z'];
-		expect(catalog.schedule.slice(0, 2).map(({ start }) => start)).toEqual(starts);
-		expect(
-			catalog.schedule[0]!.graph.deployments!['openai-gpt-5.6-sol']!.pricing.input_tokens
-				.per_mill_tokens
-		).toBe('2');
-		// A price is no part of a summary, so the root keeps only the starts.
-		expect(catalogFile.schedule.slice(0, 2)).toEqual(
-			starts.map((start) => ({ start, summaries: {} }))
+		const [during, after] = starts.map(
+			(at) => catalog.schedule.find(({ start }) => start === at)!.graph
 		);
+		// Each start lists what changes then, whatever other periods run.
+		expect([Object.keys(during!.deployments!), Object.keys(after!.deployments!)]).toEqual([
+			[id],
+			[id]
+		]);
+		expect(during!.deployments![id]!.pricing.input_tokens.per_mill_tokens).toBe('2');
+		expect(after!.deployments![id]).toEqual(catalog.graph.deployments![id]!);
+		// A price is no part of a summary, so the root keeps only the starts.
+		for (const start of starts)
+			expect(catalogFile.schedule).toContainEqual({ start, summaries: {} });
 		expect(catalog.periods).toContainEqual({
 			kind: 'deployments',
 			id: 'openai-gpt-5.6-sol',
@@ -538,18 +539,18 @@ exit 1
 
 	test('compiles a dated period that withdraws an account option', () => {
 		const root = catalogCopy();
-		const id = 'azure-gpt-5.6-sol';
+		const id = 'azure-gpt-5.6-terra';
 		replaceSource(
 			root,
 			`source/data/providers/azure/deployments/${id}.yaml`,
 			'  pricing:\n',
 			[
 				'  periods:',
-				"    - name: 'Modified abuse monitoring ends'",
+				"    - name: 'Option withdrawn'",
 				'      start: 2026-10-01T00:00:00Z',
 				'      end: 2026-11-01T00:00:00Z',
 				'      set:',
-				'        overrides.accountOptions.modified-abuse-monitoring: false',
+				'        accountOptions: {modified-abuse-monitoring: false}',
 				'  pricing:\n'
 			].join('\n')
 		);
@@ -560,7 +561,9 @@ exit 1
 		const state = catalog.schedule.find(({ start }) => start === '2026-10-01T00:00:00Z')!;
 		expect(record(catalog.graph).accountOptions).toContain('modified-abuse-monitoring');
 		expect(record(state.graph).accountOptions).not.toContain('modified-abuse-monitoring');
-		expect(record(state.graph).chainHash).not.toBe(record(catalog.graph).chainHash);
+		const chains = readGeneratedChains({ directory: join(root, 'generated') });
+		const changed = chains.schedule.find(({ start }) => start === state.start)!.graph;
+		expect(changed[id]!['azure-responses']).not.toBe(chains.graph[id]!['azure-responses']);
 	});
 
 	test('rejects a dated period without a name', () => {

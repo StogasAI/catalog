@@ -12,8 +12,7 @@ const generated = fileURLToPath(new URL('../../generated', import.meta.url));
  * only with `unserved`.
  */
 export function readGeneratedCatalog({ directory = generated, at, unserved = false } = {}) {
-	const read = (path) => JSON.parse(readFileSync(join(directory, path), 'utf8'));
-	const root = read(CATALOG_ROOT);
+	const root = read(directory, CATALOG_ROOT);
 	const wanted = new Set(
 		at === undefined
 			? [...root.parts.keys()].filter((index) => unserved || stogasServes(root.parts[index]))
@@ -24,8 +23,18 @@ export function readGeneratedCatalog({ directory = generated, at, unserved = fal
 		catalog: assembleCatalog(
 			root,
 			root.parts.map(({ sha256 }, index) =>
-				wanted.has(index) ? read(join(CATALOG_PARTS_DIRECTORY, `${sha256}.json`)) : null
+				wanted.has(index) ? read(directory, CATALOG_PARTS_DIRECTORY, `${sha256}.json`) : null
 			)
 		)
 	};
+}
+
+/** A build's file of chain hashes. */
+export function readGeneratedChains({ directory = generated } = {}) {
+	const { chains } = read(directory, CATALOG_ROOT);
+	return read(directory, CATALOG_PARTS_DIRECTORY, `${chains.sha256}.json`);
+}
+
+function read(...path) {
+	return JSON.parse(readFileSync(join(...path), 'utf8'));
 }

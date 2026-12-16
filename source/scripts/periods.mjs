@@ -1,4 +1,5 @@
 import { canonicalJson } from './canonical-json.mjs';
+import { withChanges } from './schedule.mjs';
 
 const nodeKinds = ['authors', 'groups', 'models', 'providers', 'routes', 'deployments'];
 
@@ -31,32 +32,42 @@ const structuralFields = new Set([
 
 /**
  * Splits source periods into the base graph, which has no periods, and one complete graph
- * for each instant at which a period starts or ends. A state lasts until the next one.
+ * for each instant at which a period starts or ends. A state lasts until the next one, and
+ * shares with the state before it, or with the base graph, every node that the instant does not
+ * change, so that later steps tell the changed ones by identity.
  * The index names each period and its node, which the states alone cannot say.
  */
 export function periodStates(graph) {
 	const base = {};
 	const periods = [];
+	// The nodes that each instant changes, each with all of its periods.
+	const changes = new Map();
 	for (const kind of nodeKinds) {
 		base[kind] = {};
 		for (const [id, node] of Object.entries(graph[kind] ?? {})) {
-			const { periods: nodePeriods = [], ...facts } = node;
+			const { periods: sourcePeriods = [], ...facts } = node;
 			base[kind][id] = facts;
-			periods.push(...validatePeriods(kind, id, facts, nodePeriods));
-		}
-	}
-	const boundaries = [
-		...new Set(periods.flatMap(({ start, end }) => [start, end]).filter(Number.isFinite))
-	].sort((left, right) => left - right);
-	const states = boundaries.map((at) => {
-		const state = Object.fromEntries(nodeKinds.map((kind) => [kind, { ...base[kind] }]));
-		for (const period of periods) {
-			if (period.start <= at && at < period.end) {
-				state[period.kind][period.id] = applyPeriod(state[period.kind][period.id], period);
+			const nodePeriods = validatePeriods(kind, id, facts, sourcePeriods);
+			periods.push(...nodePeriods);
+			const instants = nodePeriods.flatMap(({ start, end }) => [start, end]);
+			for (const at of new Set(instants.filter(Number.isFinite))) {
+				if (!changes.has(at)) changes.set(at, []);
+				changes.get(at).push({ kind, id, nodePeriods });
 			}
 		}
-		return { start: timestamp(at), graph: state };
-	});
+	}
+	let current = base;
+	const states = [...changes.keys()]
+		.sort((left, right) => left - right)
+		.map((at) => {
+			const changed = {};
+			for (const { kind, id, nodePeriods } of changes.get(at))
+				(changed[kind] ??= {})[id] = nodePeriods
+					.filter(({ start, end }) => start <= at && at < end)
+					.reduce(applyPeriod, base[kind][id]);
+			current = withChanges(current, changed);
+			return { start: timestamp(at), graph: current };
+		});
 	const index = periods
 		.sort(
 			(left, right) =>
@@ -80,48 +91,42 @@ function validatePeriods(kind, id, node, periods) {
 		const start = instant(period.start, owner);
 		const end = period.end === undefined ? Infinity : instant(period.end, owner);
 		if (end <= start) throw new Error(`${owner} must end after it starts`);
-		const set = period.set ?? {};
-		const unset = period.unset ?? [];
-		const paths = [...Object.keys(set), ...unset].sort();
-		if (paths.length === 0) throw new Error(`${owner} changes nothing`);
-		for (const [position, path] of paths.entries()) {
-			if (structuralFields.has(path.split('.')[0])) {
-				throw new Error(`${owner} cannot change ${path}; add or edit nodes instead`);
+		const { set } = period;
+		const changes = statedFacts(set);
+		if (changes.length === 0) throw new Error(`${owner} changes nothing`);
+		for (const field of Object.keys(set)) {
+			if (structuralFields.has(field)) {
+				throw new Error(`${owner} cannot change ${field}; add or edit nodes instead`);
 			}
-			const inside = paths.slice(position + 1).find((other) => nested(path, other));
-			if (inside !== undefined) throw new Error(`${owner} changes both ${path} and ${inside}`);
 		}
 		// A period changes what a provider's account options do, never which ones it has.
 		const optionNames = (options = []) => canonicalJson(options.map(({ id }) => id));
 		if (
 			kind === 'providers' &&
-			paths.includes('accountOptions') &&
+			set.accountOptions &&
 			optionNames(set.accountOptions) !== optionNames(node.accountOptions)
 		)
 			throw new Error(`${owner} cannot change which account options the provider has or their IDs`);
-		for (const [path, value] of Object.entries(set)) {
-			const current = valueAt(node, path, owner);
+		for (const { path, value } of changes) {
+			const current = path.reduce((from, key) => from?.[key], node);
 			if (current !== undefined && canonicalJson(current) === canonicalJson(value)) {
-				throw new Error(`${owner} sets ${path} to the value it already has`);
+				throw new Error(`${owner} sets ${path.join('.')} to the value it already has`);
 			}
 		}
-		for (const path of unset) {
-			if (valueAt(node, path, owner) === undefined) {
-				throw new Error(`${owner} unsets ${path}, which the node does not have`);
-			}
-		}
-		return { owner, paths, period: { kind, id, name: period.name, start, end, set, unset } };
+		return { owner, changes, period: { kind, id, name: period.name, start, end, set } };
 	});
-	// Periods of a node can run at the same time when they change different fields, so each field
+	// Periods of a node can run at the same time when they change different facts, so each fact
 	// has one value at every instant, whatever order the periods apply in. A price that two reasons
 	// change at once is a period of its own, because only its provider says how the two combine.
-	for (const [index, { owner, paths, period }] of checked.entries()) {
+	for (const [index, { owner, changes, period }] of checked.entries()) {
 		for (const other of checked.slice(0, index)) {
 			if (period.start >= other.period.end || other.period.start >= period.end) continue;
-			for (const path of paths) {
-				const shared = other.paths.find((otherPath) => nested(path, otherPath));
+			for (const { path } of changes) {
+				const shared = other.changes.find((change) => nested(path, change.path));
 				if (shared !== undefined) {
-					throw new Error(`${owner} changes ${path} while ${other.owner} changes ${shared}`);
+					throw new Error(
+						`${owner} changes ${path.join('.')} while ${other.owner} changes ${shared.path.join('.')}`
+					);
 				}
 			}
 		}
@@ -129,42 +134,36 @@ function validatePeriods(kind, id, node, periods) {
 	return checked.map(({ period }) => period);
 }
 
-// Two paths name the same value, or one value holds the other.
+/** Each fact that a period states, in the form that the node states it, with its path. */
+function statedFacts(facts, path = []) {
+	return Object.entries(facts).flatMap(([key, value]) =>
+		isObject(value) ? statedFacts(value, [...path, key]) : [{ path: [...path, key], value }]
+	);
+}
+
+/** Whether two paths name the same fact, or one fact holds the other. */
 function nested(left, right) {
-	return left === right || left.startsWith(`${right}.`) || right.startsWith(`${left}.`);
+	const shared = Math.min(left.length, right.length);
+	return left.slice(0, shared).every((key, index) => key === right[index]);
 }
 
-function applyPeriod(node, { set, unset }) {
-	const result = structuredClone(node);
-	for (const [path, value] of Object.entries(set)) {
-		const keys = path.split('.');
-		let target = result;
-		for (const key of keys.slice(0, -1)) {
-			if (!Object.hasOwn(target, key)) target[key] = {};
-			target = target[key];
-		}
-		target[keys.at(-1)] = structuredClone(value);
-	}
-	for (const path of unset) {
-		const keys = path.split('.');
-		let target = result;
-		for (const key of keys.slice(0, -1)) target = target[key];
-		delete target[keys.at(-1)];
-	}
-	return result;
+/** The node with the facts that the period states in place of its own. */
+function applyPeriod(node, { set }) {
+	return withFacts(node, set);
 }
 
-// Returns undefined for a missing field; a path may not pass through a list or a scalar.
-function valueAt(node, path, owner) {
-	let value = node;
-	for (const key of path.split('.')) {
-		if (value === undefined) return undefined;
-		if (!value || typeof value !== 'object' || Array.isArray(value)) {
-			throw new Error(`${owner}: ${path} passes through a value that is not an object`);
-		}
-		value = Object.hasOwn(value, key) ? value[key] : undefined;
-	}
-	return value;
+function withFacts(current, facts) {
+	if (!isObject(current) || !isObject(facts)) return structuredClone(facts);
+	return {
+		...current,
+		...Object.fromEntries(
+			Object.entries(facts).map(([key, value]) => [key, withFacts(current[key], value)])
+		)
+	};
+}
+
+function isObject(value) {
+	return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function instant(value, owner) {

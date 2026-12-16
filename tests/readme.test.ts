@@ -43,7 +43,7 @@ test('the README Python example reads every part that the root names', async () 
 	mkdirSync(directory, { recursive: true });
 	const file = join(directory, 'readme-example.py');
 	const local = pathToFileURL(join(repository, 'generated')).href;
-	writeFileSync(file, `${source.replace(remote, local)}\nprint(len(deployments))\n`);
+	writeFileSync(file, `${source.replace(remote, local)}\nprint(json.dumps(deployments))\n`);
 
 	const run = Bun.spawn(['python3', '-I', file], { stdout: 'pipe', stderr: 'pipe' });
 	const [output, errors, code] = await Promise.all([
@@ -53,5 +53,5 @@ test('the README Python example reads every part that the root names', async () 
 	]);
 	expect({ code, errors }).toEqual({ code: 0, errors: '' });
 	const { catalog } = readGeneratedCatalog({ unserved: true });
-	expect(Number(output.trim())).toBe(Object.keys(catalog.graph.deployments).length);
+	expect(JSON.parse(output)).toEqual(catalog.graph.deployments);
 });

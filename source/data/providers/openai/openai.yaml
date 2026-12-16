@@ -8,9 +8,8 @@ providers:
   # otherwise holds for up to 30 days. The gateway never asks OpenAI to store a response, so on
   # Chat Completions and Responses neither leaves content stored. Batches keep their files under
   # both. With Private Safety Processing on top of either, OpenAI keeps no copy and writes the
-  # interactions that its classifiers refer to the customer's own storage, which GPT-6 Cyber needs
-  # under either arrangement (minimumRetentionDays). A project that shares its data lets OpenAI
-  # train on it. OpenAI's API reports none of these. Reviewed 2026-12-04:
+  # interactions that its classifiers refer to the customer's own storage, the only one of the three
+  # that ends the 30 days of GPT-6 Cyber. A project that shares its data lets OpenAI train on it. OpenAI's API reports none of these. Reviewed 2026-12-04:
   # https://developers.openai.com/api/docs/guides/your-data and
   # https://developers.openai.com/api/docs/guides/private-safety-processing
   accountOptions:
@@ -34,7 +33,6 @@ providers:
       name: Private Safety Processing
       group: data-retention
       routes: [openai-chat-completions, openai-responses]
-      coversRequiredRetention: true
       dataHandling:
         storageLocation: none
         retentionDays: 0

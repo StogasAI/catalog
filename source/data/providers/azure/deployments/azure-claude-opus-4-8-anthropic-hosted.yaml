@@ -8,9 +8,8 @@ deployments:
     modelVersion: '1'
     deploymentType: global_standard
   retirementDate: 2027-09-01
-  overrides:
-    dataHandling:
-      processingLocation: unknown
+  dataHandling:
+    processingLocation: unknown
   pricing:
     input_tokens:
       per_mill_tokens: '5'

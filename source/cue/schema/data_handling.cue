@@ -56,17 +56,17 @@ package catalog
 // record lists the entry with the suffix -eligible. No record lists one.
 #GrantedCertification: "hipaa"
 
-// A route states only what differs from its provider. It may state any fact of a deployment's
-// override, such as a Chutes route that relays requests to operators outside a TEE, and whether
-// requests are encrypted end to end, which is false when omitted.
-// A list replaces the provider's whole list, as for a route whose models another company runs under
-// that company's own audits.
+// A route states only what differs from its provider, such as a Chutes route that relays requests
+// to operators outside a TEE, and whether requests are encrypted end to end, which is false when
+// omitted.
 #RouteDataHandling: close({
-	#DeploymentDataHandlingOverride
+	#DeploymentDataHandling
 	endToEndEncrypted?: true
 })
 
-#DeploymentDataHandlingOverride: close({
+// A deployment states only what differs from its routes. A list replaces the parent's whole list, as
+// for a route whose models another company runs under that company's own audits.
+#DeploymentDataHandling: close({
 	processingLocation?: #ProcessingLocation
 	storageLocation?:    #StorageLocation
 	retentionDays?:       null | (int & >=0)

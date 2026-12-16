@@ -17,21 +17,20 @@ deployments:
     model: us-gov.openai.gpt-oss-20b-1:0
     inferenceGeo: us-gov
   stogasByok: false
-  overrides:
-    dataHandling:
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
-    # No account of ours reaches GovCloud, so these are what the commercial record states
-    # (aws-gpt-oss-20b-us).
-    capabilities:
-      parallelFunctionCalling: false
-      implicitPromptCaching: false
-      explicitPromptCaching: false
-      toolChoice: false
-    sampling:
-      logitBias: false
-    documentFormats:
-      mediaTypes: []
-      extensions: []
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  # No account of ours reaches GovCloud, so these are what the commercial record states
+  # (aws-gpt-oss-20b-us).
+  capabilities:
+    parallelFunctionCalling: false
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolChoice: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '0.084'
