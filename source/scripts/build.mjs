@@ -2543,13 +2543,15 @@ function compileGraph(source, places, companies, before) {
 				selectorKeys.includes('deploymentType') &&
 				selectorKeys.includes('model') &&
 				selectorKeys.includes('modelFormat') &&
-				selectorKeys.includes('modelVersion') &&
+				selectorKeys.includes('modelVersions') &&
+				new Set(deployment.upstream.modelVersions).size ===
+					deployment.upstream.modelVersions.length &&
 				selectorKeys.every((key) =>
 					[
 						'deploymentType',
 						'model',
 						'modelFormat',
-						'modelVersion',
+						'modelVersions',
 						'reasoningMode',
 						'serviceTier'
 					].includes(key)
@@ -2815,7 +2817,7 @@ function compileGraph(source, places, companies, before) {
 	const siblingFields = [
 		'reasoningMode',
 		'modelFormat',
-		'modelVersion',
+		'modelVersions',
 		'deploymentType',
 		'inferenceGeo',
 		'completionWindow'
@@ -2836,7 +2838,10 @@ function compileGraph(source, places, companies, before) {
 					(candidate) =>
 						Object.hasOwn(candidate.routes, routeId) &&
 						candidate.hosting === fast.hosting &&
-						siblingFields.every((field) => candidate.upstream[field] === fast.upstream[field])
+						siblingFields.every(
+							(field) =>
+								JSON.stringify(candidate.upstream[field]) === JSON.stringify(fast.upstream[field])
+						)
 				);
 			if (
 				!standard ||

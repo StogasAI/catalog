@@ -17,7 +17,7 @@ deployments:
   upstream:
     model: gpt-5.6-luna
     modelFormat: OpenAI
-    modelVersion: '2026-07-09'
+    modelVersions: ['2026-07-09']
     deploymentType: data_zone_standard_us_gov
   stogasByok: false
   # Nothing shows that these regions take the cache settings that bill a cache write, which

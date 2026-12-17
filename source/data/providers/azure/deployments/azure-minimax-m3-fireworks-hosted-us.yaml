@@ -5,7 +5,7 @@ deployments:
   upstream:
     model: FW-MiniMax-M3
     modelFormat: Fireworks
-    modelVersion: '1'
+    modelVersions: ['1']
     deploymentType: data_zone_standard_us
   # Microsoft's US Data Zone processes requests only in the US. Reviewed 2026-11-09:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types and

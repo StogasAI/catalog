@@ -7,7 +7,7 @@ type AzureTarget = {
 	modelId: string;
 	routeIds: string[];
 	hosting: string;
-	upstream: Record<string, string>;
+	upstream: Record<string, string | string[]>;
 };
 
 const allReasoningEfforts = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -48,7 +48,7 @@ function gptTargets(
 							: `data_zone_${kind}_${location}`,
 			model,
 			modelFormat: 'OpenAI',
-			modelVersion,
+			modelVersions: [modelVersion],
 			serviceTier: tier === 'batch' ? 'standard' : tier
 		};
 		const base = {
@@ -170,7 +170,7 @@ const otherTargets: AzureTarget[] = [
 		deploymentType,
 		model: modelId,
 		modelFormat: 'Anthropic',
-		modelVersion
+		modelVersions: [modelVersion]
 	}
 }));
 
@@ -185,7 +185,7 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: `${modelId}-fast`,
 			modelFormat: 'Anthropic',
-			modelVersion: '1',
+			modelVersions: ['1'],
 			serviceTier: 'fast'
 		}
 	})),
@@ -199,7 +199,7 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
 			model: 'claude-opus-5-5-fast',
 			modelFormat: 'Anthropic',
-			modelVersion: '2',
+			modelVersions: ['2'],
 			serviceTier: 'fast'
 		}
 	})),
@@ -212,7 +212,7 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : `data_zone_standard_${location}`,
 			model: 'DeepSeek-V4-Flash',
 			modelFormat: 'DeepSeek',
-			modelVersion: '2026-04-23'
+			modelVersions: ['2026-04-23']
 		}
 	})),
 	...(['global', 'us'] as const).map((location) => ({
@@ -224,7 +224,7 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
 			model: 'DeepSeek-V4-Pro',
 			modelFormat: 'DeepSeek',
-			modelVersion: '2026-04-23'
+			modelVersions: ['2026-04-23']
 		}
 	})),
 	...(['global', 'us'] as const).map((location) => ({
@@ -236,7 +236,8 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
 			model: 'gpt-oss-120b',
 			modelFormat: 'OpenAI-OSS',
-			modelVersion: '1'
+			// Azure sells versions 2 to 4 only in West Central US, at the same meters.
+			modelVersions: ['1', '2', '3', '4']
 		}
 	})),
 	{
@@ -248,7 +249,7 @@ otherTargets.push(
 			deploymentType: 'data_zone_standard_us',
 			model: 'FW-MiniMax-M3',
 			modelFormat: 'Fireworks',
-			modelVersion: '1'
+			modelVersions: ['1']
 		}
 	},
 	{
@@ -260,7 +261,7 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: 'grok-4.6',
 			modelFormat: 'xAI',
-			modelVersion: '1'
+			modelVersions: ['1']
 		}
 	},
 	{
@@ -272,7 +273,7 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: 'Kimi-K3.1-Pro',
 			modelFormat: 'MoonshotAI',
-			modelVersion: '2026-11-04'
+			modelVersions: ['2026-11-04']
 		}
 	},
 	...(
@@ -293,7 +294,7 @@ otherTargets.push(
 					location === 'global' ? 'global_standard' : `data_zone_standard_${location}`,
 				model,
 				modelFormat,
-				modelVersion: '1'
+				modelVersions: ['1']
 			}
 		}))
 	)
@@ -455,7 +456,7 @@ describe('Azure provider onboarding contract', () => {
 					deploymentType: 'data_zone_standard_us_gov',
 					model: modelId,
 					modelFormat: 'OpenAI',
-					modelVersion: '2026-07-09'
+					modelVersions: ['2026-07-09']
 				}
 			})),
 			...otherTargets

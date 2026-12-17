@@ -221,7 +221,7 @@ function withAzure(source: Source) {
 		upstream: {
 			model: 'gpt-test',
 			modelFormat: 'OpenAI',
-			modelVersion: '1',
+			modelVersions: ['1'],
 			deploymentType: 'global_standard'
 		}
 	};
@@ -240,7 +240,7 @@ function asAzure(source: Source) {
 		upstream: {
 			model: 'gpt-test',
 			modelFormat: 'OpenAI',
-			modelVersion: '1',
+			modelVersions: ['1'],
 			deploymentType: 'global_standard'
 		}
 	};
@@ -3032,6 +3032,30 @@ describe('catalog source compiler invariants', () => {
 			source.graph.deployments = { 'azure-gpt-test-batch-us': deployment };
 		});
 		expect(buildCatalog(batch).graph.deployments['azure-gpt-test-batch-us']).toBeDefined();
+	});
+
+	test("lists each Azure version of a deployment's weights once, and Fast takes Standard's", () => {
+		const versions = (deployment: string, modelVersions: string[]) =>
+			changed((source) => {
+				asAzure(source);
+				source.graph.deployments['azure-gpt-test-fast'] = structuredClone(
+					source.graph.deployments['azure-gpt-test']
+				);
+				source.graph.deployments['azure-gpt-test-fast'].upstream.serviceTier = 'fast';
+				source.graph.deployments[deployment].upstream.modelVersions = modelVersions;
+			});
+		const both = versions('azure-gpt-test', ['2', '1']);
+		both.graph.deployments['azure-gpt-test-fast'].upstream.modelVersions = ['2', '1'];
+		expect(buildCatalog(both).graph.deployments['azure-gpt-test'].upstream.modelVersions).toEqual([
+			'2',
+			'1'
+		]);
+		expect(() => buildCatalog(versions('azure-gpt-test', ['1', '1']))).toThrow(
+			'azure-gpt-test: upstream selector does not match provider azure'
+		);
+		expect(() => buildCatalog(versions('azure-gpt-test-fast', ['1', '2']))).toThrow(
+			'azure-gpt-test-fast: Fast needs a Standard deployment on azure-responses'
+		);
 	});
 
 	describe('lists on each route record the account options that reach it', () => {

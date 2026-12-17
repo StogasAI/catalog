@@ -9,7 +9,7 @@ deployments:
     model: claude-mythos-5-2-fast
     modelFormat: Anthropic
     # Azure hides gated models from unapproved subscriptions; every visible Anthropic-hosted Claude uses version 1.
-    modelVersion: '1'
+    modelVersions: ['1']
     deploymentType: global_standard
     serviceTier: fast
   requiredAccountOptions: [cyber-verification-program]

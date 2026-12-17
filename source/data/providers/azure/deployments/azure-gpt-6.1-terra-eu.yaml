@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: gpt-6.1-terra
     modelFormat: OpenAI
-    modelVersion: '2026-10-26'
+    modelVersions: ['2026-10-26']
     deploymentType: data_zone_standard_eu
   retirementDate: 2027-10-26
   pricing:

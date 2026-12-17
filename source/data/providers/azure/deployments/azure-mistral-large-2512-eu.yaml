@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: Mistral-Large-3
     modelFormat: Mistral AI
-    modelVersion: '1'
+    modelVersions: ['1']
     deploymentType: data_zone_standard_eu
   # Microsoft documents only Chat Completions for this model, through which the gateway serves
   # Responses requests too.

@@ -39,9 +39,11 @@ package catalog
 #AzureDeploymentType: "instant" | "global_standard" | "data_zone_standard_us" | "data_zone_standard_us_gov" | "data_zone_standard_eu" | "data_zone_standard_apac" | "regional_standard_au" | "global_batch" | "data_zone_batch_us"
 
 #AzureUpstream: close({
-	model:          #UpstreamId
-	modelFormat:    #AzureModelFormat
-	modelVersion:   #UpstreamId
+	model:       #UpstreamId
+	modelFormat: #AzureModelFormat
+	// The versions of the model that Azure sells with the same weights at the same meters, in the
+	// order that the gateway tries a credential's deployments of them. Instant calls the first.
+	modelVersions: [#UpstreamId, ...#UpstreamId]
 	deploymentType: #AzureDeploymentType
 	reasoningMode?: "pro"
 	serviceTier?:   "flex" | "fast"
@@ -96,10 +98,10 @@ package catalog
 	inferenceGeo?:     #InferenceGeography | #GoogleRegion
 	completionWindow?: "2h" | "8h"
 	regions?: [#AWSRegion, ...#AWSRegion]
-	reasoningMode?:    "pro"
-	modelFormat?:      #AzureModelFormat
-	modelVersion?:     #UpstreamId
-	deploymentType?:   #AzureDeploymentType
+	reasoningMode?: "pro"
+	modelFormat?:   #AzureModelFormat
+	modelVersions?: [#UpstreamId, ...#UpstreamId]
+	deploymentType?: #AzureDeploymentType
 })
 
 #Deployment: close({

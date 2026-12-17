@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: gpt-5.4-mini
     modelFormat: OpenAI
-    modelVersion: '2026-03-17'
+    modelVersions: ['2026-03-17']
     deploymentType: global_batch
   retirementDate: 2027-09-21
   pricing:

@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: mistral-large-4-latest
     modelFormat: Mistral AI
-    modelVersion: '1'
+    modelVersions: ['1']
     deploymentType: data_zone_standard_eu
   # ARM lists the model as a preview.
   preview: true

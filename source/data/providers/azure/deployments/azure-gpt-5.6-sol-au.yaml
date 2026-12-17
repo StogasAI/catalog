@@ -8,7 +8,7 @@ deployments:
   upstream:
     model: gpt-5.6-sol
     modelFormat: OpenAI
-    modelVersion: '2026-07-09'
+    modelVersions: ['2026-07-09']
     deploymentType: regional_standard_au
   retirementDate: 2028-01-11
   # Microsoft's promotional prices end with December 31, 2026, as it told its customers in December

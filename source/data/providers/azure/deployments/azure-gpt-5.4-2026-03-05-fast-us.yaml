@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: gpt-5.4
     modelFormat: OpenAI
-    modelVersion: '2026-03-05'
+    modelVersions: ['2026-03-05']
     deploymentType: data_zone_standard_us
     serviceTier: fast
   retirementDate: 2027-09-02
