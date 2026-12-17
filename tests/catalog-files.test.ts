@@ -363,9 +363,16 @@ describe('catalog parts', () => {
 		);
 	});
 
-	const [modelId, model] = Object.entries(built.graph.models!)[0]!;
-	const [authorId, author] = Object.entries(built.graph.authors!)[0]!;
-	const [deploymentId, deployment] = Object.entries(built.graph.deployments!)[0]!;
+	// A deployment that Stogas serves, because only served deployments have chain hashes, of a
+	// model with a second served deployment, and that model's author.
+	const served = Object.entries(built.graph.deployments!).filter(([, record]) => record.stogasByok);
+	const [deploymentId, deployment] = served.find(([id, record]) =>
+		served.some(([other, { modelId: of }]) => other !== id && of === record.modelId)
+	)!;
+	const modelId = deployment.modelId as string;
+	const model = built.graph.models![modelId]!;
+	const authorId = model.authorId as string;
+	const author = built.graph.authors![authorId]!;
 	const renamed = { ...model, name: 'Renamed' };
 	const repriced = { ...deployment, pricing: {} };
 	const renamedAuthor = { ...author, name: 'Renamed author' };

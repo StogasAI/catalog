@@ -1,8 +1,11 @@
 providers:
   name: Chutes
   websiteUrl: https://chutes.ai
-  stogasByok: true
-  stogasManaged: true
+  # Stogas serves Chutes in neither way: its terms of November 1, 2026 forbid sharing an API key
+  # with a third party (3.3) and reselling access as an inference service without a written
+  # agreement (9.3). Stating `stogasByok` and `stogasManaged` as true here serves it again, and
+  # both routes then state `postQuantumTls: true`, which the gateway required of them.
+  # Reviewed 2026-12-17: https://chutes.ai/terms
   companyId: chutes
   # Chutes' terms let it, its network operators and its model providers host, process and cache
   # content for as long as processing needs it, and name no place or period. Chutes does not
