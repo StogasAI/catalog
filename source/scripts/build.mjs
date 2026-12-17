@@ -2543,15 +2543,13 @@ function compileGraph(source, places, companies, before) {
 				selectorKeys.includes('deploymentType') &&
 				selectorKeys.includes('model') &&
 				selectorKeys.includes('modelFormat') &&
-				selectorKeys.includes('modelVersions') &&
-				new Set(deployment.upstream.modelVersions).size ===
-					deployment.upstream.modelVersions.length &&
+				selectorKeys.includes('modelVersion') &&
 				selectorKeys.every((key) =>
 					[
 						'deploymentType',
 						'model',
 						'modelFormat',
-						'modelVersions',
+						'modelVersion',
 						'reasoningMode',
 						'serviceTier'
 					].includes(key)
@@ -2767,13 +2765,16 @@ function compileGraph(source, places, companies, before) {
 						`${deploymentId} on ${routeId}: state the certifications of ${hosting}, which runs it`
 					);
 		// The ID names the provider and model, then each fact that sets the deployment apart from the
-		// provider's own standard one: who runs it when not the provider's company, its reasoning
-		// mode, its tier or batch API, its background completion window, and the geography, Azure
-		// data zone or Azure geography where it runs.
-		const { completionWindow, deploymentType, reasoningMode, serviceTier } = deployment.upstream;
+		// provider's own standard one: the model's numbered Azure version, who runs it when not the
+		// provider's company, its reasoning mode, its tier or batch API, its background completion
+		// window, and the geography, Azure data zone or Azure geography where it runs. A dated Azure
+		// version stands for the model's checkpoint, so two of one model would share an ID.
+		const { completionWindow, deploymentType, modelVersion, reasoningMode, serviceTier } =
+			deployment.upstream;
 		const expectedId = [
 			providerId,
 			deployment.modelId,
+			/^[1-9][0-9]*$/.test(modelVersion ?? '') && `v${modelVersion}`,
 			hosting !== providerCompany && `${hosting}-hosted`,
 			reasoningMode,
 			serviceTier ?? (deploymentType === 'instant' ? 'instant' : batch[0] && 'batch'),
@@ -2817,7 +2818,7 @@ function compileGraph(source, places, companies, before) {
 	const siblingFields = [
 		'reasoningMode',
 		'modelFormat',
-		'modelVersions',
+		'modelVersion',
 		'deploymentType',
 		'inferenceGeo',
 		'completionWindow'

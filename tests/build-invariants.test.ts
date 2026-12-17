@@ -221,7 +221,7 @@ function withAzure(source: Source) {
 		upstream: {
 			model: 'gpt-test',
 			modelFormat: 'OpenAI',
-			modelVersions: ['1'],
+			modelVersion: '2026-01-01',
 			deploymentType: 'global_standard'
 		}
 	};
@@ -240,7 +240,7 @@ function asAzure(source: Source) {
 		upstream: {
 			model: 'gpt-test',
 			modelFormat: 'OpenAI',
-			modelVersions: ['1'],
+			modelVersion: '2026-01-01',
 			deploymentType: 'global_standard'
 		}
 	};
@@ -3034,26 +3034,34 @@ describe('catalog source compiler invariants', () => {
 		expect(buildCatalog(batch).graph.deployments['azure-gpt-test-batch-us']).toBeDefined();
 	});
 
-	test("lists each Azure version of a deployment's weights once, and Fast takes Standard's", () => {
-		const versions = (deployment: string, modelVersions: string[]) =>
+	test("names a numbered Azure version in the deployment's ID, and Fast takes its Standard's version", () => {
+		const versioned = (id: string, modelVersion: string) =>
 			changed((source) => {
 				asAzure(source);
-				source.graph.deployments['azure-gpt-test-fast'] = structuredClone(
-					source.graph.deployments['azure-gpt-test']
-				);
-				source.graph.deployments['azure-gpt-test-fast'].upstream.serviceTier = 'fast';
-				source.graph.deployments[deployment].upstream.modelVersions = modelVersions;
+				const deployment = source.graph.deployments['azure-gpt-test'];
+				deployment.upstream.modelVersion = modelVersion;
+				delete source.graph.deployments['azure-gpt-test'];
+				source.graph.deployments[id] = deployment;
 			});
-		const both = versions('azure-gpt-test', ['2', '1']);
-		both.graph.deployments['azure-gpt-test-fast'].upstream.modelVersions = ['2', '1'];
-		expect(buildCatalog(both).graph.deployments['azure-gpt-test'].upstream.modelVersions).toEqual([
-			'2',
-			'1'
-		]);
-		expect(() => buildCatalog(versions('azure-gpt-test', ['1', '1']))).toThrow(
-			'azure-gpt-test: upstream selector does not match provider azure'
+		expect(
+			buildCatalog(versioned('azure-gpt-test-v2', '2')).graph.deployments['azure-gpt-test-v2']
+				.upstream.modelVersion
+		).toBe('2');
+		expect(() => buildCatalog(versioned('azure-gpt-test', '2'))).toThrow(
+			"azure-gpt-test: the deployment's facts name it azure-gpt-test-v2"
 		);
-		expect(() => buildCatalog(versions('azure-gpt-test-fast', ['1', '2']))).toThrow(
+		expect(() => buildCatalog(versioned('azure-gpt-test-v2026-01-02', '2026-01-02'))).toThrow(
+			"azure-gpt-test-v2026-01-02: the deployment's facts name it azure-gpt-test"
+		);
+		const fast = changed((source) => {
+			asAzure(source);
+			source.graph.deployments['azure-gpt-test-fast'] = structuredClone(
+				source.graph.deployments['azure-gpt-test']
+			);
+			source.graph.deployments['azure-gpt-test-fast'].upstream.serviceTier = 'fast';
+			source.graph.deployments['azure-gpt-test-fast'].upstream.modelVersion = '2026-01-02';
+		});
+		expect(() => buildCatalog(fast)).toThrow(
 			'azure-gpt-test-fast: Fast needs a Standard deployment on azure-responses'
 		);
 	});

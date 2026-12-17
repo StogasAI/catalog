@@ -4,7 +4,7 @@ deployments:
   upstream:
     model: gpt-5.4-nano
     modelFormat: OpenAI
-    modelVersions: ['2026-03-17']
+    modelVersion: '2026-03-17'
     deploymentType: data_zone_standard_eu
   retirementDate: 2027-09-21
   # Azure caches prompts of 1,024 tokens or more on every OpenAI model. Reviewed 2026-11-15:

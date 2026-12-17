@@ -1,1 +1,224 @@
-[]
+[
+	{
+		"kind": "deployment",
+		"name": "azure-claude-fable-5-1-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-fable-5-1-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-fable-5-2-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-fable-5-2-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-fable-5-2-anthropic-hosted-fast",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-fable-5-2-v1-anthropic-hosted-fast."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-fable-5-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-fable-5-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-haiku-5-5",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-haiku-5-5-v2."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-haiku-5-5-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-haiku-5-5-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-haiku-5-5-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-haiku-5-5-v2-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-mythos-5-1-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-mythos-5-1-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-mythos-5-2-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-mythos-5-2-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-mythos-5-2-anthropic-hosted-fast",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-mythos-5-2-v1-anthropic-hosted-fast."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-mythos-5-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-mythos-5-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-4-8",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-4-8-v2."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-4-8-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-4-8-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-4-8-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-4-8-v2-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-5-5",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-5-5-v2."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-5-5-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-5-5-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-5-5-fast",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-5-5-v2-fast."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-5-5-fast-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-5-5-v2-fast-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-opus-5-5-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-opus-5-5-v2-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-sonnet-5-5",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-sonnet-5-5-v2."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-sonnet-5-5-anthropic-hosted",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-sonnet-5-5-v1-anthropic-hosted."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-claude-sonnet-5-5-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-sonnet-5-5-v2-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-gpt-oss-120b",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-gpt-oss-120b-v1, azure-gpt-oss-120b-v2, azure-gpt-oss-120b-v3, azure-gpt-oss-120b-v4."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-gpt-oss-120b-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-gpt-oss-120b-v1-us, azure-gpt-oss-120b-v2-us, azure-gpt-oss-120b-v3-us, azure-gpt-oss-120b-v4-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-grok-4.6",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-grok-4.6-v1."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-grok-4.7",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-grok-4.7-v1."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-grok-4.7-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-grok-4.7-v1-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-minimax-m3-fireworks-hosted-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-minimax-m3-v1-fireworks-hosted-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-2512",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-2512-v1."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-2512-eu",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-2512-v1-eu."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-2512-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-2512-v1-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-4",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-4-v1."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-4-eu",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-4-v1-eu."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-large-4-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-large-4-v1-us."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-medium-3-5",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-medium-3-5-v1."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-medium-3-5-eu",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-medium-3-5-v1-eu."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-mistral-medium-3-5-us",
+		"lastRelease": 78,
+		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-medium-3-5-v1-us."
+	}
+]

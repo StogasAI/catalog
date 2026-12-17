@@ -7,7 +7,7 @@ type AzureTarget = {
 	modelId: string;
 	routeIds: string[];
 	hosting: string;
-	upstream: Record<string, string | string[]>;
+	upstream: Record<string, string>;
 };
 
 const allReasoningEfforts = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -48,7 +48,7 @@ function gptTargets(
 							: `data_zone_${kind}_${location}`,
 			model,
 			modelFormat: 'OpenAI',
-			modelVersions: [modelVersion],
+			modelVersion,
 			serviceTier: tier === 'batch' ? 'standard' : tier
 		};
 		const base = {
@@ -89,78 +89,84 @@ const gpt54Nodes = [
 ] as const;
 
 const otherTargets: AzureTarget[] = [
-	['azure-claude-fable-5-anthropic-hosted', 'claude-fable-5', '1', 'anthropic', 'global_standard'],
 	[
-		'azure-claude-fable-5-1-anthropic-hosted',
+		'azure-claude-fable-5-v1-anthropic-hosted',
+		'claude-fable-5',
+		'1',
+		'anthropic',
+		'global_standard'
+	],
+	[
+		'azure-claude-fable-5-1-v1-anthropic-hosted',
 		'claude-fable-5-1',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
 	[
-		'azure-claude-fable-5-2-anthropic-hosted',
+		'azure-claude-fable-5-2-v1-anthropic-hosted',
 		'claude-fable-5-2',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-haiku-5-5', 'claude-haiku-5-5', '2', 'microsoft', 'global_standard'],
+	['azure-claude-haiku-5-5-v2', 'claude-haiku-5-5', '2', 'microsoft', 'global_standard'],
 	[
-		'azure-claude-haiku-5-5-anthropic-hosted',
+		'azure-claude-haiku-5-5-v1-anthropic-hosted',
 		'claude-haiku-5-5',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-haiku-5-5-us', 'claude-haiku-5-5', '2', 'microsoft', 'data_zone_standard_us'],
+	['azure-claude-haiku-5-5-v2-us', 'claude-haiku-5-5', '2', 'microsoft', 'data_zone_standard_us'],
 	[
-		'azure-claude-mythos-5-anthropic-hosted',
+		'azure-claude-mythos-5-v1-anthropic-hosted',
 		'claude-mythos-5',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
 	[
-		'azure-claude-mythos-5-1-anthropic-hosted',
+		'azure-claude-mythos-5-1-v1-anthropic-hosted',
 		'claude-mythos-5-1',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
 	[
-		'azure-claude-mythos-5-2-anthropic-hosted',
+		'azure-claude-mythos-5-2-v1-anthropic-hosted',
 		'claude-mythos-5-2',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-opus-4-8', 'claude-opus-4-8', '2', 'microsoft', 'global_standard'],
+	['azure-claude-opus-4-8-v2', 'claude-opus-4-8', '2', 'microsoft', 'global_standard'],
 	[
-		'azure-claude-opus-4-8-anthropic-hosted',
+		'azure-claude-opus-4-8-v1-anthropic-hosted',
 		'claude-opus-4-8',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-opus-4-8-us', 'claude-opus-4-8', '2', 'microsoft', 'data_zone_standard_us'],
-	['azure-claude-opus-5-5', 'claude-opus-5-5', '2', 'microsoft', 'global_standard'],
+	['azure-claude-opus-4-8-v2-us', 'claude-opus-4-8', '2', 'microsoft', 'data_zone_standard_us'],
+	['azure-claude-opus-5-5-v2', 'claude-opus-5-5', '2', 'microsoft', 'global_standard'],
 	[
-		'azure-claude-opus-5-5-anthropic-hosted',
+		'azure-claude-opus-5-5-v1-anthropic-hosted',
 		'claude-opus-5-5',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-opus-5-5-us', 'claude-opus-5-5', '2', 'microsoft', 'data_zone_standard_us'],
-	['azure-claude-sonnet-5-5', 'claude-sonnet-5-5', '2', 'microsoft', 'global_standard'],
+	['azure-claude-opus-5-5-v2-us', 'claude-opus-5-5', '2', 'microsoft', 'data_zone_standard_us'],
+	['azure-claude-sonnet-5-5-v2', 'claude-sonnet-5-5', '2', 'microsoft', 'global_standard'],
 	[
-		'azure-claude-sonnet-5-5-anthropic-hosted',
+		'azure-claude-sonnet-5-5-v1-anthropic-hosted',
 		'claude-sonnet-5-5',
 		'1',
 		'anthropic',
 		'global_standard'
 	],
-	['azure-claude-sonnet-5-5-us', 'claude-sonnet-5-5', '2', 'microsoft', 'data_zone_standard_us']
+	['azure-claude-sonnet-5-5-v2-us', 'claude-sonnet-5-5', '2', 'microsoft', 'data_zone_standard_us']
 ].map(([id, modelId, modelVersion, hosting, deploymentType]) => ({
 	id,
 	modelId,
@@ -170,14 +176,14 @@ const otherTargets: AzureTarget[] = [
 		deploymentType,
 		model: modelId,
 		modelFormat: 'Anthropic',
-		modelVersions: [modelVersion]
+		modelVersion
 	}
 }));
 
 otherTargets.push(
 	// Azure sells Fast as its own model: Anthropic runs it for Claude Fable 5.2 and Mythos 5.2.
 	...(['claude-fable-5-2', 'claude-mythos-5-2'] as const).map((modelId) => ({
-		id: `azure-${modelId}-anthropic-hosted-fast`,
+		id: `azure-${modelId}-v1-anthropic-hosted-fast`,
 		modelId,
 		routeIds: ['azure-anthropic-messages'],
 		hosting: 'anthropic',
@@ -185,13 +191,13 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: `${modelId}-fast`,
 			modelFormat: 'Anthropic',
-			modelVersions: ['1'],
+			modelVersion: '1',
 			serviceTier: 'fast'
 		}
 	})),
 	// Azure sells Claude Opus 5.5 Fast as its own model.
 	...(['global', 'us'] as const).map((location) => ({
-		id: `azure-claude-opus-5-5-fast${location === 'global' ? '' : '-us'}`,
+		id: `azure-claude-opus-5-5-v2-fast${location === 'global' ? '' : '-us'}`,
 		modelId: 'claude-opus-5-5',
 		routeIds: ['azure-anthropic-messages'],
 		hosting: 'microsoft',
@@ -199,7 +205,7 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
 			model: 'claude-opus-5-5-fast',
 			modelFormat: 'Anthropic',
-			modelVersions: ['2'],
+			modelVersion: '2',
 			serviceTier: 'fast'
 		}
 	})),
@@ -212,7 +218,7 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : `data_zone_standard_${location}`,
 			model: 'DeepSeek-V4-Flash',
 			modelFormat: 'DeepSeek',
-			modelVersions: ['2026-04-23']
+			modelVersion: '2026-04-23'
 		}
 	})),
 	...(['global', 'us'] as const).map((location) => ({
@@ -224,24 +230,26 @@ otherTargets.push(
 			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
 			model: 'DeepSeek-V4-Pro',
 			modelFormat: 'DeepSeek',
-			modelVersions: ['2026-04-23']
+			modelVersion: '2026-04-23'
 		}
 	})),
-	...(['global', 'us'] as const).map((location) => ({
-		id: `azure-gpt-oss-120b${location === 'global' ? '' : '-us'}`,
-		modelId: 'gpt-oss-120b',
-		routeIds: ['azure-chat-completions'],
-		hosting: 'microsoft',
-		upstream: {
-			deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
-			model: 'gpt-oss-120b',
-			modelFormat: 'OpenAI-OSS',
-			// Azure sells versions 2 to 4 only in West Central US, at the same meters.
-			modelVersions: ['1', '2', '3', '4']
-		}
-	})),
+	// Azure sells versions 2 to 4 only in West Central US, at the meters of version 1.
+	...(['global', 'us'] as const).flatMap((location) =>
+		(['1', '2', '3', '4'] as const).map((modelVersion) => ({
+			id: `azure-gpt-oss-120b-v${modelVersion}${location === 'global' ? '' : '-us'}`,
+			modelId: 'gpt-oss-120b',
+			routeIds: ['azure-chat-completions'],
+			hosting: 'microsoft',
+			upstream: {
+				deploymentType: location === 'global' ? 'global_standard' : 'data_zone_standard_us',
+				model: 'gpt-oss-120b',
+				modelFormat: 'OpenAI-OSS',
+				modelVersion
+			}
+		}))
+	),
 	{
-		id: 'azure-minimax-m3-fireworks-hosted-us',
+		id: 'azure-minimax-m3-v1-fireworks-hosted-us',
 		modelId: 'minimax-m3',
 		routeIds: ['azure-chat-completions'],
 		hosting: 'fireworks',
@@ -249,11 +257,11 @@ otherTargets.push(
 			deploymentType: 'data_zone_standard_us',
 			model: 'FW-MiniMax-M3',
 			modelFormat: 'Fireworks',
-			modelVersions: ['1']
+			modelVersion: '1'
 		}
 	},
 	{
-		id: 'azure-grok-4.6',
+		id: 'azure-grok-4.6-v1',
 		modelId: 'grok-4.6',
 		routeIds: ['azure-chat-completions'],
 		hosting: 'microsoft',
@@ -261,7 +269,7 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: 'grok-4.6',
 			modelFormat: 'xAI',
-			modelVersions: ['1']
+			modelVersion: '1'
 		}
 	},
 	{
@@ -273,7 +281,7 @@ otherTargets.push(
 			deploymentType: 'global_standard',
 			model: 'Kimi-K3.1-Pro',
 			modelFormat: 'MoonshotAI',
-			modelVersions: ['2026-11-04']
+			modelVersion: '2026-11-04'
 		}
 	},
 	...(
@@ -285,7 +293,7 @@ otherTargets.push(
 		] as const
 	).flatMap(([modelId, model, modelFormat, locations]) =>
 		locations.map((location) => ({
-			id: `azure-${modelId}${location === 'global' ? '' : `-${location}`}`,
+			id: `azure-${modelId}-v1${location === 'global' ? '' : `-${location}`}`,
 			modelId,
 			routeIds: ['azure-chat-completions'],
 			hosting: 'microsoft',
@@ -294,7 +302,7 @@ otherTargets.push(
 					location === 'global' ? 'global_standard' : `data_zone_standard_${location}`,
 				model,
 				modelFormat,
-				modelVersions: ['1']
+				modelVersion: '1'
 			}
 		}))
 	)
@@ -456,7 +464,7 @@ describe('Azure provider onboarding contract', () => {
 					deploymentType: 'data_zone_standard_us_gov',
 					model: modelId,
 					modelFormat: 'OpenAI',
-					modelVersions: ['2026-07-09']
+					modelVersion: '2026-07-09'
 				}
 			})),
 			...otherTargets
@@ -774,12 +782,12 @@ describe('Azure provider onboarding contract', () => {
 			'azure-deepseek-v4-flash-0423-us': ['0.21', '0.031', '0.56'],
 			'azure-deepseek-v4-pro': ['1.74', '0.145', '3.48'],
 			'azure-deepseek-v4-pro-us': ['1.91', '0.16', '3.83'],
-			'azure-grok-4.6': ['2', '0.5', '6'],
+			'azure-grok-4.6-v1': ['2', '0.5', '6'],
 			'azure-kimi-k3.1-pro': ['2.3', '0.23', '11.5'],
-			'azure-minimax-m3-fireworks-hosted-us': ['0.33', '0.066', '1.32'],
-			'azure-mistral-large-4': ['0.7', '0.07', '2.1'],
-			'azure-mistral-large-4-eu': ['0.84', '0.084', '2.52'],
-			'azure-mistral-large-4-us': ['0.77', '0.077', '2.31']
+			'azure-minimax-m3-v1-fireworks-hosted-us': ['0.33', '0.066', '1.32'],
+			'azure-mistral-large-4-v1': ['0.7', '0.07', '2.1'],
+			'azure-mistral-large-4-v1-eu': ['0.84', '0.084', '2.52'],
+			'azure-mistral-large-4-v1-us': ['0.77', '0.077', '2.31']
 		} as const;
 		const deployments = catalog.graph.deployments;
 		for (const [id, [input, cached, output]] of Object.entries(expected)) {
@@ -789,23 +797,30 @@ describe('Azure provider onboarding contract', () => {
 				output_tokens: { per_mill_tokens: output }
 			});
 		}
-		// Azure publishes no cached input meter for gpt-oss-120b.
-		expect(deployments['azure-gpt-oss-120b'].pricing).toEqual({
-			input_tokens: { per_mill_tokens: '0.15' },
-			output_tokens: { per_mill_tokens: '0.6' }
-		});
-		expect(deployments['azure-gpt-oss-120b-us'].pricing).toEqual({
-			input_tokens: { per_mill_tokens: '0.165' },
-			output_tokens: { per_mill_tokens: '0.66' }
-		});
+		// Azure publishes no cached input meter for gpt-oss-120b, and sells each version at the same
+		// meters.
+		for (const version of ['1', '2', '3', '4']) {
+			expect(
+				deployments[`azure-gpt-oss-120b-v${version}` as keyof typeof deployments].pricing
+			).toEqual({
+				input_tokens: { per_mill_tokens: '0.15' },
+				output_tokens: { per_mill_tokens: '0.6' }
+			});
+			expect(
+				deployments[`azure-gpt-oss-120b-v${version}-us` as keyof typeof deployments].pricing
+			).toEqual({
+				input_tokens: { per_mill_tokens: '0.165' },
+				output_tokens: { per_mill_tokens: '0.66' }
+			});
+		}
 		// Nor for Mistral Large 3 and Mistral Medium 3.5.
 		for (const [id, input, output] of [
-			['azure-mistral-large-2512', '0.5', '1.5'],
-			['azure-mistral-large-2512-eu', '0.55', '1.65'],
-			['azure-mistral-large-2512-us', '0.55', '1.65'],
-			['azure-mistral-medium-3-5', '1.5', '7.5'],
-			['azure-mistral-medium-3-5-eu', '1.65', '8.25'],
-			['azure-mistral-medium-3-5-us', '1.65', '8.25']
+			['azure-mistral-large-2512-v1', '0.5', '1.5'],
+			['azure-mistral-large-2512-v1-eu', '0.55', '1.65'],
+			['azure-mistral-large-2512-v1-us', '0.55', '1.65'],
+			['azure-mistral-medium-3-5-v1', '1.5', '7.5'],
+			['azure-mistral-medium-3-5-v1-eu', '1.65', '8.25'],
+			['azure-mistral-medium-3-5-v1-us', '1.65', '8.25']
 		] as const) {
 			expect(deployments[id].pricing).toEqual({
 				input_tokens: { per_mill_tokens: input },
@@ -814,8 +829,8 @@ describe('Azure provider onboarding contract', () => {
 		}
 		// Grok 4.7 bills every token of a prompt above 200,000 tokens at twice the rate.
 		for (const [id, [input, cached, output]] of [
-			['azure-grok-4.7', ['2', '0.5', '6']],
-			['azure-grok-4.7-us', ['2.2', '0.55', '6.6']]
+			['azure-grok-4.7-v1', ['2', '0.5', '6']],
+			['azure-grok-4.7-v1-us', ['2.2', '0.55', '6.6']]
 		] as const) {
 			const twice = (rate: string) => String(Number(rate) * 2);
 			expect(deployments[id].pricing).toEqual({
@@ -847,10 +862,10 @@ describe('Azure provider onboarding contract', () => {
 	test('keeps public regions conservative and does not invent capacity-metered deployments', () => {
 		// Microsoft's preview terms let it process and store data of these models in any country.
 		const previews = new Set([
-			'azure-mistral-large-4-eu',
-			'azure-mistral-large-4-us',
-			'azure-mistral-medium-3-5-eu',
-			'azure-mistral-medium-3-5-us'
+			'azure-mistral-large-4-v1-eu',
+			'azure-mistral-large-4-v1-us',
+			'azure-mistral-medium-3-5-v1-eu',
+			'azure-mistral-medium-3-5-v1-us'
 		]);
 		for (const [id, deployment] of azureDeployments()) {
 			for (const [routeId, { accountOptions, dataHandling: handling }] of Object.entries(

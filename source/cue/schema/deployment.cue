@@ -30,6 +30,8 @@ package catalog
 	gpuCount?: int & >=1 & <=8
 })
 
+#AzureModelVersion: =~"^(?:[1-9][0-9]*|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+
 #AzureModelFormat: "Anthropic" | "DeepSeek" | "Fireworks" | "Mistral AI" | "MoonshotAI" | "OpenAI" | "OpenAI-OSS" | "xAI"
 
 // The type of Azure deployment that a customer creates. Data Zone types keep processing and
@@ -41,9 +43,10 @@ package catalog
 #AzureUpstream: close({
 	model:       #UpstreamId
 	modelFormat: #AzureModelFormat
-	// The versions of the model that Azure sells with the same weights at the same meters, in the
-	// order that the gateway tries a credential's deployments of them. Instant calls the first.
-	modelVersions: [#UpstreamId, ...#UpstreamId]
+	// The one version of the model that a customer's Azure deployment runs: a number, which the
+	// deployment ID names as v and the number, or a date, which stands for the model's checkpoint
+	// and so adds nothing to the ID.
+	modelVersion: #AzureModelVersion
 	deploymentType: #AzureDeploymentType
 	reasoningMode?: "pro"
 	serviceTier?:   "flex" | "fast"
@@ -100,7 +103,7 @@ package catalog
 	regions?: [#AWSRegion, ...#AWSRegion]
 	reasoningMode?: "pro"
 	modelFormat?:   #AzureModelFormat
-	modelVersions?: [#UpstreamId, ...#UpstreamId]
+	modelVersion?:  #AzureModelVersion
 	deploymentType?: #AzureDeploymentType
 })
 

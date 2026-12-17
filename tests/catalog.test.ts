@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 120, providers: 7, routes: 27, deployments: 866 });
+		).toEqual({ authors: 18, models: 120, providers: 7, routes: 27, deployments: 872 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,10 +92,10 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(189);
+		expect(Object.keys(selectors)).toHaveLength(195);
 		expect(selectors).toMatchObject({
-			'azure-claude-opus-5-5': 'claude-opus-5-5',
-			'azure-claude-opus-5-5-anthropic-hosted': 'claude-opus-5-5',
+			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
+			'azure-claude-opus-5-5-v1-anthropic-hosted': 'claude-opus-5-5',
 			'azure-deepseek-v4-flash-0423-eu': 'DeepSeek-V4-Flash',
 			'azure-deepseek-v4-pro': 'DeepSeek-V4-Pro',
 			'azure-gpt-5.6-luna-instant': 'gpt-5.6-luna',
@@ -104,8 +104,8 @@ describe('compiled catalog', () => {
 			'azure-gpt-5.6-terra-us': 'gpt-5.6-terra',
 			'azure-gpt-6-astra-pro-flex': 'gpt-6-astra',
 			'azure-gpt-6-sol-pro-fast-us': 'gpt-6-sol',
-			'azure-gpt-oss-120b-us': 'gpt-oss-120b',
-			'azure-minimax-m3-fireworks-hosted-us': 'FW-MiniMax-M3'
+			'azure-gpt-oss-120b-v4-us': 'gpt-oss-120b',
+			'azure-minimax-m3-v1-fireworks-hosted-us': 'FW-MiniMax-M3'
 		});
 	});
 
@@ -606,7 +606,7 @@ describe('compiled catalog', () => {
 			}
 		}
 		expect(
-			catalog.graph.deployments['azure-claude-opus-5-5'].routes['azure-anthropic-messages']
+			catalog.graph.deployments['azure-claude-opus-5-5-v2'].routes['azure-anthropic-messages']
 				.hostedTools.web_search.versions
 		).toEqual(['web_search_20250305']);
 		// The deployment's own facts stay inference's: US processing.
@@ -649,10 +649,10 @@ describe('compiled catalog', () => {
 			'aws-claude-mythos-5-2-us-gov',
 			'aws-glm-5.3',
 			'aws-glm-5.3-us',
-			'azure-claude-mythos-5-1-anthropic-hosted',
-			'azure-claude-mythos-5-2-anthropic-hosted',
-			'azure-claude-mythos-5-2-anthropic-hosted-fast',
-			'azure-claude-mythos-5-anthropic-hosted',
+			'azure-claude-mythos-5-1-v1-anthropic-hosted',
+			'azure-claude-mythos-5-2-v1-anthropic-hosted',
+			'azure-claude-mythos-5-2-v1-anthropic-hosted-fast',
+			'azure-claude-mythos-5-v1-anthropic-hosted',
 			'google-cloud-claude-mythos-5-1-anthropic-hosted',
 			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch',
 			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch-us',
