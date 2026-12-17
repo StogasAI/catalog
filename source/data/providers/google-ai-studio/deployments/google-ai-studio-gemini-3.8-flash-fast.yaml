@@ -1,0 +1,31 @@
+# Priority prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-3.8-flash
+deployments:
+  modelId: gemini-3.8-flash
+  routeIds: [google-ai-studio-generate-content]
+  upstream:
+    model: gemini-3.8-flash
+    serviceTier: fast
+  # Half of the regular prices through December 31, 2026, Pacific time.
+  periods:
+    - name: 'Introductory price'
+      start: 2026-09-02T07:00:00Z
+      end: 2027-01-01T08:00:00Z
+      set:
+        pricing:
+          input_tokens:
+            per_mill_tokens: '1.35'
+          cached_input_tokens:
+            per_mill_tokens: '0.135'
+          output_tokens:
+            per_mill_tokens: '6.75'
+  # Agent Platform caches from 6,144 tokens, the model's own figure. Reviewed 2026-12-16:
+  # https://aistudio.google.com/docs/caching
+  promptCacheMinimumTokens: 4096
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2.7'
+    cached_input_tokens:
+      per_mill_tokens: '0.27'
+    output_tokens:
+      per_mill_tokens: '13.5'

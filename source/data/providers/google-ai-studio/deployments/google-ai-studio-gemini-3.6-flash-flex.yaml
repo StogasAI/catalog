@@ -1,0 +1,28 @@
+# Flex prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-3.6-flash
+deployments:
+  modelId: gemini-3.6-flash
+  routeIds: [google-ai-studio-generate-content]
+  upstream:
+    model: gemini-3.6-flash
+    serviceTier: flex
+  # Half of the regular prices through December 31, 2026, Pacific time.
+  periods:
+    - name: 'Promotional price'
+      start: 2026-08-13T07:00:00Z
+      end: 2027-01-01T08:00:00Z
+      set:
+        pricing:
+          input_tokens:
+            per_mill_tokens: '0.375'
+          cached_input_tokens:
+            per_mill_tokens: '0.0375'
+          output_tokens:
+            per_mill_tokens: '1.875'
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.75'
+    cached_input_tokens:
+      per_mill_tokens: '0.075'
+    output_tokens:
+      per_mill_tokens: '3.75'

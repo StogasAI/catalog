@@ -1,0 +1,115 @@
+# Gemini's own format, at the URL of each model:
+# https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent and
+# :streamGenerateContent?alt=sse. The request field service_tier selects Flex or Priority. Google
+# serves the same models at the same prices through its Interactions API and an OpenAI-compatible
+# one. Reviewed 2026-12-16: https://aistudio.google.com/docs/priority-inference?generate-content=true
+routes:
+  providerId: google-ai-studio
+  interface: generate_content
+  acceptedInterfaces: [chat_completions, responses]
+  inputModalities: [text, image, audio, video]
+  # An explicit context cache is a resource that a request names. A tool result can hold every kind
+  # of file that a user message can. The same models call a function at mode NONE after an earlier
+  # call on Agent Platform (capture google-cloud/generate-content-tool-choice-none). Reviewed
+  # 2026-12-16: https://aistudio.google.com/docs/function-calling?generate-content=true
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    implicitPromptCaching: true
+    explicitPromptCaching: false
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: false
+    toolResultImages: true
+    toolResultDocuments: true
+  # The fields of generateContent's generationConfig. Each model states the ones that it ignores.
+  sampling:
+    temperature: true
+    topP: true
+    topK: true
+    frequencyPenalty: true
+    presencePenalty: true
+    repetitionPenalty: false
+    seed: true
+    logitBias: false
+  # A request holds at most 100 MB, 3,600 images, 9.5 hours of audio, and 10 videos of up to 3 hours at
+  # the default resolution. A document holds at most 50 MB and a PDF 1,000 pages. Google fetches at
+  # most 15 MB from a URL. Reviewed 2026-12-16: https://aistudio.google.com/docs/file-input-methods,
+  # https://aistudio.google.com/docs/image-understanding,
+  # https://aistudio.google.com/docs/document-processing, https://aistudio.google.com/docs/audio
+  # and https://aistudio.google.com/docs/video-understanding
+  inputLimits:
+    requestBytes: 100000000
+    urlBytes: 15000000
+    images:
+      count: 3600
+    documents:
+      bytes: 50000000
+      pages: 1000
+    audio:
+      seconds: 34200
+    video:
+      count: 10
+      seconds: 10800
+  documentFormats:
+    extensions:
+      - .css
+      - .csv
+      - .doc
+      - .docx
+      - .dotx
+      - .html
+      - .js
+      - .json
+      - .odp
+      - .ods
+      - .odt
+      - .pdf
+      - .ppt
+      - .pptx
+      - .rtf
+      - .txt
+      - .xls
+      - .xlsx
+      - .xml
+    mediaTypes:
+      - application/json
+      - application/msword
+      - application/pdf
+      - application/vnd.ms-excel
+      - application/vnd.ms-powerpoint
+      - application/vnd.oasis.opendocument.presentation
+      - application/vnd.oasis.opendocument.spreadsheet
+      - application/vnd.oasis.opendocument.text
+      - application/vnd.openxmlformats-officedocument.presentationml.presentation
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.template
+      - text/css
+      - text/csv
+      - text/html
+      - text/javascript
+      - text/plain
+      - text/rtf
+      - text/xml
+  hostedTools:
+    # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a month
+    # for all of them, and keeps the prompt, the context and the output for 30 days, which no
+    # project can turn off. Reviewed 2026-12-16: https://aistudio.google.com/docs/google-search and
+    # https://aistudio.google.com/docs/pricing#pricing-for-tools
+    - tool: web_search
+      pricing:
+        google_search_calls:
+          per_1k_calls: '14'
+    # URL context fetches the pages that a prompt names, so their publishers see each request for
+    # one, and bills what it read as input tokens.
+    - tool: web_fetch
+      dataHandling:
+        sharedWith: [unknown]
+    # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
+    - tool: code_interpreter
+    # Grounding with Google Maps. Google bills each Maps query at $14 for 1,000 after 5,000 free
+    # requests a month, and no reply counts the queries, so the offer has no price.
+    - tool: google_maps

@@ -4,6 +4,7 @@ import reviewSources from '../source/review-sources.json';
 
 const allowedDomains = new Set([
 	'ai.google.dev',
+	'aistudio.google.com',
 	'api.chutes.ai',
 	'azure.microsoft.com',
 	'chutes.ai',

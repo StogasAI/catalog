@@ -1,0 +1,18 @@
+# Batch prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-4-neon
+deployments:
+  modelId: gemini-4-neon
+  routeIds: [google-ai-studio-batch-generate-content]
+  upstream:
+    model: gemini-4-neon
+  # Google prices grounding with Search and Maps for this model at Standard and Priority only.
+  hostedTools:
+    web_search: false
+    google_maps: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.5'
+    cached_input_tokens:
+      per_mill_tokens: '0.075'
+    output_tokens:
+      per_mill_tokens: '7.5'

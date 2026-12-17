@@ -287,6 +287,7 @@ describe('catalog source compiler invariants', () => {
 				'__proto__',
 				'trailing\n',
 				'a: injected',
+				'a'.repeat(129),
 				// The value of a fact that no source states.
 				'unknown'
 			]) {

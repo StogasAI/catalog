@@ -117,7 +117,8 @@ describe('catalog build process boundaries', () => {
 			'kind:id',
 			'line\nbreak',
 			'__proto__',
-			'trailing\n'
+			'trailing\n',
+			'a'.repeat(129)
 		]) {
 			const path = join(root, `source/data/${id}.yaml`);
 			writeFileSync(path, 'models:\n  unknown: true\n');

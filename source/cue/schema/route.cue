@@ -48,9 +48,10 @@ package catalog
 #Route: close({
 	providerId: #Id
 	// The URL that every account calls for the route. A route whose URL names an account's
-	// region, project or resource states none. An OpenAI deployment with upstream.inferenceGeo
-	// calls the same path on its data residency host, the endpoint's host behind the geography,
-	// such as eu.api.openai.com. The gateway calls the hosts in its own code and never reads it.
+	// region, project or resource, or the model, states none. An OpenAI deployment with
+	// upstream.inferenceGeo calls the same path on its data residency host, the endpoint's host
+	// behind the geography, such as eu.api.openai.com. The gateway calls the hosts in its own code
+	// and never reads it.
 	endpoint?: string & =~"^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+)+$"
 	// The provider's API at the endpoint. A deployment's routes each have a different one.
 	interface: #ProviderInterface

@@ -1,0 +1,27 @@
+# The Gemini Developer API, whose keys and billing come from Google AI Studio. It is a provider of
+# its own beside Google Cloud, which runs the same models on Agent Platform, because its terms, its
+# keys, its data handling and its audits all differ, so a policy that allows one never reaches the
+# other. Its terms let a customer use a key only in the customer's own API client and forbid
+# reselling the API, so Stogas serves it in neither way. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/terms and https://developers.google.com/terms
+providers:
+  name: Google AI Studio
+  websiteUrl: https://aistudio.google.com
+  companyId: google
+  # These are the facts of the paid tier. Google trains on the content of the free tier, and on that
+  # of a project in its Contributor tier, an offer by invitation at half the price. On the paid tier
+  # it logs every prompt and response for 55 days to find abuse, in any country where it has
+  # facilities, and keeps a project's own logs at most as long. It sends customers who need zero
+  # retention to Agent Platform, so no account option states it. Reviewed 2026-12-16:
+  # https://aistudio.google.com/docs/terms, https://aistudio.google.com/docs/usage-policies,
+  # https://aistudio.google.com/docs/logs-policy and https://aistudio.google.com/docs/zdr
+  # Google's list of audited services names Agent Platform and not this API. Certifications reviewed
+  # 2026-12-16: https://cloud.google.com/security/compliance/services-in-scope
+  dataHandling:
+    processingLocation: world
+    storageLocation: world
+    retentionDays: 55
+    trainingUse: false
+    # Google never serves the cache of one project to another. Reviewed 2026-12-16:
+    # https://aistudio.google.com/docs/caching
+    isolatedPromptCache: true

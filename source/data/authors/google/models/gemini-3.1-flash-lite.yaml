@@ -9,6 +9,8 @@ models:
   # Thinking cannot be turned off. Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-flash-lite
   reasoning: required
   reasoningEfforts: [minimal, low, medium, high]
+  # Reviewed 2026-12-16: https://docs.cloud.google.com/gemini/platform/models/capabilities/thinking
+  reasoningDefault: minimal
   openWeights: false
   # Google fixes top_k at 64 (capture google-cloud/generate-content-request-fields).
   sampling:

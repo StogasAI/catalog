@@ -1,0 +1,18 @@
+# Batch prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-4-carbon
+deployments:
+  modelId: gemini-4-carbon
+  routeIds: [google-ai-studio-batch-generate-content]
+  upstream:
+    model: gemini-4-carbon
+  # Google prices grounding with Search and Maps for this model at Standard and Priority only.
+  hostedTools:
+    web_search: false
+    google_maps: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2'
+    cached_input_tokens:
+      per_mill_tokens: '0.1'
+    output_tokens:
+      per_mill_tokens: '10'

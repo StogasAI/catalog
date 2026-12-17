@@ -79,6 +79,12 @@ package catalog
 	serviceTier?:  "flex" | "fast"
 })
 
+// The Gemini API takes Google's Flex and Priority tiers in one request field, and fast is Priority.
+#GoogleAIStudioUpstream: close({
+	model:        #UpstreamId
+	serviceTier?: "flex" | "fast"
+})
+
 // The single regions where Google runs a model that the catalog lists.
 #GoogleRegion: "us-east5" | "europe-west1" | "asia-southeast1"
 

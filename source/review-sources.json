@@ -74,6 +74,13 @@
 			"https://chutes.ai/privacy",
 			"https://chutes.ai/terms"
 		],
+		"google-ai-studio": [
+			"https://aistudio.google.com/docs/pricing",
+			"https://aistudio.google.com/docs/models",
+			"https://aistudio.google.com/docs/deprecations",
+			"https://aistudio.google.com/docs/terms",
+			"https://aistudio.google.com/docs/usage-policies"
+		],
 		"google-cloud": [
 			"https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed",
 			"https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed",

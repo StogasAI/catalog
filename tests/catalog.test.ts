@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 119, providers: 6, routes: 25, deployments: 838 });
+		).toEqual({ authors: 18, models: 120, providers: 7, routes: 27, deployments: 866 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -1107,31 +1107,34 @@ describe('compiled catalog', () => {
 
 	test('schedules launch and promotional prices, cache writes and the end of an option', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
-		// OpenAI charges half the list price until March 1, 2027, Google nothing for Muse Ember 1.1
-		// from December 8 through December 15, 2026, and Google bills the cache writes of Gemini 4
-		// Neon and Hydrogen from January 12, 2027, all Pacific time. Microsoft's promotional prices of
-		// GPT-5.6 Sol run from September 1 through December 31, 2026, in UTC. Google offers legacy zero
-		// data retention for Fable through June 30, 2027, so it ends when July 1 first starts, at UTC+14.
-		expect(catalog.schedule.map(({ start }) => start)).toEqual([
-			'2026-09-01T00:00:00Z',
-			'2026-11-18T00:00:00Z',
-			'2026-12-08T08:00:00Z',
-			'2026-12-16T08:00:00Z',
-			'2027-01-01T00:00:00Z',
-			'2027-01-12T08:00:00Z',
-			'2027-03-01T08:00:00Z',
-			'2027-06-30T10:00:00Z'
-		]);
-		const ultrafast = ['openai-gpt-6.2-astra-ultrafast', 'openai-gpt-6.2-sol-ultrafast'];
-		const ember = 'google-cloud-muse-ember-1.1';
-		const promoted = Object.keys(catalog.graph.deployments)
-			.filter((id) => /^azure-gpt-5\.6-sol(?:-|$)/.test(id))
-			.sort();
-		expect(promoted).toHaveLength(17);
-		const writes = Object.keys(catalog.graph.deployments)
-			.filter((id) => /^google-cloud-gemini-4-(?:neon|hydrogen)(?:-|$)/.test(id))
-			.sort();
-		expect(writes).toHaveLength(18);
+		const ids = (pattern: RegExp, count: number) => {
+			const found = Object.keys(catalog.graph.deployments)
+				.filter((id) => pattern.test(id))
+				.sort();
+			expect(found, String(pattern)).toHaveLength(count);
+			return found;
+		};
+		// OpenAI charges half the list price until March 1, 2027, and Google nothing for Muse Ember 1.1
+		// from December 8 through December 15, 2026, Pacific time.
+		const ultrafast = ids(/^openai-gpt-6\.2-(?:astra|sol)-ultrafast$/, 2);
+		const ember = ids(/^google-cloud-muse-ember-1\.1$/, 1);
+		// Microsoft's promotional prices of GPT-5.6 Sol run from September 1 through December 31, 2026,
+		// in UTC.
+		const sol = ids(/^azure-gpt-5\.6-sol(?:-|$)/, 17);
+		// The Gemini API charges half the list price for two Flash models through December 31, 2026, for
+		// the one since its release on September 2 and for the other since August 13, Pacific time.
+		const flash38 = ids(/^google-ai-studio-gemini-3\.8-flash(?:-|$)/, 4);
+		const flash36 = ids(/^google-ai-studio-gemini-3\.6-flash(?:-|$)/, 4);
+		const flash = [...flash36, ...flash38].sort();
+		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time: on Agent
+		// Platform those of Neon and Hydrogen, and on the Gemini API those of every request outside its
+		// Batch API.
+		const writes = ids(
+			/^google-(?:cloud-gemini-4-(?:neon|hydrogen)|ai-studio-gemini-4-[a-z]+)(?:-(?!batch)|$)/,
+			27
+		);
+		// Google offers legacy zero data retention for Fable through June 30, 2027, so it ends when July
+		// 1 first starts, at UTC+14.
 		const option = 'agent-platform-legacy-zero-data-retention';
 		const fable = Object.entries(catalog.graph.deployments)
 			.filter(([, { routes }]) =>
@@ -1140,32 +1143,45 @@ describe('compiled catalog', () => {
 			.map(([id]) => id)
 			.sort();
 		expect(fable).toHaveLength(12);
+		const changes = Object.fromEntries(
+			catalog.schedule.map(({ start, graph }) => [start, graph.deployments ?? {}])
+		);
 		expect(
-			catalog.schedule.map(({ graph }) => Object.keys(graph.deployments ?? {}).sort())
-		).toEqual([promoted, ultrafast, [ember], [ember], promoted, writes, ultrafast, fable]);
+			Object.entries(changes).map(([start, records]) => [start, Object.keys(records).sort()])
+		).toEqual([
+			['2026-08-13T07:00:00Z', flash36],
+			['2026-09-01T00:00:00Z', sol],
+			['2026-09-02T07:00:00Z', flash38],
+			['2026-11-18T00:00:00Z', ultrafast],
+			['2026-12-08T08:00:00Z', ember],
+			['2026-12-16T08:00:00Z', ember],
+			['2027-01-01T00:00:00Z', sol],
+			['2027-01-01T08:00:00Z', flash],
+			['2027-01-12T08:00:00Z', writes],
+			['2027-03-01T08:00:00Z', ultrafast],
+			['2027-06-30T10:00:00Z', fable]
+		]);
 		// The end of the option takes it from each record and leaves every other fact.
 		for (const id of fable)
 			for (const [routeId, route] of Object.entries(
-				catalog.schedule[7]!.graph.deployments![id]!.routes
+				changes['2027-06-30T10:00:00Z']![id]!.routes as Record<string, unknown>
 			)) {
 				const before = catalog.graph.deployments[id]!.routes[routeId]!;
 				expect(route).toEqual({
 					...before,
-					accountOptions: before.accountOptions.filter((held) => held !== option)
+					accountOptions: before.accountOptions.filter((held: string) => held !== option)
 				});
 			}
 		// A period that ends returns each record to what the base graph holds.
-		for (const [start, ids] of [
-			[3, [ember]],
-			[4, promoted],
-			[6, ultrafast]
+		for (const [start, ended] of [
+			['2026-12-16T08:00:00Z', ember],
+			['2027-01-01T00:00:00Z', sol],
+			['2027-01-01T08:00:00Z', flash],
+			['2027-03-01T08:00:00Z', ultrafast]
 		] as const)
-			for (const id of ids)
-				expect(catalog.schedule[start]!.graph.deployments![id]).toEqual(
-					catalog.graph.deployments[id]!
-				);
+			for (const id of ended) expect(changes[start]![id]).toEqual(catalog.graph.deployments[id]!);
 		const free = { per_mill_tokens: '0' };
-		expect(catalog.schedule[2]!.graph.deployments![ember]!.pricing).toEqual({
+		expect(changes['2026-12-08T08:00:00Z']![ember[0]!]!.pricing).toEqual({
 			cached_input_tokens: free,
 			input_tokens: free,
 			output_tokens: free
@@ -1173,15 +1189,15 @@ describe('compiled catalog', () => {
 		// Each launch price is half of the list price. Microsoft's promotion takes 20 percent off input
 		// and a third off output.
 		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
-		for (const id of [...ultrafast, ...promoted]) {
+		for (const id of [...ultrafast, ...sol, ...flash]) {
 			const listed = catalog.graph.deployments[id]!.pricing;
 			for (const [meter, rates] of Object.entries(listed)) {
-				const [part, whole] = ultrafast.includes(id)
+				const [part, whole] = !sol.includes(id)
 					? ([1n, 2n] as const)
 					: meter === 'output_tokens'
 						? ([2n, 3n] as const)
 						: ([4n, 5n] as const);
-				for (const [key, rate] of Object.entries(rates))
+				for (const [key, rate] of Object.entries(rates as Record<string, string>))
 					expect(
 						coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * whole,
 						`${id} ${meter}.${key}`
@@ -1192,7 +1208,7 @@ describe('compiled catalog', () => {
 		for (const id of writes) {
 			const listed = catalog.graph.deployments[id]!.pricing;
 			expect(listed.cache_write_input_tokens, id).toBeUndefined();
-			const pricing = catalog.schedule[5]!.graph.deployments![id]!.pricing as typeof listed;
+			const pricing = changes['2027-01-12T08:00:00Z']![id]!.pricing as typeof listed;
 			expect(pricing, id).toEqual({
 				...listed,
 				cache_write_input_tokens: pricing.cache_write_input_tokens!

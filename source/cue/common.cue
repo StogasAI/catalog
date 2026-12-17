@@ -2,8 +2,9 @@ package catalog
 
 // A request's model field separates terms with spaces and kinds with ':', and reads the text
 // before a '/' as an author, so IDs and aliases use none of them.
+// Policies accept IDs of at most 128 characters, and the gateway sizes its request logs by that.
 // unknown is the value of a fact that no source states, so no node takes it as its ID.
-#Id:          string & =~"^[a-z0-9][a-z0-9._-]*$" & !="unknown"
+#Id:          string & =~"^[a-z0-9][a-z0-9._-]{0,127}$" & !="unknown"
 #Slug:        string & =~"^[a-z0-9][a-z0-9._+-]*$"
 #UpstreamId:  string & !=""
 #Date:        string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"

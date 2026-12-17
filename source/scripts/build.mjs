@@ -189,7 +189,7 @@ const maxAliasesPerNode = 8;
 function chutesSelectorKeys(endToEndEncrypted) {
 	return endToEndEncrypted ? ['chuteId', 'gpuCount', 'model'] : ['chuteId', 'model'];
 }
-const nodeIdPattern = /^[a-z0-9][a-z0-9._-]*$/;
+const nodeIdPattern = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const sourceFileSizeLimit = 1024 * 1024;
 const processOutputLimit = 128 * 1024 * 1024;
 let tempBuildDir = null;
@@ -2531,6 +2531,8 @@ function compileGraph(source, places, companies, before) {
 				)) ||
 			(providerId === 'anthropic' &&
 				selectorKeys.every((key) => ['inferenceGeo', 'model', 'serviceTier'].includes(key))) ||
+			(providerId === 'google-ai-studio' &&
+				selectorKeys.every((key) => ['model', 'serviceTier'].includes(key))) ||
 			(providerId === 'chutes' &&
 				deployment.routeIds.every(
 					(routeId) =>

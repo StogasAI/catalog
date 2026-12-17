@@ -1,0 +1,113 @@
+# The Batch API runs a file of generateContent requests, usually within 24 hours, at half of the
+# Standard prices, at the URL of each model:
+# https://generativelanguage.googleapis.com/v1beta/models/{model}:batchGenerateContent. Batch
+# requests cannot stream. Reviewed 2026-12-16: https://aistudio.google.com/docs/batch-api
+routes:
+  providerId: google-ai-studio
+  interface: generate_content
+  acceptedInterfaces: [chat_completions, responses]
+  batch: true
+  inputModalities: [text, image, audio, video]
+  # An explicit context cache is a resource that a request names. A tool result can hold every kind
+  # of file that a user message can. The same models call a function at mode NONE after an earlier
+  # call on Agent Platform (capture google-cloud/generate-content-tool-choice-none). Reviewed
+  # 2026-12-16: https://aistudio.google.com/docs/function-calling?generate-content=true
+  capabilities:
+    streaming: false
+    functionCalling: true
+    parallelFunctionCalling: true
+    implicitPromptCaching: true
+    explicitPromptCaching: false
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: false
+    toolResultImages: true
+    toolResultDocuments: true
+  # The fields of generateContent's generationConfig. Each model states the ones that it ignores.
+  sampling:
+    temperature: true
+    topP: true
+    topK: true
+    frequencyPenalty: true
+    presencePenalty: true
+    repetitionPenalty: false
+    seed: true
+    logitBias: false
+  # The limits of a file of requests are 2 GB, and each request keeps the limits of the other route on
+  # what its files hold.
+  inputLimits:
+    urlBytes: 15000000
+    images:
+      count: 3600
+    documents:
+      bytes: 50000000
+      pages: 1000
+    audio:
+      seconds: 34200
+    video:
+      count: 10
+      seconds: 10800
+  documentFormats:
+    extensions:
+      - .css
+      - .csv
+      - .doc
+      - .docx
+      - .dotx
+      - .html
+      - .js
+      - .json
+      - .odp
+      - .ods
+      - .odt
+      - .pdf
+      - .ppt
+      - .pptx
+      - .rtf
+      - .txt
+      - .xls
+      - .xlsx
+      - .xml
+    mediaTypes:
+      - application/json
+      - application/msword
+      - application/pdf
+      - application/vnd.ms-excel
+      - application/vnd.ms-powerpoint
+      - application/vnd.oasis.opendocument.presentation
+      - application/vnd.oasis.opendocument.spreadsheet
+      - application/vnd.oasis.opendocument.text
+      - application/vnd.openxmlformats-officedocument.presentationml.presentation
+      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.template
+      - text/css
+      - text/csv
+      - text/html
+      - text/javascript
+      - text/plain
+      - text/rtf
+      - text/xml
+  # A job and its results stay until the customer deletes them, and Google names no other end.
+  dataHandling:
+    retentionDays: null
+  hostedTools:
+    # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a month
+    # for all of them, and keeps the prompt, the context and the output for 30 days, which no
+    # project can turn off. Reviewed 2026-12-16: https://aistudio.google.com/docs/google-search and
+    # https://aistudio.google.com/docs/pricing#pricing-for-tools
+    - tool: web_search
+      pricing:
+        google_search_calls:
+          per_1k_calls: '14'
+    # URL context fetches the pages that a prompt names, so their publishers see each request for
+    # one, and bills what it read as input tokens.
+    - tool: web_fetch
+      dataHandling:
+        sharedWith: [unknown]
+    # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
+    - tool: code_interpreter
+    # Grounding with Google Maps. Google bills each Maps query at $14 for 1,000 after 5,000 free
+    # requests a month, and no reply counts the queries, so the offer has no price.
+    - tool: google_maps

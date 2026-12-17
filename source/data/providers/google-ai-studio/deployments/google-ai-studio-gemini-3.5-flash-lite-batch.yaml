@@ -1,0 +1,14 @@
+# Batch prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite
+deployments:
+  modelId: gemini-3.5-flash-lite
+  routeIds: [google-ai-studio-batch-generate-content]
+  upstream:
+    model: gemini-3.5-flash-lite
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.15'
+    cached_input_tokens:
+      per_mill_tokens: '0.015'
+    output_tokens:
+      per_mill_tokens: '1.25'

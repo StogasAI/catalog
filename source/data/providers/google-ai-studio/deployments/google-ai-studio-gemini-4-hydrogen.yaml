@@ -1,0 +1,23 @@
+# Standard prices of the paid tier. Reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-4-hydrogen
+deployments:
+  modelId: gemini-4-hydrogen
+  routeIds: [google-ai-studio-generate-content]
+  upstream:
+    model: gemini-4-hydrogen
+  # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
+  # Reviewed 2026-12-16: https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
+  periods:
+    - name: 'Paid cache writes'
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing:
+          cache_write_input_tokens:
+            per_mill_tokens: '1.875'
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.5'
+    cached_input_tokens:
+      per_mill_tokens: '0.075'
+    output_tokens:
+      per_mill_tokens: '7.5'

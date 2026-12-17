@@ -13,9 +13,10 @@ companies: close({[#Id]: #Company})
 // catalog, and validation time grows with the number of deployments rather than its square.
 deployments: close({})
 deploymentsByProvider: close({[#Id]: close({[#Id]: #Deployment})})
-deploymentsByProvider: openai?: [#Id]: upstream:         #OpenAIUpstream
-deploymentsByProvider: anthropic?: [#Id]: upstream:      #AnthropicUpstream
-deploymentsByProvider: chutes?: [#Id]: upstream:         #ChutesUpstream
-deploymentsByProvider: azure?: [#Id]: upstream:          #AzureUpstream
-deploymentsByProvider: aws?: [#Id]: upstream:            #AWSUpstream
-deploymentsByProvider: "google-cloud"?: [#Id]: upstream: #GoogleCloudUpstream
+deploymentsByProvider: openai?: [#Id]: upstream:             #OpenAIUpstream
+deploymentsByProvider: anthropic?: [#Id]: upstream:          #AnthropicUpstream
+deploymentsByProvider: chutes?: [#Id]: upstream:             #ChutesUpstream
+deploymentsByProvider: azure?: [#Id]: upstream:              #AzureUpstream
+deploymentsByProvider: aws?: [#Id]: upstream:                #AWSUpstream
+deploymentsByProvider: "google-cloud"?: [#Id]: upstream:     #GoogleCloudUpstream
+deploymentsByProvider: "google-ai-studio"?: [#Id]: upstream: #GoogleAIStudioUpstream

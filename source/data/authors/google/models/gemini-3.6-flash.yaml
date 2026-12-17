@@ -1,0 +1,26 @@
+models:
+  authorId: google
+  name: Gemini 3.6 Flash
+  groupIds: [gemini-3-flash]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 65536
+  inputModalities: [text, image, audio, video]
+  outputModalities: [text]
+  # Thinking cannot be turned off. Reviewed 2026-12-16: https://aistudio.google.com/docs/thinking
+  reasoning: required
+  reasoningEfforts: [minimal, low, medium, high]
+  reasoningDefault: medium
+  openWeights: false
+  # Google ignores custom temperature, top_p and top_k, and states nothing about penalties or a
+  # seed for the model. Reviewed 2026-12-16: https://aistudio.google.com/docs/whats-new-gemini-3.6
+  sampling:
+    temperature: false
+    topP: false
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+    seed: false
+  # Reviewed 2026-12-16: https://aistudio.google.com/docs/caching
+  promptCacheMinimumTokens: 4096
+  releaseDate: 2026-07-21
+  succeeds: gemini-3.5-flash
