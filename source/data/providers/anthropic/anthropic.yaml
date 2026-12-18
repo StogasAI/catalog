@@ -6,15 +6,24 @@ providers:
   # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has
   # returned the response, but it still keeps content that its trust and safety systems flag, for
   # up to 2 years, so the option ends routine retention without zero data retention, as Azure's
-  # abuse monitoring does, and it leaves the 30 days of the Fable and Mythos models in force. Under
-  # Enterprise Frontier Safeguards, a beta, Anthropic keeps nothing of any model and writes sealed
-  # copies of prompts and responses to the customer's own bucket, where the customer's team reviews
-  # flagged cases, but the business associate agreement leaves them out. A workspace is on one of
-  # the two at most, and the Batch API is outside both. An organization that has signed the business
-  # associate agreement and enabled HIPAA readiness may send protected health information through
-  # the Messages API. Anthropic's API reports none of these. Reviewed 2026-12-16:
-  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention and
-  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview
+  # abuse monitoring does, and it leaves the 30 days of the Fable and Mythos models in force. An
+  # organization for internal use without HIPAA readiness can add Anthropic's data retention
+  # exemption to Legacy ZDR, and the Covered Models that the exemption supports then run under
+  # Legacy ZDR too, except for the Cyber Verification Program, and a Covered Model that it does not
+  # support refuses the request. Under Enterprise Frontier Safeguards, a beta, Anthropic keeps
+  # nothing of any model and writes sealed copies of prompts and responses to the customer's own
+  # bucket, where the customer's team reviews flagged cases, but the business associate agreement
+  # leaves them out. A workspace is on one of these at most, and the Batch API is outside all of
+  # them. An organization that has signed the business associate agreement and enabled HIPAA
+  # readiness may send protected health information through the Messages API, and so may one whose
+  # agreement covers it only under Legacy ZDR, from a workspace on Legacy ZDR. The
+  # business-associate-agreement option stands for both, so Docs tell the holder of the second
+  # kind to turn it on only beside zero-data-retention. Anthropic's API reports none of these.
+  # Reviewed 2026-12-18:
+  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
+  # and https://support.claude.com/en/articles/15455031
   accountOptions:
     - id: zero-data-retention
       name: Legacy zero data retention
@@ -22,6 +31,16 @@ providers:
       routes: [anthropic-messages]
       dataHandling:
         retentionDays: 0
+    # Anthropic gives the exemption only to organizations without HIPAA readiness and has not said
+    # that an agreement which covers Legacy ZDR covers a Covered Model under it, so the option ends
+    # HIPAA eligibility.
+    - id: data-retention-exemption
+      name: Legacy zero data retention with data retention exemption
+      group: data-retention
+      routes: [anthropic-messages]
+      dataHandling:
+        retentionDays: 0
+        certifications: [soc2-type2, iso-27001, iso-42001]
     - id: enterprise-frontier-safeguards
       name: Enterprise Frontier Safeguards
       group: data-retention

@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 120, providers: 7, routes: 27, deployments: 872 });
+		).toEqual({ authors: 18, models: 121, providers: 7, routes: 27, deployments: 873 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -1114,10 +1114,8 @@ describe('compiled catalog', () => {
 			expect(found, String(pattern)).toHaveLength(count);
 			return found;
 		};
-		// OpenAI charges half the list price until March 1, 2027, and Google nothing for Muse Ember 1.1
-		// from December 8 through December 15, 2026, Pacific time.
+		// OpenAI charges half the list price until March 1, 2027.
 		const ultrafast = ids(/^openai-gpt-6\.2-(?:astra|sol)-ultrafast$/, 2);
-		const ember = ids(/^google-cloud-muse-ember-1\.1$/, 1);
 		// Microsoft's promotional prices of GPT-5.6 Sol run from September 1 through December 31, 2026,
 		// in UTC.
 		const sol = ids(/^azure-gpt-5\.6-sol(?:-|$)/, 17);
@@ -1153,8 +1151,6 @@ describe('compiled catalog', () => {
 			['2026-09-01T00:00:00Z', sol],
 			['2026-09-02T07:00:00Z', flash38],
 			['2026-11-18T00:00:00Z', ultrafast],
-			['2026-12-08T08:00:00Z', ember],
-			['2026-12-16T08:00:00Z', ember],
 			['2027-01-01T00:00:00Z', sol],
 			['2027-01-01T08:00:00Z', flash],
 			['2027-01-12T08:00:00Z', writes],
@@ -1174,18 +1170,11 @@ describe('compiled catalog', () => {
 			}
 		// A period that ends returns each record to what the base graph holds.
 		for (const [start, ended] of [
-			['2026-12-16T08:00:00Z', ember],
 			['2027-01-01T00:00:00Z', sol],
 			['2027-01-01T08:00:00Z', flash],
 			['2027-03-01T08:00:00Z', ultrafast]
 		] as const)
 			for (const id of ended) expect(changes[start]![id]).toEqual(catalog.graph.deployments[id]!);
-		const free = { per_mill_tokens: '0' };
-		expect(changes['2026-12-08T08:00:00Z']![ember[0]!]!.pricing).toEqual({
-			cached_input_tokens: free,
-			input_tokens: free,
-			output_tokens: free
-		});
 		// Each launch price is half of the list price. Microsoft's promotion takes 20 percent off input
 		// and a third off output.
 		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;

@@ -4,16 +4,20 @@ providers:
   stogasByok: true
   companyId: microsoft
   # Microsoft approves a subscription for modified abuse monitoring, and then stores no prompt or
-  # completion for human review. The account reports the capability ContentLogging as false, which
-  # the gateway reads with each check of a credential. It covers the models that Azure sells, runs
-  # and made available before January 15, 2027. Microsoft has not described how it keeps the content
-  # of later models, so each of their deployments states retentionDays: null, which also keeps the
-  # option off its record. Reviewed 2026-12-16:
+  # completion for human review. It covers the models that Azure sells, runs and made available
+  # before January 15, 2027. Microsoft has not described how it keeps the content of later models,
+  # so each of their deployments states retentionDays: null, which also keeps the option off its
+  # record. Reviewed 2026-12-16:
   # https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
-  # Microsoft's product terms include its business associate agreement for a customer that HIPAA
-  # covers. Claude in Foundry needs Anthropic's agreement and the HIPAA configuration that Anthropic
-  # enables on the subscription. Reviewed 2026-11-19: https://aka.ms/AzureCompliance and
-  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#hipaa-readiness
+  # Microsoft's product terms include its business associate agreement for every customer that
+  # HIPAA covers. Claude in Foundry needs Anthropic's agreement and the HIPAA configuration that
+  # Anthropic enables on the subscription, and Claude that Azure hosts needs Microsoft's agreement
+  # too, which a customer with Anthropic's agreement has by those terms. Anthropic enables Legacy
+  # ZDR for a subscription on request, on both hostings, as on its own API (anthropic.yaml), and
+  # no arrangement of a Claude Console organization or another subscription carries over.
+  # Reviewed 2026-12-18: https://aka.ms/AzureCompliance,
+  # https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech and
+  # https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling
   accountOptions:
     - id: modified-abuse-monitoring
       name: Modified abuse monitoring
@@ -30,6 +34,12 @@ providers:
         - azure-chat-completions
         - azure-responses
       grants: [hipaa]
+    - id: zero-data-retention
+      name: Anthropic legacy zero data retention
+      group: data-retention
+      routes: [azure-anthropic-messages]
+      dataHandling:
+        retentionDays: 0
     - id: anthropic-business-associate-agreement
       name: Anthropic business associate agreement
       routes: [azure-anthropic-messages]

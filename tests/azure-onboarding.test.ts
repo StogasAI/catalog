@@ -516,6 +516,17 @@ describe('Azure provider onboarding contract', () => {
 						'azure-responses'
 					]
 				},
+				// Anthropic's Legacy ZDR reaches no Fable or Mythos deployment, and the option retires
+				// with the last deployment that it reaches.
+				{
+					dataHandling: { retentionDays: 0 },
+					grants: [],
+					group: 'data-retention',
+					id: 'zero-data-retention',
+					name: 'Anthropic legacy zero data retention',
+					retirementDate: '2027-09-29',
+					routes: ['azure-anthropic-messages']
+				},
 				{
 					dataHandling: {},
 					grants: ['hipaa'],

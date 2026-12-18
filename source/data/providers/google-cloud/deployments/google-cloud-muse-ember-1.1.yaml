@@ -2,7 +2,7 @@
 # Muse Ember 1.0, with max as the default effort, and the captures of the route show the same
 # features for both.
 # Vertex AI lists no SKUs for Meta's models, so these prices come from the partner model pricing
-# page, which charges every token at one rate. Reviewed 2026-12-10:
+# page, which charges every token at one rate. Reviewed 2026-12-18:
 # https://cloud.google.com/model-garden/partner-models/pricing and
 # https://docs.cloud.google.com/gemini/platform/models/partner-models/meta
 deployments:
@@ -11,19 +11,6 @@ deployments:
   upstream:
     model: muse-ember-1.1
     inferenceGeo: global
-  # Google charges nothing for it from December 8 through December 15, 2026, Pacific time.
-  periods:
-    - name: 'Introductory price'
-      start: 2026-12-08T08:00:00Z
-      end: 2026-12-16T08:00:00Z
-      set:
-        pricing:
-          input_tokens:
-            per_mill_tokens: '0'
-          cached_input_tokens:
-            per_mill_tokens: '0'
-          output_tokens:
-            per_mill_tokens: '0'
   capabilities:
     # The model calls the tool or writes the call into its text under tool_choice none (capture
     # google-cloud/responses-tools).

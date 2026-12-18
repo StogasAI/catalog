@@ -26,15 +26,19 @@ models:
   # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   promptCacheMinimumTokens: 512
   # Anthropic requires 30 days of retention wherever a Covered Model runs, and its own legacy zero
-  # data retention leaves that in force. Under Enterprise Frontier Safeguards the customer's own
-  # storage holds the content instead, and AWS keeps nothing of the model for an eligible account.
-  # Reviewed 2026-12-16:
-  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements
+  # data retention leaves that in force, with the data retention exemption too: a Mythos request
+  # runs under the Cyber Verification Program, which the exemption does not cover, or under the
+  # Life Sciences Verification Program, which keeps every request. Under Enterprise Frontier
+  # Safeguards the customer's own storage holds the content instead, and AWS keeps nothing of the
+  # model for an eligible account. Reviewed 2026-12-18:
+  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
   # and https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
   dataHandling:
     retentionDays: 30
   accountOptions:
     bedrock-zero-data-retention: true
+    data-retention-exemption: false
     enterprise-frontier-safeguards: true
     zero-data-retention: false
   releaseDate: 2026-09-01

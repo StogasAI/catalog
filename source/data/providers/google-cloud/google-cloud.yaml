@@ -5,12 +5,14 @@ providers:
   stogasByok: true
   companyId: google
   # Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own API
-  # and offers both of its retention arrangements and its business associate agreement with HIPAA
-  # readiness, which Enterprise Frontier Safeguards leaves out (anthropic.yaml). An arrangement with
-  # Anthropic's own API does not carry over. Google's API reports none of these. Reviewed
-  # 2026-12-16: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
-  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview and
-  # https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
+  # and offers each of its retention arrangements, the data retention exemption among them, and its
+  # business associate agreement with HIPAA readiness, which Enterprise Frontier Safeguards leaves
+  # out (anthropic.yaml). An arrangement with Anthropic's own API does not carry over. Google's API
+  # reports none of these. Reviewed 2026-12-18:
+  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
+  # and https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
   accountOptions:
     - id: zero-data-retention
       name: Anthropic legacy zero data retention
@@ -18,6 +20,13 @@ providers:
       routes: [google-cloud-anthropic-managed-messages]
       dataHandling:
         retentionDays: 0
+    - id: data-retention-exemption
+      name: Anthropic legacy zero data retention with data retention exemption
+      group: data-retention
+      routes: [google-cloud-anthropic-managed-messages]
+      dataHandling:
+        retentionDays: 0
+        certifications: [soc2-type2, iso-27001, iso-42001]
     - id: enterprise-frontier-safeguards
       name: Anthropic Enterprise Frontier Safeguards
       group: data-retention

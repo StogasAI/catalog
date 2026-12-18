@@ -22,11 +22,12 @@ models:
   # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   promptCacheMinimumTokens: 512
   # Anthropic requires 30 days of retention wherever a Covered Model runs, and its own legacy zero
-  # data retention leaves that in force. Under Enterprise Frontier Safeguards the customer's own
-  # storage holds the content instead, and AWS and Google keep nothing of the model for an eligible
-  # account, Google until the end of June 30, 2027. The Cyber Verification Program covers no Fable
-  # model. Reviewed 2026-12-16:
+  # data retention leaves that in force unless the organization also has the data retention
+  # exemption. Under Enterprise Frontier Safeguards the customer's own storage holds the content
+  # instead, and AWS and Google keep nothing of the model for an eligible account, Google until the
+  # end of June 30, 2027. The Cyber Verification Program covers no Fable model. Reviewed 2026-12-18:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption,
   # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html,
   # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/enterprise-frontier-safeguards
   # and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program
@@ -36,6 +37,7 @@ models:
     agent-platform-legacy-zero-data-retention: true
     bedrock-zero-data-retention: true
     cyber-verification-program: false
+    data-retention-exemption: true
     enterprise-frontier-safeguards: true
     zero-data-retention: false
   # July 1 starts first at UTC+14.

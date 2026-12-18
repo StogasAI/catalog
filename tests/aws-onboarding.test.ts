@@ -831,6 +831,16 @@ describe('AWS onboarding contract', () => {
 						name: 'Anthropic legacy zero data retention',
 						routes: ['aws-claude-platform-messages']
 					},
+					// The exemption ends HIPAA eligibility, so the option lists Anthropic's certifications
+					// without it.
+					{
+						dataHandling: { retentionDays: 0, certifications: anthropicCertifications },
+						grants: [],
+						group: 'data-retention',
+						id: 'data-retention-exemption',
+						name: 'Anthropic legacy zero data retention with data retention exemption',
+						routes: ['aws-claude-platform-messages']
+					},
 					{
 						dataHandling: { ...kept, certifications: anthropicCertifications },
 						grants: [],
