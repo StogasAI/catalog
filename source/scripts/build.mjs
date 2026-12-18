@@ -48,6 +48,7 @@ const capabilityNames = [
 	'streaming',
 	'functionCalling',
 	'parallelFunctionCalling',
+	'customTools',
 	'implicitPromptCaching',
 	'explicitPromptCaching',
 	'structuredOutputs',
@@ -1144,7 +1145,7 @@ function narrowestInputLimits(...sources) {
 
 // What a record keeps of the facts that its route states for every model on it: no tool result with
 // images or documents that it cannot take, no limit on content that it cannot take, no parallel
-// calls without functions and no tool choice without a tool.
+// calls or custom tools without functions and no tool choice without a tool.
 function withoutUnusable(record, hostedTools) {
 	const images = record.inputModalities.includes('image');
 	const documents = record.documentFormats.mediaTypes.length > 0;
@@ -1157,6 +1158,7 @@ function withoutUnusable(record, hostedTools) {
 		capabilities: {
 			...record.capabilities,
 			parallelFunctionCalling: record.capabilities.parallelFunctionCalling && functions,
+			customTools: record.capabilities.customTools && functions,
 			toolChoice: record.capabilities.toolChoice && (functions || hostedTools),
 			toolChoiceNone: record.capabilities.toolChoiceNone && (functions || hostedTools),
 			toolResultImages: record.capabilities.toolResultImages && images,

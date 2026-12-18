@@ -12,6 +12,8 @@ models:
   maxOutputTokens: 128000
   inputModalities: [text, image]
   outputModalities: [text]
+  capabilities:
+    customTools: false
   reasoning: required
   reasoningEfforts: [low, medium, high, xhigh]
   reasoningDefault: high

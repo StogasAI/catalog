@@ -17,6 +17,7 @@ const capabilities = {
 	streaming: true,
 	functionCalling: true,
 	parallelFunctionCalling: true,
+	customTools: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: true,
 	structuredOutputs: true,

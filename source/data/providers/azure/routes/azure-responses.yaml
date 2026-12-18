@@ -7,6 +7,9 @@ routes:
     streaming: true
     functionCalling: true
     parallelFunctionCalling: true
+    # Azure's GPT models take custom tools (capture openai/custom-tools). Its models of other
+    # developers state none.
+    customTools: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

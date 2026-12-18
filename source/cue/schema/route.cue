@@ -13,6 +13,9 @@ package catalog
 	streaming:               bool
 	functionCalling:         bool
 	parallelFunctionCalling: bool
+	// The model takes OpenAI's custom tools itself and keeps a call's input to the tool's grammar.
+	// Routing sends custom tools and custom calls to no other route.
+	customTools:             bool
 	implicitPromptCaching:   bool
 	explicitPromptCaching:   bool
 	structuredOutputs:       bool
@@ -35,6 +38,7 @@ package catalog
 	streaming?:               false
 	functionCalling?:         false
 	parallelFunctionCalling?: false
+	customTools?:             false
 	implicitPromptCaching?:   false
 	explicitPromptCaching?:   false
 	structuredOutputs?:       false

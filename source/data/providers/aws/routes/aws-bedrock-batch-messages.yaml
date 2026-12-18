@@ -17,6 +17,7 @@ routes:
     streaming: false
     functionCalling: true
     parallelFunctionCalling: true
+    customTools: false
     implicitPromptCaching: false
     # Prompt caching runs only on on-demand inference, not on batch jobs. Reviewed 2026-12-02:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html

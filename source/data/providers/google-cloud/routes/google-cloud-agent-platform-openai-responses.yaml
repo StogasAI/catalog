@@ -25,6 +25,9 @@ routes:
     streaming: true
     functionCalling: true
     parallelFunctionCalling: true
+    # Reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/google-cloud lists custom
+    # tools with free input or regex grammars, and Lark grammars are not listed.
+    customTools: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

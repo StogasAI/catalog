@@ -12,6 +12,9 @@ routes:
     streaming: true
     functionCalling: true
     parallelFunctionCalling: true
+    # Reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/function-calling and
+    # capture openai/custom-tools.
+    customTools: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

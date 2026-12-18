@@ -8,6 +8,7 @@ import {
 const capabilities = {
 	functionCalling: true,
 	parallelFunctionCalling: false,
+	customTools: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: false,
 	streaming: true,
