@@ -41,7 +41,7 @@ routes:
       pixels: 8000
     documents:
       pages: 600
-  # Native document formats reviewed 2026-10-05: https://platform.claude.com/docs/en/build-with-claude/files
+  # Native document formats reviewed 2026-12-18: https://platform.claude.com/docs/en/build-with-claude/files
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]

@@ -21,6 +21,10 @@ deployments:
     # models of other authors call the tool or write the call there (capture
     # azure/other-model-formats-tool-choice-none).
     toolChoiceNone: false
+  # No request has shown that this model reads a file on Azure.
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   dataHandling:
     processingLocation: US
     # Fireworks AI runs the model, and Microsoft names no audit of it for this deployment and no

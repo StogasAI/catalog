@@ -36,7 +36,7 @@ routes:
     repetitionPenalty: false
     seed: false
     logitBias: false
-  # Native document formats reviewed 2026-10-05: https://platform.claude.com/docs/en/build-with-claude/files
+  # Native document formats reviewed 2026-12-18: https://platform.claude.com/docs/en/build-with-claude/files
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]

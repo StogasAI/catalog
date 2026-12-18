@@ -20,6 +20,10 @@ deployments:
   notes: Grok on Azure applies max_tokens and max_completion_tokens to the answer alone and reasons past them, up to the deployment's output limit, so a request can produce more tokens than its limit.
   capabilities:
     explicitPromptCaching: false
+  # No request has shown that this model reads a file on Azure.
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '2.2'

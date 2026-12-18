@@ -22,6 +22,10 @@ deployments:
   capabilities:
     explicitPromptCaching: false
     toolChoice: false
+  # No request has shown that this model reads a file on Azure.
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '2.3'

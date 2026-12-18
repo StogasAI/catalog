@@ -50,7 +50,7 @@ routes:
       bytes: 39321600
       totalBytes: 67108864
       seconds: 1200
-  # Native document formats reviewed 2026-10-05: https://developers.openai.com/api/docs/guides/file-inputs#supported-file-types
+  # Native document formats reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/file-inputs#supported-file-types
   # Live checks on 2026-11-13 also read text/tab-separated-values, which the page omits.
   documentFormats:
     extensions:

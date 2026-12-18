@@ -16,6 +16,10 @@ deployments:
     # The model calls the tool or writes the call into its text under tool_choice none (capture
     # azure/other-model-formats-tool-choice-none).
     toolChoiceNone: false
+  # No request has shown that this model reads a file on Azure.
+  documentFormats:
+    mediaTypes: []
+    extensions: []
   pricing:
     input_tokens:
       per_mill_tokens: '1.91'

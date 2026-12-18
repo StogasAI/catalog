@@ -37,3 +37,9 @@ routes:
       bytes: 20000000
     audio:
       bytes: 20000000
+  # Azure's GPT models read a PDF in a file part, as OpenAI's do on Chat Completions, although
+  # Microsoft's documentation does not list it (capture azure/chat-completions-files). Its models of
+  # other developers state none.
+  documentFormats:
+    extensions: [.pdf]
+    mediaTypes: [application/pdf]
