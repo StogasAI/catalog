@@ -336,6 +336,20 @@ const gemini: {
 		withoutSampling: gemini4Sampling
 	},
 	{
+		model: 'gemini-helium',
+		frontier: true,
+		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+		global: geminiPrices('1.5', '0.075', '7.5'),
+		regional: geminiPrices('1.65', '0.082', '8.25'),
+		priority: {
+			global: geminiPrices('2.7', '0.135', '13.5'),
+			regional: geminiPrices('2.97', '0.148', '14.85')
+		},
+		requiredAccountOptions: ['verified-enterprise-access'],
+		multiRegions: ['us'],
+		withoutSampling: gemini4Sampling
+	},
+	{
 		model: 'gemini-4-neon',
 		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],

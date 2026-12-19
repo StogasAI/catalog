@@ -150,6 +150,16 @@ const models: (Pick<
 		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
 	},
 	{
+		model: 'gemini-helium',
+		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+		standard: ['1.5', '0.075', '7.5'],
+		flex: ['0.75', '0.0375', '3.75'],
+		priority: ['2.7', '0.135', '13.5'],
+		batch: ['0.75', '0.0375', '3.75'],
+		groundsAtTwoTiers: true,
+		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+	},
+	{
 		model: 'gemini-3.8-flash',
 		efforts: ['low', 'medium', 'high'],
 		standard: ['1.5', '0.15', '7.5'],

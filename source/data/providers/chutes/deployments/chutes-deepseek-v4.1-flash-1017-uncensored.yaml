@@ -5,6 +5,9 @@ deployments:
     model: dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE
     chuteId: a32a5431-77d3-5cf2-96d6-0b30b48f9a40
     gpuCount: 8
+  # Chutes deleted the chute after the drift check of December 18, 2026 and before that of
+  # December 19, so this is the earliest date that cannot stop the record before Chutes did.
+  retirementDate: 2026-12-18
   weightPrecision: fp8
   pricing:
     input_tokens:

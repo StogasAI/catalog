@@ -454,6 +454,9 @@ describe('Azure provider onboarding contract', () => {
 				[...standardNodes, ['standard', 'apac'], ['flex', 'global']],
 				{ pro: false }
 			),
+			...gptTargets('gpt-6.3-astra', '2026-12-11', [...standardNodes, ['standard', 'apac']], {
+				pro: false
+			}),
 			// Azure Government offers the GPT-5.6 models in its own Data Zone.
 			...['gpt-5.6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra'].map((modelId) => ({
 				id: `azure-${modelId}-us-gov`,

@@ -21,6 +21,7 @@ const capabilities = {
 	toolResultDocuments: false
 };
 const chuteIds: Record<string, string> = {
+	'chutes-affine-i-9b': 'b79ce8ea-7824-5e2e-8483-aa82c6d3ee68',
 	'chutes-deepseek-v3.2': '398651e1-5f85-5e50-a513-7c5324e8e839',
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
@@ -44,6 +45,7 @@ const chuteIds: Record<string, string> = {
 	'chutes-qwen4-35b-a3b': 'f4b3e1af-1a2d-5791-b824-9e2432cb6d3e'
 };
 const gpuCounts: Record<string, number> = {
+	'chutes-affine-i-9b': 1,
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
 	'chutes-deepseek-v4.1-flash-1017-uncensored': 8,
@@ -85,6 +87,24 @@ const dataHandling = {
 	isolatedPromptCache: false
 };
 const deployments: ProviderDeploymentContract[] = [
+	deployment(
+		'chutes-affine-i-9b',
+		'affine-i-9b',
+		'affine',
+		'sn120/SN120-I-9B-TEE',
+		262144,
+		262144,
+		'bf16',
+		'0.0306',
+		'0.00306',
+		'0.1223',
+		true,
+		['text', 'image'],
+		'optional',
+		[],
+		null,
+		{}
+	),
 	deployment(
 		'chutes-qwen3.5-27b',
 		'qwen3.5-27b',
@@ -348,8 +368,8 @@ const deployments: ProviderDeploymentContract[] = [
 		1048576,
 		393216,
 		'fp8',
-		'0.35',
-		'0.049',
+		'0.55',
+		'0.077',
 		'1.4',
 		true,
 		['text', 'image'],
@@ -360,24 +380,27 @@ const deployments: ProviderDeploymentContract[] = [
 	),
 	// The models below are other models with their refusals removed by an edit of the weights. Each
 	// is a model of the publisher of the edited weights, whose company no source names.
-	deployment(
-		'chutes-deepseek-v4.1-flash-1017-uncensored',
-		'deepseek-v4.1-flash-1017-uncensored',
-		'dealignai',
-		'dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE',
-		1048576,
-		393216,
-		'fp8',
-		'0.35',
-		'0.049',
-		'1.4',
-		true,
-		['text', 'image'],
-		'optional',
-		['low', 'high', 'max'],
-		null,
-		{}
-	),
+	{
+		...deployment(
+			'chutes-deepseek-v4.1-flash-1017-uncensored',
+			'deepseek-v4.1-flash-1017-uncensored',
+			'dealignai',
+			'dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE',
+			1048576,
+			393216,
+			'fp8',
+			'0.35',
+			'0.049',
+			'1.4',
+			true,
+			['text', 'image'],
+			'optional',
+			['low', 'high', 'max'],
+			null,
+			{}
+		),
+		retirementDate: '2026-12-18'
+	},
 	deployment(
 		'chutes-deepseek-v4.1-flash-1214-uncensored',
 		'deepseek-v4.1-flash-1214-uncensored',
@@ -386,9 +409,9 @@ const deployments: ProviderDeploymentContract[] = [
 		1048576,
 		393216,
 		'fp8',
-		'0.32',
-		'0.0448',
-		'1.28',
+		'0.55',
+		'0.077',
+		'1.4',
 		true,
 		['text', 'image'],
 		'optional',

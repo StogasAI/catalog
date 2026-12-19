@@ -56,7 +56,7 @@ providers:
       routes: [openai-responses]
     - id: gpt-6-cyber-access
       name: GPT-6 Cyber access
-      routes: [openai-chat-completions, openai-responses]
+      routes: [openai-responses]
     # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
     # beyond the eligibility that every region needs. Reviewed 2026-12-04:
     # https://developers.openai.com/api/docs/guides/data-residency

@@ -1,6 +1,7 @@
 {
 	"reviewedAt": "2026-08-31",
 	"authors": {
+		"affine": ["https://huggingface.co/affine-sn120/Affine-I-9B"],
 		"alibaba": [
 			"https://huggingface.co/Qwen",
 			"https://www.alibabacloud.com/help/en/model-studio/qwen3-8-max"

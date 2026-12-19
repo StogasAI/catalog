@@ -1,0 +1,15 @@
+deployments:
+  modelId: affine-i-9b
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: sn120/SN120-I-9B-TEE
+    chuteId: b79ce8ea-7824-5e2e-8483-aa82c6d3ee68
+    gpuCount: 1
+  weightPrecision: bf16
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.0306'
+    cached_input_tokens:
+      per_mill_tokens: '0.00306'
+    output_tokens:
+      per_mill_tokens: '0.1223'

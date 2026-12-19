@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 18, models: 121, providers: 7, routes: 27, deployments: 873 });
+		).toEqual({ authors: 19, models: 123, providers: 7, routes: 27, deployments: 887 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,7 +92,7 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(195);
+		expect(Object.keys(selectors)).toHaveLength(200);
 		expect(selectors).toMatchObject({
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
 			'azure-claude-opus-5-5-v1-anthropic-hosted': 'claude-opus-5-5',
@@ -702,6 +702,10 @@ describe('compiled catalog', () => {
 			'google-cloud-gemini-4-neon-fast-eu',
 			'google-cloud-gemini-4-neon-fast-us',
 			'google-cloud-gemini-4-neon-us',
+			'google-cloud-gemini-helium',
+			'google-cloud-gemini-helium-fast',
+			'google-cloud-gemini-helium-fast-us',
+			'google-cloud-gemini-helium-us',
 			'google-cloud-gpt-6-luna',
 			'google-cloud-gpt-6-luna-us',
 			'google-cloud-gpt-6.1-terra',
@@ -1125,11 +1129,11 @@ describe('compiled catalog', () => {
 		const flash36 = ids(/^google-ai-studio-gemini-3\.6-flash(?:-|$)/, 4);
 		const flash = [...flash36, ...flash38].sort();
 		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time: on Agent
-		// Platform those of Neon and Hydrogen, and on the Gemini API those of every request outside its
-		// Batch API.
+		// Platform those of Neon, Hydrogen and Helium, and on the Gemini API those of every request
+		// outside its Batch API.
 		const writes = ids(
-			/^google-(?:cloud-gemini-4-(?:neon|hydrogen)|ai-studio-gemini-4-[a-z]+)(?:-(?!batch)|$)/,
-			27
+			/^google-(?:cloud-gemini-(?:4-neon|4-hydrogen|helium)|ai-studio-gemini-(?:4-[a-z]+|helium))(?:-(?!batch)|$)/,
+			34
 		);
 		// Google offers legacy zero data retention for Fable through June 30, 2027, so it ends when July
 		// 1 first starts, at UTC+14.

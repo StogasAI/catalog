@@ -1,0 +1,34 @@
+# Agent Platform's global endpoint, which routes to any region with capacity.
+# Standard PayGo prices from the Cloud Billing Catalog (Agent Platform, Gemini Helium Global), reviewed
+# 2026-12-19: https://cloud.google.com/skus and https://cloud.google.com/model-garden/pricing
+# Google serves the model to verified enterprise customers in select regions.
+deployments:
+  modelId: gemini-helium
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream:
+    model: gemini-helium
+    inferenceGeo: global
+  requiredAccountOptions: [verified-enterprise-access]
+  # A Google Frontier Model: Google may keep its prompts and responses in the project for up to 30
+  # days to monitor abuse, under any agreement. Reviewed 2026-12-19:
+  # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+  accountOptions:
+    google-zero-data-retention: false
+  dataHandling:
+    retentionDays: 30
+  # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
+  # Reviewed 2026-12-19: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+  periods:
+    - name: 'Paid cache writes'
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing:
+          cache_write_input_tokens:
+            per_mill_tokens: '1.875'
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.5'
+    cached_input_tokens:
+      per_mill_tokens: '0.075'
+    output_tokens:
+      per_mill_tokens: '7.5'

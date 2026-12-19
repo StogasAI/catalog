@@ -1,0 +1,14 @@
+# Trained from MiMo-V2.6-Distill-Qwen-9B, on the Qwen3.5 architecture. Its card states a context
+# of 262,144 tokens and no output limit of its own. Reviewed 2026-12-19:
+# https://huggingface.co/affine-sn120/Affine-I-9B
+models:
+  authorId: affine
+  name: Affine-I-9B
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/affine-sn120/Affine-I-9B
+  releaseDate: 2026-12-18

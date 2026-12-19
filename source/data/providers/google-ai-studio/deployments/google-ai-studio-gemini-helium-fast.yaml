@@ -1,0 +1,24 @@
+# Priority prices of the paid tier. Reviewed 2026-12-19:
+# https://aistudio.google.com/docs/pricing#gemini-helium
+deployments:
+  modelId: gemini-helium
+  routeIds: [google-ai-studio-generate-content]
+  upstream:
+    model: gemini-helium
+    serviceTier: fast
+  # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
+  # Reviewed 2026-12-19: https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
+  periods:
+    - name: 'Paid cache writes'
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing:
+          cache_write_input_tokens:
+            per_mill_tokens: '3.375'
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2.7'
+    cached_input_tokens:
+      per_mill_tokens: '0.135'
+    output_tokens:
+      per_mill_tokens: '13.5'
