@@ -60,5 +60,6 @@
 		"prettier": "3.9.10",
 		"prettier-plugin-svelte": "4.1.1",
 		"typescript": "6.0.3"
-	}
+	},
+	"trustedDependencies": []
 }
