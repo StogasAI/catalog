@@ -516,6 +516,22 @@ for (const { profile, global, us, ...facts } of [
 		us: kimiPrices('1.848', '0.3432', '2.31', '5.808')
 	},
 	{
+		authorId: 'z-ai',
+		capabilities: unconfirmedCapabilities,
+		contextWindowTokens: 1048576,
+		global: kimiPrices('1.4', '0.26', '1.75', '4.4'),
+		inputModalities: ['text', 'image', 'video'],
+		maxOutputTokens: 131072,
+		modelId: 'glm-5.4',
+		modelReasoningEfforts: ['low', 'high', 'max'],
+		profile: 'zai.glm-5.4',
+		promptCacheMinimumTokens: 1024,
+		// AWS limits GLM 5.4 to eligible customers too, and Z.ai runs it at max without an effort.
+		reasoningDefault: 'max',
+		requiredAccountOptions: ['glm-5.4-access'],
+		us: kimiPrices('1.54', '0.286', '1.925', '4.84')
+	},
+	{
 		authorId: 'spacex',
 		// AWS lists neither explicit caching nor structured outputs for Grok 4.6 on this endpoint,
 		// where the model reasons at low without an effort.
@@ -928,6 +944,14 @@ describe('AWS onboarding contract', () => {
 						id: 'glm-5.3-access',
 						name: 'GLM 5.3 access',
 						retirementDate: '2027-01-30',
+						routes: ['aws-bedrock-chat-completions']
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'glm-5.4-access',
+						name: 'GLM 5.4 access',
 						routes: ['aws-bedrock-chat-completions']
 					}
 				],

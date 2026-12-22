@@ -86,10 +86,14 @@ providers:
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
       routes: [aws-bedrock-messages]
-    # AWS limits GLM 5.3 to eligible customers, who ask their AWS account team. Reviewed
-    # 2026-12-04: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
+    # AWS limits GLM 5.3 and GLM 5.4 to eligible customers, who ask their AWS account team. Reviewed
+    # 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
+    # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html
     - id: glm-5.3-access
       name: GLM 5.3 access
+      routes: [aws-bedrock-chat-completions]
+    - id: glm-5.4-access
+      name: GLM 5.4 access
       routes: [aws-bedrock-chat-completions]
   # Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
   # the account's mode only decides which models answer. A route or deployment states what its

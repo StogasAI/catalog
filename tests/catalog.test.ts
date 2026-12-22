@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 126, providers: 7, routes: 27, deployments: 941 });
+		).toEqual({ authors: 19, models: 127, providers: 7, routes: 27, deployments: 943 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -656,6 +656,8 @@ describe('compiled catalog', () => {
 			'aws-claude-opus-5-6-us-gov',
 			'aws-glm-5.3',
 			'aws-glm-5.3-us',
+			'aws-glm-5.4',
+			'aws-glm-5.4-us',
 			'azure-claude-mythos-5-1-v1-anthropic-hosted',
 			'azure-claude-mythos-5-2-v1-anthropic-hosted',
 			'azure-claude-mythos-5-2-v1-anthropic-hosted-fast',
