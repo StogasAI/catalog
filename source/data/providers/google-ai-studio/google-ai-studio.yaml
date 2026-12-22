@@ -1,9 +1,10 @@
 # The Gemini Developer API, whose keys and billing come from Google AI Studio. It is a provider of
 # its own beside Google Cloud, which runs the same models on Agent Platform, because its terms, its
 # keys, its data handling and its audits all differ, so a policy that allows one never reaches the
-# other. Its terms let a customer use a key only in the customer's own API client and forbid
-# reselling the API, so Stogas serves it in neither way. Reviewed 2026-12-16:
-# https://aistudio.google.com/docs/terms and https://developers.google.com/terms
+# other. Its terms allow a customer's own key in a gateway that names itself to Google, and forbid
+# sublicensing the API. Stogas lists it and serves it in neither way. Reviewed 2026-12-22:
+# https://aistudio.google.com/docs/terms, https://developers.google.com/terms and
+# https://aistudio.google.com/docs/partner-integration
 providers:
   name: Google AI Studio
   websiteUrl: https://aistudio.google.com
