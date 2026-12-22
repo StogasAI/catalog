@@ -12,7 +12,7 @@ package catalog
 // place where it works is a location. A product, such as Bedrock, is a route, and a model brand,
 // such as Qwen, is an author.
 #Company: close({
-	name:                 string & !=""
+	name: string & !=""
 	// The group's own site.
 	websiteUrl:           #WebsiteUrl
 	headquarteredCountry: #CountryCode

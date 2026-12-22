@@ -25,21 +25,21 @@ jobs:
 
   build:
     name: Build Catalog
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: Validate tag
         run: '[[ "$GITHUB_REF" =~ ^refs/tags/catalog-v[1-9][0-9]*$ ]]'
 
       # The build reads only the tagged commit, as GitLab's build of depth 1 does.
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -52,7 +52,7 @@ jobs:
           bun install --frozen-lockfile
           node source/scripts/create-proposal.mjs "${GITHUB_REF_NAME#catalog-v}" "dist/catalog/$GITHUB_REF_NAME"
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: catalog-release-${{ github.ref_name }}
           path: dist/catalog/${{ github.ref_name }}
@@ -62,7 +62,7 @@ jobs:
   # The job that signs the build proof runs no code from the repository or its packages.
   publish:
     name: Publish Draft Release
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs: [ci, build]
     timeout-minutes: 10
     permissions:
@@ -71,7 +71,7 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: catalog-release-${{ github.ref_name }}
           path: dist/catalog/${{ github.ref_name }}
@@ -97,7 +97,7 @@ jobs:
 
       - name: Generate GitHub artifact attestation
         id: attest
-        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           create-storage-record: false
           subject-path: dist/catalog/${{ github.ref_name }}/*

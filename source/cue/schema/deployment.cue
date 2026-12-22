@@ -46,7 +46,7 @@ package catalog
 	// The one version of the model that a customer's Azure deployment runs: a number, which the
 	// deployment ID names as v and the number, or a date, which stands for the model's checkpoint
 	// and so adds nothing to the ID.
-	modelVersion: #AzureModelVersion
+	modelVersion:   #AzureModelVersion
 	deploymentType: #AzureDeploymentType
 	reasoningMode?: "pro"
 	serviceTier?:   "flex" | "fast"
@@ -62,7 +62,7 @@ package catalog
 #AWSUpstream: close({
 	model:         #UpstreamId
 	inferenceGeo?: #InferenceGeography | #AWSRegion
-	regions?: [#AWSRegion, ...#AWSRegion]
+	regions?:      [#AWSRegion, ...#AWSRegion]
 })
 
 #AWSRegion: =~"^[a-z]{2}-[a-z]+-[1-9]$"
@@ -100,15 +100,15 @@ package catalog
 	serviceTier?:      "flex" | "fast" | "ultrafast"
 	inferenceGeo?:     #InferenceGeography | #GoogleRegion | #AWSRegion
 	completionWindow?: "2h" | "8h"
-	regions?: [#AWSRegion, ...#AWSRegion]
-	reasoningMode?: "pro"
-	modelFormat?:   #AzureModelFormat
-	modelVersion?:  #AzureModelVersion
-	deploymentType?: #AzureDeploymentType
+	regions?:          [#AWSRegion, ...#AWSRegion]
+	reasoningMode?:    "pro"
+	modelFormat?:      #AzureModelFormat
+	modelVersion?:     #AzureModelVersion
+	deploymentType?:   #AzureDeploymentType
 })
 
 #Deployment: close({
-	modelId: #Id
+	modelId:  #Id
 	routeIds: [#Id, ...#Id]
 	// Who runs the model, when it is not the company that the deployment's routes name or, where
 	// they name none, the provider's company: the company whose service the provider resells, or
@@ -146,8 +146,8 @@ package catalog
 	contextWindowTokens?: int & >0
 	maxInputTokens?:      int & >0
 	maxOutputTokens?:     int & >0
-	inputModalities?: [#Modality, ...#Modality]
-	outputModalities?: [#Modality, ...#Modality]
+	inputModalities?:     [#Modality, ...#Modality]
+	outputModalities?:    [#Modality, ...#Modality]
 	// The document formats of its routes that the provider reads for this deployment's model,
 	// where it reads fewer, and empty lists where it reads none: Bedrock leaves every document
 	// out of the prompt of a model that runs in the Region of each request.
@@ -159,8 +159,8 @@ package catalog
 	// Whether the deployment always reasons, never reasons or lets the request choose, where
 	// its provider differs from the model's author. No provider gives reasoning to a model that
 	// has none.
-	reasoning?: #Reasoning
-	reasoningEfforts?: [...#ReasoningEffort]
+	reasoning?:          #Reasoning
+	reasoningEfforts?:   [...#ReasoningEffort]
 	reasoningMaxTokens?: null | #ReasoningMaxTokens
 	// What this provider's deployment does without a reasoning control, or null when it is
 	// not stated, where that differs from the model's.
@@ -175,6 +175,6 @@ package catalog
 	// Account options of its provider that do not reach this deployment although they cover
 	// its routes.
 	accountOptions?: close({[#Id]: false})
-	pricing: #DeploymentPricing
-	periods?: [#Period, ...#Period]
+	pricing:         #DeploymentPricing
+	periods?:        [#Period, ...#Period]
 })

@@ -81,14 +81,14 @@ function defaultCuePath() {
 		(process.env.XDG_CACHE_HOME?.trim()
 			? join(process.env.XDG_CACHE_HOME, 'stogas/catalog-tools')
 			: join(homedir(), '.cache/stogas/catalog-tools'));
-	return join(cacheRoot, 'cue/v0.16.1/cue');
+	return join(cacheRoot, 'cue/v0.18.1/cue');
 }
 
 function pinnedCuePath() {
 	for (const path of [defaultCuePath(), Bun.which('cue')]) {
 		if (!path || !existsSync(path)) continue;
 		const result = Bun.spawnSync({ cmd: [path, 'version'], stderr: 'pipe', stdout: 'pipe' });
-		if (result.exitCode === 0 && /^cue version v0\.16\.1$/m.test(result.stdout.toString())) {
+		if (result.exitCode === 0 && /^cue version v0\.18\.1$/m.test(result.stdout.toString())) {
 			return path;
 		}
 	}
@@ -225,7 +225,7 @@ describe('catalog build process boundaries', () => {
 		const root = catalogCopy();
 		const result = runBuild(root, ['--validate-only'], { CUE_BIN: '/bin/true' });
 		expect(result.exitCode).not.toBe(0);
-		expect(result.output).toContain('CUE_BIN must select CUE v0.16.1');
+		expect(result.output).toContain('CUE_BIN must select CUE v0.18.1');
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
@@ -245,7 +245,7 @@ describe('catalog build process boundaries', () => {
 
 		const tools = join(dirname(root), 'stale-cache-tools');
 		const cache = join(tools, 'cache');
-		const cacheBin = join(cache, 'cue/v0.16.1');
+		const cacheBin = join(cache, 'cue/v0.18.1');
 		const pathBin = join(tools, 'path');
 		mkdirSync(cacheBin, { recursive: true });
 		mkdirSync(pathBin);
@@ -289,7 +289,7 @@ exit 1
 			STOGAS_CATALOG_TOOL_CACHE_DIR: cache
 		});
 		expect(result.exitCode).not.toBe(0);
-		expect(result.output).toContain('Installed CUE does not match v0.16.1');
+		expect(result.output).toContain('Installed CUE does not match v0.18.1');
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
@@ -325,7 +325,7 @@ exit 1
 			STOGAS_CATALOG_TOOL_CACHE_DIR: cache
 		});
 		expectBuildSuccess(result);
-		expect(existsSync(join(cache, 'cue/v0.16.1/cue'))).toBe(true);
+		expect(existsSync(join(cache, 'cue/v0.18.1/cue'))).toBe(true);
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 

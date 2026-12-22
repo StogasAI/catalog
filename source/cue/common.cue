@@ -4,12 +4,13 @@ package catalog
 // before a '/' as an author, so IDs and aliases use none of them.
 // Policies accept IDs of at most 128 characters, and the gateway sizes its request logs by that.
 // unknown is the value of a fact that no source states, so no node takes it as its ID.
-#Id:          string & =~"^[a-z0-9][a-z0-9._-]{0,127}$" & !="unknown"
-#Slug:        string & =~"^[a-z0-9][a-z0-9._+-]*$"
-#UpstreamId:  string & !=""
-#Date:        string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-#Timestamp:   string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
-#USD: string & =~"^(0|[1-9][0-9]{0,11})([.][0-9]{0,35}[1-9])?$|^1000000000000$"
+#Id:         string & =~"^[a-z0-9][a-z0-9._-]{0,127}$" & !="unknown"
+#Slug:       string & =~"^[a-z0-9][a-z0-9._+-]*$"
+#UpstreamId: string & !=""
+#Date:       string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+#Timestamp:  string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+#USD:        string & =~"^(0|[1-9][0-9]{0,11})([.][0-9]{0,35}[1-9])?$|^1000000000000$"
+
 // A place that locations lists: an uppercase ISO 3166 code for a country, or for a subdivision
 // after its country's code, or a lowercase name for a region. unknown and none are values, not
 // places.
@@ -19,6 +20,7 @@ package catalog
 
 // One or two plain sentences on one line, at most 300 characters.
 #Sentences: string & =~"^[A-Z][^\\n]{0,298}\\.$"
+
 // What a reader needs to know about a node that would surprise them and that no field can say,
 // such as an account setting that a model needs before it answers. Most nodes have none. Policies
 // never read it, so it never holds a fact that a field can hold.
@@ -28,8 +30,9 @@ package catalog
 #ReasoningEffort: "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
 #Reasoning:       "unsupported" | "optional" | "required"
 #Interface:       "chat_completions" | "responses" | "messages"
+
 // The API that a provider serves at a route. Gemini's is no client API of the gateway.
-#ProviderInterface: #Interface | "generate_content"
+#ProviderInterface:  #Interface | "generate_content"
 #ProcessingLocation: "unknown" | #LocationId
 #StorageLocation:    "none" | #ProcessingLocation
 
@@ -99,7 +102,7 @@ package catalog
 	seconds?:    int & >0
 })
 
-#WeightPrecision:       "fp32" | "bf16" | "fp16" | "fp8" | "fp6" | "fp4" | "nvfp4" | "mxfp4" | "int8" | "int4"
+#WeightPrecision: "fp32" | "bf16" | "fp16" | "fp8" | "fp6" | "fp4" | "nvfp4" | "mxfp4" | "int8" | "int4"
 
 // A dated change to one node, such as a promotion or an announced price change. From start until
 // end, the node states the facts in set in place of its own, in the same form: an object changes
@@ -110,5 +113,5 @@ package catalog
 	name:  string & !=""
 	start: #Timestamp
 	end?:  #Timestamp
-	set: {[string]: _}
+	set:   {[string]: _}
 })

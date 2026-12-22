@@ -5,7 +5,7 @@ package catalog
 // cache write tokens, has more than N thousand tokens. The largest cutoff below
 // the prompt applies.
 #TokenRate: close({
-	per_mill_tokens: #USD
+	per_mill_tokens:                          #USD
 	[=~"^per_mill_context_gt_[1-9][0-9]*k$"]: #USD
 })
 
@@ -49,7 +49,7 @@ package catalog
 // Search models charge for the search that every request makes, so their
 // call meters belong to the deployment.
 #DeploymentPricing: close({
-	#TokenPricing
+	#TokenPricing...
 	openai_chat_completion_search_model_calls?:         #CallRate
 	openai_chat_completion_search_preview_model_calls?: #SearchContextCallRate
 })

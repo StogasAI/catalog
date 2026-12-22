@@ -5,7 +5,7 @@ package catalog
 	// The provider's public page for the platform that serves models: one that a visitor reads
 	// without an account, and the platform's own address where it sells several products.
 	websiteUrl: #WebsiteUrl
-	aliases?: [...#Slug]
+	aliases?:   [...#Slug]
 	// The company that sells access through this provider, which gives its headquarters. It runs
 	// the provider's models unless a route or a deployment names another hosting.
 	companyId: #Id
@@ -16,7 +16,7 @@ package catalog
 	// What an account with the provider can hold that changes how the provider handles its
 	// requests. A credential states which ones its account holds.
 	accountOptions?: [#AccountOption, ...#AccountOption]
-	dataHandling: #ProviderDataHandling
+	dataHandling:    #ProviderDataHandling
 	// The date that the provider names for ending its service. Its routes and
 	// deployments retire then.
 	retirementDate?: #Date
@@ -26,8 +26,8 @@ package catalog
 	// serves in neither way.
 	stogasByok?:    true
 	stogasManaged?: true
-	notes?:           #Note
-	periods?: [#Period, ...#Period]
+	notes?:         #Note
+	periods?:       [#Period, ...#Period]
 })
 
 // An agreement, a setting or an approval of a customer's account with the provider. It changes

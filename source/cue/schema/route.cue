@@ -15,11 +15,11 @@ package catalog
 	parallelFunctionCalling: bool
 	// The model takes OpenAI's custom tools itself and keeps a call's input to the tool's grammar.
 	// Routing sends custom tools and custom calls to no other route.
-	customTools:             bool
-	implicitPromptCaching:   bool
-	explicitPromptCaching:   bool
-	structuredOutputs:       bool
-	systemMessages:          bool
+	customTools:           bool
+	implicitPromptCaching: bool
+	explicitPromptCaching: bool
+	structuredOutputs:     bool
+	systemMessages:        bool
 	// The model calls the tool that tool_choice requires or names.
 	toolChoice: bool
 	// The model calls no tool and writes no call into its text under tool_choice none, also after
@@ -81,7 +81,7 @@ package catalog
 
 	// Content the route carries to the provider. A deployment accepts the
 	// modalities that both its model and the route accept.
-	inputModalities: [#Modality, ...#Modality]
+	inputModalities:  [#Modality, ...#Modality]
 	documentFormats?: #DocumentFormats
 	inputLimits?:     #InputLimits
 	// What the route's API offers and which sampling parameters it takes. Every route states both
@@ -108,5 +108,5 @@ package catalog
 	stogasByok?:    false
 	stogasManaged?: false
 	notes?:         #Note
-	periods?: [#Period, ...#Period]
+	periods?:       [#Period, ...#Period]
 })

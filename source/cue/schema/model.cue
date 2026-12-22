@@ -1,17 +1,17 @@
 package catalog
 
 #Model: close({
-	authorId: #Id
-	name:     string & !=""
-	aliases?: [...#Slug]
+	authorId:  #Id
+	name:      string & !=""
+	aliases?:  [...#Slug]
 	groupIds?: [...#Id]
 	// Maximum active sequence for one generation: provider-counted input plus output.
 	contextWindowTokens: int & >0
 	// Independent input ceiling; omitted when no narrower ceiling is documented.
 	maxInputTokens?: int & >0
 	// Maximum generated output inside contextWindowTokens; it does not extend the window.
-	maxOutputTokens: int & >0
-	inputModalities: [#Modality, ...#Modality]
+	maxOutputTokens:  int & >0
+	inputModalities:  [#Modality, ...#Modality]
 	outputModalities: [#Modality, ...#Modality]
 	// Features the model lacks on every route.
 	capabilities?: #UnsupportedCapabilities
@@ -58,14 +58,14 @@ package catalog
 	accountOptions?: close({[#Id]: bool})
 	// The date of the immutable checkpoint that the model's ID pins, which the owner states or
 	// writes into a dated ID whose date it documents as the snapshot's. Omitted otherwise.
-	snapshot?:    #Date
-	releaseDate:  #Date
+	snapshot?:   #Date
+	releaseDate: #Date
 	// The listed model that this one follows in its line, by the author's version names: the
 	// version before it that the catalog lists. Omitted for the first listed version of a line.
 	succeeds?: #Id
 	// Omitted when the model owner has not disclosed it. When the owner states several, the one for
 	// the data that gives the model its general knowledge, such as the pretraining cutoff.
 	knowledgeCutoff?: #Date
-	notes?: #Note
-	periods?: [#Period, ...#Period]
+	notes?:           #Note
+	periods?:         [#Period, ...#Period]
 })

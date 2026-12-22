@@ -29,7 +29,7 @@ const generatedRoot = join(repositoryRoot, 'generated');
 const rootPath = join(generatedRoot, CATALOG_ROOT);
 const partsRoot = join(generatedRoot, CATALOG_PARTS_DIRECTORY);
 const tempBuildRoot = join(sourceRoot, '.tmp-catalog-build');
-const cueVersion = 'v0.16.1';
+const cueVersion = 'v0.18.1';
 const toolCacheDir = join(resolveToolCacheRoot(), 'cue', cueVersion);
 const cachedCue = join(toolCacheDir, process.platform === 'win32' ? 'cue.exe' : 'cue');
 const canonicalEffortOrder = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];

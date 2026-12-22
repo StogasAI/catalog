@@ -38,19 +38,19 @@ package catalog
 // Whether a customer has signed an agreement is not a fact of the catalog.
 #Certification:
 	"soc2-type2" |
-	"iso-27001" |
-	"iso-27017" |
-	"iso-27018" |
-	"iso-27701" |
-	"iso-42001" |
-	"pci-dss" |
-	"csa-star-level-2" |
-	"hipaa-eligible" |
-	"fedramp-moderate" |
-	"fedramp-high" |
-	"dod-il2" |
-	"dod-il4" |
-	"dod-il5"
+		"iso-27001" |
+		"iso-27017" |
+		"iso-27018" |
+		"iso-27701" |
+		"iso-42001" |
+		"pci-dss" |
+		"csa-star-level-2" |
+		"hipaa-eligible" |
+		"fedramp-moderate" |
+		"fedramp-high" |
+		"dod-il2" |
+		"dod-il4" |
+		"dod-il5"
 
 // A certification that holds for one account only, which an account option grants where the
 // record lists the entry with the suffix -eligible. No record lists one.
@@ -60,21 +60,21 @@ package catalog
 // to operators outside a TEE, and whether requests are encrypted end to end, which is false when
 // omitted.
 #RouteDataHandling: close({
-	#DeploymentDataHandling
+	#DeploymentDataHandling...
 	endToEndEncrypted?: true
 })
 
 // A deployment states only what differs from its routes. A list replaces the parent's whole list, as
 // for a route whose models another company runs under that company's own audits.
 #DeploymentDataHandling: close({
-	processingLocation?: #ProcessingLocation
-	storageLocation?:    #StorageLocation
+	processingLocation?:  #ProcessingLocation
+	storageLocation?:     #StorageLocation
 	retentionDays?:       null | (int & >=0)
 	trainingUse?:         null | bool
 	zeroDataRetention?:   bool
 	tee?:                 bool
 	teeVerified?:         bool
 	isolatedPromptCache?: bool
-	sharedWith?: [...#CompanyRef]
-	certifications?: [...#Certification]
+	sharedWith?:          [...#CompanyRef]
+	certifications?:      [...#Certification]
 })

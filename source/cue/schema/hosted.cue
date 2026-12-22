@@ -23,8 +23,8 @@ package catalog
 	endToEndEncrypted?:  false
 	tee?:                false
 	teeVerified?:        false
-	sharedWith?: [#CompanyRef, ...#CompanyRef]
-	certifications?: [...#Certification]
+	sharedWith?:         [#CompanyRef, ...#CompanyRef]
+	certifications?:     [...#Certification]
 })
 
 #HostedTool: close({
@@ -35,7 +35,7 @@ package catalog
 	// anthropic-beta header names. A request that names another version goes to another
 	// deployment.
 	versions?: [#ClaudeToolVersion, ...#ClaudeToolVersion]
-	pricing?: #HostedToolPricing
+	pricing?:  #HostedToolPricing
 	// Omitted when the tool's processing changes none of the deployment's facts, and always for
 	// mcp: the request names the server, so the build states every fact of it as unknown and
 	// no certification as covering it.
