@@ -1,0 +1,16 @@
+# Batch inference in Europe (London) alone, at the price of a geography, 10 percent over the global
+# profile.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "Batch"), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+deployments:
+  modelId: claude-sonnet-4-6
+  routeIds: [aws-bedrock-batch-messages]
+  upstream:
+    model: anthropic.claude-sonnet-4-6
+    inferenceGeo: eu-west-2
+    regions: [eu-west-2]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.65'
+    output_tokens:
+      per_mill_tokens: '8.25'

@@ -320,6 +320,31 @@ function asAzureClaude(source: Source) {
 	source.graph.deployments['azure-gpt-test'].upstream.modelFormat = 'Anthropic';
 }
 
+/** Amazon Bedrock running the fixture's model in the Regions of an inference geography. */
+function asBedrock(source: Source, inferenceGeo: string, regions?: string[], model = 'gpt-test') {
+	asProvider(source, 'aws', 'amazon', 'Amazon');
+	source.graph.routes['aws-bedrock-chat-completions'] = {
+		...source.graph.routes['openai-responses'],
+		providerId: 'aws',
+		interface: 'chat_completions',
+		acceptedInterfaces: ['chat_completions']
+	};
+	delete source.graph.routes['openai-responses'];
+	source.graph.deployments = {
+		[`aws-gpt-test-${inferenceGeo}`]: {
+			...source.graph.deployments['openai-gpt-test'],
+			routeIds: ['aws-bedrock-chat-completions'],
+			upstream: { model, inferenceGeo, ...(regions && { regions }) }
+		}
+	};
+	source.locations['aws-eu-west-3'] = {
+		name: 'AWS Europe (Paris)',
+		kind: 'cloud_region',
+		provider: 'aws',
+		in: 'FR'
+	};
+}
+
 describe('catalog source compiler invariants', () => {
 	test('rejects invalid IDs in every collection before interpreting their node fields', () => {
 		for (const kind of ['authors', 'groups', 'models', 'providers', 'routes', 'deployments']) {
@@ -3736,6 +3761,18 @@ describe('catalog source compiler invariants', () => {
 			});
 		});
 
+		// AWS keeps a request in its Region for a model without an inference profile, so a deployment
+		// in one Region names that place, and one in several Regions the geography that holds them.
+		test.each([
+			['eu-west-3', ['eu-west-3'], 'aws-eu-west-3'],
+			['eu', ['eu-central-1', 'eu-west-1'], 'eu']
+		])('Bedrock in %s without an inference profile', (geo, regions, processingLocation) => {
+			const source = changed((source) => asBedrock(source, geo, regions));
+			expect(handling(source, `aws-gpt-test-${geo}`, 'aws-bedrock-chat-completions')).toMatchObject(
+				{ processingLocation, storageLocation: 'unknown' }
+			);
+		});
+
 		test('an Azure Data Zone that Microsoft runs keeps processing and storage in its zone', () => {
 			const id = 'azure-gpt-test-eu';
 			expect(
@@ -3810,6 +3847,47 @@ describe('catalog source compiler invariants', () => {
 					source.graph.deployments = { 'azure-gpt-test-instant': deployment };
 				},
 				'azure-gpt-test-instant.dataHandling.retentionDays follows from its upstream fields'
+			]
+		]);
+	});
+
+	describe('rejects contradictory Bedrock Regions', () => {
+		testRejections([
+			[
+				'one Region under the name of its geography',
+				(source: Source) => asBedrock(source, 'eu', ['eu-west-1']),
+				'aws-gpt-test-eu: a deployment in eu-west-1 alone names it as its inferenceGeo'
+			],
+			[
+				'one Region under the name of another',
+				(source: Source) => asBedrock(source, 'eu-west-2', ['eu-west-1']),
+				'aws-gpt-test-eu-west-2: a deployment in eu-west-1 alone names it as its inferenceGeo'
+			],
+			[
+				'several Regions under the name of one',
+				(source: Source) => asBedrock(source, 'eu-west-1', ['eu-central-1', 'eu-west-1']),
+				'aws-gpt-test-eu-west-1: eu-central-1 is not a Region of the eu-west-1 geography'
+			],
+			[
+				'a Region outside the geography of the others',
+				(source: Source) => asBedrock(source, 'eu', ['eu-west-1', 'eu-west-2']),
+				'aws-gpt-test-eu: eu-west-2 is not a Region of the eu geography'
+			],
+			[
+				'a Region listed twice',
+				(source: Source) => asBedrock(source, 'eu', ['eu-west-1', 'eu-west-1']),
+				'aws-gpt-test-eu: list each Region once, in order'
+			],
+			[
+				'an inference profile beside its Regions',
+				(source: Source) =>
+					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1'], 'eu.openai.gpt-test'),
+				'aws-gpt-test-eu: a deployment that lists Regions names no inference profile'
+			],
+			[
+				'one Region without its list',
+				(source: Source) => asBedrock(source, 'eu-west-2'),
+				'aws-gpt-test-eu-west-2: name the eu-west-2 inference profile of the model'
 			]
 		]);
 	});

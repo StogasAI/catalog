@@ -1,0 +1,32 @@
+# Bedrock runs Qwen3 VL 235B A22B Instruct only in the Region of each request, here in Europe
+# (London).
+# Prices from the AWS Price List (AmazonBedrock, Qwen3-VL-235B-A22B-input-tokens and
+# Qwen3-VL-235B-A22B-output-tokens), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region and Chat Completions support from Bedrock's model list and the model card, reviewed
+# 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-vl-235b-a22b.html
+# The comments of aws-qwen3-vl-235b-a22b-instruct-us state the sources of the other facts. AWS
+# refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: qwen3-vl-235b-a22b-instruct
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: qwen.qwen3-vl-235b-a22b
+    inferenceGeo: eu-west-2
+    regions: [eu-west-2]
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    structuredOutputs: false
+    toolResultImages: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.82'
+    output_tokens:
+      per_mill_tokens: '4.12'

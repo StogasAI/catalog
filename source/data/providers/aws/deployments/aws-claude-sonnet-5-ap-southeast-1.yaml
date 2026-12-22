@@ -1,0 +1,25 @@
+# Bedrock keeps a request for Claude Sonnet 5 in Asia Pacific (Singapore) when it names the model
+# without an inference profile, at the price of a geography, 10 percent over the global profile.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Region, Messages API support, limits and retention from Bedrock's model list and the model card,
+# reviewed 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5.html
+deployments:
+  modelId: claude-sonnet-5
+  routeIds: [aws-bedrock-messages]
+  upstream:
+    model: anthropic.claude-sonnet-5
+    inferenceGeo: ap-southeast-1
+    regions: [ap-southeast-1]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2.2'
+    cached_input_tokens:
+      per_mill_tokens: '0.22'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '2.75'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '4.4'
+    output_tokens:
+      per_mill_tokens: '11'

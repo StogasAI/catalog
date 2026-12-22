@@ -1,0 +1,30 @@
+# Bedrock runs Qwen3 Next 80B A3B Instruct only in the Region of each request, here in Asia Pacific
+# (Mumbai).
+# Prices from the AWS Price List (AmazonBedrock, qwen3-next-80b-a3b-input-tokens and
+# qwen3-next-80b-a3b-output-tokens), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region and Chat Completions support from Bedrock's model list and the model card, reviewed
+# 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-next-80b-a3b.html
+# The comments of aws-qwen3-next-80b-a3b-instruct-us state the sources of the other facts. AWS
+# refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: qwen3-next-80b-a3b-instruct
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: qwen.qwen3-next-80b-a3b
+    inferenceGeo: ap-south-1
+    regions: [ap-south-1]
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.18'
+    output_tokens:
+      per_mill_tokens: '1.41'

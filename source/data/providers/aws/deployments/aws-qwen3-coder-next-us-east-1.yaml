@@ -1,4 +1,5 @@
-# Bedrock runs Qwen3 Coder Next only in the Region of each request, in us-east-1, its one US Region.
+# Bedrock runs Qwen3 Coder Next only in the Region of each request, here in US East (N. Virginia),
+# its one US Region.
 # Prices from the AWS Price List (AmazonBedrock, qwen.qwen3-coder-next-input-tokens and
 # qwen.qwen3-coder-next-output-tokens), reviewed 2026-12-04:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
@@ -11,7 +12,7 @@ deployments:
   routeIds: [aws-bedrock-chat-completions]
   upstream:
     model: qwen.qwen3-coder-next
-    inferenceGeo: us
+    inferenceGeo: us-east-1
     regions: [us-east-1]
   # No page states these. Bedrock cached no prompt and left every document out of the prompt
   # for the five models that it runs the same way, and refused logit_bias for three of them

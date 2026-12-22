@@ -1,6 +1,12 @@
 [
 	{
 		"kind": "deployment",
+		"name": "aws-qwen3-coder-next-us",
+		"lastRelease": 78,
+		"reason": "A deployment that runs in one Region alone is named after it: aws-qwen3-coder-next-us-east-1."
+	},
+	{
+		"kind": "deployment",
 		"name": "azure-claude-fable-5-1-anthropic-hosted",
 		"lastRelease": 78,
 		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-claude-fable-5-1-v1-anthropic-hosted."

@@ -1,0 +1,29 @@
+# Bedrock runs MiniMax M2.5 only in the Region of each request, here in Asia Pacific (Tokyo).
+# Prices from the AWS Price List (AmazonBedrock, minimax.minimax-m2.5-input-tokens and
+# minimax.minimax-m2.5-output-tokens), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region and Chat Completions support from Bedrock's model list and the model card, reviewed
+# 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2-5.html
+# The comments of aws-minimax-m2.5-us state the sources of the other facts. AWS refuses every model
+# call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: minimax-m2.5
+  routeIds: [aws-bedrock-chat-completions]
+  upstream:
+    model: minimax.minimax-m2.5
+    inferenceGeo: ap-northeast-1
+    regions: [ap-northeast-1]
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.36'
+    output_tokens:
+      per_mill_tokens: '1.44'

@@ -280,9 +280,10 @@ function fileOwnedNodeBody(path, source) {
 // it reads deployments in batches of this many.
 const CUE_DEPLOYMENT_BATCH = 1000;
 
-// The geography of each AWS commercial Region that a Bedrock deployment can list: the Regions whose
-// inference profiles keep inference in their geography, which the gateway also uses only there.
-// Opt-in Regions and those that add their own country to a profile, such as London, are left out.
+// The geography of each AWS commercial Region that a Bedrock deployment can list beside others: the
+// Regions whose inference profiles keep inference in their geography, which the gateway also uses
+// only there. Opt-in Regions and those that add their own country to a profile, such as London,
+// are left out.
 const AWS_REGION_GEOGRAPHY = {
 	'ap-northeast-1': 'jp',
 	'ap-northeast-3': 'jp',
@@ -361,11 +362,16 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		selected.storageLocation = OPENAI_RESIDENCY_LOCATIONS[geo];
 		return selected;
 	}
+	// Bedrock keeps a request that names no inference profile in the Region that it goes to.
+	// Reviewed 2026-12-22 on the card of each such model, as
+	// https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
 	if (geo !== undefined)
 		selected.processingLocation =
 			providerId === 'google-cloud' && Object.hasOwn(GOOGLE_REGION_PROCESSING, geo)
 				? GOOGLE_REGION_PROCESSING[geo]
-				: INFERENCE_GEO_PROCESSING[geo];
+				: upstream.regions?.length === 1
+					? `${providerId}-${geo}`
+					: INFERENCE_GEO_PROCESSING[geo];
 	// Google offers Flex PayGo as a Pre-GA Offering, to which no data processing terms apply, so
 	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
 	// where it keeps data. Google's documentation still says that it trains on no data of a model
@@ -2717,9 +2723,11 @@ function compileGraph(source, places, companies, before) {
 			providerId === 'anthropic' ||
 			(cloud && model.authorId === 'anthropic') ||
 			(providerId === 'azure' && deployment.upstream.modelFormat === 'Anthropic');
-		// Bedrock serves a model through inference profiles, whose IDs name the geography and then
+		// Bedrock runs a model through an inference profile, whose ID names the geography and then
 		// the model, whose own ID starts with anthropic for Claude, or in the Region of each request,
-		// by the model's own ID, at the prices of the Regions that the deployment lists.
+		// by the model's own ID, at the prices of the Regions that the deployment lists. Those are
+		// the Regions of one geography that share a price, or one Region, which it then names in
+		// place of the geography.
 		const { inferenceGeo, model: upstreamModel, regions } = deployment.upstream;
 		if (providerId === 'aws' && hosting === providerCompany && regions === undefined) {
 			if (!upstreamModel.startsWith(`${inferenceGeo}.${anthropicWire ? 'anthropic.' : ''}`)) {
@@ -2728,13 +2736,20 @@ function compileGraph(source, places, companies, before) {
 		} else if (regions !== undefined) {
 			if (upstreamModel.startsWith(`${inferenceGeo}.`)) {
 				throw new Error(
-					`${deploymentId}: a model that runs in its Region names no inference profile`
+					`${deploymentId}: a deployment that lists Regions names no inference profile`
 				);
 			}
 			if (regions.some((region, index) => index > 0 && regions[index - 1] >= region)) {
 				throw new Error(`${deploymentId}: list each Region once, in order`);
 			}
-			const outside = regions.find((region) => AWS_REGION_GEOGRAPHY[region] !== inferenceGeo);
+			if (regions.length === 1 && regions[0] !== inferenceGeo) {
+				throw new Error(
+					`${deploymentId}: a deployment in ${regions[0]} alone names it as its inferenceGeo`
+				);
+			}
+			const outside =
+				regions.length > 1 &&
+				regions.find((region) => AWS_REGION_GEOGRAPHY[region] !== inferenceGeo);
 			if (outside) {
 				throw new Error(
 					`${deploymentId}: ${outside} is not a Region of the ${inferenceGeo} geography`
@@ -2858,8 +2873,8 @@ function compileGraph(source, places, companies, before) {
 		// The ID names the provider and model, then each fact that sets the deployment apart from the
 		// provider's own standard one: the model's numbered Azure version, who runs it when not the
 		// provider's company, its reasoning mode, its tier or batch API, its background completion
-		// window, and the geography, Azure data zone or Azure geography where it runs. A dated Azure
-		// version stands for the model's checkpoint, so two of one model would share an ID.
+		// window, and the geography, region, Azure data zone or Azure geography where it runs. A dated
+		// Azure version stands for the model's checkpoint, so two of one model would share an ID.
 		const { completionWindow, deploymentType, modelVersion, reasoningMode, serviceTier } =
 			deployment.upstream;
 		const expectedId = [

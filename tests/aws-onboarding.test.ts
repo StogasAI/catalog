@@ -176,6 +176,22 @@ const geographies: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES)
 	'claude-sonnet-5-6': ['in']
 };
 
+// The Regions that run a model by its own ID, without a profile, and keep the request there. Each
+// costs what the US profile does.
+const ownRegions: Partial<Record<ClaudeModelId, string[]>> = {
+	'claude-haiku-5-5': ['eu-west-2'],
+	'claude-opus-5': ['ap-northeast-2'],
+	'claude-opus-5-5': ['ap-northeast-2', 'eu-west-2'],
+	'claude-sonnet-4-6': ['eu-west-2'],
+	'claude-sonnet-5': ['ap-northeast-2', 'ap-southeast-1', 'eu-west-2'],
+	'claude-sonnet-5-5': ['eu-west-2']
+};
+const inOneRegion = (region: string, model: string) => ({
+	inferenceGeo: region,
+	model,
+	regions: [region]
+});
+
 // The models of the AWS GovCloud (US) profile, which costs 20 percent more than the global one.
 // Stogas serves none of them, because the GovCloud Regions take only their own partition's accounts.
 const govCloud: ClaudeModelId[] = [
@@ -221,7 +237,7 @@ const review = (storageLocation: string) => ({
 function deployment(
 	id: string,
 	model: ClaudeModelId,
-	upstream: Record<string, string>,
+	upstream: Record<string, string | string[]>,
 	dataHandling: Partial<DataHandlingContract>,
 	pricing: Prices
 ): ProviderDeploymentContract {
@@ -285,6 +301,15 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 				),
 				...cached
 			})),
+			...(ownRegions[model] ?? []).map((region) =>
+				deployment(
+					`aws-${model}-${region}`,
+					model,
+					inOneRegion(region, profile),
+					{ processingLocation: `aws-${region}` },
+					us
+				)
+			),
 			...(govCloud.includes(model)
 				? [
 						{
@@ -308,14 +333,15 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 		];
 	}
 );
-// Bedrock's batch inference, through the same profiles, for the models that AWS prices it for: input
-// and output tokens only, at half of each profile's price, since batch jobs cache no prompts. The
-// customer's S3 buckets hold the requests and results, so where and for how long is unknown.
-const batch: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES | 'us' | 'us-gov')[]>> = {
+// Bedrock's batch inference, through the same profiles and Regions, for the models that AWS prices
+// it for: input and output tokens only, at half of each one's price, since batch jobs cache no
+// prompts. The customer's S3 buckets hold the requests and results, so where and for how long is
+// unknown.
+const batch: Partial<Record<ClaudeModelId, string[]>> = {
 	'claude-haiku-4-5': ['au', 'eu', 'in', 'jp', 'us'],
-	'claude-opus-5': ['au', 'eu', 'in', 'us', 'us-gov'],
+	'claude-opus-5': ['ap-northeast-2', 'au', 'eu', 'in', 'us', 'us-gov'],
 	'claude-opus-5-6': ['us', 'us-gov'],
-	'claude-sonnet-4-6': ['au', 'eu', 'jp', 'us'],
+	'claude-sonnet-4-6': ['au', 'eu', 'eu-west-2', 'jp', 'us'],
 	'claude-sonnet-5-6': ['in', 'us', 'us-gov']
 };
 const half = (prices: Prices) =>
@@ -328,14 +354,17 @@ const half = (prices: Prices) =>
 for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]) {
 	const { profile, global, us } = bedrock[model]!;
 	for (const geo of ['global', ...geos]) {
-		const place = geo.startsWith('us')
-			? 'US'
-			: GEOGRAPHY_PLACES[geo as keyof typeof GEOGRAPHY_PLACES];
+		const alone = ownRegions[model]?.includes(geo);
+		const place = alone
+			? `aws-${geo}`
+			: geo.startsWith('us')
+				? 'US'
+				: GEOGRAPHY_PLACES[geo as keyof typeof GEOGRAPHY_PLACES];
 		deployments.push({
 			...deployment(
 				`aws-${model}-batch${geo === 'global' ? '' : `-${geo}`}`,
 				model,
-				{ inferenceGeo: geo, model: `${geo}.${profile}` },
+				alone ? inOneRegion(geo, profile) : { inferenceGeo: geo, model: `${geo}.${profile}` },
 				{
 					...(geo === 'us-gov' ? { certifications: claudeGovCloudCertifications(model) } : {}),
 					...(place ? { processingLocation: place } : {}),
@@ -580,9 +609,11 @@ for (const { profile, global, us, ...facts } of [
 	}
 }
 // Models that Bedrock runs only in the Region of each request, by their own IDs, at the same prices
-// in each US Region where it runs them. Bedrock caches none of their prompts, leaves every document
-// out of them and refuses an image in a tool message.
+// in each US Region where it runs them and mostly at a price of its own in each other Region.
+// Bedrock caches none of their prompts, leaves every document out of them and refuses an image in a
+// tool message.
 const usRegions = ['us-east-1', 'us-east-2', 'us-west-2'];
+const euRegions = ['eu-central-1', 'eu-north-1', 'eu-west-1'];
 const govCloudInRegion = new Set([
 	'gpt-oss-120b',
 	'gpt-oss-20b',
@@ -614,6 +645,16 @@ for (const expected of [
 			toolChoice: false
 		},
 		contextWindowTokens: 131072,
+		elsewhere: [
+			['ap-northeast-1', '0.18', '0.73'],
+			['ap-south-1', '0.18', '0.71'],
+			['ap-southeast-2', '0.1545', '0.618'],
+			['eu-central-1', '0.2', '0.79'],
+			['eu-north-1', '0.15', '0.6'],
+			['eu-west-1', '0.18', '0.7'],
+			['eu-west-2', '0.23', '0.93'],
+			['sa-east-1', '0.18', '0.73']
+		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-120b',
 		modelReasoning: 'required',
@@ -626,6 +667,14 @@ for (const expected of [
 		...switched,
 		authorId: 'deepseek',
 		contextWindowTokens: 131072,
+		elsewhere: [
+			['ap-northeast-1', '0.74', '2.22'],
+			['ap-south-1', '0.74', '2.22'],
+			['ap-southeast-2', '0.64', '1.91'],
+			['eu-north-1', '0.74', '2.22'],
+			['eu-west-2', '0.961', '2.8675'],
+			['sa-east-1', '0.74', '2.22']
+		],
 		maxOutputTokens: 131072,
 		modelId: 'deepseek-v3.2',
 		pricing: tokens('0.62', '1.85'),
@@ -636,6 +685,16 @@ for (const expected of [
 		authorId: 'alibaba',
 		// Bedrock serves the model's native window.
 		contextWindowTokens: 32768,
+		elsewhere: [
+			['ap-northeast-1', '0.18', '0.73'],
+			['ap-south-1', '0.18', '0.71'],
+			['ap-southeast-2', '0.1545', '0.618'],
+			['eu-central-1', '0.2', '0.79'],
+			['eu-north-1', '0.15', '0.6'],
+			['eu-west-1', '0.18', '0.7'],
+			['eu-west-2', '0.23', '0.93'],
+			['sa-east-1', '0.18', '0.73']
+		],
 		maxOutputTokens: 32768,
 		modelContextWindowTokens: 131072,
 		modelId: 'qwen3-32b',
@@ -647,6 +706,14 @@ for (const expected of [
 		...switched,
 		authorId: 'nvidia',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.18', '0.78'],
+			['ap-south-1', '0.18', '0.78'],
+			['ap-southeast-2', '0.15', '0.67'],
+			['eu', '0.18', '0.78'],
+			['eu-west-2', '0.23', '1.01'],
+			['sa-east-1', '0.18', '0.78']
+		],
 		maxOutputTokens: 262144,
 		modelContextWindowTokens: 1048576,
 		modelId: 'nemotron-3-super',
@@ -656,6 +723,12 @@ for (const expected of [
 	{
 		authorId: 'mistral-ai',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.61', '1.82'],
+			['ap-south-1', '0.59', '1.76'],
+			['ap-southeast-2', '0.515', '1.545'],
+			['sa-east-1', '0.61', '1.82']
+		],
 		inputModalities: ['text', 'image'],
 		maxOutputTokens: 262144,
 		modelId: 'mistral-large-2512',
@@ -667,6 +740,16 @@ for (const expected of [
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
+		elsewhere: [
+			['ap-northeast-1', '0.08', '0.36'],
+			['ap-south-1', '0.08', '0.35'],
+			['ap-southeast-2', '0.0721', '0.309'],
+			['eu-central-1', '0.09', '0.4'],
+			['eu-north-1', '0.07', '0.3'],
+			['eu-west-1', '0.08', '0.35'],
+			['eu-west-2', '0.11', '0.47'],
+			['sa-east-1', '0.08', '0.36']
+		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-20b',
 		modelReasoning: 'required',
@@ -679,6 +762,14 @@ for (const expected of [
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
+		elsewhere: [
+			['ap-northeast-1', '0.18', '0.73'],
+			['ap-south-1', '0.18', '0.71'],
+			['ap-southeast-2', '0.1545', '0.618'],
+			['eu-west-1', '0.18', '0.7'],
+			['eu-west-2', '0.23', '0.93'],
+			['sa-east-1', '0.18', '0.73']
+		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-safeguard-120b',
 		modelReasoning: 'required',
@@ -691,6 +782,14 @@ for (const expected of [
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
+		elsewhere: [
+			['ap-northeast-1', '0.08', '0.24'],
+			['ap-south-1', '0.08', '0.24'],
+			['ap-southeast-2', '0.0721', '0.206'],
+			['eu-west-1', '0.08', '0.23'],
+			['eu-west-2', '0.11', '0.31'],
+			['sa-east-1', '0.08', '0.24']
+		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-safeguard-20b',
 		modelReasoning: 'required',
@@ -714,6 +813,14 @@ for (const expected of [
 	{
 		authorId: 'minimax',
 		contextWindowTokens: 196608,
+		elsewhere: [
+			['ap-northeast-1', '0.36', '1.44'],
+			['ap-south-1', '0.36', '1.44'],
+			['ap-southeast-2', '0.31', '1.24'],
+			['eu', '0.36', '1.44'],
+			['eu-west-2', '0.47', '1.86'],
+			['sa-east-1', '0.36', '1.44']
+		],
 		maxOutputTokens: 196608,
 		modelId: 'minimax-m2.5',
 		modelReasoning: 'required',
@@ -764,6 +871,14 @@ for (const expected of [
 		...switched,
 		authorId: 'nvidia',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.07', '0.29'],
+			['ap-south-1', '0.07', '0.28'],
+			['ap-southeast-2', '0.0618', '0.2472'],
+			['eu-west-1', '0.07', '0.28'],
+			['eu-west-2', '0.09', '0.37'],
+			['sa-east-1', '0.07', '0.29']
+		],
 		maxOutputTokens: 262144,
 		modelContextWindowTokens: 1048576,
 		modelId: 'nemotron-3-nano-30b',
@@ -774,6 +889,14 @@ for (const expected of [
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.27', '1.06'],
+			['ap-south-1', '0.26', '1.04'],
+			['ap-southeast-2', '0.2266', '0.9064'],
+			['eu-central-1', '0.29', '1.16'],
+			['eu-north-1', '0.22', '0.88'],
+			['eu-west-2', '0.34', '1.37']
+		],
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-235b-a22b-instruct-2507',
 		pricing: tokens('0.22', '0.88'),
@@ -784,6 +907,10 @@ for (const expected of [
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-southeast-2', '0.52', '1.24'],
+			['eu-west-2', '0.78', '1.86']
+		],
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-coder-next',
 		pricing: tokens('0.5', '1.2'),
@@ -794,6 +921,14 @@ for (const expected of [
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.18', '1.45'],
+			['ap-south-1', '0.18', '1.41'],
+			['ap-southeast-2', '0.1545', '1.236'],
+			['eu-west-1', '0.18', '1.41'],
+			['eu-west-2', '0.23', '1.86'],
+			['sa-east-1', '0.18', '1.45']
+		],
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-next-80b-a3b-instruct',
 		pricing: tokens('0.15', '1.2'),
@@ -804,6 +939,14 @@ for (const expected of [
 		authorId: 'alibaba',
 		capabilities: { ...inRegionCapabilities, structuredOutputs: false },
 		contextWindowTokens: 262144,
+		elsewhere: [
+			['ap-northeast-1', '0.64', '3.22'],
+			['ap-south-1', '0.62', '3.13'],
+			['ap-southeast-2', '0.5459', '2.7398'],
+			['eu-west-1', '0.62', '3.12'],
+			['eu-west-2', '0.82', '4.12'],
+			['sa-east-1', '0.64', '3.22']
+		],
 		inputModalities: ['text', 'image', 'video'],
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-vl-235b-a22b-instruct',
@@ -823,21 +966,41 @@ for (const expected of [
 		withoutSampling: ['logitBias']
 	}
 ] as const) {
-	const { upstream, regions, ...facts } = { regions: usRegions, ...expected };
-	const record = {
+	const { elsewhere, regions, upstream, ...facts } = {
+		elsewhere: [] as readonly (readonly [string, string, string])[],
+		regions: usRegions as readonly string[],
+		...expected
+	};
+	// A deployment names the geography of its Regions, or the one Region where it runs.
+	const inRegion = (
+		place: string,
+		regions: readonly string[],
+		pricing: ReturnType<typeof tokens>
+	) => ({
 		capabilities: inRegionCapabilities,
-		dataHandling: { ...providerHandling, ...chatHandling, processingLocation: 'US' },
+		dataHandling: {
+			...providerHandling,
+			...chatHandling,
+			processingLocation: { eu: 'eu', us: 'US' }[place] ?? `aws-${place}`
+		},
 		documentFormats: { extensions: [], mediaTypes: [] },
 		hosting: 'amazon',
-		id: `aws-${expected.modelId}-us`,
+		id: `aws-${expected.modelId}-${place}`,
 		inputModalities: ['text'],
 		outputModalities: ['text'],
 		retirementDate: null,
 		routeIds: ['aws-bedrock-chat-completions'],
 		...facts,
-		upstream: { inferenceGeo: 'us', model: upstream, regions, serviceTier: 'standard' }
-	};
-	deployments.push(record);
+		pricing,
+		upstream: { inferenceGeo: place, model: upstream, regions, serviceTier: 'standard' }
+	});
+	const record = inRegion(regions.length > 1 ? 'us' : regions[0]!, regions, expected.pricing);
+	deployments.push(
+		record,
+		...elsewhere.map(([place, input, output]) =>
+			inRegion(place, place === 'eu' ? euRegions : [place], tokens(input, output))
+		)
+	);
 	// GovCloud's profile of the model, at 20 percent over the US price, which Stogas does not serve.
 	if (govCloudInRegion.has(expected.modelId))
 		deployments.push({
