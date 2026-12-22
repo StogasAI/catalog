@@ -10,7 +10,7 @@
 # names Amazon Bedrock in its DoD Impact Level 2 authorization of these Regions. Its other audits
 # name the service without naming these Regions. Certifications reviewed 2026-12-05:
 # https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/ and
-# https://aws.amazon.com/compliance/services-in-scope/DoD_CC_SRG/
+# https://aws.amazon.com/compliance/services-in-scope/DoD/
 deployments:
   modelId: claude-opus-5-5
   routeIds: [aws-bedrock-messages]

@@ -9,8 +9,6 @@ deployments:
     model: gemini-4-argon
     inferenceGeo: us
     serviceTier: fast
-  # Google bills the full price and gives half of the net spend back later as credits, through
-  # November 30, 2026, Pacific time, so the deployment states the price that Google bills.
   pricing:
     input_tokens:
       per_mill_tokens: '7.92'

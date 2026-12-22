@@ -68,7 +68,9 @@ providers:
   # OpenAI's trust portal names the API Platform in its SOC 2 Type 2 report and in its ISO/IEC 27001
   # certificate, which includes the 27017 and 27018 controls and 27701. It lists ISO/IEC 42001 and
   # CSA STAR without naming a product, and CSA STAR as a self-assessment, so neither is listed.
-  # Certifications reviewed 2026-11-17: https://trust.openai.com
+  # Its FedRAMP 20x Moderate authorization covers separate organizations at gov.api.openai.com, to
+  # which no route here sends. Certifications reviewed 2026-12-22: https://trust.openai.com and
+  # https://help.openai.com/en/articles/20001070-chatgpt-enterprise-and-api-platform-for-fedramp
   dataHandling:
     processingLocation: world
     storageLocation: unknown
