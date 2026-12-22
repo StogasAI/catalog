@@ -22,6 +22,10 @@ package catalog
 	// Completions, which lacks max. It applies on routes that serve only that
 	// interface, because they send requests to the provider unchanged.
 	reasoningEffortsByInterface?: close({[#Interface]: [#ReasoningEffort, ...#ReasoningEffort]})
+	// Effort levels that the model lacks and that its author's API or tools run as another of its
+	// levels, or as no reasoning, each with what it runs as. Stated only where that is not the
+	// nearest level that the model has, the higher one of two that are equally near.
+	reasoningEffortAliases?: close({[#ReasoningEffort]: "none" | #ReasoningEffort})
 	// Omitted when the model accepts no reasoning token budget.
 	reasoningMaxTokens?: #ReasoningMaxTokens
 	// Omitted when the author does not state what the model does without a reasoning control.

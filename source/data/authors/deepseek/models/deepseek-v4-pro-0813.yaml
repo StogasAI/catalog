@@ -13,6 +13,10 @@ models:
   outputModalities: [text]
   reasoning: optional
   reasoningEfforts: [low, high, max]
+  # DeepSeek runs xhigh as high. Reviewed 2026-12-22:
+  # https://api-docs.deepseek.com/guides/thinking_mode
+  reasoningEffortAliases:
+    xhigh: high
   openWeights: true
   weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813
   snapshot: 2026-08-13

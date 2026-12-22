@@ -9,6 +9,10 @@ models:
   outputModalities: [text]
   reasoning: optional
   reasoningEfforts: [low, medium, high, max]
+  # Claude Code runs xhigh as high on this model. Reviewed 2026-12-22:
+  # https://code.claude.com/docs/en/model-config
+  reasoningEffortAliases:
+    xhigh: high
   reasoningMaxTokens:
     minimum: 1024
     maximum: 127999

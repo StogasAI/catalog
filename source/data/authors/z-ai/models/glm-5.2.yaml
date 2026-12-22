@@ -8,6 +8,10 @@ models:
   outputModalities: [text]
   reasoning: optional
   reasoningEfforts: [high, max]
+  # Z.ai stops this model's thinking at minimal. Reviewed 2026-12-22:
+  # https://docs.z.ai/guides/capabilities/thinking
+  reasoningEffortAliases:
+    minimal: none
   openWeights: true
   weightsUrl: https://huggingface.co/zai-org/GLM-5.2
   releaseDate: 2026-06-16

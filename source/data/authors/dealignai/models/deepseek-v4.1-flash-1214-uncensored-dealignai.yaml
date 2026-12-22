@@ -9,6 +9,10 @@ models:
   outputModalities: [text]
   reasoning: optional
   reasoningEfforts: [low, high, max]
+  # DeepSeek runs xhigh as high. Reviewed 2026-12-22:
+  # https://api-docs.deepseek.com/guides/thinking_mode
+  reasoningEffortAliases:
+    xhigh: high
   openWeights: true
   weightsUrl: https://huggingface.co/dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED
   refusalsRemoved: true

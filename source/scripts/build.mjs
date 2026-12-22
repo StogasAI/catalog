@@ -812,6 +812,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					reasoning: model.reasoning,
 					reasoningEfforts: [...(model.reasoningEfforts ?? [])],
 					reasoningEffortsByInterface: model.reasoningEffortsByInterface ?? {},
+					reasoningEffortAliases: model.reasoningEffortAliases ?? {},
 					reasoningMaxTokens: model.reasoningMaxTokens ?? null,
 					reasoningDefault: model.reasoningDefault ?? null,
 					sampling: model.sampling ?? {},
@@ -2449,6 +2450,21 @@ function compileGraph(source, places, companies, before) {
 			}
 			if (same(efforts, model.reasoningEfforts)) {
 				throw new Error(`${owner} redundantly repeats reasoningEfforts`);
+			}
+		}
+		for (const [alias, effort] of Object.entries(model.reasoningEffortAliases)) {
+			const owner = `${modelId}: reasoningEffortAliases.${alias}`;
+			if (!canonicalEffortRanks.has(alias) || model.reasoningEfforts.includes(alias)) {
+				throw new Error(`${owner} must be an effort level that the model lacks`);
+			}
+			if (
+				effort === 'none'
+					? model.reasoning !== 'optional'
+					: !model.reasoningEfforts.includes(effort)
+			) {
+				throw new Error(
+					`${owner} must be one of the model's levels, or none where it can stop reasoning`
+				);
 			}
 		}
 		validateReasoningDefault(

@@ -25,7 +25,7 @@ export const claudeModels = {
 	),
 	'claude-opus-4-5': model(200_000, 64_000, 'optional', ['low', 'medium', 'high'], 63_999),
 	'claude-sonnet-5-6': model(1_000_000, 128_000, 'required', efforts),
-	'claude-sonnet-5-5': model(1_000_000, 128_000, 'required', efforts),
+	'claude-sonnet-5-5': model(1_000_000, 128_000, 'optional', efforts),
 	'claude-sonnet-5': model(1_000_000, 128_000, 'optional', efforts),
 	'claude-sonnet-4-6': model(
 		1_000_000,

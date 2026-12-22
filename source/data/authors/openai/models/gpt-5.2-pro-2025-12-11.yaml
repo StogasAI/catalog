@@ -16,6 +16,9 @@ models:
     structuredOutputs: false
   reasoning: required
   reasoningEfforts: [medium, high, xhigh]
+  # A reply of OpenAI's API names this effort where its request sets none. Reviewed 2026-12-22:
+  # https://developers.openai.com/api/docs/guides/reasoning
+  reasoningDefault: medium
   openWeights: false
   # OpenAI takes these only at reasoning effort none, which this model lacks, on Azure too.
   # Reviewed 2026-11-18: https://developers.openai.com/api/docs/guides/latest-model

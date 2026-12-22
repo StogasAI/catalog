@@ -2095,6 +2095,31 @@ describe('catalog source compiler invariants', () => {
 						reasoningEffortsByInterface: { responses: ['low', 'high'] }
 					}),
 				'reasoningEffortsByInterface.responses redundantly repeats reasoningEfforts'
+			],
+			[
+				'effort alias for a level that the model has',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						reasoningEffortAliases: { low: 'high' }
+					}),
+				'gpt-test: reasoningEffortAliases.low must be an effort level that the model lacks'
+			],
+			[
+				'effort alias of a level that the model lacks',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						reasoningEffortAliases: { max: 'xhigh' }
+					}),
+				"gpt-test: reasoningEffortAliases.max must be one of the model's levels"
+			],
+			[
+				'effort alias that stops a model which always reasons',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						reasoning: 'required',
+						reasoningEffortAliases: { minimal: 'none' }
+					}),
+				"gpt-test: reasoningEffortAliases.minimal must be one of the model's levels"
 			]
 		]);
 
