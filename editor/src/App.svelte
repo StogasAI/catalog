@@ -323,7 +323,7 @@
 				<div class="segmented theme-switch" role="group" aria-label="Theme">
 					<button
 						type="button"
-						class:active={uiTheme === 'dark'}
+						class={{ active: uiTheme === 'dark' }}
 						aria-pressed={uiTheme === 'dark'}
 						onclick={() => setTheme('dark')}
 					>
@@ -331,7 +331,7 @@
 					</button>
 					<button
 						type="button"
-						class:active={uiTheme === 'light'}
+						class={{ active: uiTheme === 'light' }}
 						aria-pressed={uiTheme === 'light'}
 						onclick={() => setTheme('light')}
 					>
@@ -387,8 +387,7 @@
 		</div>
 		<div class="graph-status">
 			{#if buildStatus}<p
-					class="status"
-					class:error={buildFailed}
+					class={['status', { error: buildFailed }]}
 					role={buildFailed ? 'alert' : 'status'}
 				>
 					{buildStatus}
