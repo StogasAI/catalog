@@ -1,6 +1,9 @@
 models:
   authorId: deepseek
   name: DeepSeek V4 Pro 0813
+  # DeepSeek's API serves this checkpoint as deepseek-v4-pro, while the weights repository of that
+  # name holds the one of April, so the name is no alias of either. Reviewed 2026-12-22:
+  # https://api-docs.deepseek.com/updates/
   groupIds: [deepseek-v4-pro]
   contextWindowTokens: 1048576
   # DeepSeek's API reference caps output at 384K (393216). Reviewed 2026-11-09:
@@ -14,4 +17,4 @@ models:
   weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro-0813
   snapshot: 2026-08-13
   releaseDate: 2026-08-13
-  succeeds: deepseek-v4-pro
+  succeeds: deepseek-v4-pro-0423

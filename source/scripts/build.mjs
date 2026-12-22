@@ -636,6 +636,38 @@ function isModelAlias(modelId, model, alias, authorNames) {
 	);
 }
 
+// The date that ends the ID of a model whose name its author has given to several checkpoints.
+const checkpointDate = /-(\d{4}|\d{8}|\d{4}-\d{2}-\d{2})$/u;
+
+/**
+ * A model is one checkpoint. Once its author has given one name to several, each record ends its
+ * ID with its own date, and each deployment names the checkpoint in what it calls, because a
+ * provider can move a name without a date to another one.
+ */
+function validateCheckpoints(graph) {
+	const named = Map.groupBy(Object.keys(graph.models), (id) => id.replace(checkpointDate, ''));
+	for (const [name, [first, second]] of named) {
+		if (second !== undefined && graph.models[name]) {
+			throw new Error(
+				`${name}: end the ID with the date of its checkpoint, because ${first === name ? second : first} is another checkpoint of this name`
+			);
+		}
+	}
+	for (const [deploymentId, { modelId, upstream }] of Object.entries(graph.deployments)) {
+		const date = checkpointDate.exec(modelId)?.[1];
+		if (
+			date !== undefined &&
+			named.get(modelId.replace(checkpointDate, '')).length > 1 &&
+			upstream?.modelVersion === undefined &&
+			!upstream?.model?.includes(date)
+		) {
+			throw new Error(
+				`${deploymentId}: the upstream model or its version must name the checkpoint, because ${modelId} is one of several of its name`
+			);
+		}
+	}
+}
+
 // The weight formats that end a repository's name, which name how its files store the weights and
 // not another model.
 const weightPrecisions = new Set(['bf16', 'fp16', 'fp8', 'fp4', 'nvfp4', 'mxfp4', 'int8', 'int4']);
@@ -2303,6 +2335,13 @@ function compileGraph(source, places, companies, before) {
 		validateRetirementDate(providerId, provider.retirementDate);
 	}
 
+	const authorNames = (model) =>
+		new Set([model.authorId, ...(graph.authors[model.authorId].aliases ?? [])].map(selectorKey));
+	const repositories = new Map(
+		Object.entries(graph.models).flatMap(([modelId, model]) =>
+			weightsNames(model, authorNames(model)).map((name) => [name, modelId])
+		)
+	);
 	for (const [modelId, model] of Object.entries(graph.models)) {
 		validateAliasCount(model.aliases, 'model', modelId);
 		if (model.maxInputTokens > model.contextWindowTokens) {
@@ -2412,17 +2451,20 @@ function compileGraph(source, places, companies, before) {
 					`${modelId}: alias ${alias} only respells the ID, which requests match with case ignored and dots and underscores read as hyphens`
 				);
 			}
-			const authorNames = new Set(
-				[model.authorId, ...(graph.authors[model.authorId].aliases ?? [])].map(selectorKey)
-			);
-			if (!isModelAlias(modelId, model, alias, authorNames)) {
+			if (!isModelAlias(modelId, model, alias, authorNames(model))) {
 				throw new Error(
 					`${modelId}: alias ${alias} must move one word of the ID across its version, name its weights repository, add or remove its snapshot date, or name its group whose ID begins the ID`
 				);
 			}
+			// Clients send the name of a repository for the weights in it.
+			const repository = repositories.get(selectorKey(alias)) ?? modelId;
+			if (repository !== modelId) {
+				throw new Error(`${modelId}: alias ${alias} names the weights repository of ${repository}`);
+			}
 			addSelector(selectors, alias, 'model', modelId);
 		}
 	}
+	validateCheckpoints(graph);
 	for (const groupId of Object.keys(graph.groups)) {
 		addSelector(groupSelectors, groupId, 'group', groupId);
 	}

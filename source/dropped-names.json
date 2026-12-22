@@ -133,6 +133,18 @@
 	},
 	{
 		"kind": "deployment",
+		"name": "azure-deepseek-v4-pro",
+		"lastRelease": 78,
+		"reason": "DeepSeek gave the name DeepSeek V4 Pro to a second checkpoint, so each one carries its date: azure-deepseek-v4-pro-0423."
+	},
+	{
+		"kind": "deployment",
+		"name": "azure-deepseek-v4-pro-us",
+		"lastRelease": 78,
+		"reason": "DeepSeek gave the name DeepSeek V4 Pro to a second checkpoint, so each one carries its date: azure-deepseek-v4-pro-0423-us."
+	},
+	{
+		"kind": "deployment",
 		"name": "azure-gpt-oss-120b",
 		"lastRelease": 78,
 		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-gpt-oss-120b-v1, azure-gpt-oss-120b-v2, azure-gpt-oss-120b-v3, azure-gpt-oss-120b-v4."
@@ -226,5 +238,11 @@
 		"name": "openai/gpt-6-cyber-access",
 		"lastRelease": 78,
 		"reason": "OpenAI opened GPT-6 Cyber to every Daybreak Red organization, so the option daybreak-red opens it."
+	},
+	{
+		"kind": "model",
+		"name": "deepseek-v4-pro",
+		"lastRelease": 78,
+		"reason": "DeepSeek's API serves its checkpoint of August 13, 2026 under this name, and this record is the one of April: deepseek-v4-pro-0423."
 	}
 ]

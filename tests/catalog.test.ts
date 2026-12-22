@@ -97,7 +97,7 @@ describe('compiled catalog', () => {
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
 			'azure-claude-opus-5-5-v1-anthropic-hosted': 'claude-opus-5-5',
 			'azure-deepseek-v4-flash-0423-eu': 'DeepSeek-V4-Flash',
-			'azure-deepseek-v4-pro': 'DeepSeek-V4-Pro',
+			'azure-deepseek-v4-pro-0423': 'DeepSeek-V4-Pro',
 			'azure-gpt-5.6-luna-instant': 'gpt-5.6-luna',
 			'azure-gpt-5.6-sol-fast': 'gpt-5.6-sol',
 			'azure-gpt-5.6-sol-pro-fast': 'gpt-5.6-sol',

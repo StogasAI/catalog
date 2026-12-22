@@ -1,6 +1,6 @@
 models:
   authorId: deepseek
-  name: DeepSeek V4 Pro
+  name: DeepSeek V4 Pro 0423
   groupIds: [deepseek-v4-pro]
   contextWindowTokens: 1048576
   # DeepSeek's own API caps output at 384K (393,216), and Microsoft lists 384,000. Reviewed

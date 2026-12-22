@@ -238,8 +238,8 @@ otherTargets.push(
 		}
 	})),
 	...(['global', 'us'] as const).map((location) => ({
-		id: `azure-deepseek-v4-pro${location === 'global' ? '' : `-${location}`}`,
-		modelId: 'deepseek-v4-pro',
+		id: `azure-deepseek-v4-pro-0423${location === 'global' ? '' : `-${location}`}`,
+		modelId: 'deepseek-v4-pro-0423',
 		routeIds: ['azure-chat-completions'],
 		hosting: 'microsoft',
 		upstream: {
@@ -822,8 +822,8 @@ describe('Azure provider onboarding contract', () => {
 			'azure-deepseek-v4-flash-0423': ['0.19', '0.028', '0.51'],
 			'azure-deepseek-v4-flash-0423-eu': ['0.21', '0.031', '0.56'],
 			'azure-deepseek-v4-flash-0423-us': ['0.21', '0.031', '0.56'],
-			'azure-deepseek-v4-pro': ['1.74', '0.145', '3.48'],
-			'azure-deepseek-v4-pro-us': ['1.91', '0.16', '3.83'],
+			'azure-deepseek-v4-pro-0423': ['1.74', '0.145', '3.48'],
+			'azure-deepseek-v4-pro-0423-us': ['1.91', '0.16', '3.83'],
 			'azure-grok-4.6-v1': ['2', '0.5', '6'],
 			'azure-kimi-k3.1-pro': ['2.3', '0.23', '11.5'],
 			'azure-minimax-m3-v1-fireworks-hosted-us': ['0.33', '0.066', '1.32'],

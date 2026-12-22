@@ -193,6 +193,33 @@ function asBatch(source: Source, routeId: string) {
 	route.capabilities.streaming = false;
 }
 
+/** A later checkpoint of the test model's name. */
+function addCheckpoint(source: Source, id: string) {
+	const models: Record<string, object> = source.graph.models;
+	const [earlier] = Object.keys(models);
+	models[id] = {
+		...models[earlier!],
+		name: 'GPT Test 0813',
+		releaseDate: '2026-08-13',
+		succeeds: earlier
+	};
+}
+
+/** Ends the test model's ID with the date of its checkpoint, which its deployment does not name. */
+function dateCheckpoint(source: Source) {
+	const { models, deployments } = source.graph as unknown as Record<
+		string,
+		Record<string, Record<string, unknown>>
+	>;
+	models!['gpt-test-0102'] = models!['gpt-test']!;
+	deployments!['openai-gpt-test-0102'] = {
+		...deployments!['openai-gpt-test'],
+		modelId: 'gpt-test-0102'
+	};
+	delete models!['gpt-test'];
+	delete deployments!['openai-gpt-test'];
+}
+
 /** A second deployment of the model that serves the model's own values. */
 function addPlainDeployment(source: Source) {
 	source.graph.deployments['openai-gpt-test-us'] = {
@@ -916,6 +943,39 @@ describe('catalog source compiler invariants', () => {
 					};
 				},
 				'gpt-next-sol: state succeeds, because gpt-test is an earlier version of its line'
+			],
+			[
+				'a model without a date beside another checkpoint of its name',
+				(source: Source) => addCheckpoint(source, 'gpt-test-0813'),
+				'gpt-test: end the ID with the date of its checkpoint, because gpt-test-0813 is another checkpoint of this name'
+			],
+			[
+				'an alias that names the weights repository of another checkpoint',
+				(source: Source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+					const models = source.graph.models as unknown as Record<string, object>;
+					Object.assign(models['gpt-test-0102']!, {
+						openWeights: true,
+						weightsUrl: 'https://weights.example/openai/GPT-Test'
+					});
+					Object.assign(source.graph, {
+						groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test' } }
+					});
+					Object.assign(models['gpt-test-0813']!, {
+						aliases: ['gpt-test'],
+						groupIds: ['gpt-test']
+					});
+				},
+				'gpt-test-0813: alias gpt-test names the weights repository of gpt-test-0102'
+			],
+			[
+				'a deployment that does not name which checkpoint of its name it runs',
+				(source: Source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+				},
+				'openai-gpt-test-0102: the upstream model or its version must name the checkpoint, because gpt-test-0102 is one of several of its name'
 			],
 			[
 				'invalid knowledge cutoff',
