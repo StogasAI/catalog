@@ -58,7 +58,7 @@ routes:
       - text/markdown
       - text/plain
   # Bedrock keeps nothing of a request to these models. AWS keeps traffic for abuse detection only
-  # for Claude Fable and for OpenAI's models other than gpt-oss and gpt-oss-safeguard, and may
+  # for some Claude models and for OpenAI's models other than gpt-oss and gpt-oss-safeguard, and may
   # store an image that its scan flags as apparent child sexual abuse material, to confirm and
   # report it.
   # Reviewed 2026-12-14: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html

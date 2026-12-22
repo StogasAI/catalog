@@ -14,8 +14,9 @@ providers:
   # Anthropic enables on the subscription, and Claude that Azure hosts needs Microsoft's agreement
   # too, which a customer with Anthropic's agreement has by those terms. Anthropic enables Legacy
   # ZDR for a subscription on request, on both hostings, as on its own API (anthropic.yaml), and
-  # no arrangement of a Claude Console organization or another subscription carries over.
-  # Reviewed 2026-12-18: https://aka.ms/AzureCompliance,
+  # confirms apart from it that the subscription may use Claude Opus 5.6 under it. No arrangement
+  # of a Claude Console organization or another subscription carries over.
+  # Reviewed 2026-12-22: https://aka.ms/AzureCompliance,
   # https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech and
   # https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling
   accountOptions:
@@ -36,6 +37,12 @@ providers:
       grants: [hipaa]
     - id: zero-data-retention
       name: Anthropic legacy zero data retention
+      group: data-retention
+      routes: [azure-anthropic-messages]
+      dataHandling:
+        retentionDays: 0
+    - id: claude-opus-5-6-zero-data-retention
+      name: Anthropic legacy zero data retention with Claude Opus 5.6
       group: data-retention
       routes: [azure-anthropic-messages]
       dataHandling:

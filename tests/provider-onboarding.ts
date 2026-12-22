@@ -136,6 +136,8 @@ export type ProviderOnboardingContract = {
 			group: string | null;
 			id: string;
 			name: string;
+			/** The day on which the last deployment that the option reaches retires. */
+			retirementDate?: string;
 			routes: string[];
 			/** The option reaches no deployment that Stogas serves with a customer's credential. */
 			stogasByok?: false;
@@ -161,6 +163,8 @@ export type ProviderOnboardingContract = {
 	 * when it is on one, with the data handling that the cloud changes.
 	 */
 	anthropicHosted?: string[];
+	/** Those of them on Fast that Anthropic's own API does not offer. */
+	anthropicFastOnCloudAlone?: string[];
 	anthropicHostedDataHandling?: Partial<DataHandlingContract>;
 	routes: ProviderRouteContract[];
 };
@@ -175,6 +179,25 @@ const samplingNames = [
 	'seed',
 	'logitBias'
 ];
+
+/** The deployment at twice its prices, which have at most six decimals. */
+function twicePriced<Deployment extends Record<string, unknown>>(deployment: Deployment) {
+	const pricing = deployment.pricing as Record<string, Record<string, string>>;
+	return {
+		...deployment,
+		pricing: Object.fromEntries(
+			Object.entries(pricing).map(([meter, rates]) => [
+				meter,
+				Object.fromEntries(
+					Object.entries(rates).map(([rate, usd]) => [
+						rate,
+						String(Math.round(Number(usd) * 2e6) / 1e6)
+					])
+				)
+			])
+		)
+	};
+}
 
 export function assertProviderOnboardingContract(
 	catalog: Catalog,
@@ -290,16 +313,22 @@ export function assertProviderOnboardingContract(
 		expect(relayed.hosting).toBe('anthropic');
 		const sorted = (upstream: unknown) =>
 			JSON.stringify(Object.entries(upstream as object).sort(([a], [b]) => a.localeCompare(b)));
-		const sources = Object.entries(graph.deployments).filter(
-			([, deployment]) =>
-				sorted(deployment.upstream) === sorted(relayed.upstream) &&
-				batch(deployment) === batch(relayed) &&
-				Object.keys(deployment.routes).every(
-					(routeId) => graph.routes[routeId]?.providerId === 'anthropic'
-				)
-		);
-		expect(sources.map(([sourceId]) => sourceId)).toHaveLength(1);
-		const [, source] = sources[0]!;
+		const firstParty = (upstream: Record<string, string>) =>
+			Object.values(graph.deployments).filter(
+				(deployment) =>
+					sorted(deployment.upstream) === sorted(upstream) &&
+					batch(deployment) === batch(relayed) &&
+					Object.keys(deployment.routes).every(
+						(routeId) => graph.routes[routeId]?.providerId === 'anthropic'
+					)
+			) as (typeof relayed)[];
+		// Anthropic offers Fast for some models on a cloud alone, at twice its Standard prices.
+		const cloudFast = contract.anthropicFastOnCloudAlone?.includes(id) === true;
+		const sources = firstParty(relayed.upstream);
+		expect([id, sources.length]).toEqual([id, cloudFast ? 0 : 1]);
+		const source = cloudFast
+			? twicePriced(firstParty({ ...relayed.upstream, serviceTier: 'standard' })[0]!)
+			: sources[0]!;
 		// Route IDs and notes name the provider; everything that the routes serve matches, except the
 		// data handling that the cloud changes, its own request limits and the account options, which
 		// are each provider's own, so only the need for one compares.
@@ -345,9 +374,7 @@ export function assertProviderOnboardingContract(
 			}),
 			upstream: undefined
 		});
-		expect(served(relayed)).toEqual(
-			served(source as typeof relayed, contract.anthropicHostedDataHandling)
-		);
+		expect(served(relayed)).toEqual(served(source, contract.anthropicHostedDataHandling));
 	}
 
 	for (const expected of contract.deployments) {

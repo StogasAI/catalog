@@ -6,7 +6,7 @@ providers:
   # Claude Platform on AWS follows the retention of Anthropic's own API and offers each of its
   # retention arrangements, the data retention exemption among them, and its business associate
   # agreement with HIPAA readiness, which Enterprise Frontier Safeguards leaves out
-  # (anthropic.yaml). Reviewed 2026-12-18:
+  # (anthropic.yaml). Reviewed 2026-12-22:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
@@ -24,6 +24,12 @@ providers:
   accountOptions:
     - id: zero-data-retention
       name: Anthropic legacy zero data retention
+      group: data-retention
+      routes: [aws-claude-platform-messages]
+      dataHandling:
+        retentionDays: 0
+    - id: claude-opus-5-6-zero-data-retention
+      name: Anthropic legacy zero data retention with Claude Opus 5.6
       group: data-retention
       routes: [aws-claude-platform-messages]
       dataHandling:
@@ -49,12 +55,15 @@ providers:
       routes: [aws-claude-platform-messages]
       grants: [hipaa]
     # Under the data retention mode none, which a customer sets for an account or a project in each
-    # Region, Bedrock keeps nothing of any request. A model that requires retention, as Claude Fable
-    # and Mythos do, then answers only an account that AWS and Anthropic approved for zero data
-    # retention on it, and refuses every other. Bedrock's form of Enterprise Frontier Safeguards,
-    # which keeps the content in the customer's own bucket, is a preview that AWS limits to test
-    # traffic, so no option states it. Reviewed 2026-12-16:
-    # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html and
+    # Region, Bedrock keeps nothing of any request. A model that requires retention, as Claude
+    # Fable, Claude Mythos and Claude Opus 5.6 do, then answers only an account that AWS and
+    # Anthropic approved for zero data retention on it, and refuses every other. In its GovCloud
+    # (US) Regions AWS offers Claude Opus 5.6 to no other account, for batch jobs too, whose files
+    # stay in the customer's own buckets. Bedrock's form of Enterprise Frontier Safeguards, which
+    # keeps the content in the customer's own bucket, is a preview that AWS limits to test traffic,
+    # so no option states it. Reviewed 2026-12-22:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html,
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html and
     # https://docs.aws.amazon.com/bedrock/latest/userguide/anthropic-efs-enterprise-data-controls.html
     - id: bedrock-zero-data-retention
       name: Bedrock data retention mode none
@@ -63,6 +72,9 @@ providers:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
+    - id: bedrock-zero-data-retention
+      name: Bedrock data retention mode none
+      routes: [aws-bedrock-batch-messages]
     - id: business-associate-agreement
       name: Business associate agreement
       routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]

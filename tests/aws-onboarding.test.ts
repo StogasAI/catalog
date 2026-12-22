@@ -8,6 +8,7 @@ import {
 	claudeModels,
 	claudeWebFetchVersions,
 	claudeWebSearchVersions,
+	requiresRetention,
 	tokenPrices,
 	type ClaudeModelId
 } from './cloud-claude';
@@ -45,9 +46,11 @@ const govCloudCertifications = [
 	'dod-il5'
 ];
 // The table leaves every Claude model out of the DoD Impact Level 4 and 5 authorizations and names
-// no Mythos model.
+// neither a Mythos model nor Claude Opus 5.6 and Sonnet 5.6.
 const claudeGovCloudCertifications = (model: ClaudeModelId) =>
-	model.startsWith('claude-mythos') ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
+	/^claude-(?:mythos-|(?:opus|sonnet)-5-6$)/.test(model)
+		? []
+		: ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
 // Anthropic runs Claude Platform on AWS under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
@@ -109,12 +112,13 @@ offer(
 	tokenPrices('10', '0.25', '12.5', '20', '50'),
 	tokenPrices('11', '0.275', '13.75', '22', '55')
 );
-offer(
-	'claude-opus-5-5',
-	'anthropic.claude-opus-5-5',
-	tokenPrices('4', '0.2', '5', '8', '20'),
-	tokenPrices('4.4', '0.22', '5.5', '8.8', '22')
-);
+for (const model of ['claude-opus-5-6', 'claude-opus-5-5'] as const)
+	offer(
+		model,
+		`anthropic.${model}`,
+		tokenPrices('4', '0.2', '5', '8', '20'),
+		tokenPrices('4.4', '0.22', '5.5', '8.8', '22')
+	);
 for (const model of ['claude-opus-5', 'claude-opus-4-8', 'claude-opus-4-7'] as const)
 	offer(
 		model,
@@ -122,12 +126,13 @@ for (const model of ['claude-opus-5', 'claude-opus-4-8', 'claude-opus-4-7'] as c
 		tokenPrices('5', '0.5', '6.25', '10', '25'),
 		tokenPrices('5.5', '0.55', '6.875', '11', '27.5')
 	);
-offer(
-	'claude-sonnet-5-5',
-	'anthropic.claude-sonnet-5-5',
-	tokenPrices('2', '0.1', '2.5', '4', '10'),
-	tokenPrices('2.2', '0.11', '2.75', '4.4', '11')
-);
+for (const model of ['claude-sonnet-5-6', 'claude-sonnet-5-5'] as const)
+	offer(
+		model,
+		`anthropic.${model}`,
+		tokenPrices('2', '0.1', '2.5', '4', '10'),
+		tokenPrices('2.2', '0.11', '2.75', '4.4', '11')
+	);
 // Its model card marks the Messages API unsupported, but the Messages API serves it.
 offer(
 	'claude-sonnet-4-6',
@@ -167,7 +172,8 @@ const geographies: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES)
 	'claude-opus-5-5': ['eu', 'jp', 'au'],
 	'claude-sonnet-4-6': ['eu', 'jp', 'au'],
 	'claude-sonnet-5': ['eu', 'au', 'in'],
-	'claude-sonnet-5-5': ['eu', 'au', 'ca']
+	'claude-sonnet-5-5': ['eu', 'au', 'ca'],
+	'claude-sonnet-5-6': ['in']
 };
 
 // The models of the AWS GovCloud (US) profile, which costs 20 percent more than the global one.
@@ -180,9 +186,14 @@ const govCloud: ClaudeModelId[] = [
 	'claude-opus-4-8',
 	'claude-opus-5',
 	'claude-opus-5-5',
+	'claude-opus-5-6',
 	'claude-sonnet-5',
-	'claude-sonnet-5-5'
+	'claude-sonnet-5-5',
+	'claude-sonnet-5-6'
 ];
+// AWS offers Claude Opus 5.6 in GovCloud only with zero data retention, to accounts it approved.
+const govCloudAccess = (model: ClaudeModelId) =>
+	model === 'claude-opus-5-6' ? { requiredAccountOptions: ['bedrock-zero-data-retention'] } : {};
 const fifthMore = (prices: Prices): Prices =>
 	Object.fromEntries(
 		Object.entries(prices).map(([meter, rates]) => [
@@ -197,10 +208,10 @@ const fifthMore = (prices: Prices): Prices =>
 	);
 
 // Bedrock keeps nothing of a request to a model whose allowed modes include none, which every
-// Claude model does but Fable and Mythos.
+// Claude model does but Fable, Mythos and Opus 5.6.
 const kept = { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true } as const;
-// Fable needs the aws_review data retention mode, and Mythos needs it or provider_data_share. Under
-// both, AWS keeps prompts and completions inside AWS for up to 30 days.
+// Fable and Opus 5.6 need the aws_review data retention mode, and Mythos needs it or
+// provider_data_share. Under both, AWS keeps prompts and completions inside AWS for up to 30 days.
 const review = (storageLocation: string) => ({
 	retentionDays: 30,
 	storageLocation,
@@ -230,7 +241,7 @@ function deployment(
 
 const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap(
 	({ model, profile, global, us }) => {
-		const reviewed = /^claude-(fable|mythos)-/.test(model);
+		const reviewed = requiresRetention(model);
 		// Bedrock serves Mythos only to accounts that Anthropic's Cyber Verification Program approved.
 		const gated = model.startsWith('claude-mythos')
 			? { requiredAccountOptions: ['cyber-verification-program'] }
@@ -289,6 +300,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 								fifthMore(global)
 							),
 							...gated,
+							...govCloudAccess(model),
 							stogasByok: false as const
 						}
 					]
@@ -302,7 +314,9 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 const batch: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES | 'us' | 'us-gov')[]>> = {
 	'claude-haiku-4-5': ['au', 'eu', 'in', 'jp', 'us'],
 	'claude-opus-5': ['au', 'eu', 'in', 'us', 'us-gov'],
-	'claude-sonnet-4-6': ['au', 'eu', 'jp', 'us']
+	'claude-opus-5-6': ['us', 'us-gov'],
+	'claude-sonnet-4-6': ['au', 'eu', 'jp', 'us'],
+	'claude-sonnet-5-6': ['in', 'us', 'us-gov']
 };
 const half = (prices: Prices) =>
 	Object.fromEntries(
@@ -331,6 +345,7 @@ for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]
 				},
 				half(geo === 'global' ? global : geo === 'us-gov' ? fifthMore(global) : us)
 			),
+			...(geo === 'us-gov' ? govCloudAccess(model) : {}),
 			capabilities: {
 				...claudeCapabilities(model, capabilities),
 				explicitPromptCaching: false,
@@ -450,7 +465,7 @@ for (const [model, profile, global, geographic] of [
 			// without an effort.
 			reasoning: 'optional',
 			reasoningDefault: 'max',
-			retirementDate: null,
+			retirementDate: model === 'kimi-k3' ? '2027-01-30' : null,
 			routeIds: ['aws-bedrock-chat-completions'],
 			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' },
 			// Bedrock refuses top_p other than 0.95 and penalties other than 0 for Kimi, and takes seed
@@ -497,6 +512,7 @@ for (const { profile, global, us, ...facts } of [
 		// AWS limits GLM 5.3 to eligible customers, and the model reasons at max without an effort.
 		reasoningDefault: 'max',
 		requiredAccountOptions: ['glm-5.3-access'],
+		retirementDate: '2027-01-30',
 		us: kimiPrices('1.848', '0.3432', '2.31', '5.808')
 	},
 	{
@@ -529,6 +545,7 @@ for (const { profile, global, us, ...facts } of [
 ] as const) {
 	for (const geo of ['global', 'us'] as const) {
 		deployments.push({
+			retirementDate: null,
 			...facts,
 			dataHandling: {
 				...providerHandling,
@@ -541,7 +558,6 @@ for (const { profile, global, us, ...facts } of [
 			modelReasoning: 'required',
 			outputModalities: ['text'],
 			pricing: geo === 'global' ? global : us,
-			retirementDate: null,
 			routeIds: ['aws-bedrock-chat-completions'],
 			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' }
 		});
@@ -831,6 +847,14 @@ describe('AWS onboarding contract', () => {
 						name: 'Anthropic legacy zero data retention',
 						routes: ['aws-claude-platform-messages']
 					},
+					{
+						dataHandling: { retentionDays: 0 },
+						grants: [],
+						group: 'data-retention',
+						id: 'claude-opus-5-6-zero-data-retention',
+						name: 'Anthropic legacy zero data retention with Claude Opus 5.6',
+						routes: ['aws-claude-platform-messages']
+					},
 					// The exemption ends HIPAA eligibility, so the option lists Anthropic's certifications
 					// without it.
 					{
@@ -867,6 +891,16 @@ describe('AWS onboarding contract', () => {
 						name: 'Bedrock data retention mode none',
 						routes: ['aws-bedrock-messages']
 					},
+					// It opens Claude Opus 5.6 in GovCloud for batch jobs too, whose files stay in the
+					// customer's buckets whatever the mode.
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'bedrock-zero-data-retention',
+						name: 'Bedrock data retention mode none',
+						routes: ['aws-bedrock-batch-messages']
+					},
 					{
 						dataHandling: {},
 						grants: ['hipaa'],
@@ -893,6 +927,7 @@ describe('AWS onboarding contract', () => {
 						group: null,
 						id: 'glm-5.3-access',
 						name: 'GLM 5.3 access',
+						retirementDate: '2027-01-30',
 						routes: ['aws-bedrock-chat-completions']
 					}
 				],

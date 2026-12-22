@@ -1,0 +1,41 @@
+deployments:
+  modelId: gpt-6.2-cyber
+  # OpenAI's model page lists the Responses API alone. Reviewed 2026-12-22:
+  # https://developers.openai.com/api/docs/models/gpt-6.2-cyber
+  routeIds: [openai-responses]
+  upstream:
+    model: gpt-6.2-cyber
+  requiredAccountOptions: [gpt-6.2-cyber-access]
+  notes: OpenAI accepts its requests only from IP addresses that your project allowlists, so allowlist the gateway's address.
+  # OpenAI reads a PDF only for a model that takes images, and the model page names no other file.
+  # Reviewed 2026-12-22: https://developers.openai.com/api/docs/guides/file-inputs
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  # OpenAI's model page lists no hosted tool. It names neither streaming nor function calling, which
+  # Codex uses with this model and an API key. Reviewed 2026-12-22:
+  # https://developers.openai.com/api/docs/models/gpt-6.2-cyber and
+  # https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access
+  hostedTools:
+    code_interpreter: false
+    file_search: false
+    image_generation: false
+    mcp: false
+    shell: false
+    web_search: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '40'
+      per_mill_context_gt_272k: '80'
+    cached_input_tokens:
+      per_mill_tokens: '2'
+      per_mill_context_gt_272k: '4'
+    cache_write_input_tokens:
+      per_mill_tokens: '50'
+      per_mill_context_gt_272k: '100'
+    cache_write_12h_input_tokens:
+      per_mill_tokens: '100'
+      per_mill_context_gt_272k: '200'
+    output_tokens:
+      per_mill_tokens: '200'
+      per_mill_context_gt_272k: '300'

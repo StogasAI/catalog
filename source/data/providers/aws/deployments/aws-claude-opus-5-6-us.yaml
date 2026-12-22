@@ -1,0 +1,26 @@
+# Bedrock's US inference profile, at AWS's 10 percent premium over the global profile. From a
+# US source Region it runs only in US Regions; the gateway uses no other source Region for it.
+# Under the aws_review data retention mode that this model requires, AWS keeps prompts and
+# completions inside AWS for up to 30 days and may review them.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Regions and retention reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html
+deployments:
+  modelId: claude-opus-5-6
+  routeIds: [aws-bedrock-messages]
+  upstream:
+    model: us.anthropic.claude-opus-5-6
+    inferenceGeo: us
+  dataHandling:
+    storageLocation: US
+  pricing:
+    input_tokens:
+      per_mill_tokens: '4.4'
+    cached_input_tokens:
+      per_mill_tokens: '0.22'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '5.5'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '8.8'
+    output_tokens:
+      per_mill_tokens: '22'

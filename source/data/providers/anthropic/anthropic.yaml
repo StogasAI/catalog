@@ -6,20 +6,23 @@ providers:
   # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has
   # returned the response, but it still keeps content that its trust and safety systems flag, for
   # up to 2 years, so the option ends routine retention without zero data retention, as Azure's
-  # abuse monitoring does, and it leaves the 30 days of the Fable and Mythos models in force. An
-  # organization for internal use without HIPAA readiness can add Anthropic's data retention
-  # exemption to Legacy ZDR, and the Covered Models that the exemption supports then run under
-  # Legacy ZDR too, except for the Cyber Verification Program, and a Covered Model that it does not
-  # support refuses the request. Under Enterprise Frontier Safeguards, a beta, Anthropic keeps
-  # nothing of any model and writes sealed copies of prompts and responses to the customer's own
-  # bucket, where the customer's team reviews flagged cases, but the business associate agreement
-  # leaves them out. A workspace is on one of these at most, and the Batch API is outside all of
-  # them. An organization that has signed the business associate agreement and enabled HIPAA
-  # readiness may send protected health information through the Messages API, and so may one whose
-  # agreement covers it only under Legacy ZDR, from a workspace on Legacy ZDR. The
-  # business-associate-agreement option stands for both, so Docs tell the holder of the second
-  # kind to turn it on only beside zero-data-retention. Anthropic's API reports none of these.
-  # Reviewed 2026-12-18:
+  # abuse monitoring does, and it leaves the 30 days of the Covered Models in force, which are the
+  # Fable and Mythos models and Claude Opus 5.6. Anthropic can confirm that an organization may use
+  # Claude Opus 5.6 under its Legacy ZDR, and the business associate agreement then holds for that
+  # model as for the others. An organization for internal use without HIPAA readiness can add
+  # Anthropic's data retention exemption to Legacy ZDR, and the Covered Models that the exemption
+  # supports then run under Legacy ZDR too, except for the Cyber Verification Program, and a
+  # Covered Model that it does not support refuses the request. Under Enterprise Frontier
+  # Safeguards, a beta, Anthropic keeps nothing of any model and writes sealed copies of prompts
+  # and responses to the customer's own bucket, where the customer's team reviews flagged cases,
+  # but the business associate agreement leaves them out. A workspace is on one of these at most,
+  # and the Batch API is outside all of them. An organization that has signed the business
+  # associate agreement and enabled HIPAA readiness may send protected health information through
+  # the Messages API, and so may one whose agreement covers it only under Legacy ZDR, from a
+  # workspace on Legacy ZDR. The business-associate-agreement option stands for both, so Docs tell
+  # the holder of the second kind to turn it on only beside zero-data-retention. Anthropic's API
+  # reports none of these.
+  # Reviewed 2026-12-22:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
@@ -27,6 +30,12 @@ providers:
   accountOptions:
     - id: zero-data-retention
       name: Legacy zero data retention
+      group: data-retention
+      routes: [anthropic-messages]
+      dataHandling:
+        retentionDays: 0
+    - id: claude-opus-5-6-zero-data-retention
+      name: Legacy zero data retention with Claude Opus 5.6
       group: data-retention
       routes: [anthropic-messages]
       dataHandling:
@@ -56,12 +65,13 @@ providers:
       grants: [hipaa]
     # Anthropic serves Claude Mythos only to organizations that one of its verification programs
     # approved, and an admin assigns a program to workspaces. The Cyber Verification Program, for
-    # security work, covers every Mythos model. It works under Enterprise Frontier Safeguards, and
-    # under Legacy ZDR only for an organization that Anthropic exempted from retention, which no
-    # option states, so a Mythos model reads as kept for 30 days there. The Life Sciences
-    # Verification Program, for biology research and a beta, covers Mythos 5.1 and later. It keeps
-    # every request of its workspace for 30 days whatever the organization agreed, so it shares the
-    # group of the two retention arrangements. Reviewed 2026-12-16:
+    # security work, names Mythos 5.1 and later, and Anthropic's page of Mythos 5 names it as well.
+    # It works under Enterprise Frontier Safeguards, and under Legacy ZDR only for an organization
+    # that Anthropic exempted from retention, which no option states, so a Mythos model reads as
+    # kept for 30 days there, and Claude Opus 5.6 under Legacy ZDR needs that exemption as well. The
+    # Life Sciences Verification Program, for biology research and a beta, covers Mythos 5.1 and
+    # later. It keeps every request of its workspace for 30 days whatever the organization agreed,
+    # so it shares the group of the retention arrangements. Reviewed 2026-12-22:
     # https://platform.claude.com/docs/en/models/mythos-5/overview,
     # https://support.claude.com/en/articles/14604842-cyber-verification-program,
     # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/cyber-verification-program

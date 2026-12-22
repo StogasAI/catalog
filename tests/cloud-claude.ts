@@ -11,6 +11,7 @@ export const claudeModels = {
 	'claude-mythos-5-2': model(1_000_000, 128_000, 'required', efforts),
 	'claude-mythos-5-1': model(1_000_000, 128_000, 'required', efforts),
 	'claude-mythos-5': model(1_000_000, 128_000, 'required', efforts),
+	'claude-opus-5-6': model(1_000_000, 128_000, 'required', efforts),
 	'claude-opus-5-5': model(1_000_000, 128_000, 'required', efforts),
 	'claude-opus-5': model(1_000_000, 128_000, 'optional', efforts),
 	'claude-opus-4-8': model(1_000_000, 128_000, 'optional', efforts),
@@ -23,6 +24,7 @@ export const claudeModels = {
 		127_999
 	),
 	'claude-opus-4-5': model(200_000, 64_000, 'optional', ['low', 'medium', 'high'], 63_999),
+	'claude-sonnet-5-6': model(1_000_000, 128_000, 'required', efforts),
 	'claude-sonnet-5-5': model(1_000_000, 128_000, 'required', efforts),
 	'claude-sonnet-5': model(1_000_000, 128_000, 'optional', efforts),
 	'claude-sonnet-4-6': model(
@@ -91,9 +93,15 @@ const forcedToolChoiceRefused = new Set<ClaudeModelId>([
 	'claude-fable-5-1',
 	'claude-mythos-5-2',
 	'claude-mythos-5-1',
+	'claude-opus-5-6',
 	'claude-opus-5-5',
+	'claude-sonnet-5-6',
 	'claude-sonnet-5-5'
 ]);
+
+// Anthropic requires these models' prompts and responses to be kept for 30 days wherever they run.
+const retentionRequired = /^claude-(?:fable-|mythos-|opus-5-6$)/;
+export const requiresRetention = (model: ClaudeModelId) => retentionRequired.test(model);
 
 /** A route's capabilities as a deployment of the model serves them. */
 export function claudeCapabilities(model: ClaudeModelId, capabilities: Record<string, boolean>) {

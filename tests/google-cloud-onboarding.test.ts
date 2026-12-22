@@ -7,6 +7,7 @@ import {
 	claudeModels,
 	claudeWebFetchVersions,
 	claudeWebSearchVersions,
+	requiresRetention,
 	tokenPrices,
 	type ClaudeModelId
 } from './cloud-claude';
@@ -99,6 +100,15 @@ const agentPlatform: {
 		regional: tokenPrices('11', '1.1', '13.75', '22', '55')
 	},
 	{
+		model: 'claude-opus-5-6',
+		global: tokenPrices('4', '0.2', '5', '8', '20'),
+		regional: tokenPrices('4.4', '0.22', '5.5', '8.8', '22'),
+		fast: {
+			global: tokenPrices('8', '0.4', '10', '16', '40'),
+			regional: tokenPrices('8.8', '0.44', '11', '17.6', '44')
+		}
+	},
+	{
 		model: 'claude-opus-5-5',
 		global: tokenPrices('4', '0.2', '5', '8', '20'),
 		regional: tokenPrices('4.4', '0.22', '5.5', '8.8', '22')
@@ -108,11 +118,11 @@ const agentPlatform: {
 		global: tokenPrices('5', '0.5', '6.25', '10', '25'),
 		regional: tokenPrices('5.5', '0.55', '6.875', '11', '27.5')
 	})),
-	{
-		model: 'claude-sonnet-5-5',
+	...(['claude-sonnet-5-6', 'claude-sonnet-5-5'] as const).map((model) => ({
+		model,
 		global: tokenPrices('2', '0.1', '2.5', '4', '10'),
 		regional: tokenPrices('2.2', '0.11', '2.75', '4.4', '11')
-	},
+	})),
 	{
 		model: 'claude-sonnet-5',
 		global: tokenPrices('2', '0.2', '2.5', '4', '10'),
@@ -149,8 +159,9 @@ const agentPlatform: {
 	}
 ];
 
-// Google keeps no prompt or response of Claude for abuse monitoring, except of Fable, whose content
-// it keeps for up to 30 days and shares with Anthropic. Neither says where Anthropic's copy lies.
+// Google keeps no prompt or response of Claude for abuse monitoring, except of Fable and Opus 5.6,
+// whose content it keeps for up to 30 days and shares with Anthropic. Neither says where Anthropic's
+// copy lies.
 const kept = { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true } as const;
 const monitored = {
 	retentionDays: 30,
@@ -176,7 +187,7 @@ function deployment(
 		capabilities: claudeCapabilities(model, capabilities),
 		dataHandling: {
 			...providerHandling,
-			...(model.startsWith('claude-fable-') ? monitored : kept),
+			...(requiresRetention(model) ? monitored : kept),
 			...dataHandling
 		},
 		id,
@@ -185,7 +196,7 @@ function deployment(
 		retirementDate: retirementDates[model] ?? null,
 		routeIds: ['google-cloud-agent-platform-messages'],
 		hosting: 'google',
-		...(model.startsWith('claude-fable-') ? { sharedWith: ['anthropic'] } : {}),
+		...(requiresRetention(model) ? { sharedWith: ['anthropic'] } : {}),
 		upstream: { ...upstream, model, serviceTier }
 	};
 }
@@ -1004,6 +1015,14 @@ describe('Google Cloud onboarding contract', () => {
 						name: 'Anthropic legacy zero data retention',
 						routes: ['google-cloud-anthropic-managed-messages']
 					},
+					{
+						dataHandling: { retentionDays: 0 },
+						grants: [],
+						group: 'data-retention',
+						id: 'claude-opus-5-6-zero-data-retention',
+						name: 'Anthropic legacy zero data retention with Claude Opus 5.6',
+						routes: ['google-cloud-anthropic-managed-messages']
+					},
 					// The exemption ends HIPAA eligibility, so the option lists Anthropic's certifications
 					// without it.
 					{
@@ -1038,12 +1057,21 @@ describe('Google Cloud onboarding contract', () => {
 						name: 'Claude legacy zero data retention on Agent Platform',
 						routes: ['google-cloud-agent-platform-messages']
 					},
+					// The program keeps the content that this ends, so a project holds one of the two.
+					{
+						dataHandling: { ...kept, sharedWith: [] },
+						grants: [],
+						group: 'agent-platform-advanced-ai',
+						id: 'agent-platform-claude-opus-5-6-zero-data-retention',
+						name: 'Claude Opus 5.6 zero data retention on Agent Platform',
+						routes: ['google-cloud-agent-platform-messages']
+					},
 					// Google shares the content of the program with Anthropic and offers it under its terms
 					// for previews, which leave out its audits. Anthropic's own platform has no such terms.
 					{
 						dataHandling: { ...monitored, sharedWith: ['anthropic'], certifications: [] },
 						grants: [],
-						group: null,
+						group: 'agent-platform-advanced-ai',
 						id: 'cyber-verification-program',
 						name: 'Anthropic Cyber Verification Program',
 						routes: ['google-cloud-agent-platform-messages']
@@ -1051,7 +1079,7 @@ describe('Google Cloud onboarding contract', () => {
 					{
 						dataHandling: {},
 						grants: [],
-						group: null,
+						group: 'agent-platform-advanced-ai',
 						id: 'cyber-verification-program',
 						name: 'Anthropic Cyber Verification Program',
 						routes: [
@@ -1263,12 +1291,17 @@ describe('Google Cloud onboarding contract', () => {
 				}
 			],
 			deployments,
-			// Anthropic's Fast mode page names Google Cloud for Opus 5.5 alone.
+			// The models that Anthropic's Fast mode page names for this platform.
 			anthropicHosted: anthropicHosted('google-cloud', platformModels, [
 				'claude-fable-5-2',
 				'claude-mythos-5-2',
-				'claude-opus-5-5'
+				'claude-opus-5-5',
+				'claude-opus-5-6'
 			]),
+			anthropicFastOnCloudAlone: [
+				'google-cloud-claude-opus-5-6-anthropic-hosted-fast',
+				'google-cloud-claude-opus-5-6-anthropic-hosted-fast-us'
+			],
 			// Claude Models on Google Cloud (Anthropic managed) stores data in the US.
 			anthropicHostedDataHandling: { storageLocation: 'US' }
 		});

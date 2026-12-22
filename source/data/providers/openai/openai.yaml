@@ -9,7 +9,8 @@ providers:
   # Chat Completions and Responses neither leaves content stored. Batches keep their files under
   # both. With Private Safety Processing on top of either, OpenAI keeps no copy and writes the
   # interactions that its classifiers refer to the customer's own storage, the only one of the three
-  # that ends the 30 days of GPT-6 Cyber. A project that shares its data lets OpenAI train on it. OpenAI's API reports none of these. Reviewed 2026-12-04:
+  # that ends the 30 days of GPT-6 Cyber and GPT-6.2 Cyber. A project that shares its data lets
+  # OpenAI train on it. OpenAI's API reports none of these. Reviewed 2026-12-22:
   # https://developers.openai.com/api/docs/guides/your-data and
   # https://developers.openai.com/api/docs/guides/private-safety-processing
   accountOptions:
@@ -47,15 +48,16 @@ providers:
       dataHandling:
         trainingUse: true
     # OpenAI's Daybreak program approves an organization for a tier, and an owner then enables it
-    # for projects. Daybreak Red opens GPT-5.6 Cyber, and GPT-6 Cyber needs a separate approval that
-    # OpenAI gives only to Daybreak Red organizations. Daybreak Blue opens no model. Reviewed
-    # 2026-12-04: https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access and
-    # https://developers.openai.com/api/docs/models/gpt-6-cyber
+    # for projects. Daybreak Red opens GPT-5.6 Cyber and GPT-6 Cyber on the Responses API, and
+    # GPT-6.2 Cyber needs a separate approval that OpenAI gives only to Daybreak Red organizations.
+    # Daybreak Blue opens no model. Reviewed 2026-12-22:
+    # https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access and
+    # https://developers.openai.com/api/docs/guides/daybreak
     - id: daybreak-red
       name: Daybreak Red
       routes: [openai-responses]
-    - id: gpt-6-cyber-access
-      name: GPT-6 Cyber access
+    - id: gpt-6.2-cyber-access
+      name: GPT-6.2 Cyber access
       routes: [openai-responses]
     # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
     # beyond the eligibility that every region needs. Reviewed 2026-12-04:

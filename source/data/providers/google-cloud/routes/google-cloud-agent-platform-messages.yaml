@@ -47,10 +47,10 @@ routes:
   documentFormats:
     extensions: [.csv, .md, .pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
-  # Google keeps no prompt or response of Claude Opus, Sonnet and Haiku, without any enrollment. It
-  # logs those of the Fable models, whose developer requires it, and those of a model on which a
-  # project turned the Cyber Verification Program on. Claude caches a prompt only when a request
-  # asks for it, in memory. Reviewed 2026-12-16:
+  # Google keeps no prompt or response of most Claude models, without any enrollment. It logs those
+  # of the Fable models and Claude Opus 5.6, whose developer requires it, and those of a model on
+  # which a project turned the Cyber Verification Program on. Claude caches a prompt only when a
+  # request asks for it, in memory. Reviewed 2026-12-22:
   # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
   # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/prompt-caching
   dataHandling:

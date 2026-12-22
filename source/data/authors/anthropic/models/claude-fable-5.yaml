@@ -34,8 +34,10 @@ models:
   dataHandling:
     retentionDays: 30
   accountOptions:
+    agent-platform-claude-opus-5-6-zero-data-retention: false
     agent-platform-legacy-zero-data-retention: true
     bedrock-zero-data-retention: true
+    claude-opus-5-6-zero-data-retention: false
     cyber-verification-program: false
     data-retention-exemption: true
     enterprise-frontier-safeguards: true

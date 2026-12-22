@@ -2,7 +2,7 @@
 # https://claude.googleapis.com/v1/projects/{project}/locations/global/workspaces/{workspace}/invoke/v1/messages/batches,
 # runs Messages requests at half of every token price, and server tools keep their own prices. Batch
 # requests cannot stream. Results stay available for 29 days, as on Anthropic's own API, so each
-# deployment keeps them for 29 days, and the Fable and Mythos models keep their 30 days. Agent
+# deployment keeps them for 29 days, and a model that requires 30 days keeps those. Agent
 # Platform's own batch prediction is not listed yet:
 # Google's documentation and its price tables disagree on its endpoints and prices.
 # Reviewed 2026-11-05:

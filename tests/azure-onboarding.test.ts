@@ -149,6 +149,13 @@ const otherTargets: AzureTarget[] = [
 		'global_standard'
 	],
 	['azure-claude-opus-4-8-v2-us', 'claude-opus-4-8', '2', 'microsoft', 'data_zone_standard_us'],
+	[
+		'azure-claude-opus-5-6-v1-anthropic-hosted',
+		'claude-opus-5-6',
+		'1',
+		'anthropic',
+		'global_standard'
+	],
 	['azure-claude-opus-5-5-v2', 'claude-opus-5-5', '2', 'microsoft', 'global_standard'],
 	[
 		'azure-claude-opus-5-5-v1-anthropic-hosted',
@@ -158,6 +165,15 @@ const otherTargets: AzureTarget[] = [
 		'global_standard'
 	],
 	['azure-claude-opus-5-5-v2-us', 'claude-opus-5-5', '2', 'microsoft', 'data_zone_standard_us'],
+	['azure-claude-sonnet-5-6-v2', 'claude-sonnet-5-6', '2', 'microsoft', 'global_standard'],
+	[
+		'azure-claude-sonnet-5-6-v1-anthropic-hosted',
+		'claude-sonnet-5-6',
+		'1',
+		'anthropic',
+		'global_standard'
+	],
+	['azure-claude-sonnet-5-6-v2-us', 'claude-sonnet-5-6', '2', 'microsoft', 'data_zone_standard_us'],
 	['azure-claude-sonnet-5-5-v2', 'claude-sonnet-5-5', '2', 'microsoft', 'global_standard'],
 	[
 		'azure-claude-sonnet-5-5-v1-anthropic-hosted',
@@ -519,15 +535,25 @@ describe('Azure provider onboarding contract', () => {
 						'azure-responses'
 					]
 				},
-				// Anthropic's Legacy ZDR reaches no Fable or Mythos deployment, and the option retires
-				// with the last deployment that it reaches.
+				// Anthropic's Legacy ZDR reaches no Fable or Mythos deployment, and Claude Opus 5.6 only
+				// where Anthropic also confirmed it for that model. Each option retires with the last
+				// deployment that it reaches.
 				{
 					dataHandling: { retentionDays: 0 },
 					grants: [],
 					group: 'data-retention',
 					id: 'zero-data-retention',
 					name: 'Anthropic legacy zero data retention',
-					retirementDate: '2027-09-29',
+					retirementDate: '2028-12-21',
+					routes: ['azure-anthropic-messages']
+				},
+				{
+					dataHandling: { retentionDays: 0 },
+					grants: [],
+					group: 'data-retention',
+					id: 'claude-opus-5-6-zero-data-retention',
+					name: 'Anthropic legacy zero data retention with Claude Opus 5.6',
+					retirementDate: '2028-12-21',
 					routes: ['azure-anthropic-messages']
 				},
 				{
@@ -738,7 +764,9 @@ describe('Azure provider onboarding contract', () => {
 			'claude-mythos-5-2': ['8', '40', 40n],
 			'claude-opus-4-8': ['5', '25', 10n],
 			'claude-opus-5-5': ['4', '20', 20n],
-			'claude-sonnet-5-5': ['2', '10', 20n]
+			'claude-opus-5-6': ['4', '20', 20n],
+			'claude-sonnet-5-5': ['2', '10', 20n],
+			'claude-sonnet-5-6': ['2', '10', 20n]
 		} as const;
 		for (const [, deployment] of azureDeployments()) {
 			if (!(deployment.modelId in prices)) continue;

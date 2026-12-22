@@ -12,6 +12,9 @@ deployments:
     model: global.zai.glm-5.3
     inferenceGeo: global
   requiredAccountOptions: [glm-5.3-access]
+  # Its model card made it legacy on December 16, 2026. Reviewed 2026-12-22:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
+  retirementDate: 2027-01-30
   # Without an effort GLM 5.3 reasons at max on Bedrock, by its model card.
   reasoningDefault: max
   promptCacheMinimumTokens: 1024

@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 123, providers: 7, routes: 27, deployments: 887 });
+		).toEqual({ authors: 19, models: 126, providers: 7, routes: 27, deployments: 941 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,7 +92,7 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(200);
+		expect(Object.keys(selectors)).toHaveLength(204);
 		expect(selectors).toMatchObject({
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
 			'azure-claude-opus-5-5-v1-anthropic-hosted': 'claude-opus-5-5',
@@ -438,9 +438,11 @@ describe('compiled catalog', () => {
 			'claude-opus-4-8',
 			'claude-opus-5',
 			'claude-opus-5-5',
+			'claude-opus-5-6',
 			'claude-sonnet-4-6',
 			'claude-sonnet-5',
-			'claude-sonnet-5-5'
+			'claude-sonnet-5-5',
+			'claude-sonnet-5-6'
 		];
 		const activeModels = Object.entries(catalog.graph.models)
 			.filter(
@@ -494,9 +496,11 @@ describe('compiled catalog', () => {
 			'claude-opus-4-8',
 			'claude-opus-5',
 			'claude-opus-5-5',
+			'claude-opus-5-6',
 			'claude-sonnet-4-6',
 			'claude-sonnet-5',
-			'claude-sonnet-5-5'
+			'claude-sonnet-5-5',
+			'claude-sonnet-5-6'
 		]);
 		// AWS and Google Cloud have US endpoints for other models, so look only at Anthropic's API.
 		const usModels = new Set(
@@ -611,7 +615,7 @@ describe('compiled catalog', () => {
 		).toEqual(['web_search_20250305']);
 		// The deployment's own facts stay inference's: US processing.
 		expect(servedOpus.dataHandling.processingLocation).toBe('US');
-		// Anthropic keeps inputs and outputs for 30 days on every model, Fable and Mythos included.
+		// Anthropic keeps inputs and outputs for 30 days on every model.
 		for (const deployment of Object.values(catalog.graph.deployments)) {
 			const route = deployment.routes['anthropic-messages'];
 			if (route)
@@ -647,6 +651,9 @@ describe('compiled catalog', () => {
 			'aws-claude-mythos-5-2',
 			'aws-claude-mythos-5-2-us',
 			'aws-claude-mythos-5-2-us-gov',
+			// AWS offers Claude Opus 5.6 in GovCloud only with zero data retention.
+			'aws-claude-opus-5-6-batch-us-gov',
+			'aws-claude-opus-5-6-us-gov',
 			'aws-glm-5.3',
 			'aws-glm-5.3-us',
 			'azure-claude-mythos-5-1-v1-anthropic-hosted',
@@ -722,7 +729,8 @@ describe('compiled catalog', () => {
 			'openai-gpt-5.5-pro-2026-04-23-ae',
 			'openai-gpt-5.6-cyber',
 			'openai-gpt-5.6-luna-ae',
-			'openai-gpt-6-cyber'
+			'openai-gpt-6-cyber',
+			'openai-gpt-6.2-cyber'
 		];
 		expect(gated(catalog.graph.deployments)).toEqual(expected);
 		// Each required option reaches the record, so a credential can hold it there, and Stogas's
@@ -743,6 +751,99 @@ describe('compiled catalog', () => {
 				expect(route.accountOptions).toEqual(
 					expect.arrayContaining(deployment.requiredAccountOptions)
 				);
+		}
+	});
+
+	test('ends a required retention only under an arrangement that covers the model', () => {
+		// Anthropic requires 30 days for Claude Fable, Mythos and Opus 5.6 wherever they run. Its
+		// arrangements for zero retention, and those of each cloud, are approved apart from each other,
+		// so one that covers the other Claude models leaves these models' 30 days in force.
+		const legacy = 'zero-data-retention';
+		const legacyWithOpus = 'claude-opus-5-6-zero-data-retention';
+		const exemption = 'data-retention-exemption';
+		const safeguards = 'enterprise-frontier-safeguards';
+		const bedrock = 'bedrock-zero-data-retention';
+		const anthropic = {
+			'claude-fable-5-2': [30, [exemption, safeguards]],
+			'claude-mythos-5-2': [30, [safeguards]],
+			'claude-opus-5-6': [30, [legacyWithOpus, exemption, safeguards]],
+			'claude-sonnet-5-6': [30, [legacy, legacyWithOpus, exemption, safeguards]]
+		};
+		const { 'claude-mythos-5-2': _, ...withoutMythos } = anthropic;
+		const models = Object.keys(anthropic);
+		const actual: Record<string, Record<string, unknown>> = {};
+		for (const deployment of Object.values(catalog.graph.deployments)) {
+			if (!models.includes(deployment.modelId)) continue;
+			for (const [routeId, served] of Object.entries(deployment.routes)) {
+				const route = catalog.graph.routes[routeId]!;
+				if (route.batch) continue;
+				const ending = catalog.graph.providers[route.providerId]!.accountOptions.filter(
+					(option: { dataHandling: { retentionDays?: number }; routes: string[] }) =>
+						option.routes.includes(routeId) && option.dataHandling.retentionDays === 0
+				).map((option: { id: string }) => option.id);
+				const facts = [
+					served.dataHandling.retentionDays,
+					served.accountOptions.filter((id: string) => ending.includes(id))
+				];
+				const known = (actual[routeId] ??= {});
+				// Every geography and tier of a model has the same terms.
+				expect(facts).toEqual((known[deployment.modelId] ??= facts));
+			}
+		}
+		expect(actual).toEqual({
+			'anthropic-messages': anthropic,
+			'aws-bedrock-messages': {
+				'claude-fable-5-2': [30, [bedrock]],
+				'claude-mythos-5-2': [30, [bedrock]],
+				'claude-opus-5-6': [30, [bedrock]],
+				'claude-sonnet-5-6': [0, []]
+			},
+			'aws-claude-platform-messages': withoutMythos,
+			// Anthropic offers neither the exemption nor Enterprise Frontier Safeguards on Foundry.
+			'azure-anthropic-messages': {
+				'claude-fable-5-2': [30, []],
+				'claude-mythos-5-2': [30, []],
+				'claude-opus-5-6': [30, [legacyWithOpus]],
+				'claude-sonnet-5-6': [30, [legacy, legacyWithOpus]]
+			},
+			// Google approves Claude Opus 5.6 through its account teams, and its legacy arrangement
+			// covers Fable alone.
+			'google-cloud-agent-platform-messages': {
+				'claude-fable-5-2': [30, ['agent-platform-legacy-zero-data-retention']],
+				'claude-opus-5-6': [30, ['agent-platform-claude-opus-5-6-zero-data-retention']],
+				'claude-sonnet-5-6': [0, []]
+			},
+			'google-cloud-anthropic-managed-messages': anthropic
+		});
+	});
+
+	test("states who opens each of OpenAI's cyber models and what the newest one takes", () => {
+		// Daybreak Red opens the earlier two on the Responses API, and OpenAI approves GPT-6.2 Cyber
+		// apart from it. Its page lists text alone and no hosted tool.
+		const { deployments, models } = catalog.graph;
+		expect(
+			Object.fromEntries(
+				Object.entries(deployments)
+					.filter(([, { modelId }]) => modelId.endsWith('-cyber') && modelId.startsWith('gpt-'))
+					.map(([id, { requiredAccountOptions }]) => [id, requiredAccountOptions])
+			)
+		).toEqual({
+			'openai-gpt-5.6-cyber': ['daybreak-red'],
+			'openai-gpt-6-cyber': ['daybreak-red'],
+			'openai-gpt-6.2-cyber': ['gpt-6.2-cyber-access']
+		});
+		const served = deployments['openai-gpt-6.2-cyber'].routes['openai-responses'];
+		expect(models['gpt-6.2-cyber'].inputModalities).toEqual(['text']);
+		expect(served.documentFormats).toEqual({ extensions: [], mediaTypes: [] });
+		expect(served.hostedTools ?? {}).toEqual({});
+		// Only storage of the customer's own ends the 30 days of OpenAI's abuse monitoring logs.
+		for (const modelId of ['gpt-6-cyber', 'gpt-6.2-cyber']) {
+			const { dataHandling, accountOptions } =
+				deployments[`openai-${modelId}` as keyof typeof deployments].routes['openai-responses'];
+			expect(dataHandling.retentionDays).toBe(30);
+			expect(accountOptions).toContain('private-safety-processing');
+			expect(accountOptions).not.toContain('zero-data-retention');
+			expect(accountOptions).not.toContain('modified-abuse-monitoring');
 		}
 	});
 

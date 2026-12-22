@@ -1,0 +1,30 @@
+models:
+  authorId: anthropic
+  name: Claude Sonnet 5.6
+  aliases: [claude-5.6-sonnet]
+  groupIds: [claude-sonnet-5]
+  contextWindowTokens: 1000000
+  maxOutputTokens: 128000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  # A forced tool choice, any or a named tool, returns 400.
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide
+  capabilities:
+    toolChoice: false
+  reasoning: required
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/models/sonnet-5-6/overview
+  # and https://platform.claude.com/docs/en/build-with-claude/effort
+  reasoningDefault: medium
+  openWeights: false
+  # Any value but the default returns 400. Reviewed 2026-12-22:
+  # https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide
+  sampling:
+    temperature: false
+    topP: false
+    topK: false
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+  promptCacheMinimumTokens: 512
+  releaseDate: 2026-12-21
+  succeeds: claude-sonnet-5-5
+  knowledgeCutoff: 2026-10-01

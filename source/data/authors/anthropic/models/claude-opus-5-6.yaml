@@ -1,0 +1,50 @@
+models:
+  authorId: anthropic
+  name: Claude Opus 5.6
+  aliases: [claude-5.6-opus]
+  groupIds: [claude-opus-5]
+  contextWindowTokens: 1000000
+  maxOutputTokens: 128000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  # A forced tool choice, any or a named tool, returns 400.
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/models/opus-5-6/migration-guide
+  capabilities:
+    toolChoice: false
+  reasoning: required
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/models/opus-5-6/overview
+  # and https://platform.claude.com/docs/en/build-with-claude/effort
+  reasoningDefault: medium
+  openWeights: false
+  # Any value but the default returns 400. Reviewed 2026-12-22:
+  # https://platform.claude.com/docs/en/models/opus-5-6/migration-guide
+  sampling:
+    temperature: false
+    topP: false
+    topK: false
+  # Reviewed 2026-12-22: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+  promptCacheMinimumTokens: 512
+  # Anthropic requires 30 days of retention wherever a Covered Model runs. An organization on its
+  # legacy zero data retention can use this model there only once Anthropic has confirmed that it
+  # may, or with the data retention exemption, and gets an error before that. Under Enterprise
+  # Frontier Safeguards the customer's own storage holds the content instead, and AWS and Google
+  # keep nothing of this model for an account that was approved for it. Google gives that approval
+  # apart from the enrollment that covers the Fable and Mythos models. Reviewed 2026-12-22:
+  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#legacy-zdr-eligibility,
+  # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  dataHandling:
+    retentionDays: 30
+  accountOptions:
+    agent-platform-claude-opus-5-6-zero-data-retention: true
+    agent-platform-legacy-zero-data-retention: false
+    bedrock-zero-data-retention: true
+    claude-opus-5-6-zero-data-retention: true
+    data-retention-exemption: true
+    enterprise-frontier-safeguards: true
+    zero-data-retention: false
+  releaseDate: 2026-12-21
+  succeeds: claude-opus-5-5
+  knowledgeCutoff: 2026-10-01

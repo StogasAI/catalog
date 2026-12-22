@@ -220,5 +220,11 @@
 		"name": "azure-mistral-medium-3-5-us",
 		"lastRelease": 78,
 		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-medium-3-5-v1-us."
+	},
+	{
+		"kind": "accountOption",
+		"name": "openai/gpt-6-cyber-access",
+		"lastRelease": 78,
+		"reason": "OpenAI opened GPT-6 Cyber to every Daybreak Red organization, so the option daybreak-red opens it."
 	}
 ]

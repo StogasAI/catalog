@@ -38,6 +38,7 @@ models:
     retentionDays: 30
   accountOptions:
     bedrock-zero-data-retention: true
+    claude-opus-5-6-zero-data-retention: false
     data-retention-exemption: false
     enterprise-frontier-safeguards: true
     zero-data-retention: false
