@@ -13,7 +13,7 @@ fetch() {
 }
 fetch /tmp/cue.tar.gz \
   https://github.com/cue-lang/cue/releases/download/v0.18.1/cue_v0.18.1_linux_amd64.tar.gz \
-  5d644c1305a2b86504c8dcd2ec829cf5b4999efc2cf51ee375624e0455f774ae
+  94ea726212617b7bcfaca76d93f4750828c5f4998e52f787d04f14ac159dde39
 tar --extract --gzip --file /tmp/cue.tar.gz --directory /usr/local/bin cue
 fetch /usr/local/bin/cosign \
   https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64 \
