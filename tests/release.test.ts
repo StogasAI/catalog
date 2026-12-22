@@ -183,7 +183,7 @@ describe('catalog release metadata', () => {
 
 			// Control lists the approval in signed evidence, so only the root and the files that it
 			// names are published.
-			expect(readdirSync(output).sort()).toEqual(['SHA256SUMS', 'blobs', 'catalog-approval.json']);
+			expect(readdirSync(output).sort()).toEqual(['blobs', 'catalog-approval.json']);
 			const envelopeBytes = readFileSync(join(output, 'catalog-approval.json'));
 			expect(envelopeBytes.byteLength).toBeLessThanOrEqual(64 * 1024);
 			const envelope = JSON.parse(envelopeBytes.toString());
@@ -213,9 +213,6 @@ describe('catalog release metadata', () => {
 			];
 			expect(readdirSync(join(output, 'blobs/sha256')).sort()).toEqual(
 				blobs.map((digest) => `${digest}.json`).sort()
-			);
-			expect(readFileSync(join(output, 'SHA256SUMS'), 'utf8').trim().split('\n')).toHaveLength(
-				blobs.length + 1
 			);
 			const source = envelope.document.source;
 			const sized = (name: string, size_bytes: number) => ({
@@ -275,6 +272,62 @@ describe('catalog release metadata', () => {
 	}, 60_000);
 });
 
+describe('catalog release workflow', () => {
+	test('attests and publishes exactly the files that the manifest names', () => {
+		// The workflow's own check, rather than a second copy of it.
+		const { jobs } = Bun.YAML.parse(
+			readFileSync('.github/workflows/catalog-release.yml', 'utf8')
+		) as { jobs: { publish: { steps: { name?: string; run?: string }[] } } };
+		const check = jobs.publish.steps.find(
+			({ name }) => name === 'Check the payload against its manifest'
+		)!.run!;
+		const temporary = mkdtempSync(join(tmpdir(), 'stogas-catalog-payload-'));
+		try {
+			const built = join(temporary, 'built');
+			expect(
+				Bun.spawnSync(['node', 'source/scripts/create-proposal.mjs', '7', built]).exitCode
+			).toBe(0);
+			const commit = Bun.spawnSync(['git', 'rev-parse', 'HEAD']).stdout.toString().trim();
+			const accepts = (
+				change: (payload: string) => void = () => {},
+				env: Record<string, string> = {}
+			) => {
+				const root = mkdtempSync(join(temporary, 'run-'));
+				const payload = join(root, 'dist/catalog/catalog-v7');
+				cpSync(built, payload, { recursive: true });
+				change(payload);
+				const { exitCode } = Bun.spawnSync(['bash', '-c', check], {
+					cwd: root,
+					env: {
+						PATH: process.env.PATH,
+						GITHUB_REF_NAME: 'catalog-v7',
+						GITHUB_REPOSITORY: 'StogasAI/catalog',
+						GITHUB_SHA: commit,
+						...env
+					}
+				});
+				return exitCode === 0;
+			};
+			expect(accepts()).toBe(true);
+			for (const change of [
+				(payload) => writeFileSync(join(payload, 'notes.txt'), ''),
+				(payload) => rmSync(join(payload, 'catalog.json')),
+				(payload) => writeFileSync(join(payload, 'catalog.json'), '{}'),
+				(payload) => {
+					// The same manifest in another form.
+					const path = join(payload, 'catalog-release.json');
+					writeFileSync(path, JSON.stringify(JSON.parse(readFileSync(path, 'utf8')), null, 2));
+				}
+			] satisfies ((payload: string) => void)[])
+				expect(accepts(change)).toBe(false);
+			expect(accepts(undefined, { GITHUB_SHA: 'd'.repeat(40) })).toBe(false);
+			expect(accepts(undefined, { GITHUB_REPOSITORY: 'example/catalog' })).toBe(false);
+		} finally {
+			rmSync(temporary, { recursive: true, force: true });
+		}
+	}, 60_000);
+});
+
 describe('catalog release repair', () => {
 	// Every request goes to in-memory R2 and S3, which record the objects they hold on exit.
 	const fakeStores = `
@@ -315,17 +368,6 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 		return { root, release, blobs: join(release, 'blobs/sha256') };
 	}
 
-	function writeSums(release: string) {
-		const files = [
-			'catalog-approval.json',
-			...readdirSync(join(release, 'blobs/sha256')).map((name) => `blobs/sha256/${name}`)
-		];
-		writeFileSync(
-			join(release, 'SHA256SUMS'),
-			files.map((file) => `${digest(readFileSync(join(release, file)))}  ${file}`).join('\n') + '\n'
-		);
-	}
-
 	/**
 	 * Changes the release's root as `change` says and approves the changed root in its place.
 	 * Returns the root.
@@ -344,7 +386,6 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 			size_bytes: bytes.byteLength
 		};
 		writeFileSync(join(release, 'catalog-approval.json'), JSON.stringify(approval));
-		writeSums(release);
 		return root;
 	}
 
@@ -427,26 +468,17 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 		const cases: [string, (release: string, blobs: string) => void, string][] = [
 			[
 				'an unlisted blob',
-				(release, blobs) => {
-					writeFileSync(join(blobs, `${'0'.repeat(64)}.json`), '{}');
-					writeSums(release);
-				},
+				(_, blobs) => writeFileSync(join(blobs, `${'0'.repeat(64)}.json`), '{}'),
 				'exactly the root'
 			],
 			[
 				'a missing part',
-				(release, blobs) => {
-					rmSync(join(blobs, withPart(release)));
-					writeSums(release);
-				},
+				(release, blobs) => rmSync(join(blobs, withPart(release))),
 				'exactly the root'
 			],
 			[
 				'a changed part',
-				(release, blobs) => {
-					writeFileSync(join(blobs, withPart(release)), '{}');
-					writeSums(release);
-				},
+				(release, blobs) => writeFileSync(join(blobs, withPart(release)), '{}'),
 				'differs from its approved digest'
 			],
 			[
@@ -454,7 +486,6 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 				(release, blobs) => {
 					const { chains } = rooted(release, () => {});
 					rmSync(join(blobs, `${chains.sha256}.json`));
-					writeSums(release);
 				},
 				'exactly the root'
 			],

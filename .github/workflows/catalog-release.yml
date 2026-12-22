@@ -51,8 +51,6 @@ jobs:
           test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
           bun install --frozen-lockfile
           node source/scripts/create-proposal.mjs "${GITHUB_REF_NAME#catalog-v}" "dist/catalog/$GITHUB_REF_NAME"
-          cd "dist/catalog/$GITHUB_REF_NAME"
-          sha256sum -c SHA256SUMS
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -78,29 +76,35 @@ jobs:
           name: catalog-release-${{ github.ref_name }}
           path: dist/catalog/${{ github.ref_name }}
 
-      - name: Check the built files
-        working-directory: dist/catalog/${{ github.ref_name }}
+      # The manifest names every other release file, so no list of them stands here.
+      - name: Check the payload against its manifest
         run: |
           set -euo pipefail
-          sha256sum -c SHA256SUMS
-          sha256sum catalog-release.json catalog.json > "$RUNNER_TEMP/attested"
+          cd "dist/catalog/$GITHUB_REF_NAME"
+          jq --exit-status \
+            --arg repository "https://github.com/$GITHUB_REPOSITORY" \
+            --arg tag "$GITHUB_REF_NAME" \
+            --arg commit "$GITHUB_SHA" \
+            '.schema == "stogas.catalog.release.v1" and .source.repository == $repository and
+              .source.tag == $tag and .source.commit == $commit' catalog-release.json
+          jq --compact-output --sort-keys . catalog-release.json | cmp - catalog-release.json
+          jq --raw-output '.artifacts | to_entries[] | "\(.value.sha256)  \(.key)"' catalog-release.json |
+            sha256sum --check --strict
+          diff <(jq --raw-output '"catalog-release.json", (.artifacts | keys[])' catalog-release.json | sort) \
+            <(find . -mindepth 1 -printf '%P\n' | sort)
 
       - name: Generate GitHub artifact attestation
         id: attest
         uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
         with:
           create-storage-record: false
-          subject-checksums: ${{ runner.temp }}/attested
+          subject-path: dist/catalog/${{ github.ref_name }}/*
 
       - name: Collect GitHub attestation
         working-directory: dist/catalog/${{ github.ref_name }}
         env:
           BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
-        run: |
-          set -euo pipefail
-          cp "$BUNDLE_PATH" github-attestation.jsonl
-          sha256sum github-attestation.jsonl >> SHA256SUMS
-          sha256sum -c SHA256SUMS
+        run: cp "$BUNDLE_PATH" github-attestation.jsonl
 
       # The draft names no target commit, because GitHub refuses the workflow token a release
       # whose target has workflow files that no branch has, as once main changes a workflow
@@ -113,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          assets=(catalog.json catalog-release.json github-attestation.jsonl SHA256SUMS)
+          assets=(*)
           if gh release view "$tag" >/dev/null 2>&1; then
             test "$(gh release view "$tag" --json isDraft --jq '.isDraft')" = "true" || {
               echo "Catalog release $tag is final and cannot be changed." >&2

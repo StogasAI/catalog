@@ -7,7 +7,6 @@ import {
 	catalogManifest,
 	parseSequence,
 	resolveDestructiveOutput,
-	sha256,
 	canonicalJson
 } from './release-format.mjs';
 
@@ -24,10 +23,3 @@ rmSync(outputRoot, { recursive: true, force: true });
 mkdirSync(outputRoot, { recursive: true });
 writeFileSync(join(outputRoot, CATALOG_ROOT), catalog.bytes);
 writeFileSync(join(outputRoot, 'catalog-release.json'), canonicalJson(manifest));
-writeFileSync(
-	join(outputRoot, 'SHA256SUMS'),
-	[
-		`${sha256(catalog.bytes)}  ${CATALOG_ROOT}`,
-		`${sha256(canonicalJson(manifest))}  catalog-release.json`
-	].join('\n') + '\n'
-);

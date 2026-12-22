@@ -8,7 +8,6 @@ import {
 	parseCatalogReleaseEvidence,
 	parseSequence,
 	resolveDestructiveOutput,
-	sha256,
 	canonicalJson
 } from './release-format.mjs';
 
@@ -29,21 +28,17 @@ const envelope = parseCatalogReleaseEvidence({
 
 rmSync(outputRoot, { recursive: true, force: true });
 mkdirSync(join(outputRoot, 'blobs', 'sha256'), { recursive: true });
-const blobs = [
-	addBlob(catalogArtifact(repositoryRoot)),
-	...catalogFileArtifacts(repositoryRoot).map(addBlob)
-];
+for (const { bytes, digest } of [
+	catalogArtifact(repositoryRoot),
+	...catalogFileArtifacts(repositoryRoot)
+]) {
+	const path = `blobs/sha256/${digest.slice('sha256:'.length)}.json`;
+	writeFileSync(join(outputRoot, path), bytes);
+}
 
 // Control lists this approval in signed evidence; only its root and the files that the root names
 // are published.
 writeFileSync(join(outputRoot, 'catalog-approval.json'), canonicalJson(envelope));
-writeFileSync(
-	join(outputRoot, 'SHA256SUMS'),
-	[
-		`${sha256(canonicalJson(envelope))}  catalog-approval.json`,
-		...blobs.map(({ digest, path }) => `${digest.slice('sha256:'.length)}  ${path}`)
-	].join('\n') + '\n'
-);
 
 function readAttestation(path) {
 	const stat = lstatSync(path);
@@ -55,10 +50,4 @@ function readAttestation(path) {
 		throw new Error('Each file must hold exactly one build attestation.');
 	}
 	return attestation;
-}
-
-function addBlob({ bytes, digest }) {
-	const relativePath = `blobs/sha256/${digest.slice('sha256:'.length)}.json`;
-	writeFileSync(join(outputRoot, relativePath), bytes);
-	return { digest, path: relativePath };
 }

@@ -40,12 +40,7 @@ const targetBucket = process.argv[5]?.trim();
 // GitLab's build proof of the tag, which only `prepare` takes.
 const gitlabAttestationPath = process.argv[6];
 // The files of the draft release that GitHub's workflow makes.
-const proposalFiles = [
-	CATALOG_ROOT,
-	'catalog-release.json',
-	'github-attestation.jsonl',
-	'SHA256SUMS'
-];
+const proposalFiles = [CATALOG_ROOT, 'catalog-release.json', 'github-attestation.jsonl'];
 const publicationEnvironment = process.env.CATALOG_PUBLICATION_ENVIRONMENT?.trim();
 if (publicationEnvironment !== 'staging' && publicationEnvironment !== 'prod') {
 	throw new Error('CATALOG_PUBLICATION_ENVIRONMENT must be staging or prod.');
@@ -101,7 +96,6 @@ async function preparePlaceholderRelease() {
 	} finally {
 		rmSync(proofRoot, { recursive: true, force: true });
 	}
-	verifyChecksums(outputRoot);
 	parseEnvelope(approvalPath);
 	await publishImmutables(artifactPaths(outputRoot), outputRoot);
 	console.log(`Prepared staging catalog ${sequence} with placeholder GitHub proof.`);
@@ -134,7 +128,6 @@ async function prepareRelease() {
 			],
 			commandEnvironment(process.execPath)
 		);
-		verifyChecksums(outputRoot);
 		const envelope = parseEnvelope(approvalPath);
 		const proposedManifest = parseJsonFile(join(proposalRoot, 'catalog-release.json'));
 		if (canonicalJsonValue(envelope.document) !== canonicalJsonValue(proposedManifest)) {
@@ -154,7 +147,6 @@ async function prepareRelease() {
 
 function readPreparedRelease() {
 	requireStorageEnvironment();
-	verifyChecksums(outputRoot);
 	const approval = parseEnvelope(approvalPath);
 	const proof = approval.provenance;
 	if (proof?.predicateType === 'https://stogas.ai/attestations/staging-development/v1') {
@@ -257,7 +249,6 @@ function downloadAndVerifyGitHubProposal(proposalRoot) {
 			throw new Error(`GitHub release ${tag} is missing ${name}.`);
 		}
 	}
-	verifyChecksums(proposalRoot);
 	for (const artifact of ['catalog-release.json', CATALOG_ROOT]) {
 		run('gh', [
 			'attestation',
@@ -302,37 +293,6 @@ function parseEnvelope(path) {
 		throw new Error('Generated catalog release is invalid.');
 	}
 	return envelope;
-}
-
-function verifyChecksums(root) {
-	const absoluteRoot = resolve(root);
-	const seen = new Set();
-	for (const line of readBoundedRegularFile(join(root, 'SHA256SUMS'))
-		.toString('utf8')
-		.trim()
-		.split('\n')) {
-		const match = /^([0-9a-f]{64}) {2}(.+)$/.exec(line);
-		if (!match) throw new Error('Release checksum file is malformed.');
-		const relativePath = match[2];
-		if (
-			relativePath.includes('\\') ||
-			seen.has(relativePath) ||
-			relativePath.startsWith('/') ||
-			relativePath.split('/').some((segment) => !segment || segment === '.' || segment === '..')
-		) {
-			throw new Error('Release checksum file contains an invalid path.');
-		}
-		seen.add(relativePath);
-		const path = resolve(absoluteRoot, relativePath);
-		const pathFromRoot = relative(absoluteRoot, path);
-		if (!pathFromRoot || pathFromRoot.startsWith('..')) {
-			throw new Error('Release checksum file contains an unsafe path.');
-		}
-		const bytes = readContainedRegularFile(absoluteRoot, relativePath);
-		if (sha256(bytes) !== match[1]) {
-			throw new Error(`Release checksum failed for ${relativePath}.`);
-		}
-	}
 }
 
 function artifactPaths(root) {
