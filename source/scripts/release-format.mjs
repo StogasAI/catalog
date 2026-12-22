@@ -16,7 +16,7 @@ export { canonicalJsonValue, canonicalJson } from './canonical-json.mjs';
 
 /** The release's one artifact, the catalog's root, which names every other file. */
 export const CATALOG_ROOT = 'catalog.json';
-/** Where the build writes each part that the root names and its file of chain hashes, by SHA-256. */
+/** Where the build writes each part that the root names and its file of chain hashes, by SHA-512. */
 export const CATALOG_PARTS_DIRECTORY = 'catalog.parts';
 
 /** Rejects a size over its limit and warns once it passes three quarters of it. */
@@ -33,15 +33,15 @@ function checkSize(name, bytes, limit) {
 }
 
 /**
- * The SHA-256 and size of every file that a root names, after checking the root, each file and the
+ * The SHA-512 and size of every file that a root names, after checking the root, each file and the
  * root with every file. Warns as one nears its limit.
  */
 export function catalogFileList(rootBytes) {
 	const size = Buffer.byteLength(rootBytes);
 	const root = JSON.parse(Buffer.from(rootBytes).toString('utf8'));
 	checkCatalogRoot(root, size);
-	const files = catalogFiles(root).map(({ sha256: digest, size: bytes }) => ({
-		sha256: digest,
+	const files = catalogFiles(root).map(({ sha512: digest, size: bytes }) => ({
+		sha512: digest,
 		size: bytes
 	}));
 	checkSize('The catalog root', size, CATALOG_ROOT_LIMIT);
@@ -56,28 +56,32 @@ export function catalogFileList(rootBytes) {
 
 /** The files that the build's root names, each checked against it. */
 export function catalogFileArtifacts(repositoryRoot) {
-	return catalogFileList(catalogArtifact(repositoryRoot).bytes).map(({ sha256: digest, size }) => {
+	return catalogFileList(catalogArtifact(repositoryRoot)).map(({ sha512: digest, size }) => {
 		const path = join(repositoryRoot, 'generated', CATALOG_PARTS_DIRECTORY, `${digest}.json`);
 		const stats = lstatSync(path);
 		if (stats.isSymbolicLink() || !stats.isFile() || stats.size !== size)
 			throw new Error(`Catalog file ${digest} is not a regular file of its size.`);
 		const bytes = readFileSync(path);
-		if (sha256(bytes) !== digest) throw new Error(`Catalog file ${digest} differs.`);
-		return { bytes, digest: `sha256:${digest}` };
+		if (sha512(bytes) !== digest) throw new Error(`Catalog file ${digest} differs.`);
+		return bytes;
 	});
 }
 
 export function catalogManifest(repositoryRoot, sequenceInput) {
 	const sequence = parseSequence(sequenceInput);
 	// Missing build output stops a release before any source inspection.
-	const { bytes } = catalogArtifact(repositoryRoot);
-	const artifacts = { [CATALOG_ROOT]: { sha256: sha256(bytes), size_bytes: bytes.byteLength } };
+	const bytes = catalogArtifact(repositoryRoot);
+	// Build proofs name the root by its SHA-256. Its SHA-512 ties its bytes to the signature over
+	// the manifest, and names the file that is published.
+	const artifacts = {
+		[CATALOG_ROOT]: { sha256: sha256(bytes), sha512: sha512(bytes), size_bytes: bytes.byteLength }
+	};
 	const releasePolicy = catalogReleasePolicy(repositoryRoot);
 	const commit = git(repositoryRoot, ['rev-parse', 'HEAD']);
 	const source = {
 		commit,
 		repository: 'https://github.com/StogasAI/catalog',
-		sha256: sourceDigest(repositoryRoot, commit),
+		sha512: sourceDigest(repositoryRoot, commit),
 		tag: `catalog-v${sequence}`
 	};
 	return {
@@ -123,14 +127,15 @@ export function parseCatalogReleaseManifest(value) {
 		value.schema !== 'stogas.catalog.release.v1' ||
 		!sequence(value.sequence) ||
 		!sequence(value.minimum_gateway_sequence) ||
-		!hasKeys(value.source, ['commit', 'repository', 'sha256', 'tag']) ||
+		!hasKeys(value.source, ['commit', 'repository', 'sha512', 'tag']) ||
 		value.source.repository !== 'https://github.com/StogasAI/catalog' ||
 		value.source.tag !== `catalog-v${value.sequence}` ||
 		!hex(value.source.commit, 40) ||
-		!hex(value.source.sha256, 64) ||
+		!hex(value.source.sha512, 128) ||
 		!hasKeys(value.artifacts, [CATALOG_ROOT]) ||
-		!hasKeys(value.artifacts[CATALOG_ROOT], ['sha256', 'size_bytes']) ||
+		!hasKeys(value.artifacts[CATALOG_ROOT], ['sha256', 'sha512', 'size_bytes']) ||
 		!hex(value.artifacts[CATALOG_ROOT].sha256, 64) ||
+		!hex(value.artifacts[CATALOG_ROOT].sha512, 128) ||
 		!sequence(value.artifacts[CATALOG_ROOT].size_bytes) ||
 		value.artifacts[CATALOG_ROOT].size_bytes > CATALOG_ROOT_LIMIT
 	) {
@@ -184,7 +189,7 @@ function gatewayReleaseSequence(releaseTag) {
 	return Number(sequence);
 }
 
-/** The build's root. */
+/** The bytes of the build's root. */
 export function catalogArtifact(repositoryRoot) {
 	const path = join(repositoryRoot, 'generated', CATALOG_ROOT);
 	const stats = lstatSync(path);
@@ -194,8 +199,7 @@ export function catalogArtifact(repositoryRoot) {
 	if (!(stats.size <= CATALOG_ROOT_LIMIT)) {
 		throw new Error(`${CATALOG_ROOT} is ${stats.size} bytes; the limit is ${CATALOG_ROOT_LIMIT}.`);
 	}
-	const bytes = readFileSync(path);
-	return { bytes, digest: `sha256:${sha256(bytes)}` };
+	return readFileSync(path);
 }
 
 export function resolveDestructiveOutput(repositoryRoot, value, options) {
@@ -247,9 +251,13 @@ export function sha256(value) {
 	return createHash('sha256').update(value).digest('hex');
 }
 
+export function sha512(value) {
+	return createHash('sha512').update(value).digest('hex');
+}
+
 /**
- * Stogas releases identify source by the SHA-256 of the canonical JSON list of
- * each committed file's path, executable mode and SHA-256, sorted by path. It
+ * Stogas releases identify source by the SHA-512 of the canonical JSON list of
+ * each committed file's path, executable mode and SHA-512, sorted by path. It
  * reads the local object database, so the result never depends on SHA-1 alone.
  */
 export function sourceDigest(repositoryRoot, revision) {
@@ -277,10 +285,10 @@ export function sourceDigest(repositoryRoot, revision) {
 			throw new Error('Git returned an unexpected catalog source object.');
 		}
 		offset = end + 1;
-		return { mode, path, sha256: sha256(contents.subarray(start, end)) };
+		return { mode, path, sha512: sha512(contents.subarray(start, end)) };
 	});
 	entries.sort((left, right) => Buffer.compare(Buffer.from(left.path), Buffer.from(right.path)));
-	return sha256(JSON.stringify(entries));
+	return sha512(JSON.stringify(entries));
 }
 
 function git(repositoryRoot, args) {

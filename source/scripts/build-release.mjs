@@ -18,7 +18,7 @@ import {
 	CATALOG_PARTS_DIRECTORY,
 	CATALOG_ROOT,
 	catalogFileList,
-	sha256
+	sha512
 } from './release-format.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -174,7 +174,7 @@ function readRoot(container) {
 function readFiles(container, work, catalog) {
 	// The container's own warnings stay inside it.
 	const listed = new Map(
-		catalogFileList(catalog).map(({ sha256: digest, size }) => [
+		catalogFileList(catalog).map(({ sha512: digest, size }) => [
 			`${CATALOG_PARTS_DIRECTORY}/${digest}.json`,
 			{ digest, size }
 		])
@@ -202,7 +202,7 @@ function readFiles(container, work, catalog) {
 	for (const name of names) {
 		const { digest, size } = listed.get(name);
 		const file = bytes.subarray(offset, (offset += size));
-		if (sha256(file) !== digest)
+		if (sha512(file) !== digest)
 			throw new Error(`Isolated catalog file ${digest} differs from the root.`);
 		files.set(`${digest}.json`, file);
 	}

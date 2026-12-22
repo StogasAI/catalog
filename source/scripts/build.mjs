@@ -2038,12 +2038,12 @@ function compileLocations(source) {
 	return locations;
 }
 
-/** The files that a build writes: the root, and each file that it names by its SHA-256. */
+/** The files that a build writes: the root, and each file that it names by its SHA-512. */
 export function catalogArtifacts(catalog) {
 	const { root, parts, chains } = partitionCatalog(catalog);
 	return {
 		rootJson: canonicalJson(root),
-		files: new Map([...parts, chains].map(({ json, sha256 }) => [`${sha256}.json`, json]))
+		files: new Map([...parts, chains].map(({ json, sha512 }) => [`${sha512}.json`, json]))
 	};
 }
 

@@ -464,7 +464,7 @@ exit 1
 			const before = partNames();
 			expect(before).toEqual(
 				catalogFiles(readCatalog(generated).root)
-					.map(({ sha256 }) => `${sha256}.json`)
+					.map(({ sha512 }) => `${sha512}.json`)
 					.sort()
 			);
 			const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
@@ -475,9 +475,9 @@ exit 1
 			// The part that holds the record, and the chain hashes that its price is in.
 			expect(after.filter((name) => !before.includes(name))).toHaveLength(2);
 			expect(before.filter((name) => !after.includes(name))).toHaveLength(2);
-			for (const { sha256, size } of catalogFiles(readCatalog(generated).root)) {
-				const bytes = readFileSync(join(partsPath, `${sha256}.json`));
-				expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256);
+			for (const { sha512, size } of catalogFiles(readCatalog(generated).root)) {
+				const bytes = readFileSync(join(partsPath, `${sha512}.json`));
+				expect(createHash('sha512').update(bytes).digest('hex')).toBe(sha512);
 				expect(bytes.byteLength).toBe(size);
 			}
 			expectBuildSuccess(runBuild(root, ['--check']));

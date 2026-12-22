@@ -26,6 +26,7 @@ import {
 	parseSequence,
 	resolveDestructiveOutput,
 	sha256,
+	sha512,
 	canonicalJson,
 	stagingDevelopmentProvenance
 } from './release-format.mjs';
@@ -276,8 +277,8 @@ function verifyIndependentBuild(proposalRoot) {
 	if (canonicalJsonValue(proposedManifest) !== canonicalJsonValue(expectedManifest)) {
 		throw new Error('GitHub Actions and Stogas produced different catalog manifests.');
 	}
-	// The root names every other file by SHA-256, so equal roots mean equal files.
-	const local = catalogArtifact(repositoryRoot).bytes;
+	// The root names every other file by SHA-512, so equal roots mean equal files.
+	const local = catalogArtifact(repositoryRoot);
 	const github = readBoundedRegularFile(join(proposalRoot, CATALOG_ROOT));
 	if (!local.equals(github)) {
 		throw new Error(`GitHub Actions and Stogas produced different ${CATALOG_ROOT} bytes.`);
@@ -296,22 +297,22 @@ function parseEnvelope(path) {
 }
 
 function artifactPaths(root) {
-	const directory = join(root, 'blobs', 'sha256');
-	assertContainedDirectory(root, 'blobs/sha256');
+	const directory = join(root, 'blobs', 'sha512');
+	assertContainedDirectory(root, 'blobs/sha512');
 	const entries = readdirSync(directory, { withFileTypes: true });
 	const envelope = parseEnvelope(join(root, 'catalog-approval.json'));
-	const blob = ({ sha256: digest, size }) => {
-		const bytes = readContainedRegularFile(root, `blobs/sha256/${digest}.json`);
-		if (bytes.byteLength !== size || sha256(bytes) !== digest)
+	const blob = ({ sha512: digest, size }) => {
+		const bytes = readContainedRegularFile(root, `blobs/sha512/${digest}.json`);
+		if (bytes.byteLength !== size || sha512(bytes) !== digest)
 			throw new Error('Catalog blob differs from its approved digest');
 		return bytes;
 	};
 	const catalog = {
-		sha256: envelope.document.artifacts[CATALOG_ROOT].sha256,
+		sha512: envelope.document.artifacts[CATALOG_ROOT].sha512,
 		size: envelope.document.artifacts[CATALOG_ROOT].size_bytes
 	};
 	const blobs = [catalog, ...catalogFileList(blob(catalog))];
-	const expected = new Set(blobs.map((artifact) => `${artifact.sha256}.json`));
+	const expected = new Set(blobs.map((artifact) => `${artifact.sha512}.json`));
 	if (
 		entries.length !== expected.size ||
 		entries.some((entry) => !entry.isFile() || !expected.has(entry.name))

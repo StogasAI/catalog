@@ -199,13 +199,13 @@ export function partitionCatalog(catalog) {
 		locations: catalog.locations,
 		companies: catalog.companies,
 		summaries,
-		parts: parts.map(({ sha256, size }, index) => ({
-			sha256,
+		parts: parts.map(({ sha512, size }, index) => ({
+			sha512,
 			size,
 			through: contents[index].through,
 			...contents[index].serving
 		})),
-		chains: { sha256: chains.sha256, size: chains.size },
+		chains: { sha512: chains.sha512, size: chains.size },
 		periods: catalog.periods,
 		// Every start stays, because parts can change where the root does not.
 		schedule: schedule.map(({ start, graph: changed }) => {
@@ -446,7 +446,8 @@ function cut(records) {
 
 function file(value) {
 	const json = canonicalJson(value);
-	return { json, sha256: sha256(json), size: byteLength(json) };
+	const sha512 = createHash('sha512').update(json).digest('hex');
+	return { json, sha512, size: byteLength(json) };
 }
 
 // A member and the comma that can follow it.
@@ -469,8 +470,4 @@ function compare(left, right) {
 
 function byteLength(value) {
 	return Buffer.byteLength(value);
-}
-
-function sha256(value) {
-	return createHash('sha256').update(value).digest('hex');
 }

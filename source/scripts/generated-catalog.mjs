@@ -22,8 +22,8 @@ export function readGeneratedCatalog({ directory = generated, at, unserved = fal
 		root,
 		catalog: assembleCatalog(
 			root,
-			root.parts.map(({ sha256 }, index) =>
-				wanted.has(index) ? read(directory, CATALOG_PARTS_DIRECTORY, `${sha256}.json`) : null
+			root.parts.map(({ sha512 }, index) =>
+				wanted.has(index) ? read(directory, CATALOG_PARTS_DIRECTORY, `${sha512}.json`) : null
 			)
 		)
 	};
@@ -32,7 +32,7 @@ export function readGeneratedCatalog({ directory = generated, at, unserved = fal
 /** A build's file of chain hashes. */
 export function readGeneratedChains({ directory = generated } = {}) {
 	const { chains } = read(directory, CATALOG_ROOT);
-	return read(directory, CATALOG_PARTS_DIRECTORY, `${chains.sha256}.json`);
+	return read(directory, CATALOG_PARTS_DIRECTORY, `${chains.sha512}.json`);
 }
 
 function read(...path) {

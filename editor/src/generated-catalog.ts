@@ -19,6 +19,6 @@ const root = catalogRoot as CatalogRoot;
 export const generatedCatalog: unknown = assembleCatalog(
 	root,
 	root.parts.map(
-		({ sha256 }) => partFiles[`../../generated/catalog.parts/${sha256}.json`] as CatalogPart
+		({ sha512 }) => partFiles[`../../generated/catalog.parts/${sha512}.json`] as CatalogPart
 	)
 );

@@ -23,7 +23,7 @@ import { catalog, catalogRoot } from './generated-catalog';
 
 const graphNodeTypes = ['authors', 'models', 'providers', 'routes', 'deployments'] as const;
 const rootBytes = readFileSync('generated/catalog.json');
-const fileBytes = (sha256: string) => readFileSync(`generated/catalog.parts/${sha256}.json`);
+const fileBytes = (sha512: string) => readFileSync(`generated/catalog.parts/${sha512}.json`);
 const canonicalEffortOrder = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const canonicalEfforts = new Set(canonicalEffortOrder);
 const reasoningValues = new Set(['unsupported', 'optional', 'required']);
@@ -50,12 +50,12 @@ describe('compiled catalog', () => {
 		);
 	});
 
-	test('names every file by its SHA-256 and size, within the limits', () => {
+	test('names every file by its SHA-512 and size, within the limits', () => {
 		expect(rootBytes.byteLength).toBeLessThanOrEqual(CATALOG_ROOT_LIMIT);
 		let total = rootBytes.byteLength;
-		for (const { sha256, size } of catalogFiles(catalogRoot)) {
-			const bytes = fileBytes(sha256);
-			expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256);
+		for (const { sha512, size } of catalogFiles(catalogRoot)) {
+			const bytes = fileBytes(sha512);
+			expect(createHash('sha512').update(bytes).digest('hex')).toBe(sha512);
 			expect(bytes.byteLength).toBe(size);
 			total += size;
 		}

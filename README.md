@@ -16,7 +16,7 @@ The models, providers, deployments, prices, and data handling facts that the Sto
 
 ## Read the catalog
 
-`generated/catalog.json` is the root. It lists every record and names each part in `generated/catalog.parts/` by SHA-256 and size, so a page that shows one model reads one part. Prices are decimal USD strings, and `null` means unknown. [FORMAT.md](FORMAT.md) describes the files and the other rules, such as inheritance, dated price periods, and retirement.
+`generated/catalog.json` is the root. It lists every record and names each part in `generated/catalog.parts/` by SHA-512 and size, so a page that shows one model reads one part. Prices are decimal USD strings, and `null` means unknown. [FORMAT.md](FORMAT.md) describes the files and the other rules, such as inheritance, dated price periods, and retirement.
 
 ## Use it in your project
 
@@ -62,9 +62,9 @@ def read(path):
 catalog = json.loads(read("catalog.json"))
 deployments = {}
 for part in catalog["parts"]:
-    data = read(f"catalog.parts/{part['sha256']}.json")
-    # A part's name is its SHA-256, so a changed part fails here.
-    assert hashlib.sha256(data).hexdigest() == part["sha256"]
+    data = read(f"catalog.parts/{part['sha512']}.json")
+    # A part's name is its SHA-512, so a changed part fails here.
+    assert hashlib.sha512(data).hexdigest() == part["sha512"]
     part = json.loads(data)
     for id, deployment in part["graph"].get("deployments", {}).items():
         # A part holds each fact that deployments share once, in a list that they name by position.
@@ -74,7 +74,7 @@ for part in catalog["parts"]:
         deployments[id] = deployment
 ```
 
-Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. For the catalog that Stogas routes with now, request `https://api.stogas.ai/v1/catalog` and each part at `/v1/catalog/parts/{sha256}`. A part's `graph` holds the `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the records that change at a later time, such as when a promotional price ends, which `catalogAt` applies in JavaScript.
+Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. For the catalog that Stogas routes with now, request `https://api.stogas.ai/v1/catalog` and each part at `/v1/catalog/parts/{sha512}`. A part's `graph` holds the `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the records that change at a later time, such as when a promotional price ends, which `catalogAt` applies in JavaScript.
 
 ## Develop
 
@@ -88,7 +88,7 @@ bun run editor
 
 ## Releases
 
-Each release has a sequence number and a manifest with the source commit, a source digest, and the root's hash. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. Stogas approves a catalog only when both proofs name the bytes of its own build, and gateways load only the catalogs that its signed evidence approves.
+Each release has a sequence number and a manifest with the source commit, a source digest, and the root's SHA-256 and SHA-512. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. Stogas approves a catalog only when both proofs name the bytes of its own build, and gateways load only the catalogs that its signed evidence approves.
 
 `bun run build:release` builds a release in a disposable Docker container from a read-only copy of the source.
 

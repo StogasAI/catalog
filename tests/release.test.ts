@@ -91,13 +91,12 @@ describe('catalog release metadata', () => {
 			git('add', 'a', 'dir.txt', 'dir/z');
 			git('update-index', '--chmod=+x', 'a');
 			// The same value the verifier and gateway release tooling compute.
-			expect(sourceDigest(root, git('write-tree'))).toBe(
-				'887904a1ae03e4449f05e05fb147314cf9c8c428d3eec00179e0d7f56fc3a853'
-			);
+			const digest =
+				'41d7b8c11761f825987c64c70ed21ce6babd9eeabc4d63a9a812d5e5d8a60934' +
+				'7895c59545518c5ce87355451889dcadfcdfdffab462d95b6142e49e7b471ce1';
+			expect(sourceDigest(root, git('write-tree'))).toBe(digest);
 			git('update-index', '--chmod=-x', 'a');
-			expect(sourceDigest(root, git('write-tree'))).not.toBe(
-				'887904a1ae03e4449f05e05fb147314cf9c8c428d3eec00179e0d7f56fc3a853'
-			);
+			expect(sourceDigest(root, git('write-tree'))).not.toBe(digest);
 			if (process.platform !== 'win32') {
 				symlinkSync('a', join(root, 'link'));
 				git('add', 'link');
@@ -139,7 +138,8 @@ describe('catalog release metadata', () => {
 	});
 
 	test('creates exact staging-only provenance for the catalog release manifest', () => {
-		const manifest = { artifacts: { 'catalog.json': { sha256: '11'.repeat(32), size_bytes: 1 } } };
+		const file = { sha256: '11'.repeat(32), sha512: '22'.repeat(64), size_bytes: 1 };
+		const manifest = { artifacts: { 'catalog.json': file } };
 		const statement = stagingDevelopmentProvenance(manifest);
 		expect(statement).toEqual({
 			_type: 'https://in-toto.io/Statement/v1',
@@ -159,7 +159,7 @@ describe('catalog release metadata', () => {
 		});
 		expect(() =>
 			stagingDevelopmentProvenance({
-				artifacts: { 'catalog.json': { sha256: 'INVALID', size_bytes: 1 } }
+				artifacts: { 'catalog.json': { ...file, sha256: 'INVALID' } }
 			})
 		).toThrow('valid root digest');
 	});
@@ -203,32 +203,32 @@ describe('catalog release metadata', () => {
 			expect(Object.keys(envelope.document.artifacts)).toEqual(['catalog.json']);
 			expect(envelope.document.artifacts['catalog.json']).toEqual({
 				sha256: createHash('sha256').update(rootBytes).digest('hex'),
+				sha512: createHash('sha512').update(rootBytes).digest('hex'),
 				size_bytes: rootBytes.byteLength
 			});
 			const root = JSON.parse(rootBytes.toString());
 			expect(root.parts.length).toBeGreaterThan(0);
 			const blobs = [
-				envelope.document.artifacts['catalog.json'].sha256,
-				...catalogFiles(root).map(({ sha256 }) => sha256)
+				envelope.document.artifacts['catalog.json'].sha512,
+				...catalogFiles(root).map(({ sha512 }) => sha512)
 			];
-			expect(readdirSync(join(output, 'blobs/sha256')).sort()).toEqual(
+			expect(readdirSync(join(output, 'blobs/sha512')).sort()).toEqual(
 				blobs.map((digest) => `${digest}.json`).sort()
 			);
 			const source = envelope.document.source;
-			const sized = (name: string, size_bytes: number) => ({
+			const listed = envelope.document.artifacts['catalog.json'];
+			const withRoot = (fields: object) => ({
 				...envelope,
-				document: {
-					...envelope.document,
-					artifacts: {
-						...envelope.document.artifacts,
-						[name]: { ...envelope.document.artifacts[name], size_bytes }
-					}
-				}
+				document: { ...envelope.document, artifacts: { 'catalog.json': fields } }
 			});
-			parseCatalogReleaseEvidence(sized('catalog.json', 16 * 1024 * 1024));
+			parseCatalogReleaseEvidence(withRoot({ ...listed, size_bytes: 16 * 1024 * 1024 }));
 			for (const changed of [
-				sized('catalog.json', 16 * 1024 * 1024 + 1),
-				sized('catalog.json', 0),
+				withRoot({ ...listed, size_bytes: 16 * 1024 * 1024 + 1 }),
+				withRoot({ ...listed, size_bytes: 0 }),
+				withRoot({ sha256: listed.sha256, size_bytes: listed.size_bytes }),
+				withRoot({ sha512: listed.sha512, size_bytes: listed.size_bytes }),
+				withRoot({ ...listed, sha512: listed.sha256 }),
+				withRoot({ ...listed, sha512: listed.sha512.toUpperCase() }),
 				{
 					...envelope,
 					document: {
@@ -254,7 +254,7 @@ describe('catalog release metadata', () => {
 				},
 				{
 					...envelope,
-					document: { ...envelope.document, source: { ...source, sha256: [source.sha256] } }
+					document: { ...envelope.document, source: { ...source, sha512: [source.sha512] } }
 				}
 			]) {
 				expect(() => parseCatalogReleaseEvidence(changed)).toThrow();
@@ -263,7 +263,7 @@ describe('catalog release metadata', () => {
 			expect(source).toEqual({
 				commit: head,
 				repository: 'https://github.com/StogasAI/catalog',
-				sha256: sourceDigest(process.cwd(), head),
+				sha512: sourceDigest(process.cwd(), head),
 				tag: 'catalog-v7'
 			});
 		} finally {
@@ -313,6 +313,13 @@ describe('catalog release workflow', () => {
 				(payload) => writeFileSync(join(payload, 'notes.txt'), ''),
 				(payload) => rmSync(join(payload, 'catalog.json')),
 				(payload) => writeFileSync(join(payload, 'catalog.json'), '{}'),
+				...['sha256', 'sha512'].map((algorithm) => (payload: string) => {
+					// The file's own digest stays, and the manifest names another.
+					const path = join(payload, 'catalog-release.json');
+					const manifest = readFileSync(path, 'utf8');
+					const named = JSON.parse(manifest).artifacts['catalog.json'][algorithm];
+					writeFileSync(path, manifest.replace(named, '0'.repeat(named.length)));
+				}),
 				(payload) => {
 					// The same manifest in another form.
 					const path = join(payload, 'catalog-release.json');
@@ -347,7 +354,7 @@ globalThis.fetch = async (input, init = {}) => {
 };
 process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects.keys()].sort())));
 `;
-	const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+	const digest = (bytes: Buffer) => createHash('sha512').update(bytes).digest('hex');
 
 	/** A copy of the scripts and a release of the checkout's catalog, as sequence 7. */
 	function fixture() {
@@ -365,7 +372,7 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 			{ cwd: process.cwd() }
 		);
 		expect(created.exitCode).toBe(0);
-		return { root, release, blobs: join(release, 'blobs/sha256') };
+		return { root, release, blobs: join(release, 'blobs/sha512') };
 	}
 
 	/**
@@ -375,14 +382,15 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 	function rooted(release: string, change: (root: { parts: object[] }) => void) {
 		const approval = JSON.parse(readFileSync(join(release, 'catalog-approval.json'), 'utf8'));
 		const artifact = approval.document.artifacts['catalog.json'];
-		const blobs = join(release, 'blobs/sha256');
-		const root = JSON.parse(readFileSync(join(blobs, `${artifact.sha256}.json`), 'utf8'));
+		const blobs = join(release, 'blobs/sha512');
+		const root = JSON.parse(readFileSync(join(blobs, `${artifact.sha512}.json`), 'utf8'));
 		change(root);
-		rmSync(join(blobs, `${artifact.sha256}.json`));
+		rmSync(join(blobs, `${artifact.sha512}.json`));
 		const bytes = Buffer.from(JSON.stringify(root));
 		writeFileSync(join(blobs, `${digest(bytes)}.json`), bytes);
 		approval.document.artifacts['catalog.json'] = {
-			sha256: digest(bytes),
+			sha256: createHash('sha256').update(bytes).digest('hex'),
+			sha512: digest(bytes),
 			size_bytes: bytes.byteLength
 		};
 		writeFileSync(join(release, 'catalog-approval.json'), JSON.stringify(approval));
@@ -392,10 +400,10 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 	/** Names one more part in the release's root, as a build does, and returns its name. */
 	function withPart(release: string) {
 		const bytes = Buffer.from(JSON.stringify({ schema: 'stogas.catalog.part.v1', graph: {} }));
-		writeFileSync(join(release, 'blobs/sha256', `${digest(bytes)}.json`), bytes);
+		writeFileSync(join(release, 'blobs/sha512', `${digest(bytes)}.json`), bytes);
 		rooted(release, (root) =>
 			root.parts.push({
-				sha256: digest(bytes),
+				sha512: digest(bytes),
 				size: bytes.byteLength,
 				through: null,
 				stogasByok: true,
@@ -439,8 +447,8 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 	function keys(blobs: string) {
 		const names = readdirSync(blobs).sort();
 		return [
-			...names.map((name) => `r2.cloudflarestorage:/test-bucket/catalog/blobs/sha256/${name}`),
-			...names.map((name) => `s3.us-east-1:/catalog/blobs/sha256/${name}`)
+			...names.map((name) => `r2.cloudflarestorage:/test-bucket/catalog/blobs/sha512/${name}`),
+			...names.map((name) => `s3.us-east-1:/catalog/blobs/sha512/${name}`)
 		].sort();
 	}
 
@@ -468,7 +476,7 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 		const cases: [string, (release: string, blobs: string) => void, string][] = [
 			[
 				'an unlisted blob',
-				(_, blobs) => writeFileSync(join(blobs, `${'0'.repeat(64)}.json`), '{}'),
+				(_, blobs) => writeFileSync(join(blobs, `${'0'.repeat(128)}.json`), '{}'),
 				'exactly the root'
 			],
 			[
@@ -485,13 +493,13 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 				'missing chain hashes',
 				(release, blobs) => {
 					const { chains } = rooted(release, () => {});
-					rmSync(join(blobs, `${chains.sha256}.json`));
+					rmSync(join(blobs, `${chains.sha512}.json`));
 				},
 				'exactly the root'
 			],
 			[
 				'an invalid part',
-				(release) => rooted(release, (root) => root.parts.push({ sha256: 'a'.repeat(64) })),
+				(release) => rooted(release, (root) => root.parts.push({ sha512: 'a'.repeat(128) })),
 				'names an invalid part'
 			]
 		];

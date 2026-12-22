@@ -1078,8 +1078,8 @@ describe('catalog source compiler invariants', () => {
 		root = JSON.parse(rootJson);
 		expect(root.summaries.providers.openai.retirementDate).toBe('2026-07-01');
 		expect(root.summaries.models['gpt-test'].retirementDate).toBe('2026-07-01');
-		const parts = root.parts.map(({ sha256 }: { sha256: string }) =>
-			JSON.parse(files.get(`${sha256}.json`)!)
+		const parts = root.parts.map(({ sha512 }: { sha512: string }) =>
+			JSON.parse(files.get(`${sha512}.json`)!)
 		);
 		expect(canonicalJson(assembleCatalog(root, parts).graph)).toBe(canonicalJson(catalog.graph));
 	});
@@ -1133,8 +1133,8 @@ describe('catalog source compiler invariants', () => {
 		expect(partsInEffect(root)).toEqual([0]);
 		expect(partsInEffect(root, Date.now(), { unserved: true })).toEqual([0, 1]);
 		const read = (positions: number[]) =>
-			root.parts.map(({ sha256 }: { sha256: string }, index: number) =>
-				positions.includes(index) ? JSON.parse(files.get(`${sha256}.json`)!) : null
+			root.parts.map(({ sha512 }: { sha512: string }, index: number) =>
+				positions.includes(index) ? JSON.parse(files.get(`${sha512}.json`)!) : null
 			);
 		expect(canonicalJson(assembleCatalog(root, read([0, 1])).graph)).toBe(
 			canonicalJson(catalog.graph)

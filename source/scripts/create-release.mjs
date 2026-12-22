@@ -8,7 +8,8 @@ import {
 	parseCatalogReleaseEvidence,
 	parseSequence,
 	resolveDestructiveOutput,
-	canonicalJson
+	canonicalJson,
+	sha512
 } from './release-format.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -27,14 +28,9 @@ const envelope = parseCatalogReleaseEvidence({
 });
 
 rmSync(outputRoot, { recursive: true, force: true });
-mkdirSync(join(outputRoot, 'blobs', 'sha256'), { recursive: true });
-for (const { bytes, digest } of [
-	catalogArtifact(repositoryRoot),
-	...catalogFileArtifacts(repositoryRoot)
-]) {
-	const path = `blobs/sha256/${digest.slice('sha256:'.length)}.json`;
-	writeFileSync(join(outputRoot, path), bytes);
-}
+mkdirSync(join(outputRoot, 'blobs', 'sha512'), { recursive: true });
+for (const bytes of [catalogArtifact(repositoryRoot), ...catalogFileArtifacts(repositoryRoot)])
+	writeFileSync(join(outputRoot, 'blobs', 'sha512', `${sha512(bytes)}.json`), bytes);
 
 // Control lists this approval in signed evidence; only its root and the files that the root names
 // are published.

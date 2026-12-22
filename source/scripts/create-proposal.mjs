@@ -17,9 +17,8 @@ const outputRoot = resolveDestructiveOutput(repositoryRoot, process.argv[3], {
 	defaultRelative: 'release-proposal'
 });
 const manifest = catalogManifest(repositoryRoot, sequence);
-const catalog = catalogArtifact(repositoryRoot);
 
 rmSync(outputRoot, { recursive: true, force: true });
 mkdirSync(outputRoot, { recursive: true });
-writeFileSync(join(outputRoot, CATALOG_ROOT), catalog.bytes);
+writeFileSync(join(outputRoot, CATALOG_ROOT), catalogArtifact(repositoryRoot));
 writeFileSync(join(outputRoot, 'catalog-release.json'), canonicalJson(manifest));

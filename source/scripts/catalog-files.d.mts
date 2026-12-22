@@ -51,8 +51,8 @@ export function retiredFrom(date: string): number;
 /** Whether a record that retires on `date`, or never when null, has retired at `at`. */
 export function isRetired(date: string | null | undefined, at?: Date | number): boolean;
 
-/** A file that the root names: the SHA-256 of its bytes in hex, and its size. */
-export type CatalogFile = { sha256: string; size: number };
+/** A file that the root names: the SHA-512 of its bytes in hex, and its size. */
+export type CatalogFile = { sha512: string; size: number };
 /**
  * A part that the root names, with the latest retirement date of its records, or null when one of
  * them has none, and how Stogas serves every record in it.

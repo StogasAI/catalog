@@ -38,7 +38,7 @@ The rules that the YAML records in `source/data/` and the compiled files in `gen
 
 ## Files
 
-`generated/catalog.json` is the root, and it names every other file in `generated/catalog.parts/` by SHA-256 and size. A page that shows one model reads one part.
+`generated/catalog.json` is the root, and it names every other file in `generated/catalog.parts/` by SHA-512 and size. A page that shows one model reads one part.
 
 | Member                   | Contents                                                                                                                                                         |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -88,7 +88,7 @@ The gateway never reads the parts of unserved records, so it never routes to the
 
 - A record that goes away stays with its retirement date, so no later record takes its name.
 - A release keeps every name of the release before it: a renamed author, provider or model keeps its earlier ID as an alias, an alias stays with its record, and a route, group, deployment, account option, company or location keeps its ID. `bun run check:names`, which CI runs for every commit and release tag, compares `generated/catalog.json` with the newest release tag before the commit, `catalog-v` and a number, and refuses a dropped name unless `source/dropped-names.json` lists it with a reason for that release. A name is compared as written, so an ID keeps its spelling. A record also keeps its author, provider and model, and it cannot take over the ID of another record that the release had.
-- Each release has an increasing sequence number and a manifest with the source commit, a source digest, and the root's hash and size. The root names every other file by hash, so the manifest covers them too.
-- The source digest is the SHA-256 of the canonical JSON list of every committed file's path, executable mode (493 or 420), and SHA-256, sorted by path.
+- Each release has an increasing sequence number and a manifest with the source commit, a source digest, and the root's size, SHA-256 and SHA-512. The build proofs name the root by its SHA-256, and gateways fetch and check it by its SHA-512. The root names every other file by SHA-512, so the manifest covers them too.
+- The source digest is the SHA-512 of the canonical JSON list of every committed file's path, executable mode (493 or 420), and SHA-512, sorted by path.
 - `bun run build:release` builds and checks the catalog in a disposable Docker container with a read-only copy of the source. Publication uses the files it copies out and runs no package scripts. `bun run test:release` tests this isolation.
 - `bun run check:periods` lists dated periods that have ended, or that started without an end, so that their changes can move into the records.

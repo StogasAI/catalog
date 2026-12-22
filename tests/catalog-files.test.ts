@@ -168,7 +168,7 @@ function whole({ locations, companies, graph, schedule, periods }: Source) {
 }
 
 function digests(catalog: Source) {
-	return partitionCatalog(catalog).parts.map(({ sha256 }) => sha256);
+	return partitionCatalog(catalog).parts.map(({ sha512 }) => sha512);
 }
 
 /** The deployments that each part holds. */
@@ -184,16 +184,16 @@ describe('catalog parts', () => {
 		expect(CATALOG_CHAINS_SCHEMA).toBe(`stogas.catalog.chains.${version}`);
 	});
 
-	test('name each part by the SHA-256 and size of its exact bytes, and its latest date', () => {
+	test('name each part by the SHA-512 and size of its exact bytes, and its latest date', () => {
 		const catalog = synthetic(3000, 1500, (index) => (index % 3 ? null : day(index % 400)));
 		const partitioned = partitionCatalog(catalog);
 		const { root, parts } = files(partitioned);
 		expect(partitioned.parts.length).toBeGreaterThan(10);
 		partitioned.parts.forEach((part, index) => {
-			expect(part.sha256).toBe(createHash('sha256').update(part.json).digest('hex'));
+			expect(part.sha512).toBe(createHash('sha512').update(part.json).digest('hex'));
 			expect(part.size).toBe(Buffer.byteLength(part.json));
 			expect(root.parts[index]).toEqual({
-				sha256: part.sha256,
+				sha512: part.sha512,
 				size: part.size,
 				through: root.parts[index]!.through,
 				stogasByok: true,
@@ -211,8 +211,8 @@ describe('catalog parts', () => {
 	test('rebuild the build’s exact files from the catalog that they assemble to', () => {
 		const { root, parts, chains } = partitionCatalog(source());
 		expect(canonicalJson(root)).toBe(readFileSync('generated/catalog.json', 'utf8'));
-		for (const { json, sha256 } of [...parts, chains])
-			expect(json).toBe(readFileSync(`generated/catalog.parts/${sha256}.json`, 'utf8'));
+		for (const { json, sha512 } of [...parts, chains])
+			expect(json).toBe(readFileSync(`generated/catalog.parts/${sha512}.json`, 'utf8'));
 	});
 
 	test('hold each distinct fact of their deployments once, which a reader puts back', () => {
@@ -452,7 +452,7 @@ describe('catalog parts', () => {
 		const catalog = scheduled();
 		const { root, chains } = partitionCatalog(catalog);
 		expect(root.chains).toEqual({
-			sha256: createHash('sha256').update(chains.json).digest('hex'),
+			sha512: createHash('sha512').update(chains.json).digest('hex'),
 			size: Buffer.byteLength(chains.json)
 		});
 		const file: CatalogChains = JSON.parse(chains.json);
@@ -775,8 +775,8 @@ describe('retirement', () => {
 });
 
 describe('catalog limits', () => {
-	const file = (sha256 = 'a'.repeat(64), size = 1, through: string | null = null) => ({
-		sha256,
+	const file = (sha512 = 'a'.repeat(128), size = 1, through: string | null = null) => ({
+		sha512,
 		size,
 		through,
 		stogasByok: true,
@@ -794,12 +794,12 @@ describe('catalog limits', () => {
 				...fields
 			})
 		);
-	const chains = { sha256: 'f'.repeat(64), size: 1 };
+	const chains = { sha512: 'f'.repeat(128), size: 1 };
 
 	test('list every file that a root names, and refuse an invalid one', () => {
-		const parts = [file(), file('b'.repeat(64), mib / 2, '2027-01-01')];
+		const parts = [file(), file('b'.repeat(128), mib / 2, '2027-01-01')];
 		expect(catalogFileList(root(parts))).toEqual([
-			...parts.map(({ sha256, size }) => ({ sha256, size })),
+			...parts.map(({ sha512, size }) => ({ sha512, size })),
 			chains
 		]);
 		expect(catalogFileList(root([]))).toEqual([chains]);
@@ -813,21 +813,24 @@ describe('catalog limits', () => {
 		])
 			expect(() => catalogFileList(invalid)).toThrow('root is invalid');
 		for (const invalid of [
-			[file('A'.repeat(64))],
-			[file('a'.repeat(63))],
+			[file('A'.repeat(128))],
+			[file('a'.repeat(127))],
+			[file('a'.repeat(64))],
 			[file(undefined, 0)],
 			[file(undefined, 1.5)],
 			[file(undefined, mib + 1)],
 			[file(undefined, 1, '2027-02-30')],
 			[file(undefined, 1, '2027-1-01')],
-			[{ sha256: 'a'.repeat(64), size: 1 }],
+			[{ sha512: 'a'.repeat(128), size: 1 }],
+			[{ ...file(), sha512: undefined, sha256: 'a'.repeat(64) }],
 			[{ ...file(), extra: true }]
 		])
 			expect(() => catalogFileList(root(invalid))).toThrow('names an invalid part');
 		for (const invalid of [
 			undefined,
-			{ sha256: chains.sha256 },
-			{ ...chains, sha256: 'F'.repeat(64) },
+			{ sha512: chains.sha512 },
+			{ sha256: 'f'.repeat(64), size: 1 },
+			{ ...chains, sha512: 'F'.repeat(128) },
 			{ ...chains, size: 0 },
 			{ ...chains, size: CATALOG_CHAINS_LIMIT + 1 },
 			{ ...chains, through: null }
@@ -835,14 +838,14 @@ describe('catalog limits', () => {
 			expect(() => catalogFileList(root([], { chains: invalid }))).toThrow(
 				'names an invalid file of chain hashes'
 			);
-		for (const repeated of [[file(), file()], [file(chains.sha256)]])
+		for (const repeated of [[file(), file()], [file(chains.sha512)]])
 			expect(() => catalogFileList(root(repeated))).toThrow('names a file twice');
 	});
 
 	test('bound the root, the chain hashes and the catalog with every file, warning past three quarters', () => {
 		const warn = spyOn(console, 'warn').mockImplementation(() => {});
 		const parts = (count: number) =>
-			Array.from({ length: count }, (_, index) => file(index.toString(16).padStart(64, '0'), mib));
+			Array.from({ length: count }, (_, index) => file(index.toString(16).padStart(128, '0'), mib));
 		try {
 			catalogFileList(root(parts(128)));
 			expect(warn).not.toHaveBeenCalled();

@@ -189,16 +189,16 @@ export function checkCatalogRoot(root, rootSize) {
 		throw new Error(`The catalog root is ${rootSize} bytes; the limit is ${CATALOG_ROOT_LIMIT}.`);
 	for (const part of root.parts)
 		if (
-			!hasKeys(part, ['sha256', 'size', 'through', ...STOGAS_MODES]) ||
+			!hasKeys(part, ['sha512', 'size', 'through', ...STOGAS_MODES]) ||
 			STOGAS_MODES.some((mode) => typeof part[mode] !== 'boolean') ||
 			!(part.through === null || isDate(part.through)) ||
 			!isFile(part, CATALOG_PART_LIMIT)
 		)
 			throw new Error('The catalog names an invalid part.');
-	if (!hasKeys(root.chains, ['sha256', 'size']) || !isFile(root.chains, CATALOG_CHAINS_LIMIT))
+	if (!hasKeys(root.chains, ['sha512', 'size']) || !isFile(root.chains, CATALOG_CHAINS_LIMIT))
 		throw new Error('The catalog names an invalid file of chain hashes.');
 	const files = catalogFiles(root);
-	if (new Set(files.map(({ sha256 }) => sha256)).size !== files.length)
+	if (new Set(files.map(({ sha512 }) => sha512)).size !== files.length)
 		throw new Error('The catalog names a file twice.');
 	const bytes = files.reduce((total, { size }) => total + size, rootSize);
 	if (bytes > CATALOG_LIMIT)
@@ -446,11 +446,11 @@ function canonical(value) {
 	return JSON.stringify(value);
 }
 
-/** Whether a file has a SHA-256 in hex and a size of at most `limit` bytes. */
-function isFile({ sha256, size }, limit) {
+/** Whether a file has a SHA-512 in hex and a size of at most `limit` bytes. */
+function isFile({ sha512, size }, limit) {
 	return (
-		typeof sha256 === 'string' &&
-		/^[0-9a-f]{64}$/.test(sha256) &&
+		typeof sha512 === 'string' &&
+		/^[0-9a-f]{128}$/.test(sha512) &&
 		Number.isSafeInteger(size) &&
 		size > 0 &&
 		size <= limit

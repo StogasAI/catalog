@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { putS3Object } from '../source/scripts/aws-s3.mjs';
 
 const originalFetch = globalThis.fetch;
-const fileKey = `catalog/blobs/sha256/${'a'.repeat(64)}.json`;
+const fileKey = `catalog/blobs/sha512/${'a'.repeat(128)}.json`;
 const originalEnvironment = {
 	AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
 	AWS_BUCKET: process.env.AWS_BUCKET,

@@ -33,12 +33,12 @@ test('the package holds the generated catalog and every module that it exports',
 			modules.push(join(dirname(module), imported!));
 	}
 	const root = JSON.parse(readFileSync(join(repository, 'generated/catalog.json'), 'utf8')) as {
-		parts: { sha256: string }[];
-		chains: { sha256: string };
+		parts: { sha512: string }[];
+		chains: { sha512: string };
 	};
 	expect(packed).toContain('generated/catalog.json');
-	for (const { sha256 } of [...root.parts, root.chains])
-		expect(packed).toContain(`generated/catalog.parts/${sha256}.json`);
+	for (const { sha512 } of [...root.parts, root.chains])
+		expect(packed).toContain(`generated/catalog.parts/${sha512}.json`);
 	expect(
 		[...packed].filter(
 			(path) => !/^(generated|source\/scripts)\/|^[A-Z]+\.md$|^package\.json$|^LICENSE$/.test(path)

@@ -8,9 +8,9 @@ import { test } from 'node:test';
 
 const driverUrl = new URL('./build-release.mjs', import.meta.url).href;
 const json = (value) => `${JSON.stringify(value)}\n`;
-const digest = (value) => createHash('sha256').update(value).digest('hex');
+const digest = (value) => createHash('sha512').update(value).digest('hex');
 const chainsFile = '{"chains":true}\n';
-const chains = { sha256: digest(chainsFile), size: Buffer.byteLength(chainsFile) };
+const chains = { sha512: digest(chainsFile), size: Buffer.byteLength(chainsFile) };
 
 function fixture(t, probe = '', part = null) {
 	const parent = mkdtempSync(join(tmpdir(), 'stogas-catalog-isolation-'));
@@ -20,7 +20,7 @@ function fixture(t, probe = '', part = null) {
 	const parts = part
 		? [
 				{
-					sha256: digest(part),
+					sha512: digest(part),
 					size: Buffer.byteLength(part),
 					through: null,
 					stogasByok: true,
@@ -49,7 +49,7 @@ import { hostname } from 'node:os';
 const root = { schema: 'stogas.catalog.v1', locations: {}, companies: {}, summaries: {}, parts: ${JSON.stringify(parts)}, chains: ${JSON.stringify(chains)}, containerId: hostname() };
 mkdirSync('generated/catalog.parts', { recursive: true });
 writeFileSync('generated/catalog.json', JSON.stringify(root));
-writeFileSync('generated/catalog.parts/${chains.sha256}.json', ${JSON.stringify(chainsFile)});
+writeFileSync('generated/catalog.parts/${chains.sha512}.json', ${JSON.stringify(chainsFile)});
 const part = ${JSON.stringify(part)};
 const partPath = ${JSON.stringify(part && `generated/catalog.parts/${digest(part)}.json`)};
 if (part) writeFileSync(partPath, part);
@@ -168,7 +168,7 @@ test(
 		const named = fixture(t, '', part);
 		assert.equal(build(named).status, 0);
 		assert.equal(readFileSync(join(parts(named), `${digest(part)}.json`), 'utf8'), part);
-		assert.equal(readFileSync(join(parts(named), `${chains.sha256}.json`), 'utf8'), chainsFile);
+		assert.equal(readFileSync(join(parts(named), `${chains.sha512}.json`), 'utf8'), chainsFile);
 
 		const unnamed = fixture(t);
 		mkdirSync(parts(unnamed), { recursive: true });
@@ -190,13 +190,13 @@ for (const [name, probe, message, part = null] of [
 	['oversized root', "truncateSync('generated/catalog.json', 16 * 1024 * 1024 + 1);", /ENOBUFS/],
 	[
 		'invalid root',
-		"writeFileSync('generated/catalog.json', JSON.stringify({ ...root, parts: [{ sha256: 'part' }] }));",
+		"writeFileSync('generated/catalog.json', JSON.stringify({ ...root, parts: [{ sha512: 'part' }] }));",
 		/names an invalid part/
 	],
 	[
 		'changed part',
 		"writeFileSync(partPath, part.replace('true', 'TRUE'));",
-		/file [0-9a-f]{64} differs from the root/,
+		/file [0-9a-f]{128} differs from the root/,
 		'{"part":true}\n'
 	],
 	['missing part', 'rmSync(partPath);', /files differ from the root/, '{"part":true}\n']
