@@ -10,10 +10,12 @@
 # Regions, access and retention reviewed 2026-11-16: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-mythos-5-2.html
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
 # Profile ID prefix reviewed 2026-11-16: https://aws.amazon.com/govcloud-us/newsletter/newsletter-issue-04/
-# AWS's table of Bedrock models names no Mythos model in its FedRAMP and DoD authorizations, and
-# AWS's other audits name the service without naming the GovCloud Regions, so the record lists
-# none. Certifications reviewed 2026-12-05:
-# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+# AWS's table of Bedrock models puts "Mythos 5.2" in its FedRAMP High authorization of the AWS
+# GovCloud (US) Regions and leaves it out of its DoD Impact Level 4 and 5 authorizations, and AWS
+# names Amazon Bedrock in its DoD Impact Level 2 authorization of these Regions. Its other audits
+# name the service without naming these Regions. Certifications reviewed 2026-12-22:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/ and
+# https://aws.amazon.com/compliance/services-in-scope/DoD/
 deployments:
   modelId: claude-mythos-5-2
   routeIds: [aws-bedrock-messages]
@@ -24,7 +26,7 @@ deployments:
   requiredAccountOptions: [cyber-verification-program]
   dataHandling:
     storageLocation: US
-    certifications: []
+    certifications: [fedramp-moderate, fedramp-high, dod-il2]
   pricing:
     input_tokens:
       per_mill_tokens: '9.6'

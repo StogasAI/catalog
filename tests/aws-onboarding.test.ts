@@ -45,12 +45,10 @@ const govCloudCertifications = [
 	'dod-il4',
 	'dod-il5'
 ];
-// The table leaves every Claude model out of the DoD Impact Level 4 and 5 authorizations and names
-// neither a Mythos model nor Claude Opus 5.6 and Sonnet 5.6.
+// The table leaves every Claude model out of the DoD Impact Level 4 and 5 authorizations and does
+// not name Claude Opus 5.6 and Sonnet 5.6.
 const claudeGovCloudCertifications = (model: ClaudeModelId) =>
-	/^claude-(?:mythos-|(?:opus|sonnet)-5-6$)/.test(model)
-		? []
-		: ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
+	/^claude-(?:opus|sonnet)-5-6$/.test(model) ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
 // Anthropic runs Claude Platform on AWS under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
