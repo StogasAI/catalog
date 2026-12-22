@@ -20,8 +20,8 @@ providers:
   # associate agreement and enabled HIPAA readiness may send protected health information through
   # the Messages API, and so may one whose agreement covers it only under Legacy ZDR, from a
   # workspace on Legacy ZDR. The business-associate-agreement option stands for both, so Docs tell
-  # the holder of the second kind to turn it on only beside zero-data-retention. Anthropic's API
-  # reports none of these.
+  # the holder of the second kind to turn it on only beside one of the first two options.
+  # Anthropic's API reports none of these.
   # Reviewed 2026-12-22:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,

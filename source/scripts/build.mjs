@@ -636,28 +636,39 @@ function isModelAlias(modelId, model, alias, authorNames) {
 	);
 }
 
-// The date that ends the ID of a model whose name its author has given to several checkpoints.
+// The date that ends an ID where its author has given the name to several checkpoints.
 const checkpointDate = /-(\d{4}|\d{8}|\d{4}-\d{2}-\d{2})$/u;
 
 /**
- * A model is one checkpoint. Once its author has given one name to several, each record ends its
- * ID with its own date, and each deployment names the checkpoint in what it calls, because a
+ * The name that a model's ID holds and the date of its checkpoint. The author at the end of an ID
+ * follows the date and is a part of the name, because other authors use the name without it.
+ */
+function modelIdParts(graph, modelId) {
+	const author = `-${graph.models[modelId].authorId}`;
+	const end = modelId.endsWith(author) ? author : '';
+	const own = modelId.slice(0, modelId.length - end.length);
+	return { name: own.replace(checkpointDate, '') + end, date: checkpointDate.exec(own)?.[1] };
+}
+
+/**
+ * A model is one checkpoint. Once its author has given one name to several, each record states its
+ * own date in its ID, and each deployment names the checkpoint in what it calls, because a
  * provider can move a name without a date to another one.
  */
 function validateCheckpoints(graph) {
-	const named = Map.groupBy(Object.keys(graph.models), (id) => id.replace(checkpointDate, ''));
+	const named = Map.groupBy(Object.keys(graph.models), (id) => modelIdParts(graph, id).name);
 	for (const [name, [first, second]] of named) {
 		if (second !== undefined && graph.models[name]) {
 			throw new Error(
-				`${name}: end the ID with the date of its checkpoint, because ${first === name ? second : first} is another checkpoint of this name`
+				`${name}: add the date of its checkpoint to the ID, because ${first === name ? second : first} is another checkpoint of this name`
 			);
 		}
 	}
 	for (const [deploymentId, { modelId, upstream }] of Object.entries(graph.deployments)) {
-		const date = checkpointDate.exec(modelId)?.[1];
+		const { name, date } = modelIdParts(graph, modelId);
 		if (
 			date !== undefined &&
-			named.get(modelId.replace(checkpointDate, '')).length > 1 &&
+			named.get(name).length > 1 &&
 			upstream?.modelVersion === undefined &&
 			!upstream?.model?.includes(date)
 		) {
@@ -2337,13 +2348,29 @@ function compileGraph(source, places, companies, before) {
 
 	const authorNames = (model) =>
 		new Set([model.authorId, ...(graph.authors[model.authorId].aliases ?? [])].map(selectorKey));
-	const repositories = new Map(
+	const repositories = Map.groupBy(
 		Object.entries(graph.models).flatMap(([modelId, model]) =>
-			weightsNames(model, authorNames(model)).map((name) => [name, modelId])
-		)
+			weightsNames(model, authorNames(model)).map((name) => ({ name, modelId }))
+		),
+		({ name }) => name
 	);
+	const modelNames = new Map();
 	for (const [modelId, model] of Object.entries(graph.models)) {
 		validateAliasCount(model.aliases, 'model', modelId);
+		// Several publishers remove the refusals of one model and give their weights the same name.
+		// An ID never changes what it names, so it says from the start whose weights it means.
+		if (model.refusalsRemoved)
+			for (const selector of [modelId, ...model.aliases])
+				if (!selector.endsWith(`-${model.authorId}`))
+					throw new Error(
+						`${modelId}: end ${selector} with -${model.authorId}, because other publishers give their weights without refusals this name`
+					);
+		const named = modelNames.get(model.name.toLowerCase());
+		if (named)
+			throw new Error(
+				`${modelId}: ${named} is named ${model.name} too. Add to both names what sets them apart, the date of the checkpoint or the author's name in parentheses`
+			);
+		modelNames.set(model.name.toLowerCase(), modelId);
 		if (model.maxInputTokens > model.contextWindowTokens) {
 			throw new Error(`${modelId}: input limit must fit inside the context window`);
 		}
@@ -2457,9 +2484,13 @@ function compileGraph(source, places, companies, before) {
 				);
 			}
 			// Clients send the name of a repository for the weights in it.
-			const repository = repositories.get(selectorKey(alias)) ?? modelId;
-			if (repository !== modelId) {
-				throw new Error(`${modelId}: alias ${alias} names the weights repository of ${repository}`);
+			const other = repositories
+				.get(selectorKey(alias))
+				?.find((named) => named.modelId !== modelId);
+			if (other) {
+				throw new Error(
+					`${modelId}: alias ${alias} names the weights repository of ${other.modelId}`
+				);
 			}
 			addSelector(selectors, alias, 'model', modelId);
 		}
@@ -2989,6 +3020,14 @@ export async function main(argv = process.argv.slice(2)) {
 		.map((path) => ({ path, source: fileOwnedNodeSource(path) }))
 		.filter(({ source }) => source)
 		.map(({ path, source }) => ({ ...source, path }));
+	for (const [first, second] of Map.groupBy(
+		fileOwnedSources,
+		({ type, id }) => `${type} ${id}`
+	).values())
+		if (second)
+			throw new Error(
+				`${rel(second.path)}: ${rel(first.path)} has this ID. End the ID of the one that is new with its author's ID, because an ID never changes what it names`
+			);
 	const fileOwnedPaths = new Set(fileOwnedSources.map((source) => source.path));
 	const dataFiles = allDataFiles.filter((path) => !fileOwnedPaths.has(path)).map(rel);
 

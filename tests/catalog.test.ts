@@ -383,7 +383,7 @@ describe('compiled catalog', () => {
 				.filter(([modelId, model]) => named.test(`${modelId} ${model.name} ${model.weightsUrl}`))
 				.map(([modelId]) => modelId)
 		);
-		expect(stated).toContain('gemma-4-31b-it-heretic');
+		expect(stated).toContain('gemma-4-31b-it-heretic-coder3101');
 		// Only published weights can be edited.
 		for (const modelId of stated) expect(models[modelId]!.openWeights, modelId).toBe(true);
 	});

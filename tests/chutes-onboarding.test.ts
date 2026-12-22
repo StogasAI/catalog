@@ -24,16 +24,16 @@ const chuteIds: Record<string, string> = {
 	'chutes-affine-i-9b': 'b79ce8ea-7824-5e2e-8483-aa82c6d3ee68',
 	'chutes-deepseek-v3.2': '398651e1-5f85-5e50-a513-7c5324e8e839',
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
-	'chutes-deepseek-v4.1-flash-1017-uncensored': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
-	'chutes-deepseek-v4.1-flash-1214-uncensored': '21bde615-9ded-5c1b-8252-1c5eb5bb270a',
+	'chutes-deepseek-v4.1-flash-1017-uncensored-dealignai': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
+	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': '21bde615-9ded-5c1b-8252-1c5eb5bb270a',
 	'chutes-deepseek-v4.1-flash-1214': '567d2b06-2bd7-5df8-9d45-a4164743116c',
 	'chutes-ergo': '53acf3b1-e0a0-5a20-940e-a3972b14d68f',
 	'chutes-gemma-4-26b-a4b': 'b7b1b4f3-284f-52f6-99c1-65097fab1ad5',
 	'chutes-gemma-4-31b': '42ee92ba-a537-5a73-8741-876067750db7',
-	'chutes-gemma-4-31b-it-heretic': '9643396e-db40-50b0-96ae-af7c26469fa2',
+	'chutes-gemma-4-31b-it-heretic-coder3101': '9643396e-db40-50b0-96ae-af7c26469fa2',
 	'chutes-glm-5.1': 'b048fe26-0352-5c46-acf7-335e527e7f3d',
 	'chutes-glm-5.2': '08901219-159f-55a7-87cf-9d0d02744668',
-	'chutes-glm-5.3-flash-uncensored': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
+	'chutes-glm-5.3-flash-uncensored-dealignai': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
 	'chutes-inkling-2-mini': '05541a55-e5aa-5b4e-baaa-afe391d06f0a',
 	'chutes-kimi-k2.6': 'aac09863-35b4-5d9b-9b67-6e6a9d54273a',
 	'chutes-kimi-k3': '0bb5d4c2-b5da-587d-b88e-62b4839028ec',
@@ -41,23 +41,23 @@ const chuteIds: Record<string, string> = {
 	'chutes-qwen3.5-397b-a17b': '51a4284a-a5a0-5e44-a9cc-6af5a2abfbcf',
 	'chutes-qwen3.6-27b': '7aa5e899-c0ba-5482-af48-d3f31d635c9f',
 	'chutes-qwen3.8-27b': '9ecb73cc-909b-5334-9cd8-74985945cff5',
-	'chutes-qwen3.8-27b-uncensored': 'efb78c51-998a-5b4b-b9cc-2242b7ae87e9',
+	'chutes-qwen3.8-27b-uncensored-orcarouter': 'efb78c51-998a-5b4b-b9cc-2242b7ae87e9',
 	'chutes-qwen4-35b-a3b': 'f4b3e1af-1a2d-5791-b824-9e2432cb6d3e'
 };
 const gpuCounts: Record<string, number> = {
 	'chutes-affine-i-9b': 1,
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
-	'chutes-deepseek-v4.1-flash-1017-uncensored': 8,
-	'chutes-deepseek-v4.1-flash-1214-uncensored': 8,
+	'chutes-deepseek-v4.1-flash-1017-uncensored-dealignai': 8,
+	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': 8,
 	'chutes-deepseek-v4.1-flash-1214': 8,
 	'chutes-ergo': 8,
 	'chutes-gemma-4-26b-a4b': 1,
 	'chutes-gemma-4-31b': 1,
-	'chutes-gemma-4-31b-it-heretic': 1,
+	'chutes-gemma-4-31b-it-heretic-coder3101': 1,
 	'chutes-glm-5.1': 8,
 	'chutes-glm-5.2': 8,
-	'chutes-glm-5.3-flash-uncensored': 8,
+	'chutes-glm-5.3-flash-uncensored-dealignai': 8,
 	'chutes-inkling-2-mini': 1,
 	'chutes-kimi-k2.6': 8,
 	'chutes-kimi-k3': 8,
@@ -65,14 +65,14 @@ const gpuCounts: Record<string, number> = {
 	'chutes-qwen3.5-397b-a17b': 8,
 	'chutes-qwen3.6-27b': 1,
 	'chutes-qwen3.8-27b': 1,
-	'chutes-qwen3.8-27b-uncensored': 1,
+	'chutes-qwen3.8-27b-uncensored-orcarouter': 1,
 	'chutes-qwen4-35b-a3b': 1
 };
 // The models on confidential instances that answer a forced tool_choice in text.
 const answersForcedChoiceInText = [
 	'chutes-glm-5.1',
 	'chutes-glm-5.2',
-	'chutes-glm-5.3-flash-uncensored',
+	'chutes-glm-5.3-flash-uncensored-dealignai',
 	'chutes-kimi-k3'
 ];
 const dataHandling = {
@@ -382,8 +382,8 @@ const deployments: ProviderDeploymentContract[] = [
 	// is a model of the publisher of the edited weights, whose company no source names.
 	{
 		...deployment(
-			'chutes-deepseek-v4.1-flash-1017-uncensored',
-			'deepseek-v4.1-flash-1017-uncensored',
+			'chutes-deepseek-v4.1-flash-1017-uncensored-dealignai',
+			'deepseek-v4.1-flash-1017-uncensored-dealignai',
 			'dealignai',
 			'dealignai/DeepSeek-V4.1-Flash-1017-UNCENSORED-TEE',
 			1048576,
@@ -402,8 +402,8 @@ const deployments: ProviderDeploymentContract[] = [
 		retirementDate: '2026-12-18'
 	},
 	deployment(
-		'chutes-deepseek-v4.1-flash-1214-uncensored',
-		'deepseek-v4.1-flash-1214-uncensored',
+		'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai',
+		'deepseek-v4.1-flash-1214-uncensored-dealignai',
 		'dealignai',
 		'dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE',
 		1048576,
@@ -420,8 +420,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{}
 	),
 	deployment(
-		'chutes-glm-5.3-flash-uncensored',
-		'glm-5.3-flash-uncensored',
+		'chutes-glm-5.3-flash-uncensored-dealignai',
+		'glm-5.3-flash-uncensored-dealignai',
 		'dealignai',
 		'dealignai/GLM-5.3-Flash-UNCENSORED-TEE',
 		1048576,
@@ -438,8 +438,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{}
 	),
 	deployment(
-		'chutes-gemma-4-31b-it-heretic',
-		'gemma-4-31b-it-heretic',
+		'chutes-gemma-4-31b-it-heretic-coder3101',
+		'gemma-4-31b-it-heretic-coder3101',
 		'coder3101',
 		'coder3101/gemma-4-31B-it-heretic-TEE',
 		131072,
@@ -456,8 +456,8 @@ const deployments: ProviderDeploymentContract[] = [
 		{ contextWindowTokens: 262144 }
 	),
 	deployment(
-		'chutes-qwen3.8-27b-uncensored',
-		'qwen3.8-27b-uncensored',
+		'chutes-qwen3.8-27b-uncensored-orcarouter',
+		'qwen3.8-27b-uncensored-orcarouter',
 		'orcarouter',
 		'orcarouter/Qwen3.8-27B-Uncensored-TEE',
 		262144,

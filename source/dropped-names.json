@@ -234,6 +234,30 @@
 		"reason": "Each Azure version of a model is a deployment of its own, and a numbered version is part of the ID: azure-mistral-medium-3-5-v1-us."
 	},
 	{
+		"kind": "deployment",
+		"name": "chutes-deepseek-v4.1-flash-1017-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: chutes-deepseek-v4.1-flash-1017-uncensored-dealignai."
+	},
+	{
+		"kind": "deployment",
+		"name": "chutes-gemma-4-31b-it-heretic",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: chutes-gemma-4-31b-it-heretic-coder3101."
+	},
+	{
+		"kind": "deployment",
+		"name": "chutes-glm-5.3-flash-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: chutes-glm-5.3-flash-uncensored-dealignai."
+	},
+	{
+		"kind": "deployment",
+		"name": "chutes-qwen3.8-27b-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: chutes-qwen3.8-27b-uncensored-orcarouter."
+	},
+	{
 		"kind": "accountOption",
 		"name": "openai/gpt-6-cyber-access",
 		"lastRelease": 78,
@@ -244,5 +268,29 @@
 		"name": "deepseek-v4-pro",
 		"lastRelease": 78,
 		"reason": "DeepSeek's API serves its checkpoint of August 13, 2026 under this name, and this record is the one of April: deepseek-v4-pro-0423."
+	},
+	{
+		"kind": "model",
+		"name": "deepseek-v4.1-flash-1017-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: deepseek-v4.1-flash-1017-uncensored-dealignai."
+	},
+	{
+		"kind": "model",
+		"name": "gemma-4-31b-it-heretic",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: gemma-4-31b-it-heretic-coder3101."
+	},
+	{
+		"kind": "model",
+		"name": "glm-5.3-flash-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: glm-5.3-flash-uncensored-dealignai."
+	},
+	{
+		"kind": "model",
+		"name": "qwen3.8-27b-uncensored",
+		"lastRelease": 78,
+		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: qwen3.8-27b-uncensored-orcarouter."
 	}
 ]

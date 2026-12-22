@@ -220,6 +220,21 @@ function dateCheckpoint(source: Source) {
 	delete deployments!['openai-gpt-test'];
 }
 
+/** Makes the test model one whose publisher removed the refusals of another, under the ID `id`. */
+function withoutRefusals(source: Source, id: string) {
+	const models: Record<string, object> = source.graph.models;
+	models[id] = {
+		...models['gpt-test'],
+		openWeights: true,
+		weightsUrl: 'https://weights.example/openai/GPT-Test-Uncensored',
+		refusalsRemoved: true
+	};
+	delete models['gpt-test'];
+	const deployments: Record<string, object> = source.graph.deployments;
+	deployments[`openai-${id}`] = { ...deployments['openai-gpt-test'], modelId: id };
+	delete deployments['openai-gpt-test'];
+}
+
 /** A second deployment of the model that serves the model's own values. */
 function addPlainDeployment(source: Source) {
 	source.graph.deployments['openai-gpt-test-us'] = {
@@ -947,7 +962,42 @@ describe('catalog source compiler invariants', () => {
 			[
 				'a model without a date beside another checkpoint of its name',
 				(source: Source) => addCheckpoint(source, 'gpt-test-0813'),
-				'gpt-test: end the ID with the date of its checkpoint, because gpt-test-0813 is another checkpoint of this name'
+				'gpt-test: add the date of its checkpoint to the ID, because gpt-test-0813 is another checkpoint of this name'
+			],
+			[
+				'a model without a date beside another checkpoint of its name, where the IDs name the author',
+				(source: Source) => {
+					withoutRefusals(source, 'gpt-test-uncensored-openai');
+					addCheckpoint(source, 'gpt-test-uncensored-0813-openai');
+				},
+				'gpt-test-uncensored-openai: add the date of its checkpoint to the ID, because gpt-test-uncensored-0813-openai is another checkpoint of this name'
+			],
+			[
+				'a model without refusals whose ID does not say whose weights it means',
+				(source: Source) => withoutRefusals(source, 'gpt-test-uncensored'),
+				'gpt-test-uncensored: end gpt-test-uncensored with -openai, because other publishers give their weights without refusals this name'
+			],
+			[
+				'an alias of a model without refusals that does not say whose weights it means',
+				(source: Source) => {
+					withoutRefusals(source, 'gpt-test-uncensored-openai');
+					Object.assign(source.graph.models, {
+						'gpt-test-uncensored-openai': {
+							...(source.graph.models as Record<string, object>)['gpt-test-uncensored-openai'],
+							aliases: ['gpt-test-uncensored']
+						}
+					});
+				},
+				'gpt-test-uncensored-openai: end gpt-test-uncensored with -openai, because other publishers give their weights without refusals this name'
+			],
+			[
+				'two models of one name, whatever its case',
+				(source: Source) => {
+					addCheckpoint(source, 'gpt-test-next');
+					const models: Record<string, object> = source.graph.models;
+					Object.assign(models['gpt-test-next']!, { name: 'gpt test' });
+				},
+				"gpt-test-next: gpt-test is named gpt test too. Add to both names what sets them apart, the date of the checkpoint or the author's name in parentheses"
 			],
 			[
 				'an alias that names the weights repository of another checkpoint',
@@ -968,6 +1018,27 @@ describe('catalog source compiler invariants', () => {
 					});
 				},
 				'gpt-test-0813: alias gpt-test names the weights repository of gpt-test-0102'
+			],
+			[
+				'an alias for the repository of one author that another author names the same',
+				(source: Source) => {
+					source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
+					source.graph.authors.anthropic = { name: 'Anthropic', companyId: 'anthropic' };
+					const models: Record<string, object> = source.graph.models;
+					const weights = { openWeights: true, name: 'GPT Test (Anthropic)' };
+					Object.assign(models['gpt-test']!, {
+						openWeights: true,
+						weightsUrl: 'https://weights.example/openai/GPT-Test-9B'
+					});
+					models['gpt-test-anthropic'] = {
+						...models['gpt-test'],
+						...weights,
+						authorId: 'anthropic',
+						weightsUrl: 'https://weights.example/anthropic/GPT-Test-9B',
+						aliases: ['gpt-test-9b']
+					};
+				},
+				'gpt-test-anthropic: alias gpt-test-9b names the weights repository of gpt-test'
 			],
 			[
 				'a deployment that does not name which checkpoint of its name it runs',
@@ -1529,7 +1600,10 @@ describe('catalog source compiler invariants', () => {
 		const { authors, deployments, models, providers, routes } = source.graph;
 		const group = { authorId: 'openai', name: 'GPT' };
 		Object.assign(source.graph, { groups: { gpt: group } });
-		models['gpt-other'] = Object.assign({ ...models['gpt-test'] }, { groupIds: ['gpt'] });
+		models['gpt-other'] = Object.assign(
+			{ ...models['gpt-test'] },
+			{ name: 'GPT Other', groupIds: ['gpt'] }
+		);
 		deployments['openai-gpt-other'] = {
 			...structuredClone(deployments['openai-gpt-test']),
 			modelId: 'gpt-other',
@@ -2599,14 +2673,20 @@ describe('catalog source compiler invariants', () => {
 			[
 				'model/deployment selector collision',
 				(source: Source) => {
-					source.graph.models['openai-gpt-test'] = structuredClone(source.graph.models['gpt-test']);
+					source.graph.models['openai-gpt-test'] = {
+						...structuredClone(source.graph.models['gpt-test']),
+						name: 'GPT Other'
+					};
 				},
 				'openai-gpt-test selects both model:openai-gpt-test and deployment:openai-gpt-test'
 			],
 			[
 				'model selector collision under request matching',
 				(source: Source) => {
-					source.graph.models['openai.gpt.test'] = structuredClone(source.graph.models['gpt-test']);
+					source.graph.models['openai.gpt.test'] = {
+						...structuredClone(source.graph.models['gpt-test']),
+						name: 'GPT Other'
+					};
 				},
 				'openai-gpt-test selects both model:openai.gpt.test and deployment:openai-gpt-test'
 			],
@@ -3149,7 +3229,7 @@ describe('catalog source compiler invariants', () => {
 					Record<string, Record<string, unknown>>
 				>;
 				providers.openai!.accountOptions = structuredClone([zeroRetention, sharing]);
-				models['gpt-other'] = structuredClone(models['gpt-test']!);
+				models['gpt-other'] = { ...structuredClone(models['gpt-test']!), name: 'GPT Other' };
 				deployments['openai-gpt-other'] = {
 					...structuredClone(deployments['openai-gpt-test']!),
 					modelId: 'gpt-other',

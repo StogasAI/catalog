@@ -130,6 +130,20 @@ describe('catalog build process boundaries', () => {
 		}
 	});
 
+	test('names both files when another author gives a model an ID that the catalog holds', () => {
+		const root = catalogCopy();
+		const authors = 'data/authors';
+		const held = `${authors}/openai/models/gpt-5.6-sol.yaml`;
+		const added = `${authors}/z-ai/models/gpt-5.6-sol.yaml`;
+		cpSync(join(root, 'source', held), join(root, 'source', added));
+		const result = runBuild(root, ['--validate-only']);
+		expect(result.exitCode).not.toBe(0);
+		expect(result.output).toContain(
+			`${added}: ${held} has this ID. End the ID of the one that is new with its author's ID, because an ID never changes what it names`
+		);
+		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
+	});
+
 	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes', 'deployments']) {
 		test(`rejects invalid ${kind} labels through CUE without filename-derived IDs`, () => {
 			const root = catalogCopy();
