@@ -76,8 +76,9 @@
 			<h3>Source</h3>
 			{#if activePath}<span class="source-path">{activePath}</span>{/if}
 		</div>
-		<button type="button" onclick={save} disabled={!dirty || saving} aria-busy={saving}>Save</button
-		>
+		<button type="button" onclick={save} disabled={!dirty || saving} aria-busy={saving}>
+			Save
+		</button>
 	</div>
 	{#if loadError}
 		<p class="status error" role="alert">{loadError}</p>

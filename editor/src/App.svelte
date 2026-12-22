@@ -8,7 +8,7 @@
 		type Edge,
 		type NodeTypes
 	} from '@xyflow/svelte';
-	import '@xyflow/svelte/dist/style.css';
+	import '@xyflow/svelte/style.css';
 	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
 	import CatalogNode from './CatalogNode.svelte';
 	import PanelResizer from './PanelResizer.svelte';
@@ -325,18 +325,22 @@
 						type="button"
 						class:active={uiTheme === 'dark'}
 						aria-pressed={uiTheme === 'dark'}
-						onclick={() => setTheme('dark')}>Dark</button
+						onclick={() => setTheme('dark')}
 					>
+						Dark
+					</button>
 					<button
 						type="button"
 						class:active={uiTheme === 'light'}
 						aria-pressed={uiTheme === 'light'}
-						onclick={() => setTheme('light')}>Light</button
+						onclick={() => setTheme('light')}
 					>
+						Light
+					</button>
 				</div>
-				<button type="button" onclick={buildCatalog} disabled={building} aria-busy={building}
-					>Build</button
-				>
+				<button type="button" onclick={buildCatalog} disabled={building} aria-busy={building}>
+					Build
+				</button>
 			</div>
 		</div>
 		<div class="graph-filters" aria-label="Graph filters">
@@ -358,9 +362,9 @@
 						onchange={(event) => selectGraphNode(event.currentTarget.value)}
 					>
 						<option value="">Select a node</option>
-						{#each filteredFlow.nodes as node (node.id)}<option value={node.id}
-								>{node.data.type} · {node.data.label}</option
-							>{/each}
+						{#each filteredFlow.nodes as node (node.id)}<option value={node.id}>
+								{node.data.type} · {node.data.label}
+							</option>{/each}
 					</select>
 				</label>
 			</div>
@@ -400,7 +404,7 @@
 						edges={filteredFlow.edges}
 						{nodeTypes}
 						fitView
-						fitViewOptions={{ padding: 0.13 }}
+						fitViewOptions={{ padding: '6%' }}
 						minZoom={24 / 40}
 						maxZoom={1.8}
 						nodesDraggable={false}
@@ -408,7 +412,7 @@
 						nodesConnectable={false}
 						elementsSelectable={false}
 						onlyRenderVisibleElements
-						colorMode={uiTheme}
+						forceColorMode={uiTheme}
 						{...flowEvents}
 					>
 						<Controls />
@@ -434,14 +438,18 @@
 			<button
 				type="button"
 				disabled={graphPage.page === 0}
-				onclick={() => (graphPageNumber = graphPage.page - 1)}>Previous</button
+				onclick={() => (graphPageNumber = graphPage.page - 1)}
 			>
+				Previous
+			</button>
 			<span>Page {graphPage.page + 1} of {graphPage.pageCount}</span>
 			<button
 				type="button"
 				disabled={graphPage.page + 1 === graphPage.pageCount}
-				onclick={() => (graphPageNumber = graphPage.page + 1)}>Next</button
+				onclick={() => (graphPageNumber = graphPage.page + 1)}
 			>
+				Next
+			</button>
 		</nav>
 	</section>
 
@@ -459,9 +467,9 @@
 			<div class="section-head">
 				<div>
 					<span>Context</span>
-					<strong
-						>{visibleLineage.length ? `${visibleLineage.length} nodes` : 'No selection'}</strong
-					>
+					<strong>
+						{visibleLineage.length ? `${visibleLineage.length} nodes` : 'No selection'}
+					</strong>
 				</div>
 			</div>
 			<div class="chain-row">
