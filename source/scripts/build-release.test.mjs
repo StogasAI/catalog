@@ -12,22 +12,19 @@ const digest = (value) => createHash('sha512').update(value).digest('hex');
 const chainsFile = '{"chains":true}\n';
 const chains = { sha512: digest(chainsFile), size: Buffer.byteLength(chainsFile) };
 
-function fixture(t, probe = '', part = null) {
+function fixture(t, probe = '', contents = []) {
 	const parent = mkdtempSync(join(tmpdir(), 'stogas-catalog-isolation-'));
 	t.after(() => rmSync(parent, { recursive: true, force: true }));
 	const root = join(parent, 'catalog');
 	mkdirSync(root);
-	const parts = part
-		? [
-				{
-					sha512: digest(part),
-					size: Buffer.byteLength(part),
-					through: null,
-					stogasByok: true,
-					stogasManaged: false
-				}
-			]
-		: [];
+	const parts = contents.map((part) => ({
+		sha512: digest(part),
+		size: Buffer.byteLength(part),
+		through: null,
+		stogasByok: true,
+		stogasManaged: false
+	}));
+	const files = contents.map((part) => [`generated/catalog.parts/${digest(part)}.json`, part]);
 	const canary = `test-publication-canary-${randomUUID()}`;
 	const secretFile = join(parent, 'publisher-secret');
 	writeFileSync(secretFile, canary);
@@ -50,9 +47,9 @@ const root = { schema: 'stogas.catalog.v1', locations: {}, companies: {}, summar
 mkdirSync('generated/catalog.parts', { recursive: true });
 writeFileSync('generated/catalog.json', JSON.stringify(root));
 writeFileSync('generated/catalog.parts/${chains.sha512}.json', ${JSON.stringify(chainsFile)});
-const part = ${JSON.stringify(part)};
-const partPath = ${JSON.stringify(part && `generated/catalog.parts/${digest(part)}.json`)};
-if (part) writeFileSync(partPath, part);
+const files = ${JSON.stringify(files)};
+for (const [path, content] of files) writeFileSync(path, content);
+const [[partPath, part] = []] = files;
 const secretFile = ${JSON.stringify(secretFile)};
 const canary = ${JSON.stringify(canary)};
 ${probe}
@@ -163,12 +160,14 @@ test(
 	'installs the files that the root names, and removes every other generated file',
 	{ timeout: 900_000 },
 	(t) => {
-		const part = '{"part":true}\n';
 		const parts = (source) => join(source.root, 'generated/catalog.parts');
-		const named = fixture(t, '', part);
-		assert.equal(build(named).status, 0);
-		assert.equal(readFileSync(join(parts(named), `${digest(part)}.json`), 'utf8'), part);
-		assert.equal(readFileSync(join(parts(named), `${chains.sha512}.json`), 'utf8'), chainsFile);
+		// What Docker's archive takes besides the bytes of each file shows only with many files.
+		const contents = Array.from({ length: 40 }, (_, index) => `{"part":${index}}\n`);
+		const named = fixture(t, '', contents);
+		const built = build(named);
+		assert.equal(built.status, 0, built.stderr);
+		for (const content of [...contents, chainsFile])
+			assert.equal(readFileSync(join(parts(named), `${digest(content)}.json`), 'utf8'), content);
 
 		const unnamed = fixture(t);
 		mkdirSync(parts(unnamed), { recursive: true });
@@ -181,7 +180,7 @@ test(
 	}
 );
 
-for (const [name, probe, message, part = null] of [
+for (const [name, probe, message, contents] of [
 	[
 		'symlink',
 		"rmSync('generated/catalog.json'); symlinkSync('/etc/hostname', 'generated/catalog.json');",
@@ -197,12 +196,12 @@ for (const [name, probe, message, part = null] of [
 		'changed part',
 		"writeFileSync(partPath, part.replace('true', 'TRUE'));",
 		/file [0-9a-f]{128} differs from the root/,
-		'{"part":true}\n'
+		['{"part":true}\n']
 	],
-	['missing part', 'rmSync(partPath);', /files differ from the root/, '{"part":true}\n']
+	['missing part', 'rmSync(partPath);', /files differ from the root/, ['{"part":true}\n']]
 ]) {
 	test(`rejects ${name} before installing any build output`, { timeout: 900_000 }, (t) => {
-		const source = fixture(t, probe, part);
+		const source = fixture(t, probe, contents);
 		mkdirSync(join(source.root, 'generated'));
 		const previous = '{"previous":true}\n';
 		writeFileSync(join(source.root, 'generated/catalog.json'), previous);

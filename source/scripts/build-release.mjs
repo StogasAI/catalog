@@ -185,8 +185,9 @@ function readFiles(container, work, catalog) {
 	writeFileSync(
 		archive,
 		run('docker', ['cp', `${container}:/workspace/generated/${CATALOG_PARTS_DIRECTORY}`, '-'], {
-			// Each member takes a header block and pads its last block.
-			maxBuffer: total + (listed.size + 2) * 1024 + 10240
+			// Each member takes a header block, two more for a name of more than 100 bytes, and the
+			// rest of its last block.
+			maxBuffer: total + (listed.size + 2) * 2048 + 10240
 		})
 	);
 	const names = run('tar', ['-tf', archive], { maxBuffer: (listed.size + 2) * 1024 })
