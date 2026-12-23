@@ -1,6 +1,6 @@
 # Z.ai's guides state the 1M window, 128K of output, picture and video input, and that the model
 # always reasons, with the efforts low, high and max. Z.ai released it in its API on November 23,
-# 2026, and has not published its weights. Reviewed 2026-12-22:
+# 2026, and published its weights on December 23, 2026. Reviewed 2026-12-23:
 # https://docs.z.ai/guides/llm/glm-5.4 and https://docs.z.ai/guides/capabilities/thinking
 models:
   authorId: z-ai
@@ -13,6 +13,7 @@ models:
   reasoning: required
   reasoningEfforts: [low, high, max]
   reasoningDefault: max
-  openWeights: false
+  openWeights: true
+  weightsUrl: https://huggingface.co/zai-org/GLM-5.4
   releaseDate: 2026-11-23
   succeeds: glm-5.3

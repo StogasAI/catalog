@@ -108,9 +108,11 @@ providers:
       name: Verified enterprise access
       routes: [google-cloud-agent-platform-generate-content]
     # Google serves each of its cyber models only to the projects on that model's allowlist, which
-    # a customer joins through its Google team or the Fairwind Program. An approval for one model
-    # opens no other. Reviewed 2026-12-04:
-    # https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
+    # a customer joins through its Google team or the Fairwind Program. The program's Fairwind tier
+    # opens Gemini Argon, Carbon, Neon and Helium together, and another approval opens no other
+    # model. Reviewed 2026-12-23:
+    # https://docs.cloud.google.com/gemini/platform/models/gemini/helium
+    # and https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
     - id: gemini-3.8-flash-cyber-access
       name: Gemini 3.8 Flash Cyber access
       routes: [google-cloud-agent-platform-generate-content]
@@ -122,6 +124,9 @@ providers:
       routes: [google-cloud-agent-platform-generate-content]
     - id: gemini-4-neon-cyber-access
       name: Gemini 4 Neon cyber access
+      routes: [google-cloud-agent-platform-generate-content]
+    - id: gemini-helium-cyber-access
+      name: Gemini Helium cyber access
       routes: [google-cloud-agent-platform-generate-content]
     # Google serves OpenAI's GPT models only to the projects that OpenAI approved. A customer applies
     # through its Google Cloud account team, OpenAI reviews the application, and the project then

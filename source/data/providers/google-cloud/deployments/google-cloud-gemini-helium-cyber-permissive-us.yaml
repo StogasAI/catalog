@@ -1,0 +1,40 @@
+# Agent Platform's us multi-region endpoint, at Google's 10 percent premium over the global
+# endpoint.
+# Standard PayGo prices from the Cloud Billing Catalog (Agent Platform, Gemini Helium Cyber Permissive Regional), reviewed
+# 2026-12-23: https://cloud.google.com/skus
+deployments:
+  modelId: gemini-helium-cyber-permissive
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream:
+    model: gemini-helium-cyber-permissive
+    inferenceGeo: us
+  requiredAccountOptions: [gemini-helium-cyber-access]
+  # Section 31(a)(ii) of Google's Service Specific Terms forbids integrating a Google Cyber Model
+  # into any third-party service, tool or harness, or into the customer's own software, so no
+  # customer can send it requests through Stogas within those terms. Reviewed 2026-12-23:
+  # https://cloud.google.com/terms/service-terms
+  stogasByok: false
+  # A Google Frontier Cyber Model: Google may keep its prompts and responses in the project for up
+  # to 30 days to monitor abuse, under any agreement. Reviewed 2026-12-23:
+  # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+  accountOptions:
+    google-zero-data-retention: false
+  dataHandling:
+    retentionDays: 30
+  # Google bills cache writes of Gemini Helium from January 12, 2027, Pacific time, at 1.25 times
+  # the input price. Its page has no row for this version, whose SKUs all cost the same as Gemini
+  # Helium's. Reviewed 2026-12-23: https://cloud.google.com/model-garden/pricing
+  periods:
+    - name: 'Paid cache writes'
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing:
+          cache_write_input_tokens:
+            per_mill_tokens: '2.0625'
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.65'
+    cached_input_tokens:
+      per_mill_tokens: '0.082'
+    output_tokens:
+      per_mill_tokens: '8.25'

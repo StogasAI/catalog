@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 128, providers: 7, routes: 31, deployments: 1095 });
+		).toEqual({ authors: 19, models: 129, providers: 7, routes: 31, deployments: 1099 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -727,6 +727,10 @@ describe('compiled catalog', () => {
 			'google-cloud-gemini-4-neon-fast-us',
 			'google-cloud-gemini-4-neon-us',
 			'google-cloud-gemini-helium',
+			'google-cloud-gemini-helium-cyber-permissive',
+			'google-cloud-gemini-helium-cyber-permissive-fast',
+			'google-cloud-gemini-helium-cyber-permissive-fast-us',
+			'google-cloud-gemini-helium-cyber-permissive-us',
 			'google-cloud-gemini-helium-fast',
 			'google-cloud-gemini-helium-fast-us',
 			'google-cloud-gemini-helium-us',
@@ -894,6 +898,7 @@ describe('compiled catalog', () => {
 			'google-cloud/gemini-4-argon-cyber-access',
 			'google-cloud/gemini-4-carbon-cyber-access',
 			'google-cloud/gemini-4-neon-cyber-access',
+			'google-cloud/gemini-helium-cyber-access',
 			'openai/uae-data-residency'
 		]);
 	});
@@ -1251,7 +1256,7 @@ describe('compiled catalog', () => {
 		// outside its Batch API.
 		const writes = ids(
 			/^google-(?:cloud-gemini-(?:4-neon|4-hydrogen|helium)|ai-studio-gemini-(?:4-[a-z]+|helium))(?:-(?!batch)|$)/,
-			34
+			38
 		);
 		// Google offers legacy zero data retention for Fable through June 30, 2027, so it ends when July
 		// 1 first starts, at UTC+14.

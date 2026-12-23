@@ -423,7 +423,7 @@ const gemini: {
 		// arrives only in a URL, which can hold audio.
 		withoutInputModalities: ['audio', 'video']
 	},
-	// Google's cyber models: each needs an allowlist of its own, and Google's terms forbid
+	// Google's cyber models: each has an allowlist of its own, and Google's terms forbid
 	// integrating one into any third-party service, so Stogas serves none.
 	{
 		model: 'gemini-4-carbon-cyber-permissive',
@@ -465,6 +465,21 @@ const gemini: {
 			regional: geminiPrices('5.94', '0.297', '29.7')
 		},
 		requiredAccountOptions: ['gemini-4-neon-cyber-access'],
+		stogasByok: false,
+		withoutSampling: gemini4Sampling
+	},
+	{
+		model: 'gemini-helium-cyber-permissive',
+		frontier: true,
+		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+		global: geminiPrices('1.5', '0.075', '7.5'),
+		regional: geminiPrices('1.65', '0.082', '8.25'),
+		priority: {
+			global: geminiPrices('2.7', '0.135', '13.5'),
+			regional: geminiPrices('2.97', '0.148', '14.85')
+		},
+		multiRegions: ['us'],
+		requiredAccountOptions: ['gemini-helium-cyber-access'],
 		stogasByok: false,
 		withoutSampling: gemini4Sampling
 	},
@@ -1128,6 +1143,15 @@ describe('Google Cloud onboarding contract', () => {
 						group: null,
 						id: 'gemini-4-neon-cyber-access',
 						name: 'Gemini 4 Neon cyber access',
+						routes: ['google-cloud-agent-platform-generate-content'],
+						stogasByok: false
+					},
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'gemini-helium-cyber-access',
+						name: 'Gemini Helium cyber access',
 						routes: ['google-cloud-agent-platform-generate-content'],
 						stogasByok: false
 					},
