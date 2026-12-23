@@ -123,18 +123,22 @@ test('the gateway gets the hash of every chain that Stogas serves, in every date
 		.filter(([, deployment]) => stogasServes(deployment as never))
 		.map(([id]) => id);
 	expect(Object.keys(file.graph)).toEqual(servedIds);
+	// Every chain before the first date and from each date on, resolved once.
+	const states = new Map(
+		[-Infinity, ...catalog.schedule.map(({ start }) => Date.parse(start))].map((at) => [
+			at,
+			chains(catalogAt(catalog, at))
+		])
+	);
 	// A date that changes only what Stogas does not serve changes no chain of the file.
 	const served = new Set(servedIds);
-	const hashesAt = (at: number) =>
-		chains(catalogAt(catalog, at))
-			.filter(({ deploymentId }) => served.has(deploymentId))
-			.map(({ hash }) => hash);
-	const starts = catalog.schedule.map(({ start }) => start);
-	const changing = starts.filter((start) => {
-		const before = hashesAt(Date.parse(start) - 1);
-		return hashesAt(Date.parse(start)).some((hash, index) => hash !== before[index]);
-	});
-	expect(file.schedule.map(({ start }) => start)).toEqual(changing);
+	const hashes = [...states.values()].map((state) =>
+		state.filter(({ deploymentId }) => served.has(deploymentId)).map(({ hash }) => hash)
+	);
+	const changing = catalog.schedule.filter(
+		(_, index) => !Bun.deepEquals(hashes[index], hashes[index + 1])
+	);
+	expect(file.schedule.map(({ start }) => start)).toEqual(changing.map(({ start }) => start));
 	const base = new Set(chains().map((entry) => entry.hash));
 	const named = new Map(Object.entries(file.graph));
 	let dated = 0;
@@ -148,9 +152,7 @@ test('the gateway gets the hash of every chain that Stogas serves, in every date
 			named.set(id, routes);
 			dated += Object.values(routes).filter((hash) => !base.has(hash)).length;
 		}
-		const resolved = chains(catalogAt(catalog, at)).filter(({ deploymentId }) =>
-			named.has(deploymentId)
-		);
+		const resolved = states.get(at)!.filter(({ deploymentId }) => named.has(deploymentId));
 		expect(resolved).toHaveLength(
 			[...named.values()].reduce((sum, routes) => sum + Object.keys(routes).length, 0)
 		);
