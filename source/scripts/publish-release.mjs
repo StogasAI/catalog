@@ -111,7 +111,7 @@ async function prepareRelease() {
 		await publishImmutables(artifactPaths(outputRoot), outputRoot);
 		// A public release cannot change, so a repeated publication finds it as it was checked.
 		if (publicationEnvironment === 'prod' && draft) {
-			publishGitHubRelease(proposalRoot);
+			publishGitHubRelease(proposalRoot, gitlabAttestationPath);
 		}
 		console.log(`Prepared catalog ${sequence}.`);
 		console.log(`  approval ${approvalPath}`);
@@ -348,7 +348,7 @@ async function requireImmutableReadbacks(paths, root) {
 	);
 }
 
-function publishGitHubRelease(proposalRoot) {
+function publishGitHubRelease(proposalRoot, gitlabAttestationPath) {
 	run('gh', [
 		'release',
 		'upload',

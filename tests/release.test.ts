@@ -20,6 +20,34 @@ import {
 	sourceDigest
 } from '../source/scripts/release-format.mjs';
 
+// Every request goes to in-memory R2 and S3, which record the objects they hold on exit.
+const fakeStores = `
+import { writeFileSync } from 'node:fs';
+const objects = new Map();
+globalThis.fetch = async (input, init = {}) => {
+	const url = new URL(input);
+	if (url.hostname === 'api.cloudflare.com')
+		return Response.json({ success: true, result: { id: 'test-key', status: 'active' } });
+	const key = url.hostname.split('.').slice(1, 3).join('.') + ':' + url.pathname;
+	if (init.method === 'PUT') {
+		if (objects.has(key)) return new Response(null, { status: 412 });
+		objects.set(key, Buffer.from(init.body));
+		return new Response(null, { status: 200 });
+	}
+	return objects.has(key) ? new Response(objects.get(key)) : new Response(null, { status: 404 });
+};
+process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects.keys()].sort())));
+`;
+const STORAGE = {
+	CLOUDFLARE_ACCOUNT_ID: '0'.repeat(32),
+	CLOUDFLARE_API_TOKEN: 'test-token',
+	AWS_ACCESS_KEY_ID: 'test-access',
+	AWS_SECRET_ACCESS_KEY: 'test-secret',
+	AWS_BUCKET: 'test-bucket',
+	AWS_REGION: 'us-east-1',
+	R2_BUCKET: 'test-bucket'
+};
+
 describe('catalog release metadata', () => {
 	test('publication runs no installation or check scripts', () => {
 		const root = mkdtempSync(join(tmpdir(), 'stogas-catalog-publisher-'));
@@ -56,14 +84,8 @@ describe('catalog release metadata', () => {
 					cwd: root,
 					env: {
 						...process.env,
-						CATALOG_PUBLICATION_ENVIRONMENT: 'staging',
-						CLOUDFLARE_ACCOUNT_ID: 'test-account',
-						CLOUDFLARE_API_TOKEN: 'test-token',
-						AWS_ACCESS_KEY_ID: 'test-access',
-						AWS_SECRET_ACCESS_KEY: 'test-secret',
-						AWS_BUCKET: 'test-bucket',
-						AWS_REGION: 'us-east-1',
-						R2_BUCKET: 'test-bucket'
+						...STORAGE,
+						CATALOG_PUBLICATION_ENVIRONMENT: 'staging'
 					}
 				}
 			);
@@ -308,25 +330,117 @@ describe('catalog release workflow', () => {
 	}, 60_000);
 });
 
-describe('catalog release repair', () => {
-	// Every request goes to in-memory R2 and S3, which record the objects they hold on exit.
-	const fakeStores = `
-import { writeFileSync } from 'node:fs';
-const objects = new Map();
-globalThis.fetch = async (input, init = {}) => {
-	const url = new URL(input);
-	if (url.hostname === 'api.cloudflare.com')
-		return Response.json({ success: true, result: { id: 'test-key', status: 'active' } });
-	const key = url.hostname.split('.').slice(1, 3).join('.') + ':' + url.pathname;
-	if (init.method === 'PUT') {
-		if (objects.has(key)) return new Response(null, { status: 412 });
-		objects.set(key, Buffer.from(init.body));
-		return new Response(null, { status: 200 });
-	}
-	return objects.has(key) ? new Response(objects.get(key)) : new Response(null, { status: 404 });
-};
-process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects.keys()].sort())));
+describe('catalog release publication', () => {
+	// GitHub's client, whose one release is the folder `draft` until `public` names its files.
+	const fakeGh = `#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { cpSync, copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+const home = dirname(dirname(process.argv[1]));
+const draft = join(home, 'draft');
+const [group, action, ...rest] = process.argv.slice(2);
+const option = (name) => rest[rest.indexOf(name) + 1];
+const command = [group, action].join(' ');
+if (command === 'release view')
+	console.log(JSON.stringify({
+		isDraft: true,
+		tagName: rest[0],
+		assets: readdirSync(draft).map((name) => ({
+			name,
+			digest: 'sha256:' + createHash('sha256').update(readFileSync(join(draft, name))).digest('hex')
+		}))
+	}));
+if (command === 'release download') cpSync(draft, option('--dir'), { recursive: true });
+if (command === 'release upload') copyFileSync(rest[1], join(draft, basename(rest[1])));
+if (command === 'release edit' && rest.includes('--draft=false'))
+	writeFileSync(join(home, 'public'), JSON.stringify(readdirSync(draft).sort()));
 `;
+
+	test('goes out once the draft holds exactly the checked files and both proofs', () => {
+		const home = mkdtempSync(join(tmpdir(), 'stogas-catalog-publication-'));
+		try {
+			const root = join(home, 'repository');
+			const draft = join(home, 'draft');
+			const gitlab = join(home, 'gitlab-attestation.jsonl');
+			const run = (...command: string[]) => {
+				const { exitCode, stderr } = Bun.spawnSync(command, { cwd: root });
+				expect(stderr.toString(), command.join(' ')).toBe('');
+				expect(exitCode).toBe(0);
+			};
+			for (const part of ['source', 'generated'])
+				cpSync(part, join(root, part), {
+					recursive: true,
+					filter: (path) => !basename(path).includes('.tmp-')
+				});
+			run('git', 'init', '--quiet', '--bare', join(home, 'origin'));
+			run('git', 'init', '--quiet', '--initial-branch=main');
+			run('git', 'remote', 'add', 'origin', join(home, 'origin'));
+			run('git', 'add', '.');
+			run(
+				'git',
+				...['user.name=Test', 'user.email=test@example.com', 'commit.gpgSign=false'].flatMap(
+					(setting) => ['-c', setting]
+				),
+				...['commit', '--quiet', '--message=Release']
+			);
+			run('git', 'tag', 'catalog-v7');
+			run('git', 'push', '--quiet', 'origin', 'catalog-v7');
+			mkdirSync(join(home, 'bin'));
+			writeFileSync(join(home, 'bin/gh'), fakeGh, { mode: 0o755 });
+			// Node reads the client, whose name has no extension, as a module only in such a package.
+			writeFileSync(join(home, 'package.json'), '{"type":"module"}');
+			writeFileSync(join(home, 'fake-stores.mjs'), fakeStores);
+			writeFileSync(gitlab, JSON.stringify({ proof: 'gitlab' }));
+			run('node', 'source/scripts/create-proposal.mjs', '7', draft);
+			writeFileSync(join(draft, 'github-attestation.jsonl'), JSON.stringify({ proof: 'github' }));
+
+			const publish = () => {
+				const { exitCode, stderr } = Bun.spawnSync(
+					[
+						...['node', '--import', join(home, 'fake-stores.mjs')],
+						...['source/scripts/publish-release.mjs', 'prepare', '7', 'release/catalog-v7'],
+						...['test-bucket', gitlab]
+					],
+					{
+						cwd: root,
+						env: {
+							...STORAGE,
+							CATALOG_PUBLICATION_ENVIRONMENT: 'prod',
+							PATH: `${join(home, 'bin')}:${process.env.PATH}`
+						}
+					}
+				);
+				const stored = existsSync(join(root, 'stored.json'))
+					? JSON.parse(readFileSync(join(root, 'stored.json'), 'utf8')).length
+					: 0;
+				rmSync(join(root, 'stored.json'), { force: true });
+				rmSync(join(root, 'release'), { force: true, recursive: true });
+				return { exitCode, stderr: stderr.toString(), stored };
+			};
+
+			// A file that nobody checked stays out of a public release.
+			writeFileSync(join(draft, 'unchecked.json'), '{}');
+			const refused = publish();
+			expect(refused.stderr).toContain('does not hold exactly the checked files');
+			expect(refused.exitCode).not.toBe(0);
+			expect(existsSync(join(home, 'public'))).toBe(false);
+
+			rmSync(join(draft, 'unchecked.json'));
+			expect(publish()).toEqual({ exitCode: 0, stderr: '', stored: refused.stored });
+			expect(refused.stored).toBeGreaterThan(2);
+			expect(JSON.parse(readFileSync(join(home, 'public'), 'utf8'))).toEqual([
+				'catalog-release.json',
+				'catalog.json',
+				'github-attestation.jsonl',
+				'gitlab-attestation.jsonl'
+			]);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	}, 60_000);
+});
+
+describe('catalog release repair', () => {
 	const digest = (bytes: Buffer) => createHash('sha512').update(bytes).digest('hex');
 
 	/** A copy of the scripts and a release of the checkout's catalog, as sequence 7. */
@@ -401,14 +515,8 @@ process.on('exit', () => writeFileSync('stored.json', JSON.stringify([...objects
 				cwd: root,
 				env: {
 					PATH: process.env.PATH,
-					CATALOG_PUBLICATION_ENVIRONMENT: 'staging',
-					CLOUDFLARE_ACCOUNT_ID: '0'.repeat(32),
-					CLOUDFLARE_API_TOKEN: 'test-token',
-					AWS_ACCESS_KEY_ID: 'test-access',
-					AWS_SECRET_ACCESS_KEY: 'test-secret',
-					AWS_BUCKET: 'test-bucket',
-					AWS_REGION: 'us-east-1',
-					R2_BUCKET: 'test-bucket'
+					...STORAGE,
+					CATALOG_PUBLICATION_ENVIRONMENT: 'staging'
 				}
 			}
 		);

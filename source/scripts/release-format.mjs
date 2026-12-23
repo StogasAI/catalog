@@ -3,7 +3,6 @@ import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { canonicalJson } from './canonical-json.mjs';
 import {
 	CATALOG_CHAINS_LIMIT,
 	CATALOG_LIMIT,
