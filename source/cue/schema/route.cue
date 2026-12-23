@@ -28,8 +28,9 @@ package catalog
 	// A tool result takes the images that a user message takes. Chat Completions at OpenAI and
 	// Azure answers 200 for an image there that the model never sees.
 	toolResultImages: bool
-	// A tool result takes the documents that a user message takes. Chat Completions at OpenAI and
-	// Azure refuses a file there, and so does Bedrock's for models other than Claude.
+	// A tool result takes the documents, audio and videos that a user message takes. Chat
+	// Completions at OpenAI and Azure refuses a file there, and so does Bedrock's for models other
+	// than Claude.
 	toolResultDocuments: bool
 })
 
