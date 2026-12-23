@@ -1,4 +1,5 @@
-// Groups describe an author's naming structure. They never supply execution facts.
+// Groups describe an author's naming structure, or gather what several publishers made of one
+// model. They never supply execution facts.
 export function orderModelGroups(groups) {
 	const remaining = new Map();
 	const children = new Map();

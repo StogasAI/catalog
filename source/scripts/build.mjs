@@ -658,15 +658,26 @@ function modelIdParts(graph, modelId) {
 
 /**
  * A model is one checkpoint. Once its author has given one name to several, each record states its
- * own date in its ID, and each deployment names the checkpoint in what it calls, because a
- * provider can move a name without a date to another one.
+ * own date in its ID, the name becomes the group that holds them, so that a client that sends it
+ * learns what to send instead, and each deployment names the checkpoint in what it calls, because
+ * a provider can move a name without a date to another one. Weights without refusals already have
+ * a group, of all publishers.
  */
 function validateCheckpoints(graph) {
 	const named = Map.groupBy(Object.keys(graph.models), (id) => modelIdParts(graph, id).name);
-	for (const [name, [first, second]] of named) {
-		if (second !== undefined && graph.models[name]) {
+	for (const [name, ids] of named) {
+		if (ids.length === 1) continue;
+		if (graph.models[name]) {
 			throw new Error(
-				`${name}: add the date of its checkpoint to the ID, because ${first === name ? second : first} is another checkpoint of this name`
+				`${name}: add the date of its checkpoint to the ID, because ${ids.find((id) => id !== name)} is another checkpoint of this name`
+			);
+		}
+		const ungrouped = ids.find(
+			(id) => !graph.models[id].refusalsRemoved && !graph.models[id].groupIds.includes(name)
+		);
+		if (ungrouped) {
+			throw new Error(
+				`${ungrouped}: name the group ${name}, which holds every checkpoint of this name`
 			);
 		}
 	}
@@ -788,6 +799,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				id,
 				{
 					...group,
+					authorId: group.authorId ?? null,
 					parentIds: [...(group.parentIds ?? [])].sort(),
 					notes: ownNotes('group', id, group.notes)
 				}
@@ -2116,6 +2128,13 @@ function compileGraph(source, places, companies, before) {
 	const sourceGraph = normalizeSourceGraph(source, companies);
 	orderModelGroups(sourceGraph.groups);
 	for (const [id, group] of Object.entries(sourceGraph.groups)) {
+		if (group.authorId === null) {
+			if (!id.endsWith('-uncensored') || group.parentIds.length > 0)
+				throw new Error(
+					`Group ${id}: name its author, or gather the models of several publishers that lost the refusals of one model, under that model's name with -uncensored after it and no parent`
+				);
+			continue;
+		}
 		requireNode(sourceGraph.authors, group.authorId, id);
 		for (const parentId of group.parentIds) {
 			if (sourceGraph.groups[parentId].authorId !== group.authorId) {
@@ -2128,17 +2147,29 @@ function compileGraph(source, places, companies, before) {
 		if (new Set(model.groupIds).size !== model.groupIds.length) {
 			throw new Error(`Model ${id}: groupIds must be unique`);
 		}
+		let shared = 0;
 		for (const groupId of model.groupIds) {
-			if (requireNode(sourceGraph.groups, groupId, id).authorId !== model.authorId) {
+			const { authorId } = requireNode(sourceGraph.groups, groupId, id);
+			if (authorId === null) shared++;
+			else if (authorId !== model.authorId) {
 				throw new Error(`Model ${id}: group ${groupId} belongs to another author`);
 			}
+		}
+		// A client that wants any publisher's weights of a model without its refusals names the group,
+		// which holds each of them from the first one on.
+		if (shared !== (model.refusalsRemoved ? 1 : 0)) {
+			throw new Error(
+				model.refusalsRemoved
+					? `Model ${id}: name the one group of all publishers' weights without the refusals of the model that it comes from`
+					: `Model ${id}: only models without refusals share a group with those of other publishers`
+			);
 		}
 	}
 	// A group and a model also list the notes of their author and of each group above them, top
 	// down, as a deployment lists its model's, so the page of every record that a note applies to
 	// shows it. A group that two paths reach adds its note once.
 	const inheritedNotes = (authorId, groupIds, own) => [
-		...sourceGraph.authors[authorId].notes,
+		...(authorId === null ? [] : sourceGraph.authors[authorId].notes),
 		...ancestorGroupIds(sourceGraph.groups, groupIds).flatMap((groupId) =>
 			sourceGraph.groups[groupId].notes.filter(
 				(note) => note.kind === 'group' && note.id === groupId

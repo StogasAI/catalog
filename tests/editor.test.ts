@@ -25,6 +25,45 @@ const summaries = Object.fromEntries(
 );
 
 describe('catalog editor graph', () => {
+	test('draws a group of several publishers beside the author of each of its models', () => {
+		const model = { authorId: 'one', name: 'Model' };
+		const fixture = parseCatalog({
+			schema: 'stogas.catalog.v1',
+			summaries,
+			graph: {
+				authors: { one: { name: 'One' }, two: { name: 'Two' } },
+				groups: {
+					shared: { authorId: null, name: 'Shared', parentIds: [] },
+					own: { authorId: 'one', name: 'Own', parentIds: [] }
+				},
+				models: {
+					grouped: { ...model, groupIds: ['own', 'shared'] },
+					plain: { ...model, authorId: 'two', groupIds: ['shared'] }
+				},
+				providers: {},
+				routes: {},
+				deployments: {}
+			}
+		});
+		const flow = buildFlow(fixture.graph);
+		expect(flow.edges.map((edge) => `${edge.source}->${edge.target}`).sort()).toEqual([
+			'author:one->group:own',
+			'author:two->model:plain',
+			'group:own->model:grouped',
+			'group:shared->model:grouped',
+			'group:shared->model:plain'
+		]);
+		// Every path uses edges of the flow, and together they use them all.
+		const { paths } = indexGraphPaths(fixture);
+		expect(new Set(paths.flatMap((path) => path.edgeIds))).toEqual(
+			new Set(flow.edges.map((edge) => edge.id))
+		);
+		const lineage = (key: string) => lineageForSelection(fixture, key, {}).map((node) => node.id);
+		expect(lineage('group:shared')).toEqual(['shared']);
+		expect(lineage('model:plain')).toEqual(['two', 'shared', 'plain']);
+		expect(lineage('model:grouped')).toEqual(['one', 'own', 'shared', 'grouped']);
+	});
+
 	test('keeps a nested group diamond as real edges and one execution choice', () => {
 		const fixture = parseCatalog({
 			schema: 'stogas.catalog.v1',

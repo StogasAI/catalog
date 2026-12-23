@@ -1,6 +1,10 @@
 import type { Edge, Node } from '@xyflow/svelte';
 import { isRetired } from '../../source/scripts/catalog-files.mjs';
-import { ancestorGroupIds, orderModelGroups } from '../../source/scripts/model-groups.mjs';
+import {
+	ancestorGroupIds,
+	orderModelGroups,
+	type ModelGroup
+} from '../../source/scripts/model-groups.mjs';
 import type {
 	Catalog,
 	CatalogFlow,
@@ -106,19 +110,16 @@ export function buildFlow(
 	];
 	const edges: Edge[] = [];
 	for (const [id, group] of Object.entries(graph.groups)) {
-		if (group.parentIds.length === 0)
-			edges.push(edge('author', group.authorId, 'group', id, 'groups', 'right-out', 'left-in'));
-		for (const parentId of group.parentIds)
-			edges.push(edge('group', parentId, 'group', id, 'contains', 'right-out', 'left-in'));
+		for (const [type, above] of aboveGroup(group)) {
+			const role = type === 'author' ? 'groups' : 'contains';
+			edges.push(edge(type, above, 'group', id, role, 'right-out', 'left-in'));
+		}
 	}
-	for (const [modelId, model] of Object.entries(graph.models)) {
-		const groups = modelGroupIds(model);
-		if (groups.length === 0)
-			edges.push(
-				edge('author', String(model.authorId), 'model', modelId, 'owns', 'right-out', 'left-in')
-			);
-		for (const groupId of groups)
-			edges.push(edge('group', groupId, 'model', modelId, 'contains', 'right-out', 'left-in'));
+	for (const [id, model] of Object.entries(graph.models)) {
+		for (const [type, above] of aboveModel(graph, model)) {
+			const role = type === 'author' ? 'owns' : 'contains';
+			edges.push(edge(type, above, 'model', id, role, 'right-out', 'left-in'));
+		}
 	}
 	for (const [routeId, route] of Object.entries(graph.routes)) {
 		edges.push(
@@ -264,27 +265,40 @@ function modelGroupIds(model: Record<string, unknown>) {
 		: [];
 }
 
+type Above = [type: 'author' | 'group', id: string];
+
+/** A group hangs from its parents, or from its author. One of several publishers has neither. */
+function aboveGroup(group: ModelGroup): Above[] {
+	if (group.parentIds.length) return group.parentIds.map((id) => ['group', id]);
+	return group.authorId === null ? [] : [['author', group.authorId]];
+}
+
+/** A model hangs from its groups, and from its author unless a group of that author holds it. */
+function aboveModel(graph: CatalogGraph, model: Record<string, unknown>): Above[] {
+	const authorId = String(model.authorId);
+	const groups = modelGroupIds(model).map((id): Above => ['group', id]);
+	const grouped = groups.some(([, id]) => graph.groups[id]?.authorId === authorId);
+	return grouped ? groups : [['author', authorId], ...groups];
+}
+
 function groupingPath(graph: CatalogGraph, modelId: string): GraphChain {
 	const model = graph.models[modelId];
-	const authorId = String(model.authorId);
-	const direct = modelGroupIds(model);
-	const groups = ancestorGroupIds(graph.groups, direct);
-	const edgeIds: string[] = [];
-	for (const id of groups) {
-		const group = graph.groups[id];
-		if (!group.parentIds.length) edgeIds.push(graphEdgeId('author', authorId, 'group', id));
-		for (const parent of group.parentIds) edgeIds.push(graphEdgeId('group', parent, 'group', id));
-	}
-	if (!direct.length) edgeIds.push(graphEdgeId('author', authorId, 'model', modelId));
-	for (const id of direct) edgeIds.push(graphEdgeId('group', id, 'model', modelId));
+	const groups = ancestorGroupIds(graph.groups, modelGroupIds(model));
 	return {
 		nodeKeys: [
-			nodeKey('author', authorId),
+			nodeKey('author', String(model.authorId)),
 			...groups.map((id) => nodeKey('group', id)),
 			nodeKey('model', modelId)
 		],
-		edgeIds
+		edgeIds: [
+			...groups.flatMap((id) => groupEdgeIds(graph, id)),
+			...aboveModel(graph, model).map(([type, above]) => graphEdgeId(type, above, 'model', modelId))
+		]
 	};
+}
+
+function groupEdgeIds(graph: CatalogGraph, id: string) {
+	return aboveGroup(graph.groups[id]).map(([type, above]) => graphEdgeId(type, above, 'group', id));
 }
 
 function placeNonOverlappingLane(
@@ -416,13 +430,8 @@ export function indexGraphPaths(catalog: Catalog) {
 			if (type === 'route') edgeIds.push(graphEdgeId('provider', lineage[1].id, 'route', id));
 			if (type === 'model') edgeIds.push(...groupingPath(catalog.graph, id).edgeIds);
 			if (type === 'group') {
-				for (const node of lineage.filter((node) => node.type === 'group')) {
-					const group = catalog.graph.groups[node.id];
-					if (!group.parentIds.length)
-						edgeIds.push(graphEdgeId('author', group.authorId, 'group', node.id));
-					for (const parent of group.parentIds)
-						edgeIds.push(graphEdgeId('group', parent, 'group', node.id));
-				}
+				for (const node of lineage)
+					if (node.type === 'group') edgeIds.push(...groupEdgeIds(catalog.graph, node.id));
 			}
 			paths.push({ nodeKeys, edgeIds });
 			for (const nodeKey of nodeKeys) covered.add(nodeKey);
@@ -662,8 +671,9 @@ export function lineageForSelection(
 	if (selected.type === 'group') {
 		const group = catalog.graph.groups[selected.id];
 		if (!group) return [];
+		const { authorId } = group;
 		return [
-			source('author', group.authorId, catalog.graph.authors[group.authorId]),
+			...(authorId === null ? [] : [source('author', authorId, catalog.graph.authors[authorId])]),
 			...ancestorGroupIds(catalog.graph.groups, [selected.id]).map((id) =>
 				source('group', id, catalog.graph.groups[id])
 			)

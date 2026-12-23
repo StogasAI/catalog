@@ -1,7 +1,8 @@
 package catalog
 
 #Group: close({
-	authorId:   #Id
+	// Left out by a group that gathers what several publishers made of one model.
+	authorId?:  #Id
 	name:       string & !=""
 	parentIds?: [...#Id]
 	notes?:     #Note

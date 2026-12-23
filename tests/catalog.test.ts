@@ -388,6 +388,20 @@ describe('compiled catalog', () => {
 		for (const modelId of stated) expect(models[modelId]!.openWeights, modelId).toBe(true);
 	});
 
+	test('names a group of weights without refusals after the model that they come from', () => {
+		const { groups, models } = catalog.graph;
+		const names = new Set([
+			...Object.keys(groups),
+			...Object.entries(models).flatMap(([modelId, { aliases }]) => [modelId, ...aliases])
+		]);
+		const originals = Object.entries(groups)
+			.filter(([, group]) => group.authorId === null)
+			.map(([groupId]) => groupId.replace(/-uncensored$/, ''));
+		expect(originals).toContain('gemma-4-31b');
+		// No provider that the catalog covers serves GLM-5.3 Flash itself.
+		expect(originals.filter((name) => !names.has(name))).toEqual(['glm-5.3-flash']);
+	});
+
 	test('keeps GPT-5.6 release dates separate from provider checkpoint selectors', () => {
 		for (const tier of ['luna', 'sol', 'terra'] as const) {
 			const modelId = `gpt-5.6-${tier}`;

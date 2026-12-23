@@ -64,7 +64,7 @@ function parseGroupEntries(value: unknown): Record<string, ModelGroup> {
 	const result: Record<string, ModelGroup> = {};
 	for (const [id, group] of Object.entries(groups)) {
 		if (
-			typeof group.authorId !== 'string' ||
+			(group.authorId !== null && typeof group.authorId !== 'string') ||
 			typeof group.name !== 'string' ||
 			!Array.isArray(group.parentIds) ||
 			group.parentIds.some((parent) => typeof parent !== 'string')

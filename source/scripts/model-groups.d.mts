@@ -1,5 +1,6 @@
 export type ModelGroup = {
-	authorId: string;
+	/** null for a group that gathers what several publishers made of one model. */
+	authorId: string | null;
 	name: string;
 	parentIds: string[];
 };

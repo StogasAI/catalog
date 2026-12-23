@@ -205,13 +205,19 @@ function addCheckpoint(source: Source, id: string) {
 	};
 }
 
-/** Ends the test model's ID with the date of its checkpoint, which its deployment does not name. */
+/**
+ * Ends the test model's ID with the date of its checkpoint, which its deployment does not name, and
+ * makes its name a group.
+ */
 function dateCheckpoint(source: Source) {
 	const { models, deployments } = source.graph as unknown as Record<
 		string,
 		Record<string, Record<string, unknown>>
 	>;
-	models!['gpt-test-0102'] = models!['gpt-test']!;
+	Object.assign(source.graph, {
+		groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test' } }
+	});
+	models!['gpt-test-0102'] = { ...models!['gpt-test']!, groupIds: ['gpt-test'] };
 	deployments!['openai-gpt-test-0102'] = {
 		...deployments!['openai-gpt-test'],
 		modelId: 'gpt-test-0102'
@@ -223,8 +229,12 @@ function dateCheckpoint(source: Source) {
 /** Makes the test model one whose publisher removed the refusals of another, under the ID `id`. */
 function withoutRefusals(source: Source, id: string) {
 	const models: Record<string, object> = source.graph.models;
+	Object.assign(source.graph, {
+		groups: { 'gpt-test-uncensored': { name: 'GPT Test Uncensored' } }
+	});
 	models[id] = {
 		...models['gpt-test'],
+		groupIds: ['gpt-test-uncensored'],
 		openWeights: true,
 		weightsUrl: 'https://weights.example/openai/GPT-Test-Uncensored',
 		refusalsRemoved: true
@@ -417,6 +427,112 @@ describe('catalog source compiler invariants', () => {
 			mutate(invalid);
 			expect(() => buildCatalog(invalid)).toThrow(message);
 		}
+	});
+
+	describe('gathers the weights without refusals of one model, whoever published them', () => {
+		/** Two publishers' weights of the test model without its refusals, in a group of no author. */
+		function published(mutate?: Mutator) {
+			return changed((source) => {
+				withoutRefusals(source, 'gpt-test-uncensored-openai');
+				source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
+				source.graph.authors.anthropic = { name: 'Anthropic', companyId: 'anthropic' };
+				const models: Record<string, object> = source.graph.models;
+				models['gpt-test-uncensored-anthropic'] = {
+					...models['gpt-test-uncensored-openai'],
+					authorId: 'anthropic',
+					name: 'GPT Test Uncensored (Anthropic)',
+					weightsUrl: 'https://weights.example/anthropic/GPT-Test-Uncensored'
+				};
+				mutate?.(source);
+			});
+		}
+		const graphOf = (source: Source) =>
+			source.graph as unknown as Record<string, Record<string, Record<string, unknown>>>;
+
+		test('in a group of no author, which lists no notes of one', () => {
+			const source = published((candidate) => {
+				const { authors, groups } = graphOf(candidate);
+				authors.openai.notes = 'OpenAI.';
+				groups['gpt-test-uncensored'].notes = 'Weights without refusals.';
+			});
+			const catalog = buildCatalog(source);
+			const note = { kind: 'group', id: 'gpt-test-uncensored', text: 'Weights without refusals.' };
+			expect(catalog.graph.groups).toMatchObject({
+				'gpt-test-uncensored': { authorId: null, parentIds: [], notes: [note] }
+			});
+			const models = graphOf(catalog as unknown as Source).models;
+			for (const [author, notes] of [
+				['openai', [{ kind: 'author', id: 'openai', text: 'OpenAI.' }, note]],
+				['anthropic', [note]]
+			] as const) {
+				const model = models[`gpt-test-uncensored-${author}`];
+				expect(model).toMatchObject({ authorId: author, groupIds: ['gpt-test-uncensored'], notes });
+			}
+		});
+
+		test('beside the groups of the author who published them', () => {
+			const source = published((candidate) => {
+				const { groups, models } = graphOf(candidate);
+				groups.gpt = { authorId: 'openai', name: 'GPT' };
+				models['gpt-test-uncensored-openai'].groupIds = ['gpt-test-uncensored', 'gpt'];
+			});
+			expect(
+				graphOf(buildCatalog(source) as unknown as Source).models['gpt-test-uncensored-openai']
+			).toMatchObject({ groupIds: ['gpt', 'gpt-test-uncensored'] });
+		});
+
+		test.each([
+			[
+				'a group of no author that is not named after what its models lack',
+				(graph: ReturnType<typeof graphOf>) => (graph.groups['gpt-test'] = { name: 'GPT Test' }),
+				'Group gpt-test: name its author, or gather the models of several publishers'
+			],
+			[
+				'a group of no author inside another',
+				(graph: ReturnType<typeof graphOf>) => {
+					graph.groups.gpt = { authorId: 'openai', name: 'GPT' };
+					graph.groups['gpt-test-uncensored'].parentIds = ['gpt'];
+				},
+				'Group gpt-test-uncensored: name its author, or gather the models of several publishers'
+			],
+			[
+				"an author's group inside one of no author",
+				(graph: ReturnType<typeof graphOf>) =>
+					(graph.groups.gpt = {
+						authorId: 'openai',
+						name: 'GPT',
+						parentIds: ['gpt-test-uncensored']
+					}),
+				'another author'
+			],
+			[
+				'a model with its refusals in a group of no author',
+				(graph: ReturnType<typeof graphOf>) =>
+					delete graph.models['gpt-test-uncensored-anthropic'].refusalsRemoved,
+				'Model gpt-test-uncensored-anthropic: only models without refusals share a group'
+			],
+			[
+				'a model without refusals in no such group',
+				(graph: ReturnType<typeof graphOf>) =>
+					(graph.models['gpt-test-uncensored-anthropic'].groupIds = []),
+				'Model gpt-test-uncensored-anthropic: name the one group of all publishers'
+			],
+			[
+				'a model without refusals in two such groups',
+				(graph: ReturnType<typeof graphOf>) => {
+					graph.groups['gpt-uncensored'] = { name: 'GPT Uncensored' };
+					graph.models['gpt-test-uncensored-anthropic'].groupIds = [
+						'gpt-test-uncensored',
+						'gpt-uncensored'
+					];
+				},
+				'Model gpt-test-uncensored-anthropic: name the one group of all publishers'
+			]
+		])('and rejects %s', (_name, mutate, message) => {
+			expect(() => buildCatalog(published((source) => void mutate(graphOf(source))))).toThrow(
+				message
+			);
+		});
 	});
 
 	test.each(['0', '0.001', '0.042', '0.000000000000000000000000000000000001', '1000000000000'])(
@@ -1034,13 +1150,7 @@ describe('catalog source compiler invariants', () => {
 						openWeights: true,
 						weightsUrl: 'https://weights.example/openai/GPT-Test'
 					});
-					Object.assign(source.graph, {
-						groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test' } }
-					});
-					Object.assign(models['gpt-test-0813']!, {
-						aliases: ['gpt-test'],
-						groupIds: ['gpt-test']
-					});
+					Object.assign(models['gpt-test-0813']!, { aliases: ['gpt-test'] });
 				},
 				'gpt-test-0813: alias gpt-test names the weights repository of gpt-test-0102'
 			],
@@ -1064,6 +1174,16 @@ describe('catalog source compiler invariants', () => {
 					};
 				},
 				'gpt-test-anthropic: alias gpt-test-9b names the weights repository of gpt-test'
+			],
+			[
+				'a checkpoint outside the group of its name',
+				(source: Source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+					const models = source.graph.models as unknown as Record<string, object>;
+					Object.assign(models['gpt-test-0813']!, { groupIds: [] });
+				},
+				'gpt-test-0813: name the group gpt-test, which holds every checkpoint of this name'
 			],
 			[
 				'a deployment that does not name which checkpoint of its name it runs',
