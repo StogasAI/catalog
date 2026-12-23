@@ -90,9 +90,6 @@ routes:
       - text/plain
       - text/rtf
       - text/xml
-  # A job and its results stay until the customer deletes them, and Google names no other end.
-  dataHandling:
-    retentionDays: null
   hostedTools:
     # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a month
     # for all of them, and keeps the prompt, the context and the output for 30 days, which no
@@ -109,6 +106,8 @@ routes:
         sharedWith: [unknown]
     # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
     - tool: code_interpreter
-    # Grounding with Google Maps. Google bills each Maps query at $14 for 1,000 after 5,000 free
-    # requests a month, and no reply counts the queries, so the offer has no price.
+    # Grounding with Google Maps. Google bills each Maps query, after 5,000 free requests a month.
     - tool: google_maps
+      pricing:
+        google_maps_calls:
+          per_1k_calls: '14'

@@ -6,6 +6,11 @@ deployments:
   upstream:
     model: gemini-4-neon
     serviceTier: flex
+  # The Free Tier leaves this model out.
+  dataHandling:
+    storageLocation: world
+    retentionDays: 55
+    trainingUse: false
   # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
   # Reviewed 2026-12-16: https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
   periods:

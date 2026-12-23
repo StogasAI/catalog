@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { catalog } from './generated-catalog';
 import { stogasServes } from '../source/scripts/catalog-files.mjs';
+import { chainHashes } from '../source/scripts/chain-hashes.mjs';
 import { readGeneratedChains } from '../source/scripts/generated-catalog.mjs';
 import {
 	everyStateCatalogChains,
@@ -133,7 +134,6 @@ test('the gateway gets the hash of every chain that Stogas serves, in every date
 		const before = hashesAt(Date.parse(start) - 1);
 		return hashesAt(Date.parse(start)).some((hash, index) => hash !== before[index]);
 	});
-	expect(changing.length).toBeLessThan(starts.length);
 	expect(file.schedule.map(({ start }) => start)).toEqual(changing);
 	const base = new Set(chains().map((entry) => entry.hash));
 	const named = new Map(Object.entries(file.graph));
@@ -160,6 +160,21 @@ test('the gateway gets the hash of every chain that Stogas serves, in every date
 		}
 	}
 	expect(dated).toBeGreaterThan(0);
+});
+
+test('a date enters the chain file only with a chain that Stogas serves', () => {
+	const deployments = Object.entries(catalog.graph.deployments);
+	for (const serves of [true, false]) {
+		const [id, deployment] = deployments.find(
+			([, deployment]) => stogasServes(deployment as never) === serves
+		)!;
+		const start = '2099-01-01T00:00:00Z';
+		const graph = { deployments: { [id]: { ...deployment, maxOutputTokens: 1 } } };
+		const { schedule } = chainHashes({ ...catalog, schedule: [{ start, graph }] });
+		expect(schedule.map((entry) => [entry.start, Object.keys(entry.graph)])).toEqual(
+			serves ? [[start, [id]]] : []
+		);
+	}
 });
 
 test('node order does not change chain identities', () => {

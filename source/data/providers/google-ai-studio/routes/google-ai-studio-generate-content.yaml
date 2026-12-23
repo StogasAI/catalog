@@ -7,6 +7,7 @@ routes:
   providerId: google-ai-studio
   interface: generate_content
   acceptedInterfaces: [chat_completions, responses]
+  postQuantumTls: true
   inputModalities: [text, image, audio, video]
   # An explicit context cache is a resource that a request names. A tool result can hold every kind
   # of file that a user message can. The same models call a function at mode NONE after an earlier
@@ -111,6 +112,8 @@ routes:
         sharedWith: [unknown]
     # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
     - tool: code_interpreter
-    # Grounding with Google Maps. Google bills each Maps query at $14 for 1,000 after 5,000 free
-    # requests a month, and no reply counts the queries, so the offer has no price.
+    # Grounding with Google Maps. Google bills each Maps query, after 5,000 free requests a month.
     - tool: google_maps
+      pricing:
+        google_maps_calls:
+          per_1k_calls: '14'

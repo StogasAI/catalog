@@ -275,9 +275,8 @@ const geminiCapabilities = {
 	toolChoice: true,
 	// Every Gemini model calls a function at mode NONE after an earlier call.
 	toolChoiceNone: false,
-	// Core sends a tool result to Gemini as text.
-	toolResultImages: false,
-	toolResultDocuments: false
+	toolResultImages: true,
+	toolResultDocuments: true
 };
 const geminiPrices = (input: string, cacheRead: string, output: string) => ({
 	cached_input_tokens: { per_mill_tokens: cacheRead },
@@ -936,6 +935,7 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			storageLocation: 'unknown',
 			zeroDataRetention: false
 		},
+		pricing: { google_maps_calls: { per_1k_calls: '14' } },
 		tool: 'google_maps'
 	},
 	{

@@ -315,6 +315,24 @@ function asAnthropic(source: Source) {
 	delete source.graph.deployments['openai-gpt-test'];
 }
 
+/** Google AI Studio, which calls the fixture's model on Gemini's wire, with these tools. */
+function asGoogleAIStudio(source: Source, hostedTools: Array<Record<string, unknown>>) {
+	asProvider(source, 'google-ai-studio', 'google', 'Google');
+	source.graph.routes['google-ai-studio-generate-content'] = {
+		...source.graph.routes['openai-responses'],
+		providerId: 'google-ai-studio',
+		interface: 'generate_content',
+		acceptedInterfaces: ['chat_completions', 'responses'],
+		hostedTools
+	};
+	delete source.graph.routes['openai-responses'];
+	source.graph.deployments['google-ai-studio-gpt-test'] = {
+		...source.graph.deployments['openai-gpt-test'],
+		routeIds: ['google-ai-studio-generate-content']
+	};
+	delete source.graph.deployments['openai-gpt-test'];
+}
+
 function asAzureClaude(source: Source) {
 	asAzure(source);
 	source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
@@ -2806,6 +2824,22 @@ describe('catalog source compiler invariants', () => {
 				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no file_search"
 			],
 			[
+				"file search on Gemini's wire",
+				(source: Source) =>
+					asGoogleAIStudio(source, [
+						{
+							tool: 'file_search',
+							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
+						}
+					]),
+				"google-ai-studio-gpt-test on google-ai-studio-generate-content: Gemini's wire has no file_search"
+			],
+			[
+				'Google Maps without its call meter',
+				(source: Source) => asGoogleAIStudio(source, [{ tool: 'google_maps' }]),
+				'google-ai-studio-gpt-test on google-ai-studio-generate-content: google_maps needs exactly the meters google_maps_calls'
+			],
+			[
 				"Google Maps on OpenAI's wire",
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'google_maps' }];
@@ -3480,6 +3514,24 @@ describe('catalog source compiler invariants', () => {
 					)
 				)
 			).toEqual(['zero-data-retention', 'data-sharing']);
+		});
+		test('with one under which the provider names no end for what it keeps', () => {
+			const contributing = {
+				...sharing,
+				dataHandling: { storageLocation: 'unknown', retentionDays: null, trainingUse: true }
+			};
+			// An unknown retention is no shorter one, so a model whose developer requires one answers
+			// nothing.
+			for (const retentionDays of [undefined, 30]) {
+				const source = withOptions(({ graph }) => {
+					graph.providers.openai.accountOptions = [contributing];
+					graph.models['gpt-test'].dataHandling = retentionDays && { retentionDays };
+				});
+				expect(reaching(source)).toEqual(['data-sharing']);
+				expect(buildCatalog(source).graph.providers.openai.accountOptions).toEqual([
+					{ ...contributing, group: null, grants: [] }
+				]);
+			}
 		});
 		test('through the entry of an option that covers the route', () => {
 			const entries = [

@@ -1,4 +1,4 @@
-import { describe, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { catalog } from './generated-catalog';
 import {
 	assertProviderOnboardingContract,
@@ -22,19 +22,24 @@ const capabilities = {
 	toolResultDocuments: true
 };
 const batchCapabilities = { ...capabilities, streaming: false };
-const providerHandling = {
+// A project without billing: Google improves its products with the content, and its terms name
+// neither a place nor an end for it.
+const freeTier = {
 	certifications: [],
 	endToEndEncrypted: false,
 	isolatedPromptCache: true,
 	processingLocation: 'world',
-	// Google logs the paid tier's prompts and responses for this long to find abuse.
-	retentionDays: 55,
-	storageLocation: 'world',
+	retentionDays: null,
+	storageLocation: 'unknown',
 	tee: false,
 	teeVerified: false,
-	trainingUse: false,
+	trainingUse: true,
 	zeroDataRetention: false
 };
+// Google logs the prompts and responses of a project with billing for 55 days to find abuse. A batch
+// job stays until the customer deletes it.
+const paidTier = { retentionDays: 55, storageLocation: 'world', trainingUse: false };
+const paidBatch = { ...paidTier, retentionDays: null };
 const inputLimits = {
 	urlBytes: 15000000,
 	images: { count: 3600 },
@@ -98,7 +103,11 @@ const route = {
 		},
 		{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } },
 		{ tool: 'code_interpreter', dataHandling: {} },
-		{ tool: 'google_maps', dataHandling: {} }
+		{
+			tool: 'google_maps',
+			dataHandling: {},
+			pricing: { google_maps_calls: { per_1k_calls: '14' } }
+		}
 	]
 } satisfies Partial<ProviderRouteContract>;
 
@@ -202,6 +211,8 @@ const models: (Pick<
 	}
 ];
 
+// The Free Tier leaves both out, so every request to them has the data terms of the Paid Tier.
+const paidOnly = ['gemini-4-carbon', 'gemini-4-neon'];
 const deployments = models.flatMap(
 	({ model, efforts, standard, flex, priority, batch, groundsAtTwoTiers, ...facts }) =>
 		(
@@ -216,6 +227,9 @@ const deployments = models.flatMap(
 			authorId: 'google',
 			capabilities: suffix === '-batch' ? batchCapabilities : capabilities,
 			contextWindowTokens: 1048576,
+			...(paidOnly.includes(model) && {
+				dataHandling: { ...freeTier, ...(suffix === '-batch' ? paidBatch : paidTier) }
+			}),
 			hosting: 'google',
 			id: `google-ai-studio-${model}${suffix}`,
 			inputModalities: ['text', 'image', 'audio', 'video'],
@@ -244,18 +258,44 @@ const deployments = models.flatMap(
 );
 
 describe('Google AI Studio onboarding', () => {
-	test('lists the paid tier of the Gemini API, which Stogas serves in neither way', () => {
+	test('serves the Gemini API with a customer’s key', () => {
 		assertProviderOnboardingContract(catalog, {
 			provider: {
+				accountOptions: [
+					{
+						dataHandling: paidTier,
+						grants: [],
+						group: null,
+						id: 'paid-tier',
+						name: 'Paid Tier',
+						routes: ['google-ai-studio-generate-content']
+					},
+					{
+						dataHandling: { storageLocation: 'world', trainingUse: false },
+						grants: [],
+						group: null,
+						id: 'paid-tier',
+						name: 'Paid Tier',
+						routes: ['google-ai-studio-batch-generate-content']
+					},
+					{
+						dataHandling: { retentionDays: null, storageLocation: 'unknown', trainingUse: true },
+						grants: [],
+						group: null,
+						id: 'contributor-tier',
+						name: 'Contributor Tier',
+						routes: ['google-ai-studio-batch-generate-content', 'google-ai-studio-generate-content']
+					}
+				],
 				aliases: [],
 				capabilities,
 				companyId: 'google',
-				dataHandling: providerHandling,
+				dataHandling: freeTier,
 				headquarteredCountry: 'US',
 				id: 'google-ai-studio',
 				name: 'Google AI Studio',
 				sampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty', 'seed'],
-				stogasByok: false,
+				stogasByok: true,
 				stogasManaged: false,
 				websiteUrl: 'https://aistudio.google.com'
 			},
@@ -263,19 +303,29 @@ describe('Google AI Studio onboarding', () => {
 				{
 					...route,
 					id: 'google-ai-studio-generate-content',
-					inputLimits: { requestBytes: 100000000, ...inputLimits }
+					inputLimits: { requestBytes: 100000000, ...inputLimits },
+					postQuantumTls: true
 				},
 				{
 					...route,
 					id: 'google-ai-studio-batch-generate-content',
 					batch: true,
 					capabilities: batchCapabilities,
-					// A job stays until the customer deletes it.
-					dataHandling: { retentionDays: null },
 					inputLimits
 				}
 			],
 			deployments
 		});
+	});
+
+	// Google's Contributor Tier covers the two models that the Free Tier leaves out, and no other.
+	test('reaches each deployment with the one option that changes its data terms', () => {
+		for (const { id, modelId, routeIds } of deployments) {
+			const { routes } = catalog.graph.deployments[id]!;
+			expect([id, routes[routeIds[0]!]!.accountOptions]).toEqual([
+				id,
+				[paidOnly.includes(modelId) ? 'contributor-tier' : 'paid-tier']
+			]);
+		}
 	});
 });

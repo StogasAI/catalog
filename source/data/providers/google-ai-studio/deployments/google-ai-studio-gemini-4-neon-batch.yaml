@@ -5,6 +5,10 @@ deployments:
   routeIds: [google-ai-studio-batch-generate-content]
   upstream:
     model: gemini-4-neon
+  # The Free Tier leaves this model out.
+  dataHandling:
+    storageLocation: world
+    trainingUse: false
   # Google prices grounding with Search and Maps for this model at Standard and Priority only.
   hostedTools:
     web_search: false

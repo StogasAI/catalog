@@ -121,8 +121,8 @@ const certificationIncludes = {
 // have call meters. OpenAI bills the containers that code interpreter and hosted shells run in by
 // session, which no request measures, and image generation by the image model's tokens, whose
 // cached part no reply reports. Anthropic charges nothing for the code execution that a web search
-// or web fetch of February 2026 or later calls. Google bills each query of Grounding with Google
-// Maps, and no reply counts them. It bills each request that Gemini grounds with a data store.
+// or web fetch of February 2026 or later calls. Google bills each query of its searches and of
+// Grounding with Google Maps, and each request that Gemini grounds with a data store.
 const hostedToolIds = [
 	'web_search',
 	'web_fetch',
@@ -139,6 +139,7 @@ const hostedToolRanks = new Map(hostedToolIds.map((value, index) => [value, inde
 const anthropicWebSearchMeters = ['anthropic_web_search_calls'];
 const googleSearchMeters = ['google_search_calls'];
 const googleEnterpriseSearchMeters = ['google_enterprise_web_search_calls'];
+const googleMapsMeters = ['google_maps_calls'];
 const googleDataStoreSearchMeters = ['google_vertex_ai_search_calls'];
 const openaiWebSearchMeters = [
 	'openai_responses_web_search_calls',
@@ -155,7 +156,7 @@ const hostedToolMeters = {
 	shell: [],
 	image_generation: [],
 	enterprise_web_search: googleEnterpriseSearchMeters,
-	google_maps: [],
+	google_maps: googleMapsMeters,
 	vertex_ai_search: googleDataStoreSearchMeters
 };
 // The request names the server that a remote MCP tool sends content to, so the catalog knows no
@@ -1006,9 +1007,10 @@ function withAccountOption(dataHandling, option, hosting) {
 
 // Whether an option keeps content for fewer days than the model's developer requires. Some such
 // options meet the requirement, as one that moves the content to the customer's own storage does,
-// and others leave it in force, so the model says which.
+// and others leave it in force, so the model says which. An unknown retention is no shorter one.
 function isUnderModelRetention(model, option) {
-	return option.dataHandling.retentionDays < model.dataHandling.retentionDays;
+	const { retentionDays } = option.dataHandling;
+	return retentionDays !== null && retentionDays < model.dataHandling.retentionDays;
 }
 
 /**
@@ -1707,6 +1709,7 @@ function validateServedFacts(
 		for (const [tool, required] of [
 			['web_search', searchMeters],
 			['enterprise_web_search', googleEnterpriseSearchMeters],
+			['google_maps', googleMapsMeters],
 			['vertex_ai_search', googleDataStoreSearchMeters],
 			['file_search', openaiFileSearchMeters]
 		]) {

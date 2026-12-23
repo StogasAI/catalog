@@ -52,8 +52,9 @@ package catalog
 	// ID, name and group.
 	routes: [#Id, ...#Id]
 	dataHandling?: close({
-		storageLocation?:   #StorageLocation
-		retentionDays?:     int & >=0
+		storageLocation?: #StorageLocation
+		// null where the provider names no end for what it keeps under the option.
+		retentionDays?:     null | (int & >=0)
 		trainingUse?:       bool
 		zeroDataRetention?: bool
 		// Every company that receives request content under the option, but for the provider's own. An
