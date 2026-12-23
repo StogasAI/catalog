@@ -15,11 +15,9 @@ import { basename, join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import { catalogFiles } from '../source/scripts/catalog-files.mjs';
 import {
-	canonicalJsonValue,
 	parseCatalogReleaseEvidence,
 	resolveDestructiveOutput,
-	sourceDigest,
-	stagingDevelopmentProvenance
+	sourceDigest
 } from '../source/scripts/release-format.mjs';
 
 describe('catalog release metadata', () => {
@@ -42,13 +40,17 @@ describe('catalog release metadata', () => {
 				join(root, 'probe.mjs'),
 				"import {writeFileSync} from 'node:fs'; writeFileSync('executed-build-code', '');"
 			);
+			writeFileSync(join(root, 'proof.json'), '{}');
 			const result = Bun.spawnSync(
 				[
 					'node',
 					'source/scripts/publish-release.mjs',
 					'prepare-placeholder',
 					'7',
-					'release/catalog-v7'
+					'release/catalog-v7',
+					'test-bucket',
+					'proof.json',
+					'proof.json'
 				],
 				{
 					cwd: root,
@@ -137,33 +139,6 @@ describe('catalog release metadata', () => {
 		}
 	});
 
-	test('creates exact staging-only provenance for the catalog release manifest', () => {
-		const file = { sha256: '11'.repeat(32), sha512: '22'.repeat(64), size_bytes: 1 };
-		const manifest = { artifacts: { 'catalog.json': file } };
-		const statement = stagingDevelopmentProvenance(manifest);
-		expect(statement).toEqual({
-			_type: 'https://in-toto.io/Statement/v1',
-			predicate: { environment: 'staging' },
-			predicateType: 'https://stogas.ai/attestations/staging-development/v1',
-			subject: [
-				{
-					digest: {
-						sha256: createHash('sha256')
-							.update(`${canonicalJsonValue(manifest)}\n`)
-							.digest('hex')
-					},
-					name: 'catalog-release.json'
-				},
-				{ name: 'catalog.json', digest: { sha256: '11'.repeat(32) } }
-			]
-		});
-		expect(() =>
-			stagingDevelopmentProvenance({
-				artifacts: { 'catalog.json': { ...file, sha256: 'INVALID' } }
-			})
-		).toThrow('valid root digest');
-	});
-
 	test('builds one compact release over content-addressed artifacts', () => {
 		const output = mkdtempSync(join(tmpdir(), 'stogas-catalog-release-'));
 		try {
@@ -177,7 +152,8 @@ describe('catalog release metadata', () => {
 				Bun.spawnSync(['node', 'source/scripts/create-release.mjs', '7', output, ...proofs], {
 					cwd: process.cwd()
 				});
-			// A build proof that is no staging placeholder needs GitLab's beside it.
+			// Neither builder's proof stands alone.
+			expect(create().exitCode).not.toBe(0);
 			expect(create(proofPath).exitCode).not.toBe(0);
 			expect(create(proofPath, gitlabProofPath).exitCode).toBe(0);
 
@@ -241,10 +217,7 @@ describe('catalog release metadata', () => {
 				{ ...envelope, provenance: [proof] },
 				{ ...envelope, gitlab_provenance: [gitlabProof] },
 				{ document: envelope.document, provenance: proof },
-				{
-					...envelope,
-					provenance: stagingDevelopmentProvenance(envelope.document)
-				},
+				{ document: envelope.document, gitlab_provenance: gitlabProof },
 				{ ...envelope, manifest: envelope.document },
 				{ ...envelope, document: { ...envelope.document, extra: true } },
 				{ ...envelope, document: { ...envelope.document, schema: 'stogas.catalog.v1' } },

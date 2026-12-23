@@ -18,13 +18,13 @@ const outputRoot = resolveDestructiveOutput(repositoryRoot, process.argv[3], {
 	allowedRepositoryRoots: ['release'],
 	defaultRelative: 'release'
 });
-// GitHub's build proof and GitLab's, or the one placeholder proof of a local staging build.
-const [attestationPath, gitlabAttestationPath] = process.argv.slice(4);
-if (!attestationPath) throw new Error('A build attestation file is required.');
+const [githubAttestationPath, gitlabAttestationPath] = process.argv.slice(4);
+if (!githubAttestationPath || !gitlabAttestationPath)
+	throw new Error("The files of GitHub's and GitLab's build attestations are required.");
 const envelope = parseCatalogReleaseEvidence({
 	document: catalogManifest(repositoryRoot, sequence),
-	provenance: readAttestation(attestationPath),
-	...(gitlabAttestationPath ? { gitlab_provenance: readAttestation(gitlabAttestationPath) } : {})
+	provenance: readAttestation(githubAttestationPath),
+	gitlab_provenance: readAttestation(gitlabAttestationPath)
 });
 
 rmSync(outputRoot, { recursive: true, force: true });

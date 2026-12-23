@@ -93,25 +93,15 @@ export function catalogManifest(repositoryRoot, sequenceInput) {
 	};
 }
 
-const STAGING_PROVENANCE_TYPE = 'https://stogas.ai/attestations/staging-development/v1';
-
-/**
- * Closed Stogas metadata; each external build proof keeps its own signed format. A release has
- * GitHub's proof and GitLab's, or the one placeholder of a local staging build.
- */
+/** Closed Stogas metadata; each external build proof keeps its own signed format. */
 export function parseCatalogReleaseEvidence(value) {
-	const placeholder =
-		isObject(value?.provenance) && value.provenance.predicateType === STAGING_PROVENANCE_TYPE;
 	if (
-		!hasKeys(
-			value,
-			placeholder ? ['document', 'provenance'] : ['document', 'gitlab_provenance', 'provenance']
-		) ||
+		!hasKeys(value, ['document', 'gitlab_provenance', 'provenance']) ||
 		!isObject(value.provenance) ||
-		(!placeholder && !isObject(value.gitlab_provenance))
+		!isObject(value.gitlab_provenance)
 	) {
 		throw new Error(
-			"Catalog release evidence must contain one document and either GitHub's and GitLab's build proofs or a placeholder proof."
+			"Catalog release evidence must contain one document and GitHub's and GitLab's build proofs."
 		);
 	}
 	parseCatalogReleaseManifest(value.document);
@@ -217,23 +207,6 @@ export function resolveDestructiveOutput(repositoryRoot, value, options) {
 	}
 	assertNoSymbolicLinks(repositoryDestination ? resolve(repositoryRoot) : temporaryRoot, candidate);
 	return candidate;
-}
-
-export function stagingDevelopmentProvenance(manifest) {
-	const root = manifest?.artifacts?.[CATALOG_ROOT]?.sha256;
-	if (!/^[0-9a-f]{64}$/.test(root ?? '')) {
-		throw new Error('Catalog development provenance requires a valid root digest.');
-	}
-	const manifestDigest = sha256(canonicalJson(manifest));
-	return {
-		_type: 'https://in-toto.io/Statement/v1',
-		predicate: { environment: 'staging' },
-		predicateType: STAGING_PROVENANCE_TYPE,
-		subject: [
-			{ digest: { sha256: manifestDigest }, name: 'catalog-release.json' },
-			{ digest: { sha256: root }, name: CATALOG_ROOT }
-		]
-	};
 }
 
 export function parseSequence(value) {

@@ -6,8 +6,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
-	rmSync,
-	writeFileSync
+	rmSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
@@ -26,9 +25,7 @@ import {
 	parseSequence,
 	resolveDestructiveOutput,
 	sha256,
-	sha512,
-	canonicalJson,
-	stagingDevelopmentProvenance
+	sha512
 } from './release-format.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -38,8 +35,9 @@ const tag = `catalog-v${sequence}`;
 const outputRoot = releaseOutputRoot(process.argv[4]);
 const approvalPath = join(outputRoot, 'catalog-approval.json');
 const targetBucket = process.argv[5]?.trim();
-// GitLab's build proof of the tag, which only `prepare` takes.
-const gitlabAttestationPath = process.argv[6];
+// `prepare` takes GitLab's build proof of the tag, because the draft release holds GitHub's, and
+// `prepare-placeholder` what stands for each.
+const proofPaths = process.argv.slice(6);
 // The files of the draft release that GitHub's workflow makes.
 const proposalFiles = [CATALOG_ROOT, 'catalog-release.json', 'github-attestation.jsonl'];
 const publicationEnvironment = process.env.CATALOG_PUBLICATION_ENVIRONMENT?.trim();
@@ -71,7 +69,7 @@ if (action === 'prepare') {
 	await repairRelease();
 } else {
 	throw new Error(
-		'Use: publish-release.mjs <prepare|prepare-placeholder|repair> <sequence> <release-output-dir> [r2-bucket] [gitlab-attestation]'
+		'Use: publish-release.mjs <prepare|prepare-placeholder|repair> <sequence> <release-output-dir> [r2-bucket] [attestation...]'
 	);
 }
 
@@ -79,31 +77,17 @@ async function preparePlaceholderRelease() {
 	requireCommands(['git']);
 	requireStorageEnvironment();
 	if (publicationEnvironment !== 'staging') {
-		throw new Error('Placeholder proof is allowed only for staging.');
+		throw new Error('Placeholder proofs are allowed only for staging.');
 	}
-
-	const proofRoot = mkdtempSync(join(tmpdir(), 'stogas-catalog-proof-'));
-	try {
-		const proofPath = join(proofRoot, 'attestation.json');
-		writeFileSync(
-			proofPath,
-			canonicalJson(stagingDevelopmentProvenance(catalogManifest(repositoryRoot, sequence)))
-		);
-		run(
-			process.execPath,
-			['source/scripts/create-release.mjs', String(sequence), outputRoot, proofPath],
-			commandEnvironment(process.execPath)
-		);
-	} finally {
-		rmSync(proofRoot, { recursive: true, force: true });
-	}
+	createRelease(...proofPaths);
 	parseEnvelope(approvalPath);
 	await publishImmutables(artifactPaths(outputRoot), outputRoot);
-	console.log(`Prepared staging catalog ${sequence} with placeholder GitHub proof.`);
+	console.log(`Prepared staging catalog ${sequence} with placeholder build proofs.`);
 	console.log(`  approval ${approvalPath}`);
 }
 
 async function prepareRelease() {
+	const [gitlabAttestationPath] = proofPaths;
 	// The GitHub release keeps the file under this name.
 	if (basename(gitlabAttestationPath ?? '') !== 'gitlab-attestation.jsonl') {
 		throw new Error("prepare requires GitLab's build proof of the tag, gitlab-attestation.jsonl.");
@@ -118,17 +102,7 @@ async function prepareRelease() {
 		const draft = downloadAndVerifyGitHubProposal(proposalRoot);
 		verifyIndependentBuild(proposalRoot);
 
-		run(
-			process.execPath,
-			[
-				'source/scripts/create-release.mjs',
-				String(sequence),
-				outputRoot,
-				join(proposalRoot, 'github-attestation.jsonl'),
-				gitlabAttestationPath
-			],
-			commandEnvironment(process.execPath)
-		);
+		createRelease(join(proposalRoot, 'github-attestation.jsonl'), gitlabAttestationPath);
 		const envelope = parseEnvelope(approvalPath);
 		const proposedManifest = parseJsonFile(join(proposalRoot, 'catalog-release.json'));
 		if (canonicalJsonValue(envelope.document) !== canonicalJsonValue(proposedManifest)) {
@@ -146,23 +120,18 @@ async function prepareRelease() {
 	}
 }
 
-function readPreparedRelease() {
-	requireStorageEnvironment();
-	const approval = parseEnvelope(approvalPath);
-	const proof = approval.provenance;
-	if (proof?.predicateType === 'https://stogas.ai/attestations/staging-development/v1') {
-		if (
-			publicationEnvironment !== 'staging' ||
-			canonicalJsonValue(proof) !==
-				canonicalJsonValue(stagingDevelopmentProvenance(approval.document))
-		) {
-			throw new Error('Catalog placeholder proof is invalid for this target.');
-		}
-	}
+/** Writes the release's files and its approval, which holds GitHub's proof and then GitLab's. */
+function createRelease(...attestationPaths) {
+	run(
+		process.execPath,
+		['source/scripts/create-release.mjs', String(sequence), outputRoot, ...attestationPaths],
+		commandEnvironment(process.execPath)
+	);
 }
 
 async function repairRelease() {
-	readPreparedRelease();
+	requireStorageEnvironment();
+	parseEnvelope(approvalPath);
 	const paths = artifactPaths(outputRoot);
 	await publishImmutables(paths, outputRoot);
 	await requireImmutableReadbacks(paths, outputRoot);

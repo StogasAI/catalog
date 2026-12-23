@@ -17,14 +17,7 @@ export function catalogFileList(rootBytes: Uint8Array | string): CatalogFile[];
 export function catalogManifest(
 	repositoryRoot: string,
 	sequence: number
-): { source: { commit: string; tag: string } };
-
-/** The staging build proof for a catalog release manifest and its root. */
-export function stagingDevelopmentProvenance(manifest: {
+): {
 	artifacts: Record<typeof CATALOG_ROOT, ReleaseArtifact>;
-}): {
-	_type: 'https://in-toto.io/Statement/v1';
-	predicate: { environment: 'staging' };
-	predicateType: 'https://stogas.ai/attestations/staging-development/v1';
-	subject: { digest: { sha256: string }; name: string }[];
+	source: { commit: string; tag: string };
 };
