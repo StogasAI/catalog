@@ -10,9 +10,9 @@ routes:
   postQuantumTls: true
   inputModalities: [text, image, audio, video]
   # An explicit context cache is a resource that a request names. A tool result can hold every kind
-  # of file that a user message can. The same models call a function at mode NONE after an earlier
-  # call on Agent Platform (capture google-cloud/generate-content-tool-choice-none). Reviewed
-  # 2026-12-16: https://aistudio.google.com/docs/function-calling?generate-content=true
+  # of file that a user message can. The models call a function at mode NONE after an earlier call
+  # (capture google-ai-studio/generate-content-tool-choice-none). Reviewed 2026-12-23:
+  # https://aistudio.google.com/docs/function-calling?generate-content=true
   capabilities:
     streaming: true
     functionCalling: true
@@ -27,12 +27,14 @@ routes:
     toolResultImages: true
     toolResultDocuments: true
   # The fields of generateContent's generationConfig. Each model states the ones that it ignores.
+  # Google refuses both penalties, which Agent Platform takes for Gemini 3.1 Flash-Lite (captures
+  # google-ai-studio/generate-content-request-fields and google-cloud/generate-content-request-fields).
   sampling:
     temperature: true
     topP: true
     topK: true
-    frequencyPenalty: true
-    presencePenalty: true
+    frequencyPenalty: false
+    presencePenalty: false
     repetitionPenalty: false
     seed: true
     logitBias: false

@@ -136,7 +136,7 @@ const models: (Pick<
 		priority: ['7.2', '0.36', '36'],
 		batch: ['2', '0.1', '10'],
 		groundsAtTwoTiers: true,
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+		withoutSampling: [...ignoredSampling, 'seed']
 	},
 	{
 		model: 'gemini-4-neon',
@@ -146,7 +146,7 @@ const models: (Pick<
 		priority: ['5.4', '0.27', '27'],
 		batch: ['1.5', '0.075', '7.5'],
 		groundsAtTwoTiers: true,
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+		withoutSampling: [...ignoredSampling, 'seed']
 	},
 	{
 		model: 'gemini-4-hydrogen',
@@ -156,7 +156,7 @@ const models: (Pick<
 		priority: ['2.7', '0.135', '13.5'],
 		batch: ['0.75', '0.0375', '3.75'],
 		groundsAtTwoTiers: true,
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+		withoutSampling: [...ignoredSampling, 'seed']
 	},
 	{
 		model: 'gemini-helium',
@@ -166,7 +166,7 @@ const models: (Pick<
 		priority: ['2.7', '0.135', '13.5'],
 		batch: ['0.75', '0.0375', '3.75'],
 		groundsAtTwoTiers: true,
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+		withoutSampling: [...ignoredSampling, 'seed']
 	},
 	{
 		model: 'gemini-3.8-flash',
@@ -178,7 +178,7 @@ const models: (Pick<
 		groundsAtTwoTiers: true,
 		// Agent Platform caches from 6,144 tokens.
 		promptCacheMinimumTokens: 4096,
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty']
+		withoutSampling: ignoredSampling
 	},
 	{
 		model: 'gemini-3.6-flash',
@@ -187,7 +187,7 @@ const models: (Pick<
 		flex: ['0.75', '0.075', '3.75'],
 		priority: ['2.7', '0.27', '13.5'],
 		batch: ['0.75', '0.075', '3.75'],
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty', 'seed']
+		withoutSampling: [...ignoredSampling, 'seed']
 	},
 	{
 		model: 'gemini-3.5-flash-lite',
@@ -196,7 +196,7 @@ const models: (Pick<
 		flex: ['0.15', '0.02', '1.25'],
 		priority: ['0.54', '0.05', '4.5'],
 		batch: ['0.15', '0.015', '1.25'],
-		withoutSampling: [...ignoredSampling, 'frequencyPenalty', 'presencePenalty']
+		withoutSampling: ignoredSampling
 	},
 	{
 		model: 'gemini-3.1-flash-lite',
@@ -294,7 +294,7 @@ describe('Google AI Studio onboarding', () => {
 				headquarteredCountry: 'US',
 				id: 'google-ai-studio',
 				name: 'Google AI Studio',
-				sampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty', 'seed'],
+				sampling: ['temperature', 'topP', 'topK', 'seed'],
 				stogasByok: true,
 				stogasManaged: false,
 				websiteUrl: 'https://aistudio.google.com'
