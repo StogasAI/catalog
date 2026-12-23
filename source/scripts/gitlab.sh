@@ -8,7 +8,7 @@ test "$(git rev-parse HEAD)" = "$CI_COMMIT_SHA"
 test -z "$(git status --porcelain)"
 
 fetch() {
-  curl --fail --location --silent --show-error --output "$1" "$2"
+  curl --fail --location --silent --show-error --retry 5 --retry-all-errors --output "$1" "$2"
   echo "$3  $1" | sha256sum --check --strict -
 }
 fetch /tmp/cue.tar.gz \
