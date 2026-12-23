@@ -90,6 +90,8 @@ export type ProviderDeploymentContract = {
 	inputModalities: string[];
 	/** The input modalities of its model that the deployment takes away. */
 	withoutInputModalities?: string[];
+	/** The deployment's own limit on one request. */
+	requestBytes?: number;
 	// Omitted when the input ceiling is the context window.
 	maxInputTokens?: number;
 	maxOutputTokens: number;
@@ -408,7 +410,10 @@ export function assertProviderOnboardingContract(
 							])
 						),
 						// The route's limits, narrowed by the model's, which the model's own test states.
-						inputLimits: expect.any(Object),
+						inputLimits:
+							expected.requestBytes === undefined
+								? expect.any(Object)
+								: expect.objectContaining({ requestBytes: expected.requestBytes }),
 						inputModalities: expected.inputModalities.filter(
 							(modality) =>
 								route.inputModalities.includes(modality) &&

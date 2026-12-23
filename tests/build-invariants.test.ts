@@ -331,9 +331,14 @@ function asAzureClaude(source: Source) {
 }
 
 /** Amazon Bedrock running the fixture's model in the Regions of an inference geography. */
-function asBedrock(source: Source, inferenceGeo: string, regions?: string[], model = 'gpt-test') {
+function asBedrock(
+	source: Source,
+	inferenceGeo: string,
+	regions?: string[],
+	{ model = 'gpt-test', routeId = 'aws-bedrock-chat-completions' } = {}
+) {
 	asProvider(source, 'aws', 'amazon', 'Amazon');
-	source.graph.routes['aws-bedrock-chat-completions'] = {
+	source.graph.routes[routeId] = {
 		...source.graph.routes['openai-responses'],
 		providerId: 'aws',
 		interface: 'chat_completions',
@@ -343,16 +348,20 @@ function asBedrock(source: Source, inferenceGeo: string, regions?: string[], mod
 	source.graph.deployments = {
 		[`aws-gpt-test-${inferenceGeo}`]: {
 			...source.graph.deployments['openai-gpt-test'],
-			routeIds: ['aws-bedrock-chat-completions'],
+			routeIds: [routeId],
 			upstream: { model, inferenceGeo, ...(regions && { regions }) }
 		}
 	};
-	source.locations['aws-eu-west-3'] = {
-		name: 'AWS Europe (Paris)',
-		kind: 'cloud_region',
-		provider: 'aws',
-		in: 'FR'
-	};
+	for (const [region, name, country] of [
+		['eu-west-3', 'AWS Europe (Paris)', 'FR'],
+		['us-gov-west-1', 'AWS GovCloud (US-West)', 'US']
+	] as const)
+		source.locations[`aws-${region}`] = {
+			name,
+			kind: 'cloud_region',
+			provider: 'aws',
+			in: country
+		};
 }
 
 describe('catalog source compiler invariants', () => {
@@ -3885,6 +3894,7 @@ describe('catalog source compiler invariants', () => {
 		// in one Region names that place, and one in several Regions the geography that holds them.
 		test.each([
 			['eu-west-3', ['eu-west-3'], 'aws-eu-west-3'],
+			['us-gov-west-1', ['us-gov-west-1'], 'aws-us-gov-west-1'],
 			['eu', ['eu-central-1', 'eu-west-1'], 'eu']
 		])('Bedrock in %s without an inference profile', (geo, regions, processingLocation) => {
 			const source = changed((source) => asBedrock(source, geo, regions));
@@ -4001,13 +4011,22 @@ describe('catalog source compiler invariants', () => {
 			[
 				'an inference profile beside its Regions',
 				(source: Source) =>
-					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1'], 'eu.openai.gpt-test'),
+					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1'], { model: 'eu.openai.gpt-test' }),
 				'aws-gpt-test-eu: a deployment that lists Regions names no inference profile'
 			],
 			[
 				'one Region without its list',
 				(source: Source) => asBedrock(source, 'eu-west-2'),
 				'aws-gpt-test-eu-west-2: name the eu-west-2 inference profile of the model'
+			],
+			[
+				'an inference profile at the endpoint that has none',
+				(source: Source) =>
+					asBedrock(source, 'eu', undefined, {
+						model: 'eu.openai.gpt-test',
+						routeId: 'aws-bedrock-mantle-chat-completions'
+					}),
+				'aws-gpt-test-eu: list the Regions where aws-bedrock-mantle-chat-completions runs the model'
 			]
 		]);
 	});

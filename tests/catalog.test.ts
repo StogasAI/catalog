@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 127, providers: 7, routes: 27, deployments: 1038 });
+		).toEqual({ authors: 19, models: 128, providers: 7, routes: 31, deployments: 1095 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -665,6 +665,7 @@ describe('compiled catalog', () => {
 			'aws-claude-mythos-5-2',
 			'aws-claude-mythos-5-2-us',
 			'aws-claude-mythos-5-2-us-gov',
+			'aws-claude-mythos-5-us-east-1',
 			// AWS offers Claude Opus 5.6 in GovCloud only with zero data retention.
 			'aws-claude-opus-5-6-batch-us-gov',
 			'aws-claude-opus-5-6-us-gov',

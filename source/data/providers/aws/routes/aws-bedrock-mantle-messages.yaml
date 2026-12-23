@@ -1,0 +1,66 @@
+# Claude at Bedrock's second endpoint: https://bedrock-mantle.{region}.api.aws/anthropic/v1/messages,
+# called with the model's own ID and signed for the service bedrock-mantle. AWS runs one inference
+# engine behind both endpoints at the same prices and recommends bedrock-runtime, so a deployment
+# uses this route only in a Region where bedrock-runtime runs its model through inference profiles
+# alone. This endpoint has no inference profile, so a request stays in the Region that it goes to,
+# and it has a quota of its own for each model and Region. It takes the Messages API that
+# bedrock-runtime takes, without URL sources, the Files API, server-side tools or fallbacks.
+# Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-mantle.html
+# and https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
+routes:
+  providerId: aws
+  interface: messages
+  acceptedInterfaces: [chat_completions, responses, messages]
+  # The host of each of its 16 Regions selected X25519MLKEM768 for a client that offered only
+  # that hybrid. Probed 2026-12-23.
+  postQuantumTls: true
+  inputModalities: [text, image]
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    customTools: false
+    implicitPromptCaching: false
+    explicitPromptCaching: true
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: true
+    toolResultImages: true
+    toolResultDocuments: true
+  # The sampling fields of the Messages API. Reviewed 2026-11-15:
+  # https://platform.claude.com/docs/en/api/messages/create
+  sampling:
+    temperature: true
+    topP: true
+    topK: true
+    frequencyPenalty: false
+    presencePenalty: false
+    repetitionPenalty: false
+    seed: false
+    logitBias: false
+  # Bedrock states the image limit as 5 MB of base64 text.
+  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
+  # https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
+  # https://platform.claude.com/docs/en/build-with-claude/pdf-support
+  inputLimits:
+    requestBytes: 20000000
+    images:
+      count: 600
+      bytes: 3750000
+      pixels: 8000
+    documents:
+      pages: 600
+  documentFormats:
+    extensions: [.csv, .md, .pdf, .txt]
+    mediaTypes: [application/pdf, text/plain]
+  # As on bedrock-runtime, Bedrock keeps nothing of a request to a model whose allowed_modes
+  # include none, and the deployments of the others state what AWS keeps. This endpoint's model
+  # list states the modes of each model.
+  # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+  dataHandling:
+    storageLocation: none
+    retentionDays: 0
+    zeroDataRetention: true

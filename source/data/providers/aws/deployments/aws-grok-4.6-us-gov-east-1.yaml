@@ -1,0 +1,32 @@
+# Bedrock keeps a request for Grok 4.6 in AWS GovCloud (US-East) at its second endpoint,
+# bedrock-mantle, in a separate AWS partition with its own accounts and hosts. It costs what the
+# inference profile of the two GovCloud Regions does.
+# Prices from the AWS Price List of us-gov-east-1 (AmazonBedrock,
+# xai.grok-4.6-mantle-input-tokens-standard, xai.grok-4.6-mantle-cache-read-tokens-standard and
+# xai.grok-4.6-mantle-output-tokens-standard), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-east-1/index.json
+# Region, limits, caching, efforts and features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html
+# AWS's table of Bedrock models puts "Grok 4.6" in its FedRAMP High authorization and its DoD Impact
+# Level 4 and 5 authorizations of the AWS GovCloud (US) Regions. Its other audits name the service
+# without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+deployments:
+  modelId: grok-4.6
+  routeIds: [aws-bedrock-mantle-responses]
+  upstream:
+    model: xai.grok-4.6
+    inferenceGeo: us-gov-east-1
+    regions: [us-gov-east-1]
+  stogasByok: false
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
+  reasoningDefault: low
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2.64'
+    cached_input_tokens:
+      per_mill_tokens: '0.66'
+    output_tokens:
+      per_mill_tokens: '7.92'

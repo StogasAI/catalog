@@ -1,0 +1,59 @@
+# Models of other authors at Bedrock's second endpoint:
+# https://bedrock-mantle.{region}.api.aws/v1/chat/completions, called with the model's own ID and
+# signed for the service bedrock-mantle. AWS runs one inference engine behind both endpoints at the
+# same prices and recommends bedrock-runtime, so a deployment uses this route only in a Region where
+# bedrock-runtime does not run its model. A request stays in the Region that it goes to, and each
+# model and Region has a quota of its own here. The route keeps nothing between requests, and the
+# gateway serves Responses requests through it.
+# Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-mantle.html
+routes:
+  providerId: aws
+  interface: chat_completions
+  acceptedInterfaces: [chat_completions, responses]
+  # The host of each of its 16 Regions selected X25519MLKEM768 for a client that offered only
+  # that hybrid. Probed 2026-12-23.
+  postQuantumTls: true
+  inputModalities: [text, image]
+  # The model cards name client-side tool calling at this endpoint and neither structured outputs
+  # nor prompt caching, for which AWS lists no price here. The rest is what bedrock-runtime showed
+  # for the models that run in the Region of each request: they call a tool or write the call into
+  # their text under tool_choice none, no tool message carries an image, and no document reaches
+  # them (captures aws/chat-completions-tool-choice-none and aws/chat-completions-in-region-files).
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    customTools: false
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    structuredOutputs: false
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: false
+    toolResultImages: false
+    toolResultDocuments: false
+  # The fields that bedrock-runtime takes for these models. It refused logit_bias for three of the
+  # five that were asked (capture aws/chat-completions-in-region-fields).
+  sampling:
+    temperature: true
+    topP: true
+    topK: true
+    frequencyPenalty: true
+    presencePenalty: true
+    repetitionPenalty: false
+    seed: true
+    logitBias: false
+  # Bedrock keeps nothing of a request to these models: the allowed_modes of each include none.
+  # Bedrock may still store an image that its scan flags as apparent child sexual abuse material,
+  # to confirm and report it. AWS says nothing about keeping the prompt caches of these models
+  # apart between accounts.
+  # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html,
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+  dataHandling:
+    storageLocation: none
+    retentionDays: 0
+    zeroDataRetention: true
+    isolatedPromptCache: false

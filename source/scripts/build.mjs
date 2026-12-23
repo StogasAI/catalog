@@ -2737,12 +2737,17 @@ function compileGraph(source, places, companies, before) {
 			serviceTier: deployment.upstream.serviceTier ?? 'standard'
 		};
 		// AWS and Google Cloud serve Claude through Anthropic's Messages API, and other models through
-		// routes of their own: OpenAI's format on AWS, and on Google Cloud Gemini's own format,
+		// routes of their own: OpenAI's two formats on AWS, and on Google Cloud Gemini's own format,
 		// OpenAI's format at one endpoint for the open models that Google runs, or the Responses API
 		// of Meta or OpenAI for that company's models.
 		const cloud = providerId === 'aws' || providerId === 'google-cloud';
 		const otherModelRoutes = {
-			aws: ['aws-bedrock-chat-completions'],
+			aws: [
+				'aws-bedrock-chat-completions',
+				'aws-bedrock-mantle-chat-completions',
+				'aws-bedrock-mantle-responses',
+				'aws-bedrock-responses'
+			],
 			'google-cloud': [
 				'google-cloud-agent-platform-chat-completions',
 				'google-cloud-agent-platform-generate-content',
@@ -2790,6 +2795,10 @@ function compileGraph(source, places, companies, before) {
 		for (const routeId of cloud ? deployment.routeIds : []) {
 			if (otherModelRoutes.includes(routeId) === anthropicWire) {
 				throw new Error(`${deploymentId}: only models other than Claude use the ${routeId} route`);
+			}
+			// Bedrock's second endpoint has no inference profiles.
+			if (routeId.startsWith('aws-bedrock-mantle-') && regions === undefined) {
+				throw new Error(`${deploymentId}: list the Regions where ${routeId} runs the model`);
 			}
 			// Meta's Responses API sits under Meta's publisher path, which serves no other author.
 			if (routeId === 'google-cloud-agent-platform-meta-responses' && model.authorId !== 'meta') {

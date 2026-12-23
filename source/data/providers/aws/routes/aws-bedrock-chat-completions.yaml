@@ -1,4 +1,4 @@
-# Models other than Claude in Amazon Bedrock:
+# Models other than Claude and Grok in Amazon Bedrock:
 # https://bedrock-runtime.{region}.amazonaws.com/openai/v1/chat/completions, called with an
 # inference profile ID, or with the model's own ID in one of the deployment's Regions for a model
 # that runs only in the Region of each request, and signed as Bedrock's Messages route is. AWS

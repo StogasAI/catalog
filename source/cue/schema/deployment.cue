@@ -58,14 +58,16 @@ package catalog
 // us-gov is the profile of the AWS GovCloud (US) Regions, a separate AWS partition.
 // regions lists the Regions of a Bedrock deployment that names no inference profile, so that each
 // request stays in the Region that it goes to: each lies in the geography and charges the
-// deployment's prices. A deployment in one Region alone names it in inferenceGeo too.
+// deployment's prices. A deployment in one Region alone names it in inferenceGeo too. Every
+// deployment on a bedrock-mantle route lists them, because that endpoint has no profile.
 #AWSUpstream: close({
 	model:         #UpstreamId
 	inferenceGeo?: #InferenceGeography | #AWSRegion
 	regions?:      [#AWSRegion, ...#AWSRegion]
 })
 
-#AWSRegion: =~"^[a-z]{2}-[a-z]+-[1-9]$"
+// An AWS Region, such as eu-west-2 or, in GovCloud, us-gov-west-1.
+#AWSRegion: =~"^[a-z]{2}(-gov)?-[a-z]+-[1-9]$"
 
 // Every inference geography: Bedrock's inference profiles name global, those that keep
 // inference in one country or union, which include each geography that Anthropic and Google

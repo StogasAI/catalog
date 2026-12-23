@@ -1,8 +1,8 @@
 # Claude in Amazon Bedrock: https://bedrock-runtime.{region}.amazonaws.com/anthropic/v1/messages,
-# called with an inference profile ID. Bedrock-mantle serves Fable 5.1 only in GovCloud.
-# It has no URL sources, Files API, server-side tools, task budgets or fallbacks.
-# Reviewed 2026-10-31: https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
-# and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-1.html
+# called with an inference profile ID, or with the model's own ID in the Region that the deployment
+# names. It has no URL sources, Files API, server-side tools, task budgets or fallbacks.
+# Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html
+# and https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
 routes:
   providerId: aws
   interface: messages

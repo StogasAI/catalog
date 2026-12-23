@@ -1,0 +1,58 @@
+# Models of other authors at Bedrock's second endpoint that return their reasoning only on the
+# Responses API: https://bedrock-mantle.{region}.api.aws/openai/v1/responses, called with the
+# model's own ID and signed for the service bedrock-mantle. AWS serves these models under /openai/v1
+# and most others under /v1. AWS runs one inference engine behind both endpoints at the same prices
+# and recommends bedrock-runtime, so a deployment uses this route only in a Region where
+# bedrock-runtime does not run its model. A request stays in the Region that it goes to, and each
+# model and Region has a quota of its own here. The gateway sends store: false and serves Chat
+# Completions requests through the route.
+# Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-mantle.html
+routes:
+  providerId: aws
+  interface: responses
+  acceptedInterfaces: [chat_completions, responses]
+  # The host of each of its 16 Regions selected X25519MLKEM768 for a client that offered only
+  # that hybrid. Probed 2026-12-23.
+  postQuantumTls: true
+  inputModalities: [text, image]
+  # AWS calls it OpenAI's Responses API and lists client-side tools, structured outputs and implicit
+  # caching on the model cards. No page names images or files in a function output, documents, or
+  # what a model does under tool_choice none.
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    customTools: false
+    implicitPromptCaching: true
+    explicitPromptCaching: false
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: false
+    toolResultImages: false
+    toolResultDocuments: false
+  # The sampling fields that every model of OpenAI's Responses API takes. Bedrock answers 200 for a
+  # field that it does not apply (capture aws/chat-completions-request-fields).
+  sampling:
+    temperature: true
+    topP: true
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+    repetitionPenalty: false
+    seed: false
+    logitBias: false
+  # Bedrock keeps a response for 30 days unless the request turns storage off, and then nothing of a
+  # request to these models: the allowed_modes of each include none. Bedrock may still store an image
+  # that its scan flags as apparent child sexual abuse material, to confirm and report it. AWS says
+  # nothing about keeping the prompt caches of these models apart between accounts.
+  # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html,
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+  dataHandling:
+    storageLocation: none
+    retentionDays: 0
+    zeroDataRetention: true
+    isolatedPromptCache: false

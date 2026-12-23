@@ -1,0 +1,27 @@
+# Bedrock keeps a request for Grok 4.6 in US West (Oregon) at its second endpoint, bedrock-mantle.
+# From there bedrock-runtime runs the model through inference profiles alone. It costs what the US
+# profile does.
+# Prices from the AWS Price List (AmazonBedrock, xai.grok-4.6-mantle-input-tokens-standard,
+# xai.grok-4.6-mantle-cache-read-tokens-standard and xai.grok-4.6-mantle-output-tokens-standard),
+# reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region, which this endpoint's model list (GET /v1/models) names too, limits, caching, efforts and
+# features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html
+# AWS refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: grok-4.6
+  routeIds: [aws-bedrock-mantle-responses]
+  upstream:
+    model: xai.grok-4.6
+    inferenceGeo: us-west-2
+    regions: [us-west-2]
+  # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
+  reasoningDefault: low
+  pricing:
+    input_tokens:
+      per_mill_tokens: '2.2'
+    cached_input_tokens:
+      per_mill_tokens: '0.55'
+    output_tokens:
+      per_mill_tokens: '6.6'

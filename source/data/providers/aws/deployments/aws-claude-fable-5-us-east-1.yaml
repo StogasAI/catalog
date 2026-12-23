@@ -1,0 +1,31 @@
+# Bedrock keeps a request for Claude Fable 5 in US East (N. Virginia) at its second endpoint,
+# bedrock-mantle. From there bedrock-runtime runs the model through inference profiles alone. It
+# costs what a geography does, 10 percent over the global profile.
+# Under the aws_review data retention mode that this model requires, AWS keeps prompts and
+# completions inside AWS for up to 30 days and may review them.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Region, which this endpoint's model list (GET /v1/models) names too, Messages API support and
+# limits from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5.html
+# AWS refuses every model call of our account, so no request of ours has reached the endpoint.
+deployments:
+  modelId: claude-fable-5
+  routeIds: [aws-bedrock-mantle-messages]
+  upstream:
+    model: anthropic.claude-fable-5
+    inferenceGeo: us-east-1
+    regions: [us-east-1]
+  dataHandling:
+    storageLocation: US
+  pricing:
+    input_tokens:
+      per_mill_tokens: '11'
+    cached_input_tokens:
+      per_mill_tokens: '1.1'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '13.75'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '22'
+    output_tokens:
+      per_mill_tokens: '55'

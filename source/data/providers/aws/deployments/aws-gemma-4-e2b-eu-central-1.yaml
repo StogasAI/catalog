@@ -1,0 +1,38 @@
+# Bedrock runs Gemma 4 E2B only at its second endpoint, bedrock-mantle, which keeps a request in the
+# Region that it goes to. It serves the model on the Responses and Chat Completions APIs and returns
+# its reasoning only on Responses.
+# Prices from the AWS Price List (AmazonBedrock, google.gemma-4-e2b-mantle-input-tokens-standard and
+# google.gemma-4-e2b-mantle-output-tokens-standard), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region, which this endpoint's model list (GET /v1/models) names too, limits and features from the
+# model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-google-gemma-4-e2b.html
+# AWS refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: gemma-4-e2b
+  routeIds: [aws-bedrock-mantle-responses]
+  upstream:
+    model: google.gemma-4-e2b
+    inferenceGeo: eu-central-1
+    regions: [eu-central-1]
+  # The model card recommends a high effort, "which enables thinking mode", because the model
+  # otherwise tends to write its reasoning into the answer.
+  notes: Without a reasoning effort, Gemma 4 E2B on Amazon Bedrock can write its reasoning into the answer.
+  # No page states what the model does without an effort. For the models with a reasoning switch
+  # that bedrock-runtime runs in the Region of each request, Bedrock answered without reasoning
+  # (capture aws/chat-completions-in-region-reasoning).
+  reasoningDefault: none
+  # The model card lists implicit prompt caching, for which AWS states no price, and one tool call
+  # in a turn. It names no structured outputs.
+  capabilities:
+    parallelFunctionCalling: false
+    implicitPromptCaching: false
+    structuredOutputs: false
+  # The largest request body, images included.
+  inputLimits:
+    requestBytes: 3500000
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.048'
+    output_tokens:
+      per_mill_tokens: '0.096'

@@ -12,8 +12,8 @@ providers:
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
   # and https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#hipaa-readiness
   # A customer accepts AWS's business associate agreement in AWS Artifact, and it covers Amazon
-  # Bedrock and each of its generally available features, such as the Chat Completions API and
-  # active models. Reviewed 2026-11-20:
+  # Bedrock and each of its generally available features, such as the Chat Completions API, the
+  # bedrock-mantle endpoint and active models. Reviewed 2026-12-23:
   # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/
   # AWS's API reports none of these to a credential that only runs inference.
   # OpenAI ZDR, the preview program that an account opts in to so that Bedrock keeps nothing of
@@ -61,7 +61,8 @@ providers:
     # (US) Regions AWS offers Claude Opus 5.6 to no other account, for batch jobs too, whose files
     # stay in the customer's own buckets. Bedrock's form of Enterprise Frontier Safeguards, which
     # keeps the content in the customer's own bucket, is a preview that AWS limits to test traffic,
-    # so no option states it. Reviewed 2026-12-22:
+    # so no option states it. The setting holds for one endpoint: an account sets bedrock-mantle's
+    # apart, so the option says nothing about the routes there. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html,
     # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html and
     # https://docs.aws.amazon.com/bedrock/latest/userguide/anthropic-efs-enterprise-data-controls.html
@@ -77,7 +78,14 @@ providers:
       routes: [aws-bedrock-batch-messages]
     - id: business-associate-agreement
       name: Business associate agreement
-      routes: [aws-bedrock-batch-messages, aws-bedrock-chat-completions, aws-bedrock-messages]
+      routes:
+        - aws-bedrock-batch-messages
+        - aws-bedrock-chat-completions
+        - aws-bedrock-mantle-chat-completions
+        - aws-bedrock-mantle-messages
+        - aws-bedrock-mantle-responses
+        - aws-bedrock-messages
+        - aws-bedrock-responses
       grants: [hipaa]
     # Bedrock serves Mythos to an account that Anthropic's Cyber Verification Program approved, for
     # now only to organizations that Anthropic exempted from retention for the program. Claude
@@ -85,7 +93,7 @@ providers:
     # https://support.claude.com/en/articles/14604842-cyber-verification-program
     - id: cyber-verification-program
       name: Anthropic Cyber Verification Program
-      routes: [aws-bedrock-messages]
+      routes: [aws-bedrock-mantle-messages, aws-bedrock-messages]
     # AWS limits GLM 5.3 and GLM 5.4 to eligible customers, who ask their AWS account team. Reviewed
     # 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
     # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html

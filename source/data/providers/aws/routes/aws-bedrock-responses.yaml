@@ -1,0 +1,52 @@
+# SpaceXSI's Grok models in Amazon Bedrock:
+# https://bedrock-runtime.{region}.amazonaws.com/openai/v1/responses, called with an inference
+# profile ID and signed as Bedrock's other routes are. Bedrock returns Grok's reasoning, a summary
+# and its encrypted content, only on the Responses API. The gateway sends store: false and serves
+# Chat Completions requests through the route. Its web search is the only server-side tool here,
+# which the route leaves out.
+# Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html
+routes:
+  providerId: aws
+  interface: responses
+  acceptedInterfaces: [chat_completions, responses]
+  inputModalities: [text, image]
+  # AWS calls it OpenAI's Responses API and lists client-side tools, and the model cards implicit
+  # caching and, for Grok 4.7, structured outputs. No page names images or files in a function
+  # output, documents, or what a model does under tool_choice none.
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    customTools: false
+    implicitPromptCaching: true
+    explicitPromptCaching: false
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: false
+    toolResultImages: false
+    toolResultDocuments: false
+  # The sampling fields that every model of OpenAI's Responses API takes. Bedrock answers 200 for a
+  # field that it does not apply (capture aws/chat-completions-request-fields).
+  sampling:
+    temperature: true
+    topP: true
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+    repetitionPenalty: false
+    seed: false
+    logitBias: false
+  # Bedrock keeps a response for 30 days unless the request turns storage off, and then nothing of a
+  # request to these models. Bedrock may still store an image that its scan flags as apparent child
+  # sexual abuse material, to confirm and report it. AWS says nothing about keeping the prompt caches
+  # of these models apart between accounts.
+  # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html,
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+  dataHandling:
+    storageLocation: none
+    retentionDays: 0
+    zeroDataRetention: true
+    isolatedPromptCache: false

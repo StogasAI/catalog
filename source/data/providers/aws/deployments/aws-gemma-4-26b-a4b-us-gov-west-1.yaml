@@ -1,0 +1,43 @@
+# Bedrock runs Gemma 4 26B A4B only at its second endpoint, bedrock-mantle, which keeps a request in
+# the Region that it goes to. It serves the model on the Responses and Chat Completions APIs and
+# returns its reasoning only on Responses.
+# Prices from the AWS Price List of us-gov-west-1 (AmazonBedrock,
+# google.gemma-4-26b-a4b-mantle-input-tokens-standard and
+# google.gemma-4-26b-a4b-mantle-output-tokens-standard), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
+# Region, limits and features from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-google-gemma-4-26b-a4b.html
+# AWS's table of Bedrock models puts "Gemma 4" in its FedRAMP High authorization of the AWS GovCloud
+# (US) Regions and leaves it out of its DoD Impact Level 4 and 5 authorizations, and AWS names
+# Amazon Bedrock in its DoD Impact Level 2 authorization of these Regions. Its other audits name the
+# service without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/ and
+# https://aws.amazon.com/compliance/services-in-scope/DoD/
+deployments:
+  modelId: gemma-4-26b-a4b
+  routeIds: [aws-bedrock-mantle-responses]
+  upstream:
+    model: google.gemma-4-26b-a4b
+    inferenceGeo: us-gov-west-1
+    regions: [us-gov-west-1]
+  stogasByok: false
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2]
+  # No page states what the model does without an effort. For the models with a reasoning switch
+  # that bedrock-runtime runs in the Region of each request, Bedrock answered without reasoning
+  # (capture aws/chat-completions-in-region-reasoning).
+  reasoningDefault: none
+  # The model card lists implicit prompt caching, for which AWS states no price, and one tool call
+  # in a turn. It names no structured outputs.
+  capabilities:
+    parallelFunctionCalling: false
+    implicitPromptCaching: false
+    structuredOutputs: false
+  # The largest request body, images included.
+  inputLimits:
+    requestBytes: 3500000
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.156'
+    output_tokens:
+      per_mill_tokens: '0.48'

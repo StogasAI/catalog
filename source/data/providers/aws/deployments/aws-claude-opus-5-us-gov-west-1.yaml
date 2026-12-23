@@ -1,0 +1,34 @@
+# Bedrock keeps a request for Claude Opus 5 in AWS GovCloud (US-West) at its second endpoint,
+# bedrock-mantle, in a separate AWS partition with its own accounts and hosts. It costs what the
+# inference profile of the two GovCloud Regions does, 20 percent over the global profile.
+# Prices from the AWS Price List of us-gov-west-1 ("Standard"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+# Region, Messages API support and limits from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5.html
+# AWS's table of Bedrock models puts "Claude 5.0 Opus" in its FedRAMP High authorization of the AWS
+# GovCloud (US) Regions and leaves it out of its DoD Impact Level 4 and 5 authorizations, and AWS
+# names Amazon Bedrock in its DoD Impact Level 2 authorization of these Regions. Its other audits
+# name the service without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/ and
+# https://aws.amazon.com/compliance/services-in-scope/DoD/
+deployments:
+  modelId: claude-opus-5
+  routeIds: [aws-bedrock-mantle-messages]
+  upstream:
+    model: anthropic.claude-opus-5
+    inferenceGeo: us-gov-west-1
+    regions: [us-gov-west-1]
+  stogasByok: false
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '6'
+    cached_input_tokens:
+      per_mill_tokens: '0.6'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '7.5'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '12'
+    output_tokens:
+      per_mill_tokens: '30'
