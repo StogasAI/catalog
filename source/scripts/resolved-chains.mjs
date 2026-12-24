@@ -11,7 +11,7 @@ export function* resolvedCatalogChains(graph, deploymentIds = Object.keys(graph.
 			yield {
 				deploymentId,
 				routeId,
-				hash: `sha256:${createHash('sha256').update(json).digest('hex')}`,
+				hash: `sha512:${createHash('sha512').update(json).digest('hex')}`,
 				json
 			};
 		}

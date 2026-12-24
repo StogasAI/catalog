@@ -1,5 +1,5 @@
 /**
- * A catalog is a root and the files that it names by SHA-256 and size; the gateway, the website and
+ * A catalog is a root and the files that it names by SHA-512 and size; the gateway, the website and
  * every other reader read the same files. The root holds the locations, the places that data
  * handling names, and the companies that records name, and summarizes every record of every kind,
  * current or retired: what readers need to list, link, search and resolve selectors. Authors,

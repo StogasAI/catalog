@@ -61,7 +61,7 @@ function owner(graph, kind, record) {
 
 /**
  * Splits a catalog into its root, its parts and its file of chain hashes. The `json` of each is the
- * exact file, which the root names by SHA-256 and size, a part with the latest retirement date of
+ * exact file, which the root names by SHA-512 and size, a part with the latest retirement date of
  * its records too.
  */
 export function partitionCatalog(catalog) {
@@ -460,7 +460,7 @@ function entryBytes(start, kind) {
 }
 
 function isBoundary(kind, id, weight) {
-	const hash = createHash('sha256').update(`${kind}\0${id}`).digest().readUInt32BE(0);
+	const hash = createHash('sha512').update(`${kind}\0${id}`).digest().readUInt32BE(0);
 	return hash < (Math.min(weight, PART_BYTES) / PART_BYTES) * 2 ** 32;
 }
 

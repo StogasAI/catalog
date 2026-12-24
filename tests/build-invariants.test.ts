@@ -1907,7 +1907,7 @@ describe('catalog source compiler invariants', () => {
 				start: '2026-11-01T00:00:00Z',
 				graph: {
 					'openai-gpt-test': {
-						'openai-responses': expect.stringMatching(/^sha256:[0-9a-f]{64}$/)
+						'openai-responses': expect.stringMatching(/^sha512:[0-9a-f]{128}$/)
 					}
 				}
 			},

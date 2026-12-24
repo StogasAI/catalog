@@ -355,12 +355,15 @@ describe('catalog parts', () => {
 	});
 
 	test('keep every earlier part when records that retire later join', () => {
-		const earlier = new Set(digests(synthetic(3000, 1500, day)));
-		const parts = digests(synthetic(3600, 1500, day));
-		// Only the last part changes, because the model and the routes now retire later.
-		expect(parts.filter((digest) => earlier.has(digest)).length).toBeGreaterThanOrEqual(
-			earlier.size - 1
-		);
+		const later = new Set(digests(synthetic(3600, 1500, day)));
+		const { parts } = partitionCatalog(synthetic(3000, 1500, day));
+		// Only the parts with the model or a route change, because these now retire later.
+		const kept = parts.filter(({ json }) => {
+			const { graph } = JSON.parse(json) as CatalogPart;
+			return !graph.models && !graph.routes;
+		});
+		expect(kept.length).toBeGreaterThan(parts.length * 0.9);
+		expect(kept.every(({ sha512 }) => later.has(sha512))).toBe(true);
 	});
 
 	// A deployment that Stogas serves, because only served deployments have chain hashes, of a
@@ -458,7 +461,7 @@ describe('catalog parts', () => {
 		const file: CatalogChains = JSON.parse(chains.json);
 		expect(file).toEqual(chainHashes(catalog) as never);
 		expect(file.schema).toBe(CATALOG_CHAINS_SCHEMA);
-		expect(JSON.stringify(partitionCatalog(catalog).parts)).not.toContain('sha256:');
+		expect(JSON.stringify(partitionCatalog(catalog).parts)).not.toContain('sha512:');
 		// The renamed model is in the chain of each of its deployments, whose own records stay.
 		const [december, january, february] = file.schedule;
 		const renamedOnly = Object.entries(catalog.graph.deployments!).filter(

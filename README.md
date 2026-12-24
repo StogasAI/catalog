@@ -33,10 +33,10 @@ import { catalogAt, readGeneratedCatalog } from '@stogas/catalog';
 
 // Every record, with the dated periods that apply now.
 const { catalog } = readGeneratedCatalog({ unserved: true });
-const { deployments } = catalogAt(catalog);
+const { deployments, models } = catalogAt(catalog);
 
 for (const [id, deployment] of Object.entries(deployments)) {
-	if (deployment.modelId !== 'claude-sonnet-5-5') continue;
+	if (models[deployment.modelId].authorId !== 'anthropic') continue;
 	const { input_tokens, output_tokens } = deployment.pricing;
 	console.log(id, input_tokens.per_mill_tokens, output_tokens.per_mill_tokens);
 }

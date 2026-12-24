@@ -119,7 +119,7 @@ function captureSource(root) {
 		.split('\0')
 		.filter(Boolean)
 		.sort();
-	const hash = createHash('sha256');
+	const hash = createHash('sha512');
 	hash.update(run('git', ['rev-parse', 'HEAD', 'HEAD^{tree}'], { cwd: root }));
 	let size = 0;
 	const files = [];
