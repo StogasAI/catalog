@@ -12,7 +12,7 @@
 # https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
 deployments:
   modelId: gpt-oss-20b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: us-gov.openai.gpt-oss-20b-1:0
     inferenceGeo: us-gov

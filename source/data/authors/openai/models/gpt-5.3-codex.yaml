@@ -1,0 +1,22 @@
+models:
+  authorId: openai
+  name: GPT-5.3-Codex
+  groupIds: [gpt-5-codex]
+  contextWindowTokens: 400000
+  maxInputTokens: 272000
+  maxOutputTokens: 128000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  capabilities:
+    explicitPromptCaching: false
+  reasoning: optional
+  # OpenAI's page lists no effort none, which the model takes and runs without an effort (captures
+  # openai/older-gpt-efforts and azure/older-gpt-efforts).
+  reasoningEfforts: [low, medium, high, xhigh]
+  reasoningDefault: none
+  openWeights: false
+  # OpenAI released it in Codex first and later in its API. Reviewed 2026-12-24:
+  # https://openai.com/index/introducing-gpt-5-3-codex/
+  releaseDate: 2026-02-05
+  succeeds: gpt-5.2-codex
+  knowledgeCutoff: 2025-08-31

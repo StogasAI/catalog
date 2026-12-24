@@ -1,0 +1,19 @@
+deployments:
+  modelId: gpt-5-nano-2025-08-07
+  routeIds: [azure-chat-completions, azure-responses]
+  upstream:
+    model: gpt-5-nano
+    modelFormat: OpenAI
+    modelVersion: '2025-08-07'
+    deploymentType: data_zone_standard_us
+  retirementDate: 2027-02-09
+  # Azure caches prompts of 1,024 tokens or more on every OpenAI model. Reviewed 2026-11-15:
+  # https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/prompt-caching
+  promptCacheMinimumTokens: 1024
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.055'
+    cached_input_tokens:
+      per_mill_tokens: '0.0055'
+    output_tokens:
+      per_mill_tokens: '0.44'

@@ -23,4 +23,4 @@ models:
   # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/capabilities/context-caching
   promptCacheMinimumTokens: 6144
   releaseDate: 2026-09-02
-  succeeds: gemini-3.6-flash
+  succeeds: gemini-3.7-flash

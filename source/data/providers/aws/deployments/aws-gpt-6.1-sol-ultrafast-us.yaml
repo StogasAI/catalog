@@ -1,0 +1,30 @@
+# GPT-6.1 Sol at OpenAI's fastest service tier through Bedrock's US inference profile, at six times
+# the Standard price. Bedrock takes the tier on the Responses API.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "OpenAI GPT-6.1 Sol"), reviewed
+# 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile ID and tier from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-1-sol.html
+# No account of ours has access, so no request of ours has reached the model here.
+deployments:
+  modelId: gpt-6.1-sol
+  routeIds: [aws-bedrock-runtime-openai-responses]
+  upstream:
+    model: us.openai.gpt-6.1-sol
+    inferenceGeo: us
+    serviceTier: ultrafast
+  dataHandling:
+    storageLocation: US
+  pricing:
+    input_tokens:
+      per_mill_tokens: '13.2'
+      per_mill_context_gt_272k: '26.4'
+    cached_input_tokens:
+      per_mill_tokens: '0.66'
+      per_mill_context_gt_272k: '1.32'
+    cache_write_input_tokens:
+      per_mill_tokens: '16.5'
+      per_mill_context_gt_272k: '33'
+    output_tokens:
+      per_mill_tokens: '66'
+      per_mill_context_gt_272k: '99'

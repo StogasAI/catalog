@@ -22,6 +22,7 @@ models:
     retentionDays: 30
   accountOptions:
     modified-abuse-monitoring: false
+    openai-zero-data-retention: false
     private-safety-processing: true
     zero-data-retention: false
   releaseDate: 2026-11-05

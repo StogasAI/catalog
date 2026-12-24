@@ -298,5 +298,17 @@
 		"name": "qwen3.8-27b-uncensored",
 		"lastRelease": 78,
 		"reason": "Other publishers give weights of their own this name, so the ID ends with the publisher: qwen3.8-27b-uncensored-orcarouter."
+	},
+	{
+		"kind": "route",
+		"name": "aws-bedrock-chat-completions",
+		"lastRelease": 78,
+		"reason": "Bedrock has two endpoints, and the ID of a route now names its own: aws-bedrock-runtime-chat-completions, beside aws-bedrock-mantle-chat-completions."
+	},
+	{
+		"kind": "route",
+		"name": "aws-bedrock-messages",
+		"lastRelease": 78,
+		"reason": "Bedrock has two endpoints, and the ID of a route now names its own: aws-bedrock-runtime-messages, beside aws-bedrock-mantle-messages."
 	}
 ]

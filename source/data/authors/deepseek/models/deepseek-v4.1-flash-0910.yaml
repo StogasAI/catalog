@@ -1,0 +1,22 @@
+models:
+  authorId: deepseek
+  name: DeepSeek V4.1 Flash 0910
+  groupIds: [deepseek-v4.1-flash]
+  contextWindowTokens: 1048576
+  # DeepSeek's own API caps output at 384K (393,216), and Microsoft lists 384,000. Reviewed
+  # 2026-12-24: https://api-docs.deepseek.com/quick_start/pricing
+  maxOutputTokens: 384000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: optional
+  reasoningEfforts: [low, high, max]
+  # DeepSeek runs xhigh as high. Reviewed 2026-12-24:
+  # https://api-docs.deepseek.com/guides/thinking_mode
+  reasoningEffortAliases:
+    xhigh: high
+  openWeights: true
+  # DeepSeek published this release without a date, on September 10, 2026. Reviewed 2026-12-24:
+  # https://api-docs.deepseek.com/updates/
+  weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+  releaseDate: 2026-09-10
+  succeeds: deepseek-v4-flash-0731

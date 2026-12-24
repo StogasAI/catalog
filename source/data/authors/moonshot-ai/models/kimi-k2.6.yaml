@@ -3,7 +3,11 @@ models:
   name: Kimi K2.6
   groupIds: [kimi-k2]
   contextWindowTokens: 262144
-  maxOutputTokens: 65535
+  # Moonshot AI's model card states a 256K context length and no output ceiling, and a server of the
+  # model takes any limit that fits into the window with the prompt (capture
+  # azure/preview-models-request-fields). Reviewed 2026-12-24:
+  # https://huggingface.co/moonshotai/Kimi-K2.6
+  maxOutputTokens: 262144
   inputModalities: [text, image, video]
   outputModalities: [text]
   reasoning: optional

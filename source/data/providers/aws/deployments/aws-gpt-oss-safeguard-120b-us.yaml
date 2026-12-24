@@ -9,7 +9,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: gpt-oss-safeguard-120b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: openai.gpt-oss-safeguard-120b
     inferenceGeo: us

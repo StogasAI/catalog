@@ -7,7 +7,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: ergo
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: global.amazon.ergo-1.0
     inferenceGeo: global

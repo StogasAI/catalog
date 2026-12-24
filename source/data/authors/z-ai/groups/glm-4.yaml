@@ -1,0 +1,4 @@
+groups:
+  authorId: z-ai
+  name: 'GLM-4'
+  parentIds: [glm]

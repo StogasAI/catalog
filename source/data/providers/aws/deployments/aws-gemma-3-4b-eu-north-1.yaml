@@ -1,0 +1,24 @@
+# Bedrock runs Gemma 3 4B in Europe (Stockholm) only at its second endpoint, bedrock-mantle, which
+# keeps a request in the Region that it goes to.
+# Prices from the AWS Price List (AmazonBedrock, google.gemma-3-4b-it-mantle-input-tokens-standard
+# and google.gemma-3-4b-it-mantle-output-tokens-standard), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region from this endpoint's model list (GET /v1/models) and Chat Completions support from the
+# model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-google-gemma-3-4b-it.html
+# The comments of aws-gemma-3-4b-us state the sources of the other facts. AWS refuses every model
+# call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: gemma-3-4b
+  routeIds: [aws-bedrock-mantle-chat-completions]
+  upstream:
+    model: google.gemma-3-4b-it
+    inferenceGeo: eu-north-1
+    regions: [eu-north-1]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.048'
+    output_tokens:
+      per_mill_tokens: '0.096'

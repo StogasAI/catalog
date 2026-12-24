@@ -34,10 +34,11 @@ package catalog
 	openWeights: bool
 	// The author's page for the published weights. Stated exactly when openWeights is true.
 	weightsUrl?: =~"^https://[^\\s]+$"
-	// The model's publisher removed the refusals of the model that it comes from, by an edit of the
-	// weights or by training, and says so. Omitted otherwise. The catalog does not record which
-	// model that is: the name and the notes say it.
-	refusalsRemoved?: true
+	// The listed model whose refusals this model's publisher removed, by an edit of the weights or by
+	// training, and says so. Omitted otherwise. The build marks the model with refusalsRemoved and
+	// puts it into the group of all publishers' weights without the refusals of that model, which it
+	// makes itself.
+	refusalsRemovedFrom?: #Id
 	// Sampling parameters that the model refuses on every route.
 	sampling?: #UnsupportedSampling
 	// The shortest prompt, in tokens, that providers cache for this model. Omitted when the author

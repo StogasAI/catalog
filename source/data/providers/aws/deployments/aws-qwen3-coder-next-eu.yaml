@@ -1,12 +1,13 @@
-# Bedrock runs Qwen3 Coder Next in Europe (Frankfurt), Europe (Stockholm) and Europe (Ireland) only
-# at its second endpoint, bedrock-mantle, which keeps a request in the Region that it goes to, at
-# the same prices in each.
+# Bedrock runs Qwen3 Coder Next in Europe (Frankfurt), Europe (Stockholm), Europe (Milan) and
+# Europe (Ireland) only at its second endpoint, bedrock-mantle, which keeps a request in the Region
+# that it goes to, at the same prices in each.
 # Prices from the AWS Price List (AmazonBedrock, qwen.qwen3-coder-next-mantle-input-tokens-standard
 # and qwen.qwen3-coder-next-mantle-output-tokens-standard), reviewed 2026-12-23:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
 # Regions from this endpoint's model list (GET /v1/models) and Chat Completions support from the
 # model card, reviewed 2026-12-23:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-next.html
+# An account must turn Europe (Milan) on before it can use it.
 # The comments of aws-qwen3-coder-next-us-east-1 state the sources of the other facts. AWS refuses
 # every model call of our account, so no request of ours has reached the model here.
 deployments:
@@ -15,7 +16,7 @@ deployments:
   upstream:
     model: qwen.qwen3-coder-next
     inferenceGeo: eu
-    regions: [eu-central-1, eu-north-1, eu-west-1]
+    regions: [eu-central-1, eu-north-1, eu-south-1, eu-west-1]
   pricing:
     input_tokens:
       per_mill_tokens: '0.6'

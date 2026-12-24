@@ -13,3 +13,4 @@ models:
   openWeights: true
   weightsUrl: https://huggingface.co/MiniMaxAI/MiniMax-M2.5
   releaseDate: 2026-02-12
+  succeeds: minimax-m2.1

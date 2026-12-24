@@ -7,7 +7,14 @@ models:
   maxOutputTokens: 128000
   inputModalities: [text, image]
   outputModalities: [text]
+  # OpenAI's model page states reasoning without its efforts, and Codex's list of models has them for
+  # gpt-daybreak-red-latest, whose page names this model as its snapshot. Reviewed 2026-12-24:
+  # https://developers.openai.com/api/docs/models/gpt-daybreak-red-latest and
+  # https://github.com/openai/codex/blob/main/codex-rs/models-manager/models.json
   reasoning: optional
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  reasoningEffortsByInterface:
+    chat_completions: [low, medium, high, xhigh]
   openWeights: false
   # Reviewed 2026-11-15: https://developers.openai.com/api/docs/guides/prompt-caching
   promptCacheMinimumTokens: 1024

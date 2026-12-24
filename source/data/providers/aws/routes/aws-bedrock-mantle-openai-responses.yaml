@@ -1,0 +1,51 @@
+# OpenAI's GPT models at Bedrock's second endpoint:
+# https://bedrock-mantle.{region}.api.aws/openai/v1/responses, called with the model's own ID and
+# signed for the service bedrock-mantle. A request stays in the Region that it goes to, which no
+# inference profile promises, at the price of a geography. The gateway sends store: false and serves
+# Chat Completions requests through the route. Its other facts are those of the route on
+# bedrock-runtime. No account of ours has access, so no request of ours has tested the route.
+# Reviewed 2026-12-23: https://developers.openai.com/api/docs/guides/amazon-bedrock,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-1-sol.html
+routes:
+  providerId: aws
+  interface: responses
+  acceptedInterfaces: [chat_completions, responses]
+  # The host of each of its 16 Regions selected X25519MLKEM768 for a client that offered only
+  # that hybrid. Probed 2026-12-23.
+  postQuantumTls: true
+  inputModalities: [text, image]
+  documentFormats:
+    extensions: [.pdf]
+    mediaTypes: [application/pdf]
+  capabilities:
+    streaming: true
+    functionCalling: true
+    parallelFunctionCalling: true
+    customTools: true
+    implicitPromptCaching: true
+    explicitPromptCaching: true
+    structuredOutputs: true
+    systemMessages: true
+    toolChoice: true
+    toolChoiceNone: true
+    toolResultImages: true
+    toolResultDocuments: false
+  # The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
+  sampling:
+    temperature: true
+    topP: true
+    topK: false
+    frequencyPenalty: true
+    presencePenalty: true
+    repetitionPenalty: false
+    seed: false
+    logitBias: false
+  # Bedrock keeps nothing but what its classifiers flag, for up to 30 days, which it reviews by
+  # machine and does not share with OpenAI. An account in OpenAI ZDR has nothing kept. Neither
+  # company says anything about keeping prompt caches apart between accounts. Reviewed 2026-12-23:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html and
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
+  dataHandling:
+    retentionDays: 0
+    isolatedPromptCache: false

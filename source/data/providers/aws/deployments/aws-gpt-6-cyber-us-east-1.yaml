@@ -1,0 +1,42 @@
+# Bedrock keeps a request for GPT-6 Cyber in US East (N. Virginia) at its second endpoint,
+# bedrock-mantle. From there bedrock-runtime runs the model through inference profiles alone. It
+# costs what the US inference profile does.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "OpenAI Daybreak Red: GPT-6
+# Cyber"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Region, limits and features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-cyber.html
+# Only an account that OpenAI approved for Daybreak Red and for this model sees it. It answers only
+# under the data retention mode aws_review or in Private Safety Processing. Reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html
+# Daybreak on Bedrock is a preview, and AWS's audits and its business associate agreement cover only
+# what is generally available. Reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/
+# No account of ours has access, so no request of ours has reached the model here.
+deployments:
+  modelId: gpt-6-cyber
+  routeIds: [aws-bedrock-mantle-openai-responses]
+  upstream:
+    model: openai.gpt-6-cyber
+    inferenceGeo: us-east-1
+    regions: [us-east-1]
+  requiredAccountOptions: [gpt-6-cyber-access]
+  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
+  # Its model card lists text as the only input, where OpenAI's own API also reads images.
+  inputModalities: [text]
+  dataHandling:
+    storageLocation: US
+    certifications: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '22'
+      per_mill_context_gt_272k: '44'
+    cached_input_tokens:
+      per_mill_tokens: '2.2'
+      per_mill_context_gt_272k: '4.4'
+    cache_write_input_tokens:
+      per_mill_tokens: '27.5'
+      per_mill_context_gt_272k: '55'
+    output_tokens:
+      per_mill_tokens: '110'
+      per_mill_context_gt_272k: '165'

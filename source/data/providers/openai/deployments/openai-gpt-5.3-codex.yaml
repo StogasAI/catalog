@@ -1,0 +1,21 @@
+deployments:
+  modelId: gpt-5.3-codex
+  routeIds: [openai-responses]
+  upstream:
+    model: gpt-5.3-codex
+  # Reviewed 2026-12-24: https://developers.openai.com/api/docs/deprecations
+  retirementDate: 2027-04-01
+  # OpenAI's model page lists web search and the hosted shell as the model's only hosted tools.
+  # Reviewed 2026-12-24: https://developers.openai.com/api/docs/models/gpt-5.3-codex
+  hostedTools:
+    mcp: false
+    file_search: false
+    code_interpreter: false
+    image_generation: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.75'
+    cached_input_tokens:
+      per_mill_tokens: '0.175'
+    output_tokens:
+      per_mill_tokens: '14'

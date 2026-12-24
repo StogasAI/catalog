@@ -7,7 +7,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-super-3-120b.html
 deployments:
   modelId: nemotron-3-super
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: nvidia.nemotron-super-3-120b
     inferenceGeo: us

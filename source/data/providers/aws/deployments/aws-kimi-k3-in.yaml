@@ -1,15 +1,17 @@
 # Bedrock's India inference profile, at AWS's 10 percent premium over the global profile. From
-# Mumbai it runs only in Mumbai and Hyderabad; the gateway uses no other source Region for it.
+# Mumbai and Hyderabad it runs only in the two of them; the gateway uses no other source Region for
+# it.
 # Prices from the AWS Price List (AmazonBedrock, moonshotai.kimi-k3), reviewed 2026-11-20:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
 # Chat Completions support, limits, caching and retention reviewed 2026-11-20:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html
 deployments:
   modelId: kimi-k3
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: in.moonshotai.kimi-k3
     inferenceGeo: in
+  requiredAccountOptions: [legacy-model-access]
   # Its model card made it legacy on December 16, 2026. Reviewed 2026-12-22:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html
   retirementDate: 2027-01-30

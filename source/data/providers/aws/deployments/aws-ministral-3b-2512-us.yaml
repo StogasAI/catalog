@@ -9,11 +9,12 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: ministral-3b-2512
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: mistral.ministral-3-3b-instruct
     inferenceGeo: us
     regions: [us-east-1, us-east-2, us-west-2]
+  requiredAccountOptions: [legacy-model-access]
   # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html
   retirementDate: 2027-04-25

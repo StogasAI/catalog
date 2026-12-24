@@ -1,11 +1,12 @@
 # Bedrock's India inference profile, at AWS's 10 percent premium over the global profile. From
-# Mumbai it runs only in Mumbai and Hyderabad; the gateway uses no other source Region for it.
+# Mumbai and Hyderabad it runs only in the two of them; the gateway uses no other source Region for
+# it.
 # Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-12-22:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
 # Messages API support, limits and retention reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html
 deployments:
   modelId: claude-sonnet-5-6
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: in.anthropic.claude-sonnet-5-6
     inferenceGeo: in

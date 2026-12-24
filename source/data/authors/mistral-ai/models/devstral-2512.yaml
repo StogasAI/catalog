@@ -1,0 +1,17 @@
+# Mistral AI's model page states the API name and the 256k window, and its announcement of December
+# 9, 2025 dates the model. The model card has no reasoning mode, and no page states an output
+# ceiling. Reviewed 2026-12-23: https://docs.mistral.ai/models/devstral-2-25-12,
+# https://mistral.ai/news/devstral-2-vibe-cli and
+# https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512
+models:
+  authorId: mistral-ai
+  name: Devstral 2
+  groupIds: [devstral]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/mistralai/Devstral-2-123B-Instruct-2512
+  releaseDate: 2025-12-09

@@ -9,7 +9,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: nemotron-3-nano-30b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: nvidia.nemotron-nano-3-30b
     inferenceGeo: us

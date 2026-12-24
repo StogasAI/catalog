@@ -21,6 +21,7 @@ const structuralFields = new Set([
 	'periods',
 	'postQuantumTls',
 	'providerId',
+	'refusalsRemovedFrom',
 	'requiredAccountOptions',
 	'retirementDate',
 	'routeIds',

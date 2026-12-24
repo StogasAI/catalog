@@ -9,7 +9,7 @@
 # model call of our account, so no request of ours has reached the model here.
 deployments:
   modelId: nemotron-3-super
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: nvidia.nemotron-super-3-120b
     inferenceGeo: ap-south-1

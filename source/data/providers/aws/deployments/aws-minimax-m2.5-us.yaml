@@ -9,7 +9,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: minimax-m2.5
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: minimax.minimax-m2.5
     inferenceGeo: us

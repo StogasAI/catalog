@@ -1,0 +1,26 @@
+# Bedrock runs Nemotron Nano 9B v2 in Asia Pacific (Jakarta) only at its second endpoint,
+# bedrock-mantle, which keeps a request in the Region that it goes to.
+# Prices from the AWS Price List (AmazonBedrock,
+# nvidia.nemotron-nano-9b-v2-mantle-input-tokens-standard and
+# nvidia.nemotron-nano-9b-v2-mantle-output-tokens-standard), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region and Chat Completions support from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nvidia-nemotron-nano-9b-v2.html
+# An account must turn Asia Pacific (Jakarta) on before it can use it.
+# The comments of aws-nemotron-nano-9b-v2-us state the sources of the other facts. AWS refuses every
+# model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: nemotron-nano-9b-v2
+  routeIds: [aws-bedrock-mantle-chat-completions]
+  upstream:
+    model: nvidia.nemotron-nano-9b-v2
+    inferenceGeo: ap-southeast-3
+    regions: [ap-southeast-3]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  reasoningDefault: none
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.072'
+    output_tokens:
+      per_mill_tokens: '0.276'

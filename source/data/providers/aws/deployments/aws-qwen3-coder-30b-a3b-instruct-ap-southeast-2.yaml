@@ -1,0 +1,31 @@
+# Bedrock runs Qwen3 Coder 30B A3B Instruct only in the Region of each request, here in Asia Pacific
+# (Sydney).
+# The AWS Price List has no row for the model here, so the prices come from the Bedrock pricing
+# page, reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-30b-a3b-instruct.html
+# The comments of aws-qwen3-coder-30b-a3b-instruct-us state the sources of the other facts. AWS
+# refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: qwen3-coder-30b-a3b-instruct
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: qwen.qwen3-coder-30b-a3b-v1:0
+    inferenceGeo: ap-southeast-2
+    regions: [ap-southeast-2]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.1545'
+    output_tokens:
+      per_mill_tokens: '0.618'

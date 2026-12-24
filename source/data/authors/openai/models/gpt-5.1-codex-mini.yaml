@@ -1,0 +1,24 @@
+models:
+  authorId: openai
+  name: GPT-5.1-Codex-Mini
+  groupIds: [gpt-5.1, gpt-5-codex]
+  contextWindowTokens: 400000
+  # OpenAI's page states no input limit. Microsoft states 272,000 for this version, and every OpenAI
+  # page that states one gives the window less the 128,000 output tokens.
+  maxInputTokens: 272000
+  maxOutputTokens: 128000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  capabilities:
+    explicitPromptCaching: false
+  reasoning: required
+  # Capture azure/older-gpt-efforts.
+  reasoningEfforts: [low, medium, high]
+  openWeights: false
+  # OpenAI takes these only at reasoning effort none, which this model lacks, on Azure too.
+  # Reviewed 2026-11-18: https://developers.openai.com/api/docs/guides/latest-model
+  sampling:
+    temperature: false
+    topP: false
+  releaseDate: 2025-11-13
+  knowledgeCutoff: 2024-09-30

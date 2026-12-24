@@ -9,6 +9,8 @@ deployments:
   # December 13, so this is the earliest date that cannot stop the record before Chutes did.
   retirementDate: 2026-12-12
   weightPrecision: fp8
+  maxOutputTokens: 131072
+  reasoningEfforts: [high, max]
   pricing:
     input_tokens:
       per_mill_tokens: '0.44'

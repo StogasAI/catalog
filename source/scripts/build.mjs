@@ -283,16 +283,20 @@ const CUE_DEPLOYMENT_BATCH = 1000;
 
 // The geography of each AWS commercial Region that a Bedrock deployment can list beside others: the
 // Regions whose inference profiles keep inference in their geography, which the gateway also uses
-// only there. Opt-in Regions and those that add their own country to a profile, such as London,
-// are left out.
+// only there. Those that add their own country to a profile, such as London, are left out.
 const AWS_REGION_GEOGRAPHY = {
 	'ap-northeast-1': 'jp',
 	'ap-northeast-3': 'jp',
 	'ap-south-1': 'in',
+	'ap-south-2': 'in',
 	'ap-southeast-2': 'au',
+	'ap-southeast-4': 'au',
 	'ca-central-1': 'ca',
+	'ca-west-1': 'ca',
 	'eu-central-1': 'eu',
 	'eu-north-1': 'eu',
+	'eu-south-1': 'eu',
+	'eu-south-2': 'eu',
 	'eu-west-1': 'eu',
 	'eu-west-3': 'eu',
 	'us-east-1': 'us',
@@ -657,6 +661,47 @@ function modelIdParts(graph, modelId) {
 	return { name: own.replace(checkpointDate, '') + end, date: checkpointDate.exec(own)?.[1] };
 }
 
+// What an ID, a name or a repository says when its publisher removed the refusals of a model.
+const saysRefusalsRemoved = /uncensored|decensored|abliterat|derestricted|heretic/iu;
+
+/**
+ * The groups that gather every publisher's weights of one model without its refusals, by the IDs
+ * of the models that belong to each. The build makes them from the original that each of those
+ * models states, so none can be missing from its group, and from the first model on, so that a
+ * request for any publisher's weights keeps its selector as publishers come and go. A size of the
+ * original is another model and so has another group, its checkpoints share one, and how a
+ * deployment stores the weights changes nothing.
+ */
+function uncensoredGroups({ authors, groups = {}, models }) {
+	const made = {};
+	const groupOf = new Map();
+	for (const [id, { refusalsRemovedFrom: originalId }] of Object.entries(models)) {
+		if (originalId === undefined) continue;
+		const original = requireNode(models, originalId, `Model ${id}`);
+		if (original.refusalsRemovedFrom !== undefined)
+			throw new Error(
+				`Model ${id}: name the model that had the refusals, ${original.refusalsRemovedFrom}, because ${originalId} has none`
+			);
+		const { name } = modelIdParts({ models }, originalId);
+		const groupId = `${name}-uncensored`;
+		if (Object.hasOwn(groups, groupId))
+			throw new Error(`Group ${groupId}: remove it, because the build makes this group itself`);
+		const originalName = groups[name]?.name ?? original.name;
+		made[groupId] = {
+			authorId: null,
+			name: `${originalName} Uncensored`,
+			parentIds: [],
+			notes: ownNotes(
+				'group',
+				groupId,
+				`Weights of ${originalName} from which other publishers removed the refusals. The groups of ${requireNode(authors, original.authorId, originalId).name} leave them out.`
+			)
+		};
+		groupOf.set(id, groupId);
+	}
+	return { made, groupOf };
+}
+
 /**
  * A model is one checkpoint. Once its author has given one name to several, each record states its
  * own date in its ID, the name becomes the group that holds them, so that a client that sends it
@@ -794,18 +839,21 @@ function normalizeSourceGraph(sourceGraph, companies) {
 	const successors = new Map();
 	for (const [id, { succeeds }] of Object.entries(sourceGraph.models))
 		if (succeeds) successors.set(succeeds, [...(successors.get(succeeds) ?? []), id]);
+	const uncensored = uncensoredGroups(sourceGraph);
 	return {
-		groups: Object.fromEntries(
-			Object.entries(sourceGraph.groups ?? {}).map(([id, group]) => [
-				id,
-				{
-					...group,
-					authorId: group.authorId ?? null,
-					parentIds: [...(group.parentIds ?? [])].sort(),
-					notes: ownNotes('group', id, group.notes)
-				}
-			])
-		),
+		groups: {
+			...Object.fromEntries(
+				Object.entries(sourceGraph.groups ?? {}).map(([id, group]) => [
+					id,
+					{
+						...group,
+						parentIds: [...(group.parentIds ?? [])].sort(),
+						notes: ownNotes('group', id, group.notes)
+					}
+				])
+			),
+			...uncensored.made
+		},
 		authors: Object.fromEntries(
 			Object.entries(sourceGraph.authors).map(([id, author]) => [
 				id,
@@ -822,7 +870,10 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				id,
 				{
 					...model,
-					groupIds: [...(model.groupIds ?? [])].sort(),
+					groupIds: [
+						...(model.groupIds ?? []),
+						...(uncensored.groupOf.has(id) ? [uncensored.groupOf.get(id)] : [])
+					].sort(),
 					maxInputTokens: model.maxInputTokens ?? model.contextWindowTokens,
 					aliases: [...(model.aliases ?? [])],
 					capabilities: model.capabilities ?? {},
@@ -836,7 +887,8 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					reasoningDefault: model.reasoningDefault ?? null,
 					sampling: model.sampling ?? {},
 					promptCacheMinimumTokens: model.promptCacheMinimumTokens ?? null,
-					refusalsRemoved: model.refusalsRemoved ?? false,
+					refusalsRemoved: model.refusalsRemovedFrom !== undefined,
+					refusalsRemovedFrom: model.refusalsRemovedFrom ?? null,
 					inputLimits: model.inputLimits ?? {},
 					dataHandling: model.dataHandling ?? {},
 					accountOptions: model.accountOptions ?? {},
@@ -2131,13 +2183,8 @@ function compileGraph(source, places, companies, before) {
 	const sourceGraph = normalizeSourceGraph(source, companies);
 	orderModelGroups(sourceGraph.groups);
 	for (const [id, group] of Object.entries(sourceGraph.groups)) {
-		if (group.authorId === null) {
-			if (!id.endsWith('-uncensored') || group.parentIds.length > 0)
-				throw new Error(
-					`Group ${id}: name its author, or gather the models of several publishers that lost the refusals of one model, under that model's name with -uncensored after it and no parent`
-				);
-			continue;
-		}
+		// Only a group that the build makes itself has no author, and none stands above it.
+		if (group.authorId === null) continue;
 		requireNode(sourceGraph.authors, group.authorId, id);
 		for (const parentId of group.parentIds) {
 			if (sourceGraph.groups[parentId].authorId !== group.authorId) {
@@ -2150,22 +2197,16 @@ function compileGraph(source, places, companies, before) {
 		if (new Set(model.groupIds).size !== model.groupIds.length) {
 			throw new Error(`Model ${id}: groupIds must be unique`);
 		}
-		let shared = 0;
 		for (const groupId of model.groupIds) {
 			const { authorId } = requireNode(sourceGraph.groups, groupId, id);
-			if (authorId === null) shared++;
-			else if (authorId !== model.authorId) {
+			if (authorId === null) {
+				if (!model.refusalsRemoved)
+					throw new Error(
+						`Model ${id}: state refusalsRemovedFrom instead of the group ${groupId}, which holds only models without refusals`
+					);
+			} else if (authorId !== model.authorId) {
 				throw new Error(`Model ${id}: group ${groupId} belongs to another author`);
 			}
-		}
-		// A client that wants any publisher's weights of a model without its refusals names the group,
-		// which holds each of them from the first one on.
-		if (shared !== (model.refusalsRemoved ? 1 : 0)) {
-			throw new Error(
-				model.refusalsRemoved
-					? `Model ${id}: name the one group of all publishers' weights without the refusals of the model that it comes from`
-					: `Model ${id}: only models without refusals share a group with those of other publishers`
-			);
 		}
 	}
 	// A group and a model also list the notes of their author and of each group above them, top
@@ -2400,12 +2441,20 @@ function compileGraph(source, places, companies, before) {
 		validateAliasCount(model.aliases, 'model', modelId);
 		// Several publishers remove the refusals of one model and give their weights the same name.
 		// An ID never changes what it names, so it says from the start whose weights it means.
-		if (model.refusalsRemoved)
+		if (model.refusalsRemoved) {
 			for (const selector of [modelId, ...model.aliases])
 				if (!selector.endsWith(`-${model.authorId}`))
 					throw new Error(
 						`${modelId}: end ${selector} with -${model.authorId}, because other publishers give their weights without refusals this name`
 					);
+		} else if (
+			[modelId, model.name, ...model.aliases, model.weightsUrl ?? ''].some((name) =>
+				saysRefusalsRemoved.test(name)
+			)
+		)
+			throw new Error(
+				`${modelId}: name the original model in refusalsRemovedFrom, because its names say that its refusals were removed`
+			);
 		const named = modelNames.get(model.name.toLowerCase());
 		if (named)
 			throw new Error(
@@ -2688,6 +2737,7 @@ function compileGraph(source, places, companies, before) {
 			// Anthropic takes no inference geography for models before Claude 4.6, only global and us
 			// for the others, and Fast only where it runs the model itself. Google runs Gemini at its
 			// Flex and Priority tiers on generateContent, and Claude at Fast on the Messages API.
+			// Bedrock runs OpenAI's GPT models at Ultrafast.
 			((providerId === 'aws' || providerId === 'google-cloud') &&
 				(hosting === 'anthropic'
 					? [undefined, 'global', 'us'].includes(deployment.upstream.inferenceGeo)
@@ -2696,7 +2746,10 @@ function compileGraph(source, places, companies, before) {
 							(hosting === 'google' &&
 								(deployment.routeIds.join() === 'google-cloud-agent-platform-generate-content' ||
 									(deployment.routeIds.join() === 'google-cloud-agent-platform-messages' &&
-										deployment.upstream.serviceTier === 'fast'))))) &&
+										deployment.upstream.serviceTier === 'fast'))) ||
+							(hosting === 'amazon' &&
+								deployment.routeIds.every((routeId) => routeId.endsWith('-openai-responses')) &&
+								deployment.upstream.serviceTier === 'ultrafast'))) &&
 				selectorKeys.every(
 					(key) =>
 						['inferenceGeo', 'model', 'serviceTier'].includes(key) ||
@@ -2742,14 +2795,17 @@ function compileGraph(source, places, companies, before) {
 		// AWS and Google Cloud serve Claude through Anthropic's Messages API, and other models through
 		// routes of their own: OpenAI's two formats on AWS, and on Google Cloud Gemini's own format,
 		// OpenAI's format at one endpoint for the open models that Google runs, or the Responses API
-		// of Meta or OpenAI for that company's models.
+		// of Meta for its models. OpenAI's GPT models have a Responses route of their own at both,
+		// because the clouds run them with more of OpenAI's features than other models.
 		const cloud = providerId === 'aws' || providerId === 'google-cloud';
 		const otherModelRoutes = {
 			aws: [
-				'aws-bedrock-chat-completions',
 				'aws-bedrock-mantle-chat-completions',
+				'aws-bedrock-mantle-openai-responses',
 				'aws-bedrock-mantle-responses',
-				'aws-bedrock-responses'
+				'aws-bedrock-runtime-chat-completions',
+				'aws-bedrock-runtime-openai-responses',
+				'aws-bedrock-runtime-responses'
 			],
 			'google-cloud': [
 				'google-cloud-agent-platform-chat-completions',
@@ -2807,13 +2863,14 @@ function compileGraph(source, places, companies, before) {
 			if (routeId === 'google-cloud-agent-platform-meta-responses' && model.authorId !== 'meta') {
 				throw new Error(`${deploymentId}: only Meta's models use the ${routeId} route`);
 			}
-			// OpenAI's Responses API sits under OpenAI's publisher path in the same way. Google runs
-			// OpenAI's open models at the endpoint of the open models instead.
-			if (
-				routeId === 'google-cloud-agent-platform-openai-responses' &&
-				(model.authorId !== 'openai' || model.openWeights)
-			) {
-				throw new Error(`${deploymentId}: only OpenAI's GPT models use the ${routeId} route`);
+			// OpenAI's open models run beside those of other authors.
+			const openaiGpt = model.authorId === 'openai' && !model.openWeights;
+			if (routeId.endsWith('-openai-responses') !== openaiGpt) {
+				throw new Error(
+					openaiGpt
+						? `${deploymentId}: OpenAI's GPT models do not use the ${routeId} route`
+						: `${deploymentId}: only OpenAI's GPT models use the ${routeId} route`
+				);
 			}
 			// The open models' endpoint takes the publisher and model in the body, as
 			// openai/gpt-oss-120b-maas, while generateContent's URL and Meta's body name the model
@@ -2923,7 +2980,7 @@ function compileGraph(source, places, companies, before) {
 		const expectedId = [
 			providerId,
 			deployment.modelId,
-			/^[1-9][0-9]*$/.test(modelVersion ?? '') && `v${modelVersion}`,
+			/^[1-9][0-9]{0,2}$/.test(modelVersion ?? '') && `v${modelVersion}`,
 			hosting !== providerCompany && `${hosting}-hosted`,
 			reasoningMode,
 			serviceTier ?? (deploymentType === 'instant' ? 'instant' : batch[0] && 'batch'),
@@ -2960,10 +3017,10 @@ function compileGraph(source, places, companies, before) {
 	validateAccountOptions(graph, deployments, places, companies, before !== undefined);
 	rejectUnlikeSiblings(graph, servedDeployments);
 
-	// A requested tier moves a model selector to, and the gateway bills a Fast request that the
-	// provider ran at Standard at, the one deployment of the model on the same route that matches
-	// its hosting and these upstream fields. The provider's model name can differ, as Azure's Claude
-	// Fast does.
+	// A requested tier moves a model selector to, and the gateway bills a Fast or Ultrafast request
+	// that the provider ran at Standard at, the one deployment of the model on the same route that
+	// matches its hosting and these upstream fields. The provider's model name can differ, as Azure's
+	// Claude Fast does.
 	const siblingFields = [
 		'reasoningMode',
 		'modelFormat',
@@ -2979,7 +3036,8 @@ function compileGraph(source, places, companies, before) {
 			standards.get(deployment.modelId).push(deployment);
 		}
 	for (const [deploymentId, fast] of Object.entries(deployments)) {
-		if (fast.upstream.serviceTier !== 'fast') continue;
+		const tier = { fast: 'Fast', ultrafast: 'Ultrafast' }[fast.upstream.serviceTier];
+		if (!tier) continue;
 		for (const routeId of Object.keys(fast.routes)) {
 			// Two Standard deployments that match these fields would share an ID, so one at most does.
 			const standard = standards
@@ -2999,7 +3057,7 @@ function compileGraph(source, places, companies, before) {
 					(fast.retirementDate === null || standard.retirementDate < fast.retirementDate)) ||
 				STOGAS_MODES.some((mode) => fast[mode] && !standard[mode])
 			) {
-				throw new Error(`${deploymentId}: Fast needs a Standard deployment on ${routeId}`);
+				throw new Error(`${deploymentId}: ${tier} needs a Standard deployment on ${routeId}`);
 			}
 		}
 	}

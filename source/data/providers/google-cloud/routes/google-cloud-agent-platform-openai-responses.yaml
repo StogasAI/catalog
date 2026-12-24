@@ -3,11 +3,12 @@
 # and at the us multi-region endpoint, which names the model with its bare ID in the body. Google
 # runs the models as managed APIs and serves no other API for them. The gateway sends store: false
 # and serves Chat Completions requests through the route.
-# Google serves no hosted tool for these models, and OpenAI lists text and image input, PDF text,
-# function, custom and namespace tools, structured outputs, reasoning with encrypted content, and
-# implicit and explicit prompt caching. No account of ours has access, so no request of ours has
-# tested the route: the record states what OpenAI and Google document.
-# Reviewed 2026-12-14: https://docs.cloud.google.com/gemini/platform/models/partner-models/openai,
+# Google serves no hosted tool for these models. It and OpenAI list text and image input, PDF text,
+# function, custom and namespace tools, a shell and tool search that the client runs, structured
+# outputs, reasoning with encrypted content, compaction and prompt caching. No account of ours has
+# access, so no request of ours has tested the route: the record states what OpenAI and Google
+# document.
+# Reviewed 2026-12-24: https://docs.cloud.google.com/gemini/platform/models/partner-models/openai,
 # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai/responses
 # and https://developers.openai.com/api/docs/guides/google-cloud
 routes:
@@ -29,7 +30,10 @@ routes:
     # tools with free input or regex grammars, and Lark grammars are not listed.
     customTools: true
     implicitPromptCaching: true
-    explicitPromptCaching: true
+    # Both companies list explicit breakpoints, but Google refused prompt_cache_breakpoint and
+    # prompt_cache_options in the live requests behind https://github.com/maximhq/bifrost/pull/10582
+    # of December 2026. A refused mark fails the whole request, and implicit caching needs none.
+    explicitPromptCaching: false
     structuredOutputs: true
     systemMessages: true
     toolChoice: true

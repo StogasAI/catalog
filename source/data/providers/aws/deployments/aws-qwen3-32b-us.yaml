@@ -6,7 +6,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-32b.html
 deployments:
   modelId: qwen3-32b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: qwen.qwen3-32b-v1:0
     inferenceGeo: us

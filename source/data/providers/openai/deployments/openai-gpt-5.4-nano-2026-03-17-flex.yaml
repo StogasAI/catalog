@@ -1,0 +1,15 @@
+deployments:
+  modelId: gpt-5.4-nano-2026-03-17
+  routeIds: [openai-chat-completions, openai-responses]
+  upstream:
+    model: gpt-5.4-nano-2026-03-17
+    serviceTier: flex
+  # Reviewed 2026-12-24: https://developers.openai.com/api/docs/deprecations
+  retirementDate: 2027-04-01
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.1'
+    cached_input_tokens:
+      per_mill_tokens: '0.01'
+    output_tokens:
+      per_mill_tokens: '0.625'

@@ -8,11 +8,12 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: kimi-k2.5
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: moonshotai.kimi-k2.5
     inferenceGeo: us
     regions: [us-east-1, us-east-2, us-west-2]
+  requiredAccountOptions: [legacy-model-access]
   # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k2-5.html
   retirementDate: 2027-04-25

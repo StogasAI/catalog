@@ -14,3 +14,4 @@ models:
   openWeights: true
   weightsUrl: https://huggingface.co/zai-org/GLM-5
   releaseDate: 2026-02-11
+  succeeds: glm-4.7

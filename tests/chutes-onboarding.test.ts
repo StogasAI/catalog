@@ -316,7 +316,7 @@ const deployments: ProviderDeploymentContract[] = [
 			'optional',
 			[],
 			null,
-			{}
+			{ maxOutputTokens: 262144 }
 		),
 		retirementDate: '2026-12-12'
 	},
@@ -510,9 +510,9 @@ const deployments: ProviderDeploymentContract[] = [
 			true,
 			['text'],
 			'optional',
-			['high', 'max'],
+			['low', 'high', 'max'],
 			null,
-			{}
+			{ maxOutputTokens: 384000 }
 		),
 		retirementDate: '2026-12-12',
 		reasoningEfforts: ['high', 'max']
@@ -597,7 +597,7 @@ const deployments: ProviderDeploymentContract[] = [
 		'moonshotai/Kimi-K2.7-Code',
 		'36e54170-0e13-59b7-8aab-8ed348dabd49',
 		{ contextWindowTokens: 262144, maxOutputTokens: 16384 },
-		{ inputModalities: ['text', 'image', 'video'], maxOutputTokens: 16384, reasoning: 'required' },
+		{ inputModalities: ['text', 'image', 'video'], maxOutputTokens: 262144, reasoning: 'required' },
 		['0.832', '0.167', '3.5'],
 		{ toolChoice: false }
 	),

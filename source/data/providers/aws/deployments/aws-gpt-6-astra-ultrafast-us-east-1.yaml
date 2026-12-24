@@ -1,0 +1,31 @@
+# GPT-6 Astra at OpenAI's fastest service tier in US East (N. Virginia) at Bedrock's second
+# endpoint, at six times the Standard price. Bedrock takes the tier on the Responses API.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "OpenAI GPT-6 Astra"), reviewed
+# 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Region and tier from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-astra.html
+# No account of ours has access, so no request of ours has reached the model here.
+deployments:
+  modelId: gpt-6-astra
+  routeIds: [aws-bedrock-mantle-openai-responses]
+  upstream:
+    model: openai.gpt-6-astra
+    inferenceGeo: us-east-1
+    regions: [us-east-1]
+    serviceTier: ultrafast
+  dataHandling:
+    storageLocation: US
+  pricing:
+    input_tokens:
+      per_mill_tokens: '66'
+      per_mill_context_gt_272k: '132'
+    cached_input_tokens:
+      per_mill_tokens: '6.6'
+      per_mill_context_gt_272k: '13.2'
+    cache_write_input_tokens:
+      per_mill_tokens: '82.5'
+      per_mill_context_gt_272k: '165'
+    output_tokens:
+      per_mill_tokens: '330'
+      per_mill_context_gt_272k: '495'

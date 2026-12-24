@@ -1,0 +1,16 @@
+# NVIDIA's model card states the 128K context, the release date, the cutoff of the pretraining data
+# and reasoning that is on unless a prompt says /no_think, and no output ceiling. Reviewed
+# 2026-12-23: https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-9B-v2
+models:
+  authorId: nvidia
+  name: Nemotron Nano 9B v2
+  groupIds: [nemotron-nano]
+  contextWindowTokens: 131072
+  maxOutputTokens: 131072
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-9B-v2
+  releaseDate: 2025-08-18
+  knowledgeCutoff: 2024-09-01

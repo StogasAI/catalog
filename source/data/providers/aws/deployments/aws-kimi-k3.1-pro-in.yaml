@@ -1,12 +1,13 @@
 # Bedrock's India inference profile, at AWS's 10 percent premium over the global profile. From
-# Mumbai it runs only in Mumbai and Hyderabad; the gateway uses no other source Region for it.
+# Mumbai and Hyderabad it runs only in the two of them; the gateway uses no other source Region for
+# it.
 # AWS names the model Kimi K3.1 Pro - Highspeed and links Moonshot AI's Kimi-K3.1-Pro weights.
 # Prices, Chat Completions support, limits, caching and retention from its model card, reviewed
 # 2026-11-20; the AWS Price List has no rows for it yet:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3-1-highspeed.html
 deployments:
   modelId: kimi-k3.1-pro
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: in.moonshotai.kimi-k3.1
     inferenceGeo: in

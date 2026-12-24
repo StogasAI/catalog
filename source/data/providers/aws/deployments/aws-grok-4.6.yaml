@@ -6,7 +6,7 @@
 # AWS refuses every model call of our account, so no request of ours has reached the model here.
 deployments:
   modelId: grok-4.6
-  routeIds: [aws-bedrock-responses]
+  routeIds: [aws-bedrock-runtime-responses]
   upstream:
     model: global.xai.grok-4.6
     inferenceGeo: global

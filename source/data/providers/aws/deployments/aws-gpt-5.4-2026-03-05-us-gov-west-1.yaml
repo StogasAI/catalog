@@ -1,0 +1,36 @@
+# Bedrock keeps a request for GPT-5.4 in AWS GovCloud (US-West) at its second endpoint,
+# bedrock-mantle, in a separate AWS partition with its own accounts and hosts. It costs what the
+# inference profile of the two GovCloud Regions does.
+# Prices from the AWS Price List of us-gov-west-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
+# (US)] OpenAI GPT-5.4"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+# Region, limits and features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-54.html
+# AWS's table of Bedrock models puts "GPT 5.4" in its FedRAMP High authorization and its DoD Impact
+# Level 4 and 5 authorizations of the AWS GovCloud (US) Regions. Its other audits name the service
+# without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+# OpenAI ZDR does not reach GovCloud. Reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
+deployments:
+  modelId: gpt-5.4-2026-03-05
+  routeIds: [aws-bedrock-mantle-openai-responses]
+  upstream:
+    model: openai.gpt-5.4
+    inferenceGeo: us-gov-west-1
+    regions: [us-gov-west-1]
+  stogasByok: false
+  # AWS states no price for a longer request in GovCloud.
+  maxInputTokens: 272000
+  dataHandling:
+    storageLocation: US
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  accountOptions:
+    openai-zero-data-retention: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '3.375'
+    cached_input_tokens:
+      per_mill_tokens: '0.3375'
+    output_tokens:
+      per_mill_tokens: '20.25'

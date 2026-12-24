@@ -30,7 +30,8 @@ package catalog
 	gpuCount?: int & >=1 & <=8
 })
 
-#AzureModelVersion: =~"^(?:[1-9][0-9]*|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+// A number, or a date that Azure writes with hyphens or, for Claude, as eight digits.
+#AzureModelVersion: =~"^(?:[1-9][0-9]{0,2}|[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
 
 #AzureModelFormat: "Anthropic" | "DeepSeek" | "Fireworks" | "Mistral AI" | "MoonshotAI" | "OpenAI" | "OpenAI-OSS" | "xAI"
 
@@ -60,10 +61,12 @@ package catalog
 // request stays in the Region that it goes to: each lies in the geography and charges the
 // deployment's prices. A deployment in one Region alone names it in inferenceGeo too. Every
 // deployment on a bedrock-mantle route lists them, because that endpoint has no profile.
+// ultrafast is a tier that Bedrock offers for some of OpenAI's models.
 #AWSUpstream: close({
 	model:         #UpstreamId
 	inferenceGeo?: #InferenceGeography | #AWSRegion
 	regions?:      [#AWSRegion, ...#AWSRegion]
+	serviceTier?:  "ultrafast"
 })
 
 // An AWS Region, such as eu-west-2 or, in GovCloud, us-gov-west-1.

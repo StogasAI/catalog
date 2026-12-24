@@ -1,0 +1,32 @@
+# Bedrock runs Qwen3 Coder 480B A35B Instruct only in the Region of each request, here in Europe
+# (Stockholm).
+# Prices from the AWS Price List (AmazonBedrock, Qwen3Coder-480B-A35B-input-tokens and
+# Qwen3Coder-480B-A35B-output-tokens), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-480b-a35b-instruct.html
+# The comments of aws-qwen3-coder-480b-a35b-instruct-us state the sources of the other facts. AWS
+# refuses every model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: qwen3-coder-480b-a35b-instruct
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: qwen.qwen3-coder-480b-a35b-v1:0
+    inferenceGeo: eu-north-1
+    regions: [eu-north-1]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.45'
+    output_tokens:
+      per_mill_tokens: '1.8'

@@ -1,0 +1,32 @@
+# Bedrock runs gpt-oss-120b only in the Region of each request, here in Asia Pacific (Jakarta).
+# Prices from the AWS Price List (AmazonBedrock, gpt-oss-120b-input-tokens and
+# gpt-oss-120b-output-tokens), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region and Chat Completions support from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-120b.html
+# An account must turn Asia Pacific (Jakarta) on before it can use it.
+# The comments of aws-gpt-oss-120b-us state the sources of the other facts. AWS refuses every model
+# call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: gpt-oss-120b
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: openai.gpt-oss-120b-1:0
+    inferenceGeo: ap-southeast-3
+    regions: [ap-southeast-3]
+  capabilities:
+    parallelFunctionCalling: false
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    structuredOutputs: false
+    toolChoice: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.16'
+    output_tokens:
+      per_mill_tokens: '0.62'

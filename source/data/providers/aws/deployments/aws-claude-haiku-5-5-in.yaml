@@ -1,12 +1,13 @@
 # Bedrock's India inference profile, at AWS's 10 percent premium over the global profile. From
-# Mumbai it runs only in Mumbai and Hyderabad; the gateway uses no other source Region for it.
+# Mumbai and Hyderabad it runs only in the two of them; the gateway uses no other source Region for
+# it.
 # Prices from the AWS Price List of ap-south-1 (AmazonBedrockFoundationModels, "Standard"), reviewed
 # 2026-12-16; it lists no batch price for the profile:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/ap-south-1/index.json
 # Messages API support, limits and Regions reviewed 2026-12-16: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
 deployments:
   modelId: claude-haiku-5-5
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: in.anthropic.claude-haiku-5-5
     inferenceGeo: in

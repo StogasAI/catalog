@@ -1,0 +1,15 @@
+# The model card states a native context length of 262,144 tokens and that the model has no thinking
+# mode. No output ceiling is stated. Alibaba released the model on July 31, 2025. Reviewed
+# 2026-12-23: https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct
+models:
+  authorId: alibaba
+  name: Qwen3 Coder 30B A3B Instruct
+  groupIds: [qwen3]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct
+  releaseDate: 2025-07-31

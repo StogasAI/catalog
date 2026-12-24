@@ -5,10 +5,11 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html
 deployments:
   modelId: kimi-k3
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: global.moonshotai.kimi-k3
     inferenceGeo: global
+  requiredAccountOptions: [legacy-model-access]
   # Its model card made it legacy on December 16, 2026. Reviewed 2026-12-22:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html
   retirementDate: 2027-01-30

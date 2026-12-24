@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 129, providers: 7, routes: 31, deployments: 1099 });
+		).toEqual({ authors: 19, models: 155, providers: 7, routes: 33, deployments: 1458 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,12 +92,14 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(204);
+		expect(Object.keys(selectors)).toHaveLength(252);
 		expect(selectors).toMatchObject({
+			'azure-claude-haiku-4-5-anthropic-hosted': 'claude-haiku-4-5',
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
 			'azure-claude-opus-5-5-v1-anthropic-hosted': 'claude-opus-5-5',
 			'azure-deepseek-v4-flash-0423-eu': 'DeepSeek-V4-Flash',
 			'azure-deepseek-v4-pro-0423': 'DeepSeek-V4-Pro',
+			'azure-deepseek-v4.1-flash-0910': 'DeepSeek-V4.1-Flash',
 			'azure-gpt-5.6-luna-instant': 'gpt-5.6-luna',
 			'azure-gpt-5.6-sol-fast': 'gpt-5.6-sol',
 			'azure-gpt-5.6-sol-pro-fast': 'gpt-5.6-sol',
@@ -150,21 +152,27 @@ describe('compiled catalog', () => {
 
 	test('keeps models that their providers retired, with the dates that the providers gave', () => {
 		expect(catalog.graph.deployments['anthropic-claude-opus-4-6'].retirementDate).toBeNull();
-		// Retired before this catalog, retiring within weeks, and a model whose every deployment
-		// has a date, so the model, and a group that holds only such models, retire with them.
+		// Retired before this catalog, retiring within weeks or months, and a model whose every
+		// deployment has a date, so the model, and a group that holds only such models, retire with
+		// the last of them.
 		for (const [deploymentId, date] of [
 			['openai-gpt-4o-search-preview-2025-03-11', '2026-07-23'],
 			['openai-gpt-4o-mini-search-preview-2025-03-11', '2026-07-23'],
 			['anthropic-claude-opus-4-1', '2026-08-05'],
 			['anthropic-claude-sonnet-4-5', '2026-11-30'],
 			['openai-gpt-5-nano-2025-08-07', '2026-12-11'],
-			['openai-gpt-5-nano-2025-08-07-batch', '2026-12-11']
+			['openai-gpt-5-nano-2025-08-07-batch', '2026-12-11'],
+			['azure-gpt-5-nano-2025-08-07', '2027-02-09'],
+			['google-cloud-gemini-3.7-flash', '2027-01-28'],
+			['aws-gemma-3-4b-us', '2027-03-30']
 		])
 			expect(catalog.graph.deployments[deploymentId].retirementDate).toBe(date);
 		const { groups, models } = catalogRoot.summaries;
 		expect(models['claude-opus-4-1'].retirementDate).toBe('2026-08-05');
-		expect(models['gpt-5-nano-2025-08-07'].retirementDate).toBe('2026-12-11');
+		expect(models['gpt-5-nano-2025-08-07'].retirementDate).toBe('2027-02-09');
+		expect(models['kimi-k3']).not.toHaveProperty('retirementDate');
 		expect(groups['gpt-4o'].retirementDate).toBe('2026-07-23');
+		expect(groups['gemma-3'].retirementDate).toBe('2027-03-30');
 		expect(groups['claude-opus']).not.toHaveProperty('retirementDate');
 		for (const deployment of Object.values(catalog.graph.deployments))
 			expect(deployment).toHaveProperty('retirementDate');
@@ -260,13 +268,19 @@ describe('compiled catalog', () => {
 			maxOutputTokens: 65536,
 			routes: { 'chutes-chat-completions-tee': { inputModalities: ['text'] } }
 		});
-		// Chutes serves only the efforts high and max, so the model states those.
+		// Chutes serves fewer efforts and fewer output tokens than the model has, and Azure all.
 		expect(catalog.graph.models['deepseek-v4-flash-0731']).toMatchObject({
+			maxOutputTokens: 384_000,
 			name: 'DeepSeek V4 Flash 0731',
-			reasoningEfforts: ['high', 'max']
+			reasoningEfforts: ['low', 'high', 'max']
 		});
 		expect(catalog.graph.deployments['chutes-deepseek-v4-flash-0731']).toMatchObject({
+			maxOutputTokens: 131_072,
 			routes: { 'chutes-chat-completions-tee': { reasoningEfforts: ['high', 'max'] } }
+		});
+		expect(catalog.graph.deployments['azure-deepseek-v4-flash-0731']).toMatchObject({
+			maxOutputTokens: 384_000,
+			routes: { 'azure-chat-completions': { reasoningEfforts: ['low', 'high', 'max'] } }
 		});
 		expect(catalog.graph.models['mistral-nemo-instruct-2407']).toMatchObject({
 			groupIds: ['mistral-nemo'],
@@ -370,36 +384,35 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('states that refusals were removed for each model whose name says so', () => {
-		// Publishers name such a model uncensored, abliterated or after the tool that edited it, and
-		// a policy that forbids these models reads the fact, not the name.
-		const { models } = catalog.graph;
-		const named = /uncensored|abliterat|heretic|decensored/i;
-		const stated = Object.entries(models)
-			.filter(([, model]) => model.refusalsRemoved)
-			.map(([modelId]) => modelId);
-		expect(stated).toEqual(
-			Object.entries(models)
-				.filter(([modelId, model]) => named.test(`${modelId} ${model.name} ${model.weightsUrl}`))
-				.map(([modelId]) => modelId)
+	test('gathers the weights without refusals of each model under the name of that model', () => {
+		const { deployments, groups, models } = catalog.graph;
+		const originals = (groupId: string) =>
+			Object.fromEntries(
+				Object.entries(models)
+					.filter(([, { groupIds }]) => groupIds.includes(groupId))
+					.map(([id, { refusalsRemovedFrom }]) => [id, refusalsRemovedFrom])
+			);
+		expect(
+			Object.fromEntries(
+				Object.entries(groups)
+					.filter(([, { authorId }]) => authorId === null)
+					.map(([id]) => [id, originals(id)])
+			)
+		).toEqual({
+			// Two checkpoints of one model.
+			'deepseek-v4.1-flash-uncensored': {
+				'deepseek-v4.1-flash-1017-uncensored-dealignai': 'deepseek-v4.1-flash-1017',
+				'deepseek-v4.1-flash-1214-uncensored-dealignai': 'deepseek-v4.1-flash-1214'
+			},
+			'gemma-4-31b-uncensored': { 'gemma-4-31b-it-heretic-coder3101': 'gemma-4-31b' },
+			'glm-5.3-flash-uncensored': { 'glm-5.3-flash-uncensored-dealignai': 'glm-5.3-flash' },
+			'qwen3.8-27b-uncensored': { 'qwen3.8-27b-uncensored-orcarouter': 'qwen3.8-27b' }
+		});
+		// The original can be a model that no listed provider serves.
+		expect(models['glm-5.3-flash']).toMatchObject({ authorId: 'z-ai', refusalsRemoved: false });
+		expect(Object.values(deployments).some(({ modelId }) => modelId === 'glm-5.3-flash')).toBe(
+			false
 		);
-		expect(stated).toContain('gemma-4-31b-it-heretic-coder3101');
-		// Only published weights can be edited.
-		for (const modelId of stated) expect(models[modelId]!.openWeights, modelId).toBe(true);
-	});
-
-	test('names a group of weights without refusals after the model that they come from', () => {
-		const { groups, models } = catalog.graph;
-		const names = new Set([
-			...Object.keys(groups),
-			...Object.entries(models).flatMap(([modelId, { aliases }]) => [modelId, ...aliases])
-		]);
-		const originals = Object.entries(groups)
-			.filter(([, group]) => group.authorId === null)
-			.map(([groupId]) => groupId.replace(/-uncensored$/, ''));
-		expect(originals).toContain('gemma-4-31b');
-		// No provider that the catalog covers serves GLM-5.3 Flash itself.
-		expect(originals.filter((name) => !names.has(name))).toEqual(['glm-5.3-flash']);
 	});
 
 	test('keeps GPT-5.6 release dates separate from provider checkpoint selectors', () => {
@@ -637,142 +650,133 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('names the account options that a deployment requires in both graphs', () => {
-		const gated = (deployments: Record<string, { requiredAccountOptions: string[] }>) =>
-			Object.entries(deployments)
-				.filter(([, deployment]) => deployment.requiredAccountOptions.length > 0)
-				.map(([deploymentId]) => deploymentId)
-				.sort();
-		const expected = [
-			'anthropic-claude-mythos-5',
-			'anthropic-claude-mythos-5-1',
-			'anthropic-claude-mythos-5-1-batch',
-			'anthropic-claude-mythos-5-1-batch-us',
-			'anthropic-claude-mythos-5-1-us',
-			'anthropic-claude-mythos-5-2',
-			'anthropic-claude-mythos-5-2-batch',
-			'anthropic-claude-mythos-5-2-batch-us',
-			'anthropic-claude-mythos-5-2-fast',
-			'anthropic-claude-mythos-5-2-fast-us',
-			'anthropic-claude-mythos-5-2-us',
-			'anthropic-claude-mythos-5-batch',
-			'anthropic-claude-mythos-5-batch-us',
-			'anthropic-claude-mythos-5-us',
-			'anthropic-claude-opus-5-fast',
-			'anthropic-claude-opus-5-fast-us',
-			'aws-claude-mythos-5-1',
-			'aws-claude-mythos-5-1-us',
-			'aws-claude-mythos-5-2',
-			'aws-claude-mythos-5-2-us',
-			'aws-claude-mythos-5-2-us-gov',
-			'aws-claude-mythos-5-us-east-1',
+	test('names the account options that a deployment requires', () => {
+		type Gated = {
+			modelId: string;
+			requiredAccountOptions: string[];
+			stogasManaged: boolean;
+			routes: Record<string, { accountOptions: string[] }>;
+		};
+		const required: Record<string, Record<string, string[]>> = {};
+		const all: Record<string, number> = {};
+		for (const [id, deployment] of Object.entries(
+			catalog.graph.deployments as Record<string, Gated>
+		)) {
+			const { modelId, requiredAccountOptions: options, routes } = deployment;
+			const { providerId } = catalog.graph.routes[Object.keys(routes)[0]!]!;
+			all[`${providerId}/${modelId}`] = (all[`${providerId}/${modelId}`] ?? 0) + 1;
+			if (options.length === 0) continue;
+			((required[`${providerId}: ${options.join(' or ')}`] ??= {})[modelId] ??= []).push(id);
+			// Each required option reaches the record, so a credential can hold it there, and Stogas's
+			// own accounts hold none.
+			expect(deployment.stogasManaged, id).toBe(false);
+			for (const { accountOptions } of Object.values(routes))
+				expect(accountOptions, id).toEqual(expect.arrayContaining(options));
+		}
+		// A model stands for its deployments at the provider when every one of them needs the option.
+		expect(
+			Object.fromEntries(
+				Object.entries(required).map(([option, models]) => [
+					option,
+					Object.entries(models).flatMap(([modelId, ids]) =>
+						ids.length === all[`${option.split(':')[0]}/${modelId}`] ? [modelId] : ids
+					)
+				])
+			)
+		).toEqual({
+			'anthropic: claude-opus-5-fast-access': [
+				'anthropic-claude-opus-5-fast',
+				'anthropic-claude-opus-5-fast-us'
+			],
+			'anthropic: cyber-verification-program': ['claude-mythos-5'],
+			'anthropic: cyber-verification-program or life-sciences-verification-program': [
+				'claude-mythos-5-1',
+				'claude-mythos-5-2'
+			],
 			// AWS offers Claude Opus 5.6 in GovCloud only with zero data retention.
-			'aws-claude-opus-5-6-batch-us-gov',
-			'aws-claude-opus-5-6-us-gov',
-			'aws-glm-5.3',
-			'aws-glm-5.3-us',
-			'aws-glm-5.4',
-			'aws-glm-5.4-us',
-			'azure-claude-mythos-5-1-v1-anthropic-hosted',
-			'azure-claude-mythos-5-2-v1-anthropic-hosted',
-			'azure-claude-mythos-5-2-v1-anthropic-hosted-fast',
-			'azure-claude-mythos-5-v1-anthropic-hosted',
-			'google-cloud-claude-mythos-5-1-anthropic-hosted',
-			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch',
-			'google-cloud-claude-mythos-5-1-anthropic-hosted-batch-us',
-			'google-cloud-claude-mythos-5-1-anthropic-hosted-us',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted-batch',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted-batch-us',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted-fast',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted-fast-us',
-			'google-cloud-claude-mythos-5-2-anthropic-hosted-us',
-			'google-cloud-claude-mythos-5-anthropic-hosted',
-			'google-cloud-claude-mythos-5-anthropic-hosted-batch',
-			'google-cloud-claude-mythos-5-anthropic-hosted-batch-us',
-			'google-cloud-claude-mythos-5-anthropic-hosted-us',
+			'aws: bedrock-zero-data-retention': [
+				'aws-claude-opus-5-6-batch-us-gov',
+				'aws-claude-opus-5-6-us-gov'
+			],
+			'aws: cyber-verification-program': [
+				'claude-mythos-5-1',
+				'claude-mythos-5-2',
+				'claude-mythos-5'
+			],
+			// OpenAI approves an AWS account for its models for security work, and Daybreak Red opens
+			// what Daybreak Blue does.
+			'aws: daybreak-blue or daybreak-red': [
+				'gpt-daybreak-blue-5.6-sol',
+				'gpt-daybreak-blue-6-luna',
+				'gpt-daybreak-blue-6-sol'
+			],
+			'aws: daybreak-red': ['gpt-5.6-cyber'],
+			'aws: glm-5.3-access': ['glm-5.3'],
+			'aws: glm-5.4-access': ['glm-5.4'],
+			'aws: gpt-6-cyber-access': ['gpt-6-cyber'],
+			'aws: gpt-6.2-cyber-access': ['gpt-6.2-cyber'],
+			// AWS closes a model to new customers once it has announced the model's end.
+			'aws: legacy-model-access': [
+				'deepseek-v3.1',
+				'devstral-2512',
+				'gemma-3-12b',
+				'gemma-3-27b',
+				'gemma-3-4b',
+				'glm-4.7',
+				'glm-4.7-flash',
+				'glm-5',
+				'kimi-k2-thinking',
+				'kimi-k2.5',
+				'kimi-k3',
+				'minimax-m2',
+				'minimax-m2.1',
+				'ministral-14b-2512',
+				'ministral-3b-2512',
+				'ministral-8b-2512',
+				'nemotron-nano-12b-v2-vl',
+				'nemotron-nano-9b-v2',
+				'qwen3-coder-30b-a3b-instruct',
+				'qwen3-coder-480b-a35b-instruct'
+			],
+			'azure: cyber-verification-program': [
+				'claude-mythos-5-1',
+				'claude-mythos-5-2',
+				'claude-mythos-5'
+			],
+			'google-cloud: cyber-verification-program': [
+				'claude-mythos-5-1',
+				'claude-mythos-5-2',
+				'claude-mythos-5'
+			],
 			// Google serves Gemini 4 Carbon and Neon to verified enterprise customers, and each of its
 			// cyber models to the projects on that model's allowlist.
-			'google-cloud-gemini-3.8-flash-cyber',
-			'google-cloud-gemini-3.8-flash-cyber-fast',
-			'google-cloud-gemini-3.8-flash-cyber-fast-us',
-			'google-cloud-gemini-3.8-flash-cyber-flex',
-			'google-cloud-gemini-3.8-flash-cyber-us',
-			'google-cloud-gemini-4-argon-cyber-permissive',
-			'google-cloud-gemini-4-argon-cyber-permissive-eu',
-			'google-cloud-gemini-4-argon-cyber-permissive-fast',
-			'google-cloud-gemini-4-argon-cyber-permissive-fast-eu',
-			'google-cloud-gemini-4-argon-cyber-permissive-fast-us',
-			'google-cloud-gemini-4-argon-cyber-permissive-us',
-			'google-cloud-gemini-4-carbon',
-			'google-cloud-gemini-4-carbon-cyber-permissive',
-			'google-cloud-gemini-4-carbon-cyber-permissive-fast',
-			'google-cloud-gemini-4-carbon-cyber-permissive-fast-us',
-			'google-cloud-gemini-4-carbon-cyber-permissive-us',
-			'google-cloud-gemini-4-carbon-eu',
-			'google-cloud-gemini-4-carbon-fast',
-			'google-cloud-gemini-4-carbon-fast-eu',
-			'google-cloud-gemini-4-carbon-fast-us',
-			'google-cloud-gemini-4-carbon-us',
-			'google-cloud-gemini-4-neon',
-			'google-cloud-gemini-4-neon-cyber-permissive',
-			'google-cloud-gemini-4-neon-cyber-permissive-eu',
-			'google-cloud-gemini-4-neon-cyber-permissive-fast',
-			'google-cloud-gemini-4-neon-cyber-permissive-fast-eu',
-			'google-cloud-gemini-4-neon-cyber-permissive-fast-us',
-			'google-cloud-gemini-4-neon-cyber-permissive-us',
-			'google-cloud-gemini-4-neon-eu',
-			'google-cloud-gemini-4-neon-fast',
-			'google-cloud-gemini-4-neon-fast-eu',
-			'google-cloud-gemini-4-neon-fast-us',
-			'google-cloud-gemini-4-neon-us',
-			'google-cloud-gemini-helium',
-			'google-cloud-gemini-helium-cyber-permissive',
-			'google-cloud-gemini-helium-cyber-permissive-fast',
-			'google-cloud-gemini-helium-cyber-permissive-fast-us',
-			'google-cloud-gemini-helium-cyber-permissive-us',
-			'google-cloud-gemini-helium-fast',
-			'google-cloud-gemini-helium-fast-us',
-			'google-cloud-gemini-helium-us',
-			'google-cloud-gpt-6-luna',
-			'google-cloud-gpt-6-luna-us',
-			'google-cloud-gpt-6.1-terra',
-			'google-cloud-gpt-6.1-terra-us',
-			'google-cloud-gpt-6.2-astra',
-			'google-cloud-gpt-6.2-astra-us',
-			'google-cloud-gpt-6.2-sol',
-			'google-cloud-gpt-6.2-sol-us',
-			'google-cloud-gpt-6.3-astra',
-			'google-cloud-gpt-6.3-astra-us',
-			// OpenAI opens its India and United Arab Emirates endpoints through sales.
-			'openai-gpt-5.2-2025-12-11-ae',
-			'openai-gpt-5.5-2026-04-23-ae',
-			'openai-gpt-5.5-pro-2026-04-23-ae',
-			'openai-gpt-5.6-cyber',
-			'openai-gpt-5.6-luna-ae',
-			'openai-gpt-6-cyber',
-			'openai-gpt-6.2-cyber'
-		];
-		expect(gated(catalog.graph.deployments)).toEqual(expected);
-		// Each required option reaches the record, so a credential can hold it there, and Stogas's
-		// own accounts hold none.
-		for (const deploymentId of expected) {
-			const deployment = (
-				catalog.graph.deployments as Record<
-					string,
-					{
-						requiredAccountOptions: string[];
-						stogasManaged: boolean;
-						routes: Record<string, { accountOptions: string[] }>;
-					}
-				>
-			)[deploymentId];
-			expect(deployment.stogasManaged).toBe(false);
-			for (const route of Object.values(deployment.routes))
-				expect(route.accountOptions).toEqual(
-					expect.arrayContaining(deployment.requiredAccountOptions)
-				);
-		}
+			'google-cloud: gemini-3.8-flash-cyber-access': ['gemini-3.8-flash-cyber'],
+			'google-cloud: gemini-4-argon-cyber-access': ['gemini-4-argon-cyber-permissive'],
+			'google-cloud: gemini-4-carbon-cyber-access': ['gemini-4-carbon-cyber-permissive'],
+			'google-cloud: gemini-4-neon-cyber-access': ['gemini-4-neon-cyber-permissive'],
+			'google-cloud: gemini-helium-cyber-access': ['gemini-helium-cyber-permissive'],
+			'google-cloud: openai-model-access': [
+				'gpt-6-luna',
+				'gpt-6.1-terra',
+				'gpt-6.2-astra',
+				'gpt-6.2-sol',
+				'gpt-6.3-astra'
+			],
+			'google-cloud: verified-enterprise-access': [
+				'gemini-4-carbon',
+				'gemini-4-neon',
+				'gemini-helium'
+			],
+			'openai: daybreak-red': ['gpt-5.6-cyber', 'gpt-6-cyber'],
+			'openai: gpt-6.2-cyber-access': ['gpt-6.2-cyber'],
+			// OpenAI opens its United Arab Emirates endpoint through sales.
+			'openai: uae-data-residency': [
+				'openai-gpt-5.2-2025-12-11-ae',
+				'openai-gpt-5.5-2026-04-23-ae',
+				'openai-gpt-5.5-pro-2026-04-23-ae',
+				'openai-gpt-5.6-luna-ae'
+			]
+		});
 	});
 
 	test('ends a required retention only under an arrangement that covers the model', () => {
@@ -813,7 +817,7 @@ describe('compiled catalog', () => {
 		}
 		expect(actual).toEqual({
 			'anthropic-messages': anthropic,
-			'aws-bedrock-messages': {
+			'aws-bedrock-runtime-messages': {
 				'claude-fable-5-2': [30, [bedrock]],
 				'claude-mythos-5-2': [30, [bedrock]],
 				'claude-opus-5-6': [30, [bedrock]],
@@ -838,21 +842,9 @@ describe('compiled catalog', () => {
 		});
 	});
 
-	test("states who opens each of OpenAI's cyber models and what the newest one takes", () => {
-		// Daybreak Red opens the earlier two on the Responses API, and OpenAI approves GPT-6.2 Cyber
-		// apart from it. Its page lists text alone and no hosted tool.
+	test("states what OpenAI's newest cyber model takes and what ends its retention", () => {
+		// Its page lists text alone and no hosted tool.
 		const { deployments, models } = catalog.graph;
-		expect(
-			Object.fromEntries(
-				Object.entries(deployments)
-					.filter(([, { modelId }]) => modelId.endsWith('-cyber') && modelId.startsWith('gpt-'))
-					.map(([id, { requiredAccountOptions }]) => [id, requiredAccountOptions])
-			)
-		).toEqual({
-			'openai-gpt-5.6-cyber': ['daybreak-red'],
-			'openai-gpt-6-cyber': ['daybreak-red'],
-			'openai-gpt-6.2-cyber': ['gpt-6.2-cyber-access']
-		});
 		const served = deployments['openai-gpt-6.2-cyber'].routes['openai-responses'];
 		expect(models['gpt-6.2-cyber'].inputModalities).toEqual(['text']);
 		expect(served.documentFormats).toEqual({ extensions: [], mediaTypes: [] });
@@ -1128,19 +1120,20 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('publishes exact GPT-6 tier prices and Ultrafast only for the models that OpenAI offers it on', () => {
+	test('publishes exact GPT-6 tier prices and Ultrafast only where OpenAI and AWS offer it', () => {
 		const deployments = catalog.graph.deployments;
-		expect(
-			Object.fromEntries(
-				Object.entries(deployments)
-					.filter(([, deployment]) => deployment.upstream.serviceTier === 'ultrafast')
-					.map(([deploymentId, deployment]) => [deploymentId, Object.keys(deployment.routes)])
-			)
-		).toEqual({
-			'openai-gpt-6-astra-ultrafast': ['openai-responses'],
-			'openai-gpt-6.1-sol-ultrafast': ['openai-responses'],
-			'openai-gpt-6.2-astra-ultrafast': ['openai-responses'],
-			'openai-gpt-6.2-sol-ultrafast': ['openai-responses']
+		const ultrafast: Record<string, Set<string>> = {};
+		for (const { modelId, routes, upstream } of Object.values(deployments)) {
+			if (upstream.serviceTier !== 'ultrafast') continue;
+			for (const routeId of Object.keys(routes)) {
+				const { interface: api, providerId } = catalog.graph.routes[routeId]!;
+				expect(api, routeId).toBe('responses');
+				(ultrafast[providerId] ??= new Set()).add(modelId);
+			}
+		}
+		expect(ultrafast).toEqual({
+			aws: new Set(['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.2-astra']),
+			openai: new Set(['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol'])
 		});
 
 		// OpenAI Standard input, cached input, and output prices per million tokens up to 272K.
@@ -1241,8 +1234,8 @@ describe('compiled catalog', () => {
 			expect(found, String(pattern)).toHaveLength(count);
 			return found;
 		};
-		// OpenAI charges half the list price until March 1, 2027.
-		const ultrafast = ids(/^openai-gpt-6\.2-(?:astra|sol)-ultrafast$/, 2);
+		// OpenAI and AWS charge half the list price until March 1, 2027.
+		const ultrafast = ids(/^(?:aws|openai)-gpt-6\.2-(?:astra|sol)-ultrafast(?:-|$)/, 5);
 		// Microsoft's promotional prices of GPT-5.6 Sol run from September 1 through December 31, 2026,
 		// in UTC.
 		const sol = ids(/^azure-gpt-5\.6-sol(?:-|$)/, 17);

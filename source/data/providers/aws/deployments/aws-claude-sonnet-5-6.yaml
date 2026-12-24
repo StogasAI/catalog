@@ -4,7 +4,7 @@
 # Messages API support, limits and retention reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html
 deployments:
   modelId: claude-sonnet-5-6
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: global.anthropic.claude-sonnet-5-6
     inferenceGeo: global

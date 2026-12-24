@@ -1,0 +1,4 @@
+groups:
+  authorId: google
+  name: 'Gemma 3'
+  parentIds: [gemma]

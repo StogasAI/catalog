@@ -162,8 +162,10 @@ offer(
 // place where each keeps inference.
 const GEOGRAPHY_PLACES = { eu: 'eu', jp: 'JP', au: 'AU', in: 'IN', ca: 'CA' } as const;
 const geographies: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES)[]>> = {
+	'claude-fable-5-2': ['eu'],
 	'claude-haiku-4-5': ['eu', 'jp', 'au', 'in'],
 	'claude-haiku-5-5': ['eu', 'jp', 'au', 'ca', 'in'],
+	'claude-mythos-5-2': ['eu'],
 	'claude-opus-4-7': ['eu', 'jp', 'au'],
 	'claude-opus-4-8': ['eu', 'jp', 'au'],
 	'claude-opus-5': ['eu', 'au', 'in'],
@@ -198,6 +200,7 @@ const mantleRegions: Partial<Record<ClaudeModelId, string[]>> = {
 	'claude-fable-5-1': ['us-gov-west-1'],
 	'claude-haiku-4-5': [
 		'ap-northeast-1',
+		'ap-southeast-4',
 		'eu-north-1',
 		'eu-west-1',
 		'us-east-1',
@@ -206,11 +209,18 @@ const mantleRegions: Partial<Record<ClaudeModelId, string[]>> = {
 	],
 	'claude-haiku-5-5': ['us-gov-west-1'],
 	'claude-mythos-5': ['us-east-1'],
-	'claude-opus-4-7': ['ap-northeast-1', 'eu-north-1', 'eu-west-1', 'us-east-1'],
-	'claude-opus-4-8': ['ap-northeast-1', 'eu-north-1', 'eu-west-1', 'us-east-1', 'us-gov-west-1'],
-	'claude-opus-5': ['eu-north-1', 'eu-west-1', 'us-east-1', 'us-gov-west-1'],
-	'claude-opus-5-5': ['us-east-1', 'us-gov-west-1'],
-	'claude-sonnet-5': ['eu-north-1', 'eu-west-1', 'us-east-1', 'us-gov-west-1'],
+	'claude-opus-4-7': ['ap-northeast-1', 'ap-southeast-4', 'eu-north-1', 'eu-west-1', 'us-east-1'],
+	'claude-opus-4-8': [
+		'ap-northeast-1',
+		'ap-southeast-4',
+		'eu-north-1',
+		'eu-west-1',
+		'us-east-1',
+		'us-gov-west-1'
+	],
+	'claude-opus-5': ['ap-southeast-4', 'eu-north-1', 'eu-west-1', 'us-east-1', 'us-gov-west-1'],
+	'claude-opus-5-5': ['ap-southeast-4', 'us-east-1', 'us-gov-west-1'],
+	'claude-sonnet-5': ['ap-southeast-4', 'eu-north-1', 'eu-west-1', 'us-east-1', 'us-gov-west-1'],
 	'claude-sonnet-5-5': ['us-gov-west-1']
 };
 
@@ -271,7 +281,7 @@ function deployment(
 		modelId: model,
 		pricing,
 		retirementDate: null,
-		routeIds: ['aws-bedrock-messages'],
+		routeIds: ['aws-bedrock-runtime-messages'],
 		hosting: 'amazon',
 		upstream: { ...upstream, serviceTier: 'standard' }
 	};
@@ -323,9 +333,13 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 					`aws-${model}-${geo}`,
 					model,
 					{ inferenceGeo: geo, model: `${geo}.${profile}` },
-					{ processingLocation: GEOGRAPHY_PLACES[geo] },
+					{
+						processingLocation: GEOGRAPHY_PLACES[geo],
+						...(reviewed ? review(GEOGRAPHY_PLACES[geo]) : {})
+					},
 					us
 				),
+				...gated,
 				...cached
 			})),
 			...(ownRegions[model] ?? []).map((region) =>
@@ -494,6 +508,8 @@ const chatCapabilities = {
 	// Bedrock reads an image in a tool message and refuses a file there.
 	toolResultDocuments: false
 };
+// AWS closes a model to new customers when it announces the model's end.
+const legacy = { requiredAccountOptions: ['legacy-model-access'] };
 // Kimi K3 and K3.1 Pro: what Moonshot AI states for each model, and each one's Bedrock profile ID
 // after its geography prefix, with its AWS prices: the global profile's, then those of the US and
 // India profiles, which cost 10 percent more.
@@ -544,8 +560,9 @@ for (const [model, profile, global, geographic] of [
 			// without an effort.
 			reasoning: 'optional',
 			reasoningDefault: 'max',
-			retirementDate: model === 'kimi-k3' ? '2027-01-30' : null,
-			routeIds: ['aws-bedrock-chat-completions'],
+			retirementDate: null,
+			...(model === 'kimi-k3' && { ...legacy, retirementDate: '2027-01-30' }),
+			routeIds: ['aws-bedrock-runtime-chat-completions'],
 			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' },
 			// Bedrock refuses top_p other than 0.95 and penalties other than 0 for Kimi, and takes seed
 			// and logit_bias without applying them.
@@ -626,7 +643,7 @@ for (const { profile, global, us, ...facts } of [
 		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
 		profile: 'xai.grok-4.6',
 		reasoningDefault: 'low',
-		routeIds: ['aws-bedrock-responses'],
+		routeIds: ['aws-bedrock-runtime-responses'],
 		us: cacheReadPrices('2.2', '0.55', '6.6')
 	},
 	{
@@ -639,14 +656,14 @@ for (const { profile, global, us, ...facts } of [
 		modelId: 'grok-4.7',
 		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
 		profile: 'xai.grok-4.7',
-		routeIds: ['aws-bedrock-responses'],
+		routeIds: ['aws-bedrock-runtime-responses'],
 		us: cacheReadPrices('2.2', '0.55', '6.6')
 	}
 ] as const) {
 	for (const geo of ['global', 'us'] as const) {
 		deployments.push({
 			retirementDate: null,
-			routeIds: ['aws-bedrock-chat-completions'],
+			routeIds: ['aws-bedrock-runtime-chat-completions'],
 			...facts,
 			dataHandling: {
 				...providerHandling,
@@ -668,12 +685,13 @@ for (const { profile, global, us, ...facts } of [
 // Bedrock caches none of their prompts, leaves every document out of them and refuses an image in a
 // tool message.
 const usRegions = ['us-east-1', 'us-east-2', 'us-west-2'];
-const euRegions = ['eu-central-1', 'eu-north-1', 'eu-west-1'];
 const govCloudInRegion = new Set([
 	'gpt-oss-120b',
 	'gpt-oss-20b',
 	'nemotron-3-nano-30b',
-	'nemotron-3-super'
+	'nemotron-3-super',
+	'nemotron-nano-12b-v2-vl',
+	'nemotron-nano-9b-v2'
 ]);
 const inRegionCapabilities = {
 	...chatCapabilities,
@@ -685,6 +703,23 @@ const tokens = (input: string, output: string) => ({
 	input_tokens: { per_mill_tokens: input },
 	output_tokens: { per_mill_tokens: output }
 });
+/**
+ * The offers that a table states, one on each line: the prices of input and output, then the
+ * Regions that charge them. A deployment names the one Region where it runs, or the geography of
+ * several.
+ */
+const offersOf = (table: string) =>
+	table
+		.trim()
+		.split('\n')
+		.map((line) => {
+			const [input, output, ...regions] = line.trim().split(' ');
+			return {
+				place: regions.length > 1 ? regions[0]!.slice(0, 2) : regions[0]!,
+				pricing: tokens(input!, output!),
+				regions
+			};
+		});
 // A model with a reasoning switch reasons only at high, which the gateway sends to turn reasoning
 // on, and answers without reasoning when a request sets no effort.
 const switched = { modelReasoning: 'optional', reasoningDefault: 'none' } as const;
@@ -700,164 +735,169 @@ for (const expected of [
 			toolChoice: false
 		},
 		contextWindowTokens: 131072,
-		elsewhere: [
-			['ap-northeast-1', '0.18', '0.73'],
-			['ap-south-1', '0.18', '0.71'],
-			['ap-southeast-2', '0.1545', '0.618'],
-			['eu-central-1', '0.2', '0.79'],
-			['eu-north-1', '0.15', '0.6'],
-			['eu-west-1', '0.18', '0.7'],
-			['eu-west-2', '0.23', '0.93'],
-			['sa-east-1', '0.18', '0.73']
-		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-120b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
-		pricing: tokens('0.15', '0.6'),
 		upstream: 'openai.gpt-oss-120b-1:0',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 0.6 us-east-1 us-east-2 us-west-2
+			0.18 0.73 ap-northeast-1
+			0.18 0.71 ap-south-1
+			0.1545 0.618 ap-southeast-2
+			0.16 0.62 ap-southeast-3
+			0.2 0.79 eu-central-1
+			0.15 0.6 eu-north-1
+			0.2 0.79 eu-south-1
+			0.18 0.7 eu-west-1
+			0.23 0.93 eu-west-2
+			0.18 0.73 sa-east-1`
 	},
 	{
 		...switched,
 		authorId: 'deepseek',
 		contextWindowTokens: 131072,
-		elsewhere: [
-			['ap-northeast-1', '0.74', '2.22'],
-			['ap-south-1', '0.74', '2.22'],
-			['ap-southeast-2', '0.64', '1.91'],
-			['eu-north-1', '0.74', '2.22'],
-			['eu-west-2', '0.961', '2.8675'],
-			['sa-east-1', '0.74', '2.22']
-		],
 		maxOutputTokens: 131072,
 		modelId: 'deepseek-v3.2',
-		pricing: tokens('0.62', '1.85'),
-		upstream: 'deepseek.v3.2'
+		upstream: 'deepseek.v3.2',
+		runtime: `
+			0.62 1.85 us-east-1 us-east-2 us-west-2
+			0.74 2.22 ap-northeast-1
+			0.74 2.22 ap-south-1
+			0.64 1.91 ap-southeast-2
+			0.74 2.22 ap-southeast-3
+			0.74 2.22 eu-north-1
+			0.961 2.8675 eu-west-2
+			0.74 2.22 sa-east-1`
 	},
 	{
 		...switched,
 		authorId: 'alibaba',
 		// Bedrock serves the model's native window.
 		contextWindowTokens: 32768,
-		elsewhere: [
-			['ap-northeast-1', '0.18', '0.73'],
-			['ap-south-1', '0.18', '0.71'],
-			['ap-southeast-2', '0.1545', '0.618'],
-			['eu-central-1', '0.2', '0.79'],
-			['eu-north-1', '0.15', '0.6'],
-			['eu-west-1', '0.18', '0.7'],
-			['eu-west-2', '0.23', '0.93'],
-			['sa-east-1', '0.18', '0.73']
-		],
 		maxOutputTokens: 32768,
 		modelContextWindowTokens: 131072,
 		modelId: 'qwen3-32b',
-		pricing: tokens('0.15', '0.6'),
 		upstream: 'qwen.qwen3-32b-v1:0',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 0.6 us-east-1 us-east-2 us-west-2
+			0.18 0.73 ap-northeast-1
+			0.18 0.71 ap-south-1
+			0.1545 0.618 ap-southeast-2
+			0.16 0.62 ap-southeast-3
+			0.2 0.79 eu-central-1
+			0.15 0.6 eu-north-1
+			0.2 0.79 eu-south-1
+			0.18 0.7 eu-west-1
+			0.23 0.93 eu-west-2
+			0.18 0.73 sa-east-1`
 	},
 	{
 		...switched,
 		authorId: 'nvidia',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.18', '0.78'],
-			['ap-south-1', '0.18', '0.78'],
-			['ap-southeast-2', '0.15', '0.67'],
-			['eu', '0.18', '0.78'],
-			['eu-west-2', '0.23', '1.01'],
-			['sa-east-1', '0.18', '0.78']
-		],
 		maxOutputTokens: 262144,
 		modelContextWindowTokens: 1048576,
 		modelId: 'nemotron-3-super',
-		pricing: tokens('0.15', '0.65'),
-		upstream: 'nvidia.nemotron-super-3-120b'
+		upstream: 'nvidia.nemotron-super-3-120b',
+		runtime: `
+			0.15 0.65 us-east-1 us-east-2 us-west-2
+			0.18 0.78 ap-northeast-1
+			0.18 0.78 ap-south-1
+			0.15 0.67 ap-southeast-2
+			0.18 0.78 ap-southeast-3
+			0.18 0.78 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.23 1.01 eu-west-2
+			0.18 0.78 sa-east-1`
 	},
 	{
 		authorId: 'mistral-ai',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.61', '1.82'],
-			['ap-south-1', '0.59', '1.76'],
-			['ap-southeast-2', '0.515', '1.545'],
-			['sa-east-1', '0.61', '1.82']
-		],
 		inputModalities: ['text', 'image'],
-		mantle: [
-			['eu-north-1', '0.6', '1.8'],
-			['eu-west-2', '0.775', '2.325']
-		],
 		maxOutputTokens: 262144,
 		modelId: 'mistral-large-2512',
-		pricing: tokens('0.5', '1.5'),
 		upstream: 'mistral.mistral-large-3-675b-instruct',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.5 1.5 us-east-1 us-east-2 us-west-2
+			0.61 1.82 ap-northeast-1
+			0.59 1.76 ap-south-1
+			0.515 1.545 ap-southeast-2
+			0.61 1.82 sa-east-1`,
+		mantle: `
+			0.6 1.8 eu-north-1
+			0.775 2.325 eu-west-2`
 	},
 	{
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
-		elsewhere: [
-			['ap-northeast-1', '0.08', '0.36'],
-			['ap-south-1', '0.08', '0.35'],
-			['ap-southeast-2', '0.0721', '0.309'],
-			['eu-central-1', '0.09', '0.4'],
-			['eu-north-1', '0.07', '0.3'],
-			['eu-west-1', '0.08', '0.35'],
-			['eu-west-2', '0.11', '0.47'],
-			['sa-east-1', '0.08', '0.36']
-		],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-20b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
-		pricing: tokens('0.07', '0.3'),
 		upstream: 'openai.gpt-oss-20b-1:0',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.07 0.3 us-east-1 us-east-2 us-west-2
+			0.08 0.36 ap-northeast-1
+			0.08 0.35 ap-south-1
+			0.0721 0.309 ap-southeast-2
+			0.07 0.31 ap-southeast-3
+			0.09 0.4 eu-central-1
+			0.07 0.3 eu-north-1
+			0.09 0.4 eu-south-1
+			0.08 0.35 eu-west-1
+			0.11 0.47 eu-west-2
+			0.08 0.36 sa-east-1`
 	},
 	{
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
-		elsewhere: [
-			['ap-northeast-1', '0.18', '0.73'],
-			['ap-south-1', '0.18', '0.71'],
-			['ap-southeast-2', '0.1545', '0.618'],
-			['eu-west-1', '0.18', '0.7'],
-			['eu-west-2', '0.23', '0.93'],
-			['sa-east-1', '0.18', '0.73']
-		],
-		mantle: [['eu-central-1 eu-north-1', '0.18', '0.72']],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-safeguard-120b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
-		pricing: tokens('0.15', '0.6'),
 		upstream: 'openai.gpt-oss-safeguard-120b',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 0.6 us-east-1 us-east-2 us-west-2
+			0.18 0.73 ap-northeast-1
+			0.18 0.71 ap-south-1
+			0.1545 0.618 ap-southeast-2
+			0.18 0.7 eu-south-1
+			0.18 0.7 eu-west-1
+			0.23 0.93 eu-west-2
+			0.18 0.73 sa-east-1`,
+		mantle: `
+			0.18 0.72 ap-southeast-3
+			0.18 0.72 eu-central-1 eu-north-1`
 	},
 	{
 		authorId: 'openai',
 		capabilities: { ...inRegionCapabilities, parallelFunctionCalling: false, toolChoice: false },
 		contextWindowTokens: 131072,
-		elsewhere: [
-			['ap-northeast-1', '0.08', '0.24'],
-			['ap-south-1', '0.08', '0.24'],
-			['ap-southeast-2', '0.0721', '0.206'],
-			['eu-west-1', '0.08', '0.23'],
-			['eu-west-2', '0.11', '0.31'],
-			['sa-east-1', '0.08', '0.24']
-		],
-		mantle: [['eu-central-1 eu-north-1', '0.084', '0.24']],
 		maxOutputTokens: 131072,
 		modelId: 'gpt-oss-safeguard-20b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
-		pricing: tokens('0.07', '0.2'),
 		upstream: 'openai.gpt-oss-safeguard-20b',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.07 0.2 us-east-1 us-east-2 us-west-2
+			0.08 0.24 ap-northeast-1
+			0.08 0.24 ap-south-1
+			0.0721 0.206 ap-southeast-2
+			0.08 0.23 eu-south-1
+			0.08 0.23 eu-west-1
+			0.11 0.31 eu-west-2
+			0.08 0.24 sa-east-1`,
+		mantle: `
+			0.084 0.24 ap-southeast-3
+			0.084 0.24 eu-central-1 eu-north-1`
 	},
 	{
 		...switched,
@@ -867,27 +907,35 @@ for (const expected of [
 		maxOutputTokens: 262144,
 		modelId: 'kimi-k2.5',
 		retirementDate: '2027-04-25',
-		pricing: tokens('0.6', '3'),
 		upstream: 'moonshotai.kimi-k2.5',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.6 3 us-east-1 us-east-2 us-west-2
+			0.72 3.6 ap-northeast-1
+			0.72 3.6 ap-south-1
+			0.62 3.09 ap-southeast-2
+			0.72 3.6 ap-southeast-3
+			0.72 3.6 eu-north-1
+			0.93 4.65 eu-west-2
+			0.72 3.6 sa-east-1`
 	},
 	{
 		authorId: 'minimax',
 		contextWindowTokens: 196608,
-		elsewhere: [
-			['ap-northeast-1', '0.36', '1.44'],
-			['ap-south-1', '0.36', '1.44'],
-			['ap-southeast-2', '0.31', '1.24'],
-			['eu', '0.36', '1.44'],
-			['eu-west-2', '0.47', '1.86'],
-			['sa-east-1', '0.36', '1.44']
-		],
 		maxOutputTokens: 196608,
 		modelId: 'minimax-m2.5',
 		modelReasoning: 'required',
-		pricing: tokens('0.3', '1.2'),
 		upstream: 'minimax.minimax-m2.5',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.3 1.2 us-east-1 us-east-2 us-west-2
+			0.36 1.44 ap-northeast-1
+			0.36 1.44 ap-south-1
+			0.31 1.24 ap-southeast-2
+			0.36 1.44 ap-southeast-3
+			0.36 1.44 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.47 1.86 eu-west-2
+			0.36 1.44 sa-east-1`
 	},
 	{
 		authorId: 'mistral-ai',
@@ -898,9 +946,20 @@ for (const expected of [
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-14b-2512',
 		retirementDate: '2027-04-25',
-		pricing: tokens('0.2', '0.2'),
 		upstream: 'mistral.ministral-3-14b-instruct',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.2 0.2 us-east-1 us-east-2 us-west-2
+			0.24 0.24 ap-northeast-1
+			0.24 0.24 ap-south-1
+			0.206 0.206 ap-southeast-2
+			0.23 0.23 eu-south-1 eu-west-1
+			0.31 0.31 eu-west-2
+			0.24 0.24 sa-east-1`,
+		mantle: `
+			0.24 0.24 ap-southeast-3
+			0.24 0.24 eu-central-1
+			0.24 0.24 eu-north-1`
 	},
 	{
 		authorId: 'mistral-ai',
@@ -911,9 +970,20 @@ for (const expected of [
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-8b-2512',
 		retirementDate: '2027-04-25',
-		pricing: tokens('0.15', '0.15'),
 		upstream: 'mistral.ministral-3-8b-instruct',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 0.15 us-east-1 us-east-2 us-west-2
+			0.18 0.18 ap-northeast-1
+			0.18 0.18 ap-south-1
+			0.1545 0.1545 ap-southeast-2
+			0.18 0.18 eu-south-1 eu-west-1
+			0.23 0.23 eu-west-2
+			0.18 0.18 sa-east-1`,
+		mantle: `
+			0.18 0.18 ap-southeast-3
+			0.18 0.18 eu-central-1
+			0.18 0.18 eu-north-1`
 	},
 	{
 		authorId: 'mistral-ai',
@@ -924,115 +994,128 @@ for (const expected of [
 		modelContextWindowTokens: 262144,
 		modelId: 'ministral-3b-2512',
 		retirementDate: '2027-04-25',
-		pricing: tokens('0.1', '0.1'),
 		upstream: 'mistral.ministral-3-3b-instruct',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.1 0.1 us-east-1 us-east-2 us-west-2
+			0.12 0.12 ap-northeast-1
+			0.12 0.12 ap-south-1
+			0.103 0.103 ap-southeast-2
+			0.12 0.12 eu-south-1 eu-west-1
+			0.16 0.16 eu-west-2
+			0.12 0.12 sa-east-1`,
+		mantle: `
+			0.12 0.12 ap-southeast-3
+			0.12 0.12 eu-central-1
+			0.12 0.12 eu-north-1`
 	},
 	{
 		...switched,
 		authorId: 'nvidia',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.07', '0.29'],
-			['ap-south-1', '0.07', '0.28'],
-			['ap-southeast-2', '0.0618', '0.2472'],
-			['eu-west-1', '0.07', '0.28'],
-			['eu-west-2', '0.09', '0.37'],
-			['sa-east-1', '0.07', '0.29']
-		],
-		mantle: [['eu-central-1 eu-north-1', '0.072', '0.288']],
 		maxOutputTokens: 262144,
 		modelContextWindowTokens: 1048576,
 		modelId: 'nemotron-3-nano-30b',
-		pricing: tokens('0.06', '0.24'),
 		upstream: 'nvidia.nemotron-nano-3-30b',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.06 0.24 us-east-1 us-east-2 us-west-2
+			0.07 0.29 ap-northeast-1
+			0.07 0.28 ap-south-1
+			0.0618 0.2472 ap-southeast-2
+			0.07 0.28 eu-south-1
+			0.07 0.28 eu-west-1
+			0.09 0.37 eu-west-2
+			0.07 0.29 sa-east-1`,
+		mantle: `
+			0.072 0.288 ap-southeast-3
+			0.072 0.288 eu-central-1 eu-north-1`
 	},
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.27', '1.06'],
-			['ap-south-1', '0.26', '1.04'],
-			['ap-southeast-2', '0.2266', '0.9064'],
-			['eu-central-1', '0.29', '1.16'],
-			['eu-north-1', '0.22', '0.88'],
-			['eu-west-2', '0.34', '1.37']
-		],
-		mantle: [
-			['eu-west-1', '0.264', '1.056'],
-			['sa-east-1', '0.264', '1.056'],
-			['us-east-1', '0.22', '0.88']
-		],
 		mantleModel: 'qwen.qwen3-235b-a22b-2507',
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-235b-a22b-instruct-2507',
-		pricing: tokens('0.22', '0.88'),
-		regions: ['us-east-2', 'us-west-2'],
 		upstream: 'qwen.qwen3-235b-a22b-2507-v1:0',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.22 0.88 us-east-2 us-west-2
+			0.27 1.06 ap-northeast-1
+			0.26 1.04 ap-south-1
+			0.2266 0.9064 ap-southeast-2
+			0.23 0.91 ap-southeast-3
+			0.29 1.16 eu-central-1
+			0.22 0.88 eu-north-1
+			0.29 1.16 eu-south-1
+			0.34 1.37 eu-west-2`,
+		mantle: `
+			0.22 0.88 us-east-1
+			0.264 1.056 eu-west-1
+			0.264 1.056 sa-east-1`
 	},
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-southeast-2', '0.52', '1.24'],
-			['eu-west-2', '0.78', '1.86']
-		],
-		mantle: [
-			['ap-northeast-1', '0.6', '1.44'],
-			['ap-south-1', '0.6', '1.44'],
-			['eu-central-1 eu-north-1 eu-west-1', '0.6', '1.44'],
-			['sa-east-1', '0.6', '1.44'],
-			['us-east-2', '0.5', '1.2'],
-			['us-west-2', '0.5', '1.2']
-		],
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-coder-next',
-		pricing: tokens('0.5', '1.2'),
-		regions: ['us-east-1'],
 		upstream: 'qwen.qwen3-coder-next',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.5 1.2 us-east-1
+			0.52 1.24 ap-southeast-2
+			0.78 1.86 eu-west-2`,
+		mantle: `
+			0.5 1.2 us-east-2
+			0.5 1.2 us-west-2
+			0.6 1.44 ap-northeast-1
+			0.6 1.44 ap-south-1
+			0.6 1.44 ap-southeast-3
+			0.6 1.44 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.6 1.44 sa-east-1`
 	},
 	{
 		authorId: 'alibaba',
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.18', '1.45'],
-			['ap-south-1', '0.18', '1.41'],
-			['ap-southeast-2', '0.1545', '1.236'],
-			['eu-west-1', '0.18', '1.41'],
-			['eu-west-2', '0.23', '1.86'],
-			['sa-east-1', '0.18', '1.45']
-		],
-		mantle: [['eu-central-1 eu-north-1', '0.168', '1.44']],
 		mantleModel: 'qwen.qwen3-next-80b-a3b-instruct',
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-next-80b-a3b-instruct',
-		pricing: tokens('0.15', '1.2'),
 		upstream: 'qwen.qwen3-next-80b-a3b',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 1.2 us-east-1 us-east-2 us-west-2
+			0.18 1.45 ap-northeast-1
+			0.18 1.41 ap-south-1
+			0.1545 1.236 ap-southeast-2
+			0.18 1.41 eu-west-1
+			0.23 1.86 eu-west-2
+			0.18 1.45 sa-east-1`,
+		mantle: `
+			0.168 1.44 ap-southeast-3
+			0.168 1.44 eu-central-1 eu-north-1 eu-south-1`
 	},
 	{
 		authorId: 'alibaba',
 		capabilities: { ...inRegionCapabilities, structuredOutputs: false },
 		contextWindowTokens: 262144,
-		elsewhere: [
-			['ap-northeast-1', '0.64', '3.22'],
-			['ap-south-1', '0.62', '3.13'],
-			['ap-southeast-2', '0.5459', '2.7398'],
-			['eu-west-1', '0.62', '3.12'],
-			['eu-west-2', '0.82', '4.12'],
-			['sa-east-1', '0.64', '3.22']
-		],
 		inputModalities: ['text', 'image', 'video'],
-		mantle: [['eu-central-1 eu-north-1', '0.636', '3.192']],
 		mantleModel: 'qwen.qwen3-vl-235b-a22b-instruct',
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-vl-235b-a22b-instruct',
-		pricing: tokens('0.53', '2.66'),
 		upstream: 'qwen.qwen3-vl-235b-a22b',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.53 2.66 us-east-1 us-east-2 us-west-2
+			0.64 3.22 ap-northeast-1
+			0.62 3.13 ap-south-1
+			0.5459 2.7398 ap-southeast-2
+			0.62 3.12 eu-south-1
+			0.62 3.12 eu-west-1
+			0.82 4.12 eu-west-2
+			0.64 3.22 sa-east-1`,
+		mantle: `
+			0.636 3.192 ap-southeast-3
+			0.636 3.192 eu-central-1 eu-north-1`
 	},
 	{
 		...switched,
@@ -1041,31 +1124,323 @@ for (const expected of [
 		maxOutputTokens: 131072,
 		modelId: 'glm-5',
 		retirementDate: '2027-04-25',
-		pricing: tokens('1', '3.2'),
 		upstream: 'zai.glm-5',
-		withoutSampling: ['logitBias']
+		withoutSampling: ['logitBias'],
+		runtime: `
+			1 3.2 us-east-1 us-east-2 us-west-2
+			1.2 3.84 ap-northeast-1
+			1.2 3.84 ap-south-1
+			1.03 3.3 ap-southeast-2
+			1.2 3.84 ap-southeast-3
+			1.2 3.84 eu-north-1
+			1.55 4.96 eu-west-2
+			1.2 3.84 sa-east-1`
+	},
+	{
+		...switched,
+		authorId: 'deepseek',
+		contextWindowTokens: 131072,
+		maxOutputTokens: 131072,
+		modelId: 'deepseek-v3.1',
+		retirementDate: '2027-03-30',
+		upstream: 'deepseek.v3-v1:0',
+		withoutSampling: ['logitBias'],
+		mantleModel: 'deepseek.v3.1',
+		runtime: `
+			0.58 1.68 us-east-2 us-west-2
+			0.701666 2.032411 ap-northeast-1
+			0.682424 1.976678 ap-south-1
+			0.5974 1.7304 ap-southeast-2
+			0.6 1.74 ap-southeast-3
+			0.58 1.68 eu-north-1
+			0.899985 2.606853 eu-west-2`,
+		mantle: `
+			0.58 1.68 us-east-1
+			0.696 2.016 sa-east-1`
+	},
+	{
+		authorId: 'mistral-ai',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'devstral-2512',
+		retirementDate: '2027-03-30',
+		upstream: 'mistral.devstral-2-123b',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.4 2 us-east-1 us-east-2 us-west-2
+			0.48 2.4 ap-northeast-1
+			0.48 2.4 ap-south-1
+			0.41 2.06 ap-southeast-2
+			0.48 2.4 ap-southeast-3
+			0.48 2.4 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.62 3.1 eu-west-2
+			0.48 2.4 sa-east-1`
+	},
+	{
+		authorId: 'google',
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelId: 'gemma-3-12b',
+		retirementDate: '2027-03-30',
+		upstream: 'google.gemma-3-12b-it',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.09 0.29 us-east-1 us-east-2 us-west-2
+			0.11 0.35 ap-northeast-1
+			0.11 0.34 ap-south-1
+			0.0927 0.2987 ap-southeast-2
+			0.11 0.34 eu-south-1 eu-west-1
+			0.14 0.45 eu-west-2
+			0.11 0.35 sa-east-1`,
+		mantle: `
+			0.108 0.348 ap-southeast-3
+			0.108 0.348 eu-central-1
+			0.108 0.348 eu-north-1`
+	},
+	{
+		authorId: 'google',
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelId: 'gemma-3-27b',
+		retirementDate: '2027-03-30',
+		upstream: 'google.gemma-3-27b-it',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.23 0.38 us-east-1 us-east-2 us-west-2
+			0.28 0.46 ap-northeast-1
+			0.27 0.45 ap-south-1
+			0.2369 0.3914 ap-southeast-2
+			0.27 0.45 eu-south-1 eu-west-1
+			0.36 0.59 eu-west-2
+			0.28 0.46 sa-east-1`,
+		mantle: `
+			0.276 0.456 ap-southeast-3
+			0.276 0.456 eu-central-1
+			0.276 0.456 eu-north-1`
+	},
+	{
+		authorId: 'google',
+		capabilities: { ...inRegionCapabilities, structuredOutputs: false },
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image'],
+		maxOutputTokens: 131072,
+		modelId: 'gemma-3-4b',
+		retirementDate: '2027-03-30',
+		upstream: 'google.gemma-3-4b-it',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.04 0.08 us-east-1 us-east-2 us-west-2
+			0.05 0.1 ap-northeast-1
+			0.05 0.09 ap-south-1
+			0.0412 0.0824 ap-southeast-2
+			0.05 0.09 eu-south-1 eu-west-1
+			0.06 0.12 eu-west-2
+			0.05 0.1 sa-east-1`,
+		mantle: `
+			0.048 0.096 ap-southeast-3
+			0.048 0.096 eu-central-1
+			0.048 0.096 eu-north-1`
+	},
+	{
+		...switched,
+		authorId: 'z-ai',
+		contextWindowTokens: 202752,
+		maxOutputTokens: 131072,
+		modelId: 'glm-4.7',
+		retirementDate: '2027-03-30',
+		upstream: 'zai.glm-4.7',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.6 2.2 us-east-1 us-east-2 us-west-2
+			0.72 2.64 ap-northeast-1
+			0.72 2.64 ap-south-1
+			0.62 2.27 ap-southeast-2
+			0.72 2.64 ap-southeast-3
+			0.72 2.64 eu-north-1
+			0.93 3.41 eu-west-2
+			0.72 2.64 sa-east-1`
+	},
+	{
+		...switched,
+		authorId: 'z-ai',
+		contextWindowTokens: 202752,
+		maxOutputTokens: 131072,
+		modelId: 'glm-4.7-flash',
+		retirementDate: '2027-03-30',
+		upstream: 'zai.glm-4.7-flash',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.07 0.4 us-east-1 us-east-2 us-west-2
+			0.08 0.48 ap-northeast-1
+			0.08 0.48 ap-south-1
+			0.07 0.41 ap-southeast-2
+			0.08 0.48 ap-southeast-3
+			0.08 0.48 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.11 0.62 eu-west-2
+			0.08 0.48 sa-east-1`
+	},
+	{
+		authorId: 'moonshot-ai',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'kimi-k2-thinking',
+		modelReasoning: 'required',
+		retirementDate: '2027-03-30',
+		upstream: 'moonshot.kimi-k2-thinking',
+		withoutSampling: ['logitBias'],
+		mantleModel: 'moonshotai.kimi-k2-thinking',
+		runtime: `
+			0.6 2.5 us-east-1 us-east-2 us-west-2
+			0.73 3.03 ap-northeast-1
+			0.71 2.94 ap-south-1
+			0.618 2.575 ap-southeast-2
+			0.73 3.03 sa-east-1`,
+		mantle: `
+			0.72 3 ap-southeast-3
+			0.72 3 eu-north-1
+			0.93 3.875 eu-west-2`
+	},
+	{
+		authorId: 'minimax',
+		contextWindowTokens: 196608,
+		maxOutputTokens: 196608,
+		modelId: 'minimax-m2',
+		modelReasoning: 'required',
+		retirementDate: '2027-03-30',
+		upstream: 'minimax.minimax-m2',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.3 1.2 us-east-1 us-east-2 us-west-2
+			0.36 1.45 ap-northeast-1
+			0.35 1.41 ap-south-1
+			0.309 1.236 ap-southeast-2
+			0.35 1.41 eu-south-1 eu-west-1
+			0.47 1.86 eu-west-2
+			0.36 1.45 sa-east-1`,
+		mantle: `
+			0.36 1.44 ap-southeast-3
+			0.36 1.44 eu-central-1
+			0.36 1.44 eu-north-1`
+	},
+	{
+		authorId: 'minimax',
+		contextWindowTokens: 196608,
+		maxOutputTokens: 196608,
+		modelId: 'minimax-m2.1',
+		modelReasoning: 'required',
+		retirementDate: '2027-03-30',
+		upstream: 'minimax.minimax-m2.1',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.3 1.2 us-east-1 us-east-2 us-west-2
+			0.36 1.44 ap-northeast-1
+			0.36 1.44 ap-south-1
+			0.31 1.24 ap-southeast-2
+			0.36 1.44 ap-southeast-3
+			0.36 1.44 eu-central-1 eu-north-1 eu-south-1 eu-west-1
+			0.47 1.86 eu-west-2
+			0.36 1.44 sa-east-1`
+	},
+	{
+		...switched,
+		authorId: 'nvidia',
+		contextWindowTokens: 131072,
+		inputModalities: ['text', 'image', 'video'],
+		maxOutputTokens: 131072,
+		modelId: 'nemotron-nano-12b-v2-vl',
+		retirementDate: '2027-03-30',
+		upstream: 'nvidia.nemotron-nano-12b-v2',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.2 0.6 us-east-1 us-east-2 us-west-2
+			0.24 0.73 ap-northeast-1
+			0.24 0.71 ap-south-1
+			0.206 0.618 ap-southeast-2
+			0.23 0.7 eu-south-1 eu-west-1
+			0.31 0.93 eu-west-2
+			0.24 0.73 sa-east-1`,
+		mantle: `
+			0.24 0.72 ap-southeast-3
+			0.24 0.72 eu-central-1
+			0.24 0.72 eu-north-1`
+	},
+	{
+		...switched,
+		authorId: 'nvidia',
+		contextWindowTokens: 131072,
+		maxOutputTokens: 131072,
+		modelId: 'nemotron-nano-9b-v2',
+		retirementDate: '2027-03-30',
+		upstream: 'nvidia.nemotron-nano-9b-v2',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.06 0.23 us-east-1 us-east-2 us-west-2
+			0.07 0.28 ap-northeast-1
+			0.07 0.27 ap-south-1
+			0.0618 0.2369 ap-southeast-2
+			0.07 0.27 eu-south-1 eu-west-1
+			0.09 0.36 eu-west-2
+			0.07 0.28 sa-east-1`,
+		mantle: `
+			0.072 0.276 ap-southeast-3
+			0.072 0.276 eu-central-1
+			0.072 0.276 eu-north-1`
+	},
+	{
+		authorId: 'alibaba',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-coder-30b-a3b-instruct',
+		retirementDate: '2027-03-30',
+		upstream: 'qwen.qwen3-coder-30b-a3b-v1:0',
+		withoutSampling: ['logitBias'],
+		runtime: `
+			0.15 0.6 us-east-1 us-east-2 us-west-2
+			0.18 0.73 ap-northeast-1
+			0.18 0.71 ap-south-1
+			0.1545 0.618 ap-southeast-2
+			0.16 0.62 ap-southeast-3
+			0.2 0.79 eu-central-1 eu-south-1
+			0.15 0.6 eu-north-1
+			0.18 0.7 eu-west-1
+			0.23 0.93 eu-west-2
+			0.18 0.73 sa-east-1`
+	},
+	{
+		authorId: 'alibaba',
+		contextWindowTokens: 262144,
+		maxOutputTokens: 262144,
+		modelId: 'qwen3-coder-480b-a35b-instruct',
+		retirementDate: '2027-03-30',
+		upstream: 'qwen.qwen3-coder-480b-a35b-v1:0',
+		withoutSampling: ['logitBias'],
+		mantleModel: 'qwen.qwen3-coder-480b-a35b-instruct',
+		runtime: `
+			0.45 1.8 us-east-2 us-west-2
+			0.54 2.18 ap-northeast-1
+			0.53 2.12 ap-south-1
+			0.47 1.87 ap-southeast-3
+			0.45 1.8 eu-north-1
+			0.7 2.79 eu-west-2`,
+		mantle: `
+			0.45 1.8 us-east-1
+			0.54 2.16 sa-east-1`
 	}
 ] as const) {
 	const {
-		elsewhere,
 		mantle,
 		mantleModel = expected.upstream,
-		regions,
+		runtime,
 		upstream,
 		...facts
 	} = {
-		elsewhere: [] as readonly (readonly [string, string, string])[],
-		mantle: [] as readonly (readonly [string, string, string])[],
+		mantle: undefined,
 		mantleModel: undefined,
-		regions: usRegions as readonly string[],
 		...expected
 	};
-	// A deployment names the geography of its Regions, or the one Region where it runs.
-	const inRegion = (
-		place: string,
-		regions: readonly string[],
-		pricing: ReturnType<typeof tokens>
-	) => ({
+	const inRegion = ({ place, pricing, regions }: ReturnType<typeof offersOf>[number]) => ({
 		capabilities: inRegionCapabilities,
 		dataHandling: {
 			...providerHandling,
@@ -1078,41 +1453,37 @@ for (const expected of [
 		inputModalities: ['text'],
 		outputModalities: ['text'],
 		retirementDate: null,
-		routeIds: ['aws-bedrock-chat-completions'],
+		routeIds: ['aws-bedrock-runtime-chat-completions'],
+		...('retirementDate' in facts && legacy),
 		...facts,
 		pricing,
 		upstream: { inferenceGeo: place, model: upstream, regions, serviceTier: 'standard' }
 	});
-	const record = inRegion(regions.length > 1 ? 'us' : regions[0]!, regions, expected.pricing);
-	deployments.push(
-		record,
-		...elsewhere.map(([place, input, output]) =>
-			inRegion(place, place === 'eu' ? euRegions : [place], tokens(input, output))
-		)
-	);
+	const served = offersOf(runtime).map(inRegion);
+	deployments.push(...served);
 	// The Regions that run the model only at the second endpoint, some of them by another ID, whose
 	// model card names no structured outputs.
-	for (const [regions, input, output] of mantle) {
-		const list = regions.split(' ');
-		const place = list.length > 1 ? regions.slice(0, 2) : regions;
-		const served = inRegion(place, list, tokens(input, output));
+	for (const offer of mantle ? offersOf(mantle) : []) {
+		const record = inRegion(offer);
 		deployments.push({
-			...served,
-			capabilities: { ...served.capabilities, structuredOutputs: false },
+			...record,
+			capabilities: { ...record.capabilities, structuredOutputs: false },
 			routeIds: ['aws-bedrock-mantle-chat-completions'],
-			upstream: { ...served.upstream, model: mantleModel }
+			upstream: { ...record.upstream, model: mantleModel }
 		});
 	}
 	// GovCloud's profile of the model, at 20 percent over the US price, which Stogas does not serve.
-	if (govCloudInRegion.has(expected.modelId))
+	if (govCloudInRegion.has(expected.modelId)) {
+		const [us] = served;
 		deployments.push({
-			...record,
-			dataHandling: { ...record.dataHandling, certifications: govCloudCertifications },
+			...us!,
+			dataHandling: { ...us!.dataHandling, certifications: govCloudCertifications },
 			id: `aws-${expected.modelId}-us-gov`,
-			pricing: fifthMore(expected.pricing),
+			pricing: fifthMore(us!.pricing),
 			stogasByok: false,
 			upstream: { inferenceGeo: 'us-gov', model: `us-gov.${upstream}`, serviceTier: 'standard' }
 		});
+	}
 }
 // The models that Bedrock's second endpoint serves on the Responses API. Gemma 4 runs nowhere else
 // in Bedrock, calls one tool in a turn and answers without reasoning when a request sets no effort.
@@ -1220,6 +1591,277 @@ for (const { model, places, ...facts } of [
 		});
 	}
 
+// OpenAI's GPT models, on the Responses API of both endpoints: at the first one through inference
+// profiles, and at the second in single Regions.
+const gptCapabilities = {
+	...capabilities,
+	customTools: true,
+	implicitPromptCaching: true,
+	toolResultDocuments: false
+};
+type GPT = {
+	modelId: string;
+	/** The model's own ID at Bedrock. */
+	upstream: string;
+	/** The prices of input, cached input and output, which are OpenAI's own. */
+	prices: [input: string, cached: string, output: string];
+	/** The geographies of its profiles, and the Regions of the second endpoint. */
+	profiles: string[];
+	regions: string[];
+	reasoning?: 'required';
+	/** Where the model runs at the Ultrafast tier too. */
+	ultrafast?: string[];
+	/** The model needs the aws_review data retention mode, under which AWS keeps every request. */
+	reviewed?: true;
+	facts?: Partial<ProviderDeploymentContract>;
+};
+const wholeWindow = { contextWindowTokens: 1050000, maxInputTokens: 922000 };
+// AWS approves an account for OpenAI's Daybreak models, which are a preview outside the scope of
+// its audits. GovCloud's authorizations name GPT-5.6 Cyber.
+const daybreak = (...requiredAccountOptions: string[]) => ({
+	dataHandling: { ...providerHandling, certifications: [] },
+	notes:
+		"AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.",
+	requiredAccountOptions
+});
+const gpt: GPT[] = [
+	{
+		modelId: 'gpt-5.4-2026-03-05',
+		upstream: 'openai.gpt-5.4',
+		prices: ['2.5', '0.25', '15'],
+		profiles: ['us', 'us-gov'],
+		regions: ['us-east-1', 'us-east-2', 'us-gov-west-1', 'us-west-2'],
+		facts: { modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'] }
+	},
+	{
+		modelId: 'gpt-5.5-2026-04-23',
+		upstream: 'openai.gpt-5.5',
+		prices: ['5', '0.5', '30'],
+		profiles: ['us'],
+		regions: ['us-east-1', 'us-east-2'],
+		facts: { modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'] }
+	},
+	{
+		modelId: 'gpt-5.6-luna',
+		upstream: 'openai.gpt-5.6-luna',
+		prices: ['0.2', '0.02', '1.2'],
+		profiles: ['global', 'in', 'us', 'us-gov'],
+		regions: ['us-east-1', 'us-east-2', 'us-gov-east-1', 'us-gov-west-1', 'us-west-2']
+	},
+	{
+		modelId: 'gpt-5.6-sol',
+		upstream: 'openai.gpt-5.6-sol',
+		prices: ['5', '0.5', '30'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1', 'us-east-2']
+	},
+	{
+		modelId: 'gpt-5.6-terra',
+		upstream: 'openai.gpt-5.6-terra',
+		prices: ['2', '0.2', '12'],
+		profiles: ['global', 'in', 'us', 'us-gov'],
+		regions: ['us-east-1', 'us-east-2', 'us-gov-east-1', 'us-gov-west-1', 'us-west-2']
+	},
+	{
+		modelId: 'gpt-6-astra',
+		upstream: 'openai.gpt-6-astra',
+		prices: ['10', '1', '50'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1', 'us-west-2'],
+		reasoning: 'required',
+		ultrafast: ['global', 'us', 'us-east-1']
+	},
+	{
+		modelId: 'gpt-6-luna',
+		upstream: 'openai.gpt-6-luna',
+		prices: ['0.1', '0.01', '0.5'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1']
+	},
+	{
+		modelId: 'gpt-6-sol',
+		upstream: 'openai.gpt-6-sol',
+		prices: ['2', '0.2', '10'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1']
+	},
+	{
+		modelId: 'gpt-6.1-sol',
+		upstream: 'openai.gpt-6.1-sol',
+		prices: ['2', '0.1', '10'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reasoning: 'required',
+		ultrafast: ['global', 'us', 'us-east-1']
+	},
+	{
+		modelId: 'gpt-6.1-terra',
+		upstream: 'openai.gpt-6.1-terra',
+		prices: ['1', '0.05', '5'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1']
+	},
+	{
+		modelId: 'gpt-6.2-astra',
+		upstream: 'openai.gpt-6.2-astra',
+		prices: ['8', '0.4', '40'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reasoning: 'required',
+		ultrafast: ['global', 'us', 'us-east-1']
+	},
+	{
+		modelId: 'gpt-6.2-sol',
+		upstream: 'openai.gpt-6.2-sol',
+		prices: ['2', '0.1', '10'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reasoning: 'required'
+	},
+	{
+		modelId: 'gpt-6.3-astra',
+		upstream: 'openai.gpt-6.3-astra',
+		prices: ['8', '0.4', '40'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reasoning: 'required',
+		// Bedrock takes no audio for the model, which reads it on OpenAI's own API.
+		facts: { inputModalities: ['text', 'image', 'audio'] }
+	},
+	{
+		modelId: 'gpt-5.6-cyber',
+		upstream: 'openai.gpt-5.6-cyber',
+		prices: ['12.5', '1.25', '75'],
+		profiles: ['global', 'us', 'us-gov'],
+		regions: ['us-east-2', 'us-gov-east-1'],
+		facts: { ...daybreak('daybreak-red'), contextWindowTokens: 400000, maxInputTokens: 272000 }
+	},
+	{
+		modelId: 'gpt-6-cyber',
+		upstream: 'openai.gpt-6-cyber',
+		prices: ['20', '2', '100'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reviewed: true,
+		// Its card names no images, which the model reads on OpenAI's own API.
+		facts: {
+			...daybreak('gpt-6-cyber-access'),
+			capabilities: { ...gptCapabilities, toolResultImages: false },
+			withoutInputModalities: ['image']
+		}
+	},
+	{
+		modelId: 'gpt-6.2-cyber',
+		upstream: 'openai.gpt-6.2-cyber',
+		prices: ['40', '2', '200'],
+		profiles: ['global', 'us'],
+		regions: ['us-east-1'],
+		reasoning: 'required',
+		reviewed: true,
+		facts: {
+			...daybreak('gpt-6.2-cyber-access'),
+			capabilities: { ...gptCapabilities, toolResultImages: false },
+			inputModalities: ['text']
+		}
+	},
+	...(
+		[
+			['5.6-sol', ['5', '0.5', '30'], 'us-east-2'],
+			['6-luna', ['0.1', '0.01', '0.5'], 'us-east-1'],
+			['6-sol', ['2', '0.2', '10'], 'us-east-1']
+		] as const
+	).map(([name, prices, region]): GPT => ({
+		modelId: `gpt-daybreak-blue-${name}`,
+		upstream: `openai.gpt-daybreak-blue-${name}`,
+		prices: [...prices],
+		profiles: ['global', 'us'],
+		regions: [region],
+		facts: daybreak('daybreak-blue', 'daybreak-red')
+	}))
+];
+/**
+ * What AWS charges for a GPT model at a place: OpenAI's price through the global profile, 10
+ * percent more in one geography or Region, and 35 percent more in GovCloud. A cache write costs
+ * 1.25 times the input, a prompt over 272,000 tokens twice the input and 1.5 times the output, and
+ * Ultrafast six times as much as Standard.
+ */
+function gptPrices(
+	prices: GPT['prices'],
+	place: string,
+	{ cacheWrites, longPrompts, scale }: { cacheWrites: boolean; longPrompts: boolean; scale: number }
+) {
+	const factor = scale * (place === 'global' ? 1 : place.startsWith('us-gov') ? 1.35 : 1.1);
+	const [input, cached, output] = prices.map(Number) as [number, number, number];
+	const rate = (usd: number) => String(Number((usd * factor).toFixed(6)));
+	const meter = (usd: number, long = 2) => ({
+		per_mill_tokens: rate(usd),
+		...(longPrompts && { per_mill_context_gt_272k: rate(usd * long) })
+	});
+	return {
+		input_tokens: meter(input),
+		cached_input_tokens: meter(cached),
+		...(cacheWrites && { cache_write_input_tokens: meter(input * 1.25) }),
+		output_tokens: meter(output, 1.5)
+	};
+}
+for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...rest } of gpt)
+	for (const [place, serviceTier] of [
+		...[...profiles, ...regions].map((place) => [place, 'standard'] as const),
+		...ultrafast.map((place) => [place, 'ultrafast'] as const)
+	]) {
+		const profile = profiles.includes(place);
+		const government = place.startsWith('us-gov');
+		const geography = place.split('-')[0]!;
+		// AWS states no price for a prompt over 272,000 tokens to GPT-5.4 in GovCloud. It writes no
+		// price for the cache of the two models before GPT-5.6, which cache by themselves alone.
+		const early = /^gpt-5\.[45]-/.test(modelId);
+		const shortened = government && early;
+		const facts = rest.facts ?? {};
+		const window = { ...wholeWindow, ...(shortened && { maxInputTokens: 272000 }), ...facts };
+		deployments.push({
+			authorId: 'openai',
+			capabilities: { ...gptCapabilities, explicitPromptCaching: !early },
+			hosting: 'amazon',
+			inputModalities: ['text', 'image'],
+			maxOutputTokens: 128000,
+			modelReasoning: rest.reasoning ?? 'optional',
+			modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+			outputModalities: ['text'],
+			retirementDate: null,
+			...window,
+			dataHandling: {
+				...(facts.dataHandling ?? providerHandling),
+				...(government && { certifications: govCloudCertifications }),
+				isolatedPromptCache: false,
+				processingLocation: !profile
+					? `aws-${place}`
+					: ({ global: 'world', in: 'IN' }[place] ?? 'US'),
+				retentionDays: rest.reviewed ? 30 : 0,
+				// AWS keeps what its classifiers flag where it runs the request.
+				storageLocation: { global: 'world', in: 'IN' }[geography] ?? 'US'
+			},
+			id: ['aws', modelId, serviceTier === 'standard' ? '' : serviceTier, place]
+				.filter((part) => part && part !== 'global')
+				.join('-'),
+			modelId,
+			pricing: gptPrices(prices, place, {
+				cacheWrites: !early,
+				longPrompts: window.maxInputTokens > 272000,
+				scale: serviceTier === 'standard' ? 1 : 6
+			}),
+			routeIds: [
+				profile ? 'aws-bedrock-runtime-openai-responses' : 'aws-bedrock-mantle-openai-responses'
+			],
+			...(government && { stogasByok: false as const }),
+			upstream: {
+				inferenceGeo: place,
+				model: profile ? `${place}.${upstream}` : upstream,
+				...(!profile && { regions: [place] }),
+				serviceTier
+			}
+		});
+	}
+
 const bedrockMessages: ProviderRouteContract = {
 	documentFormats: formats,
 	inputLimits: {
@@ -1228,7 +1870,7 @@ const bedrockMessages: ProviderRouteContract = {
 		documents: { pages: 600 }
 	},
 	dataHandling: kept,
-	id: 'aws-bedrock-messages',
+	id: 'aws-bedrock-runtime-messages',
 	inputModalities: ['text', 'image'],
 	interface: 'messages',
 	acceptedInterfaces: ['chat_completions', 'responses', 'messages']
@@ -1237,12 +1879,30 @@ const bedrockResponses: ProviderRouteContract = {
 	capabilities: responsesCapabilities,
 	dataHandling: chatHandling,
 	documentFormats: { extensions: [], mediaTypes: [] },
-	id: 'aws-bedrock-responses',
+	id: 'aws-bedrock-runtime-responses',
 	inputModalities: ['text', 'image'],
 	interface: 'responses',
 	acceptedInterfaces: ['chat_completions', 'responses'],
 	sampling: ['temperature', 'topP']
 };
+// Bedrock keeps nothing of a request to OpenAI's models but what its classifiers flag.
+const bedrockOpenAIResponses: ProviderRouteContract = {
+	capabilities: gptCapabilities,
+	dataHandling: { isolatedPromptCache: false, retentionDays: 0 },
+	documentFormats: { extensions: ['.pdf'], mediaTypes: ['application/pdf'] },
+	id: 'aws-bedrock-runtime-openai-responses',
+	inputModalities: ['text', 'image'],
+	interface: 'responses',
+	acceptedInterfaces: ['chat_completions', 'responses'],
+	sampling: ['temperature', 'topP', 'frequencyPenalty', 'presencePenalty']
+};
+// OpenAI or the US government decides whether an account may use OpenAI's models for security work.
+const openaiApprovals = [
+	['daybreak-blue', 'Daybreak Blue'],
+	['daybreak-red', 'Daybreak Red'],
+	['gpt-6-cyber-access', 'GPT-6 Cyber access'],
+	['gpt-6.2-cyber-access', 'GPT-6.2 Cyber access']
+] as const;
 
 describe('AWS onboarding contract', () => {
 	test('pins every route and deployment', () => {
@@ -1300,7 +1960,7 @@ describe('AWS onboarding contract', () => {
 						group: null,
 						id: 'bedrock-zero-data-retention',
 						name: 'Bedrock data retention mode none',
-						routes: ['aws-bedrock-messages']
+						routes: ['aws-bedrock-runtime-messages']
 					},
 					// It opens Claude Opus 5.6 in GovCloud for batch jobs too, whose files stay in the
 					// customer's buckets whatever the mode.
@@ -1320,21 +1980,39 @@ describe('AWS onboarding contract', () => {
 						name: 'Business associate agreement',
 						routes: [
 							'aws-bedrock-batch-messages',
-							'aws-bedrock-chat-completions',
 							'aws-bedrock-mantle-chat-completions',
 							'aws-bedrock-mantle-messages',
+							'aws-bedrock-mantle-openai-responses',
 							'aws-bedrock-mantle-responses',
-							'aws-bedrock-messages',
-							'aws-bedrock-responses'
+							'aws-bedrock-runtime-chat-completions',
+							'aws-bedrock-runtime-messages',
+							'aws-bedrock-runtime-openai-responses',
+							'aws-bedrock-runtime-responses'
 						]
 					},
+					{
+						dataHandling: kept,
+						grants: [],
+						group: null,
+						id: 'openai-zero-data-retention',
+						name: 'OpenAI zero data retention',
+						routes: ['aws-bedrock-mantle-openai-responses', 'aws-bedrock-runtime-openai-responses']
+					},
+					...openaiApprovals.map(([id, name]) => ({
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id,
+						name,
+						routes: ['aws-bedrock-mantle-openai-responses', 'aws-bedrock-runtime-openai-responses']
+					})),
 					{
 						dataHandling: {},
 						grants: [],
 						group: null,
 						id: 'cyber-verification-program',
 						name: 'Anthropic Cyber Verification Program',
-						routes: ['aws-bedrock-mantle-messages', 'aws-bedrock-messages']
+						routes: ['aws-bedrock-mantle-messages', 'aws-bedrock-runtime-messages']
 					},
 					{
 						dataHandling: {},
@@ -1343,7 +2021,7 @@ describe('AWS onboarding contract', () => {
 						id: 'glm-5.3-access',
 						name: 'GLM 5.3 access',
 						retirementDate: '2027-01-30',
-						routes: ['aws-bedrock-chat-completions']
+						routes: ['aws-bedrock-runtime-chat-completions']
 					},
 					{
 						dataHandling: {},
@@ -1351,7 +2029,17 @@ describe('AWS onboarding contract', () => {
 						group: null,
 						id: 'glm-5.4-access',
 						name: 'GLM 5.4 access',
-						routes: ['aws-bedrock-chat-completions']
+						routes: ['aws-bedrock-runtime-chat-completions']
+					},
+					// It ends with the last model whose end AWS has announced.
+					{
+						dataHandling: {},
+						grants: [],
+						group: null,
+						id: 'legacy-model-access',
+						name: 'Legacy model access',
+						retirementDate: '2027-04-25',
+						routes: ['aws-bedrock-mantle-chat-completions', 'aws-bedrock-runtime-chat-completions']
 					}
 				],
 				aliases: [],
@@ -1385,6 +2073,12 @@ describe('AWS onboarding contract', () => {
 				},
 				bedrockResponses,
 				{ ...bedrockResponses, id: 'aws-bedrock-mantle-responses', postQuantumTls: true },
+				bedrockOpenAIResponses,
+				{
+					...bedrockOpenAIResponses,
+					id: 'aws-bedrock-mantle-openai-responses',
+					postQuantumTls: true
+				},
 				{
 					capabilities: chatCapabilities,
 					dataHandling: chatHandling,
@@ -1401,7 +2095,7 @@ describe('AWS onboarding contract', () => {
 							'text/plain'
 						]
 					},
-					id: 'aws-bedrock-chat-completions',
+					id: 'aws-bedrock-runtime-chat-completions',
 					inputModalities: ['text', 'image'],
 					interface: 'chat_completions',
 					acceptedInterfaces: ['chat_completions', 'responses'],

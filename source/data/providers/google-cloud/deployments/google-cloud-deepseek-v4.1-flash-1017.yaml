@@ -1,12 +1,10 @@
-# Google runs DeepSeek V4.1 Flash as a preview at the global endpoint only. Its model page names
-# only the undated ID deepseek-v4.1-flash-maas, and its SKUs name version 1017, which the dated ID
-# calls, so that a later version behind the undated ID cannot serve this model.
+# Google runs this release as a preview at the global endpoint only, with an ID, a page and SKUs of
+# its own beside those of the September release.
 # Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service DeepSeek V4.1-1017 Input
-# Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-11-22:
+# Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-12-24:
 # https://cloud.google.com/skus
-# Launch stage, modalities and features reviewed 2026-11-22:
-# https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
-# and https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash
+# Launch stage, modalities and features reviewed 2026-12-24:
+# https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash-1017
 deployments:
   modelId: deepseek-v4.1-flash-1017
   routeIds: [google-cloud-agent-platform-chat-completions]

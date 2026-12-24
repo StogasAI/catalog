@@ -7,7 +7,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-2.html
 deployments:
   modelId: deepseek-v3.2
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: deepseek.v3.2
     inferenceGeo: us

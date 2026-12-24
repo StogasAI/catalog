@@ -1,0 +1,39 @@
+# Bedrock's inference profile of the AWS GovCloud (US) Regions, a separate AWS partition with its
+# own accounts and hosts, at 35 percent over the global profile. From either GovCloud Region it runs
+# only in the two of them.
+# Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 (AmazonBedrockFoundationModels,
+# "[AWS GovCloud (US)] OpenAI GPT-5.6 Luna"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+# Profile ID, limits and features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-luna.html
+# AWS's table of Bedrock models puts "GPT 5.6 (Terra and Luna)" in its FedRAMP High authorization
+# and its DoD Impact Level 4 and 5 authorizations of the AWS GovCloud (US) Regions. Its other audits
+# name the service without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+# OpenAI ZDR does not reach GovCloud. Reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
+deployments:
+  modelId: gpt-5.6-luna
+  routeIds: [aws-bedrock-runtime-openai-responses]
+  upstream:
+    model: us-gov.openai.gpt-5.6-luna
+    inferenceGeo: us-gov
+  stogasByok: false
+  dataHandling:
+    storageLocation: US
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  accountOptions:
+    openai-zero-data-retention: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.27'
+      per_mill_context_gt_272k: '0.54'
+    cached_input_tokens:
+      per_mill_tokens: '0.027'
+      per_mill_context_gt_272k: '0.054'
+    cache_write_input_tokens:
+      per_mill_tokens: '0.3375'
+      per_mill_context_gt_272k: '0.675'
+    output_tokens:
+      per_mill_tokens: '1.62'
+      per_mill_context_gt_272k: '2.43'

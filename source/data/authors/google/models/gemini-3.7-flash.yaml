@@ -1,0 +1,29 @@
+models:
+  authorId: google
+  name: Gemini 3.7 Flash
+  groupIds: [gemini-3-flash]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 65536
+  inputModalities: [text, image, audio, video]
+  outputModalities: [text]
+  # The model takes no level minimal, and thinking cannot be turned off. Reviewed 2026-12-24:
+  # https://docs.cloud.google.com/gemini/platform/models/gemini/3-7-flash
+  reasoning: required
+  reasoningEfforts: [low, medium, high]
+  reasoningDefault: medium
+  openWeights: false
+  # From Gemini 3.6 Flash on, Google ignores custom temperature, top_p and top_k and refuses
+  # penalties. Reviewed 2026-12-24:
+  # https://docs.cloud.google.com/gemini/platform/models/gemini/3-6-flash
+  sampling:
+    temperature: false
+    topP: false
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+  # The model caches implicitly only. Reviewed 2026-12-24:
+  # https://docs.cloud.google.com/gemini/platform/models/capabilities/context-caching
+  promptCacheMinimumTokens: 6144
+  # Reviewed 2026-12-24: https://aistudio.google.com/docs/changelog
+  releaseDate: 2026-08-13
+  succeeds: gemini-3.6-flash

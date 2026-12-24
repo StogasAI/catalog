@@ -1,0 +1,42 @@
+# Bedrock keeps a request for Daybreak Blue: GPT-5.6 Sol in US East (Ohio) at its second endpoint,
+# bedrock-mantle. From there bedrock-runtime runs the model through inference profiles alone. It
+# costs what the US inference profile does.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "OpenAI GPT-Daybreak-5.6-Sol"),
+# reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# The model card still shows the lower prices of a promotion that AWS announced for GPT-5.6 Sol
+# through November 21, 2026, reviewed 2026-12-23:
+# https://aws.amazon.com/about-aws/whats-new/2026/08/bedrock-openai-gpt-56-sol-reduced-pricing/
+# Region, limits and features from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-daybreak-blue-56-sol.html
+# Only an account that OpenAI approved for Daybreak Blue or Daybreak Red sees the model. Reviewed
+# 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html
+# Daybreak on Bedrock is a preview, and AWS's audits and its business associate agreement cover only
+# what is generally available. Reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/
+# No account of ours has access, so no request of ours has reached the model here.
+deployments:
+  modelId: gpt-daybreak-blue-5.6-sol
+  routeIds: [aws-bedrock-mantle-openai-responses]
+  upstream:
+    model: openai.gpt-daybreak-blue-5.6-sol
+    inferenceGeo: us-east-2
+    regions: [us-east-2]
+  requiredAccountOptions: [daybreak-blue, daybreak-red]
+  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
+  dataHandling:
+    storageLocation: US
+    certifications: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '5.5'
+      per_mill_context_gt_272k: '11'
+    cached_input_tokens:
+      per_mill_tokens: '0.55'
+      per_mill_context_gt_272k: '1.1'
+    cache_write_input_tokens:
+      per_mill_tokens: '6.875'
+      per_mill_context_gt_272k: '13.75'
+    output_tokens:
+      per_mill_tokens: '33'
+      per_mill_context_gt_272k: '49.5'

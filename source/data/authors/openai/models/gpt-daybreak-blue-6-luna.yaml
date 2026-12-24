@@ -1,0 +1,24 @@
+# GPT-6 Luna with fewer refusals for approved teams that do defensive security work, which Amazon
+# Bedrock lists as a model of its own. OpenAI's own API runs it as GPT-6 Luna with a request field,
+# so every other fact is that of GPT-6 Luna. AWS launched it on December 1, 2026. Reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-daybreak-blue-6-luna.html
+# and https://developers.openai.com/api/docs/guides/daybreak
+models:
+  authorId: openai
+  name: 'Daybreak Blue: GPT-6 Luna'
+  groupIds: [gpt-6]
+  contextWindowTokens: 1050000
+  maxInputTokens: 922000
+  maxOutputTokens: 128000
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: optional
+  reasoningEfforts: [low, medium, high, xhigh, max]
+  reasoningDefault: medium
+  openWeights: false
+  promptCacheMinimumTokens: 1024
+  releaseDate: 2026-12-01
+  knowledgeCutoff: 2026-05-18
+  notes: GPT-6 Luna with fewer refusals for approved teams that do defensive security work.

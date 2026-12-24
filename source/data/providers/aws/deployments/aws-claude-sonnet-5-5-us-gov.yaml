@@ -13,7 +13,7 @@
 # https://aws.amazon.com/compliance/services-in-scope/DoD/
 deployments:
   modelId: claude-sonnet-5-5
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: us-gov.anthropic.claude-sonnet-5-5
     inferenceGeo: us-gov

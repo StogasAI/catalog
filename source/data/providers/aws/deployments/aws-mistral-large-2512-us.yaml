@@ -7,7 +7,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-mistral-large-3.html
 deployments:
   modelId: mistral-large-2512
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: mistral.mistral-large-3-675b-instruct
     inferenceGeo: us

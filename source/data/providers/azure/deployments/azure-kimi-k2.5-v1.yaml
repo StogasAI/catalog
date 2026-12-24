@@ -1,0 +1,29 @@
+deployments:
+  modelId: kimi-k2.5
+  routeIds: [azure-chat-completions]
+  upstream:
+    model: Kimi-K2.5
+    modelFormat: MoonshotAI
+    modelVersion: '1'
+    deploymentType: global_standard
+  # ARM lists the model as a preview.
+  preview: true
+  # Microsoft documents only Chat Completions for this model, through which the gateway serves
+  # Responses requests too.
+  retirementDate: 2027-01-26
+  capabilities:
+    explicitPromptCaching: false
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # azure/preview-models-tool-choice).
+    toolChoiceNone: false
+  # No request has shown that this model reads a file on Azure.
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.6'
+    cached_input_tokens:
+      per_mill_tokens: '0.1'
+    output_tokens:
+      per_mill_tokens: '3'

@@ -1,0 +1,27 @@
+# Bedrock keeps a request for Claude Opus 5.5 in Asia Pacific (Melbourne) at its second endpoint,
+# bedrock-mantle. From there bedrock-runtime runs the model through inference profiles alone. It
+# costs what a geography does, 10 percent over the global profile.
+# Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Region, Messages API support and limits from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html
+# An account must turn Asia Pacific (Melbourne) on before it can use it.
+# AWS refuses every model call of our account, so no request of ours has reached the endpoint.
+deployments:
+  modelId: claude-opus-5-5
+  routeIds: [aws-bedrock-mantle-messages]
+  upstream:
+    model: anthropic.claude-opus-5-5
+    inferenceGeo: ap-southeast-4
+    regions: [ap-southeast-4]
+  pricing:
+    input_tokens:
+      per_mill_tokens: '4.4'
+    cached_input_tokens:
+      per_mill_tokens: '0.22'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '5.5'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '8.8'
+    output_tokens:
+      per_mill_tokens: '22'

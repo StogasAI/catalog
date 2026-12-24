@@ -1,0 +1,19 @@
+# Google's model card states 128K tokens of input, an output of up to 128K tokens less the input,
+# text and image input and knowledge up to August 2024. The model has no reasoning mode. Google
+# released it on March 12, 2025. Reviewed 2026-12-23:
+# https://ai.google.dev/gemma/docs/core/model_card_3 and
+# https://huggingface.co/google/gemma-3-4b-it
+models:
+  authorId: google
+  name: Gemma 3 4B
+  aliases: [gemma-3-4b-it]
+  groupIds: [gemma-3]
+  contextWindowTokens: 131072
+  maxOutputTokens: 131072
+  inputModalities: [text, image]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/google/gemma-3-4b-it
+  releaseDate: 2025-03-12
+  knowledgeCutoff: 2024-08-01

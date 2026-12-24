@@ -308,6 +308,7 @@ const gemini: {
 	frontier?: true;
 	// The multi-regions that run the model, where Google names fewer than both.
 	multiRegions?: ('eu' | 'us')[];
+	retirementDate?: string;
 	withoutHostedTools?: string[];
 }[] = [
 	{
@@ -372,18 +373,35 @@ const gemini: {
 		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
 	},
-	{
-		model: 'gemini-3.8-flash',
-		efforts: ['low', 'medium', 'high'],
+	// Three versions of Gemini Flash at the same prices, of which the earlier two end together.
+	...[
+		{
+			model: 'gemini-3.6-flash',
+			efforts: ['minimal', 'low', 'medium', 'high'],
+			retirementDate: '2027-01-28',
+			withoutSampling: gemini4Sampling
+		},
+		{
+			model: 'gemini-3.7-flash',
+			efforts: ['low', 'medium', 'high'],
+			retirementDate: '2027-01-28',
+			withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
+		},
+		{
+			model: 'gemini-3.8-flash',
+			efforts: ['low', 'medium', 'high'],
+			withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
+		}
+	].map((facts) => ({
+		...facts,
 		global: geminiPrices('1.5', '0.15', '7.5'),
 		regional: geminiPrices('1.65', '0.165', '8.25'),
 		priority: {
 			global: geminiPrices('2.7', '0.27', '13.5'),
 			regional: geminiPrices('2.97', '0.297', '14.85')
 		},
-		flex: geminiPrices('0.75', '0.075', '3.75'),
-		withoutSampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty']
-	},
+		flex: geminiPrices('0.75', '0.075', '3.75')
+	})),
 	{
 		model: 'gemini-3.5-flash',
 		efforts: ['minimal', 'low', 'medium', 'high'],
@@ -511,6 +529,7 @@ for (const {
 	flex,
 	frontier,
 	multiRegions = ['eu', 'us'],
+	retirementDate = null,
 	...facts
 } of gemini) {
 	const tiers = [
@@ -545,7 +564,7 @@ for (const {
 				modelReasoningEfforts: efforts,
 				outputModalities: ['text'],
 				pricing,
-				retirementDate: null,
+				retirementDate,
 				routeIds: ['google-cloud-agent-platform-generate-content'],
 				upstream: { inferenceGeo: geo, model, serviceTier: tier }
 			});
@@ -817,7 +836,8 @@ for (const facts of muse) {
 // United States multi-region endpoint, for the projects that OpenAI approved. Google charges
 // OpenAI's own prices at the global endpoint and 10 percent more at the multi-region one.
 const gptCapabilities = {
-	explicitPromptCaching: true,
+	// Google refused the marks in live requests of another gateway, although its page lists them.
+	explicitPromptCaching: false,
 	functionCalling: true,
 	implicitPromptCaching: true,
 	parallelFunctionCalling: true,

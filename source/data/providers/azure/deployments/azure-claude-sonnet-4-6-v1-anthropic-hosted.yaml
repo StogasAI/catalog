@@ -1,0 +1,23 @@
+deployments:
+  modelId: claude-sonnet-4-6
+  routeIds: [azure-anthropic-messages]
+  hosting: anthropic
+  upstream:
+    model: claude-sonnet-4-6
+    modelFormat: Anthropic
+    modelVersion: '1'
+    deploymentType: global_standard
+  retirementDate: 2027-02-10
+  dataHandling:
+    processingLocation: unknown
+  pricing:
+    input_tokens:
+      per_mill_tokens: '3'
+    cached_input_tokens:
+      per_mill_tokens: '0.3'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '3.75'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '6'
+    output_tokens:
+      per_mill_tokens: '15'

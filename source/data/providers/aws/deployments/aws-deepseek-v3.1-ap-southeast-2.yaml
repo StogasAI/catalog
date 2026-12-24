@@ -1,0 +1,31 @@
+# Bedrock runs DeepSeek V3.1 only in the Region of each request, here in Asia Pacific (Sydney).
+# The AWS Price List has no row for the model here, so the prices come from the Bedrock pricing
+# page, reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-1.html
+# The comments of aws-deepseek-v3.1-us state the sources of the other facts. AWS refuses every model
+# call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: deepseek-v3.1
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: deepseek.v3-v1:0
+    inferenceGeo: ap-southeast-2
+    regions: [ap-southeast-2]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.5974'
+    output_tokens:
+      per_mill_tokens: '1.7304'

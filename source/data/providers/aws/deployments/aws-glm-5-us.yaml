@@ -8,11 +8,12 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: glm-5
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: zai.glm-5
     inferenceGeo: us
     regions: [us-east-1, us-east-2, us-west-2]
+  requiredAccountOptions: [legacy-model-access]
   # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html
   retirementDate: 2027-04-25

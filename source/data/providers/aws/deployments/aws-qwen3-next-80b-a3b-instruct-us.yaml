@@ -8,7 +8,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: qwen3-next-80b-a3b-instruct
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: qwen.qwen3-next-80b-a3b
     inferenceGeo: us

@@ -10,7 +10,7 @@
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
 deployments:
   modelId: claude-mythos-5-2
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: us.anthropic.claude-mythos-5-2
     inferenceGeo: us

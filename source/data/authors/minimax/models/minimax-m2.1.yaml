@@ -1,0 +1,16 @@
+# MiniMax announced the model on December 23, 2025. The configuration has 196,608 positions, the
+# chat template has no reasoning switch, and no page states an output ceiling. Reviewed 2026-12-23:
+# https://www.minimax.io/news/minimax-m21 and https://huggingface.co/MiniMaxAI/MiniMax-M2.1
+models:
+  authorId: minimax
+  name: MiniMax M2.1
+  groupIds: [minimax]
+  contextWindowTokens: 196608
+  maxOutputTokens: 196608
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: required
+  openWeights: true
+  weightsUrl: https://huggingface.co/MiniMaxAI/MiniMax-M2.1
+  releaseDate: 2025-12-23
+  succeeds: minimax-m2

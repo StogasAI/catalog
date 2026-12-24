@@ -7,7 +7,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
 deployments:
   modelId: claude-sonnet-5-5
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: anthropic.claude-sonnet-5-5
     inferenceGeo: eu-west-2

@@ -1,0 +1,16 @@
+# Moonshot AI's model card of November 6, 2025 states a 256K context window and a model that always
+# thinks, and no output ceiling. Reviewed 2026-12-23:
+# https://huggingface.co/moonshotai/Kimi-K2-Thinking and
+# https://moonshotai.github.io/Kimi-K2/thinking.html
+models:
+  authorId: moonshot-ai
+  name: Kimi K2 Thinking
+  groupIds: [kimi-k2]
+  contextWindowTokens: 262144
+  maxOutputTokens: 262144
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: required
+  openWeights: true
+  weightsUrl: https://huggingface.co/moonshotai/Kimi-K2-Thinking
+  releaseDate: 2025-11-06

@@ -1,0 +1,28 @@
+deployments:
+  modelId: claude-haiku-4-5
+  routeIds: [azure-anthropic-messages]
+  hosting: anthropic
+  upstream:
+    model: claude-haiku-4-5
+    modelFormat: Anthropic
+    modelVersion: '20251001'
+    deploymentType: global_standard
+  retirementDate: 2027-02-22
+  dataHandling:
+    processingLocation: unknown
+  # Anthropic's list of models whose code can call tools leaves this model out, so the web tools run
+  # no code execution for it. Reviewed 2026-12-22:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+  hostedTools:
+    code_interpreter: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1'
+    cached_input_tokens:
+      per_mill_tokens: '0.1'
+    cache_write_5m_input_tokens:
+      per_mill_tokens: '1.25'
+    cache_write_1h_input_tokens:
+      per_mill_tokens: '2'
+    output_tokens:
+      per_mill_tokens: '5'

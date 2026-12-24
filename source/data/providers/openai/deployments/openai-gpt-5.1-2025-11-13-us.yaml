@@ -1,0 +1,22 @@
+# OpenAI's data residency endpoint for the United States (us.api.openai.com), which stores and runs
+# requests there. Reviewed 2026-12-24: https://developers.openai.com/api/docs/guides/data-residency
+deployments:
+  modelId: gpt-5.1-2025-11-13
+  routeIds: [openai-chat-completions, openai-responses]
+  upstream:
+    model: gpt-5.1-2025-11-13
+    inferenceGeo: us
+  stogasByok: false
+  # Reviewed 2026-12-24: https://developers.openai.com/api/docs/deprecations
+  retirementDate: 2027-04-01
+  # OpenAI's model page does not list the hosted shell among the model's tools. Reviewed
+  # 2026-12-24: https://developers.openai.com/api/docs/models/gpt-5.1
+  hostedTools:
+    shell: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.25'
+    cached_input_tokens:
+      per_mill_tokens: '0.125'
+    output_tokens:
+      per_mill_tokens: '10'

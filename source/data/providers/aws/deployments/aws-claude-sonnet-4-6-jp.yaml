@@ -8,7 +8,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-4-6.html
 deployments:
   modelId: claude-sonnet-4-6
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: jp.anthropic.claude-sonnet-4-6
     inferenceGeo: jp

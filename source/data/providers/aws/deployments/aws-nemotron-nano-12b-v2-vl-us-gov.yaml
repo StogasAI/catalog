@@ -1,0 +1,41 @@
+# Bedrock's inference profile of the AWS GovCloud (US) Regions, a separate AWS partition with its
+# own accounts and hosts, at 20 percent over the price of each commercial US Region. From either
+# GovCloud Region it runs only in the two of them.
+# Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 (AmazonBedrock,
+# Nemotron-Nano-12B-V2-VL-BF16-input-tokens and Nemotron-Nano-12B-V2-VL-BF16-output-tokens),
+# reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
+# Profile ID, Regions, limits and Chat Completions support from its model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nvidia-nemotron-nano-12b-v2-vl-bf16.html
+# AWS's table of Bedrock models puts "Nemotron Nano 12B" in its FedRAMP High authorization and its
+# DoD Impact Level 4 and 5 authorizations of the AWS GovCloud (US) Regions. Its other audits name
+# the service without naming these Regions. Certifications reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+# The comments of aws-nemotron-nano-12b-v2-vl-us state the sources of the other facts. No account of
+# ours reaches GovCloud.
+deployments:
+  modelId: nemotron-nano-12b-v2-vl
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: us-gov.nvidia.nemotron-nano-12b-v2
+    inferenceGeo: us-gov
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  stogasByok: false
+  dataHandling:
+    certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.24'
+    output_tokens:
+      per_mill_tokens: '0.72'

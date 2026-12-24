@@ -226,23 +226,21 @@ function dateCheckpoint(source: Source) {
 	delete deployments!['openai-gpt-test'];
 }
 
-/** Makes the test model one whose publisher removed the refusals of another, under the ID `id`. */
-function withoutRefusals(source: Source, id: string) {
+/** Adds an author's weights of a model without its refusals, which nothing deploys. */
+function withoutRefusals(
+	source: Source,
+	id: string,
+	{ authorId = 'openai', original = 'gpt-test' } = {}
+) {
 	const models: Record<string, object> = source.graph.models;
-	Object.assign(source.graph, {
-		groups: { 'gpt-test-uncensored': { name: 'GPT Test Uncensored' } }
-	});
 	models[id] = {
-		...models['gpt-test'],
-		groupIds: ['gpt-test-uncensored'],
+		...models[original],
+		authorId,
+		name: `${id} uncensored`,
 		openWeights: true,
-		weightsUrl: 'https://weights.example/openai/GPT-Test-Uncensored',
-		refusalsRemoved: true
+		weightsUrl: `https://weights.example/${authorId}/${id}`,
+		refusalsRemovedFrom: original
 	};
-	delete models['gpt-test'];
-	const deployments: Record<string, object> = source.graph.deployments;
-	deployments[`openai-${id}`] = { ...deployments['openai-gpt-test'], modelId: id };
-	delete deployments['openai-gpt-test'];
 }
 
 /** A second deployment of the model that serves the model's own values. */
@@ -348,14 +346,27 @@ function asAzureClaude(source: Source) {
 	source.graph.deployments['azure-gpt-test'].upstream.modelFormat = 'Anthropic';
 }
 
-/** Amazon Bedrock running the fixture's model in the Regions of an inference geography. */
+/**
+ * Amazon Bedrock running the fixture's model in the Regions of an inference geography. The model has
+ * open weights there, because OpenAI's others use routes of their own.
+ */
 function asBedrock(
 	source: Source,
 	inferenceGeo: string,
 	regions?: string[],
-	{ model = 'gpt-test', routeId = 'aws-bedrock-chat-completions' } = {}
+	{
+		model = 'gpt-test',
+		openWeights = true,
+		routeId = 'aws-bedrock-runtime-chat-completions',
+		serviceTier
+	}: { model?: string; openWeights?: boolean; routeId?: string; serviceTier?: string } = {}
 ) {
 	asProvider(source, 'aws', 'amazon', 'Amazon');
+	if (openWeights)
+		Object.assign(source.graph.models['gpt-test'], {
+			openWeights,
+			weightsUrl: 'https://weights.example/openai/GPT-Test'
+		});
 	source.graph.routes[routeId] = {
 		...source.graph.routes['openai-responses'],
 		providerId: 'aws',
@@ -364,10 +375,15 @@ function asBedrock(
 	};
 	delete source.graph.routes['openai-responses'];
 	source.graph.deployments = {
-		[`aws-gpt-test-${inferenceGeo}`]: {
+		[['aws-gpt-test', serviceTier, inferenceGeo].filter(Boolean).join('-')]: {
 			...source.graph.deployments['openai-gpt-test'],
 			routeIds: [routeId],
-			upstream: { model, inferenceGeo, ...(regions && { regions }) }
+			upstream: {
+				model,
+				inferenceGeo,
+				...(regions && { regions }),
+				...(serviceTier && { serviceTier })
+			}
 		}
 	};
 	for (const [region, name, country] of [
@@ -457,108 +473,168 @@ describe('catalog source compiler invariants', () => {
 	});
 
 	describe('gathers the weights without refusals of one model, whoever published them', () => {
-		/** Two publishers' weights of the test model without its refusals, in a group of no author. */
-		function published(mutate?: Mutator) {
+		type Graph = Record<string, Record<string, Record<string, unknown>>>;
+		const graphOf = (source: Source) => source.graph as unknown as Graph;
+		/** Two authors' weights of the test model without its refusals, beside the model itself. */
+		function published(mutate?: (graph: Graph, source: Source) => void) {
 			return changed((source) => {
-				withoutRefusals(source, 'gpt-test-uncensored-openai');
 				source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
 				source.graph.authors.anthropic = { name: 'Anthropic', companyId: 'anthropic' };
-				const models: Record<string, object> = source.graph.models;
-				models['gpt-test-uncensored-anthropic'] = {
-					...models['gpt-test-uncensored-openai'],
-					authorId: 'anthropic',
-					name: 'GPT Test Uncensored (Anthropic)',
-					weightsUrl: 'https://weights.example/anthropic/GPT-Test-Uncensored'
-				};
-				mutate?.(source);
+				for (const authorId of ['openai', 'anthropic'])
+					withoutRefusals(source, `gpt-test-uncensored-${authorId}`, { authorId });
+				mutate?.(graphOf(source), source);
 			});
 		}
-		const graphOf = (source: Source) =>
-			source.graph as unknown as Record<string, Record<string, Record<string, unknown>>>;
+		const built = (source: Source) =>
+			buildCatalog(source).graph as unknown as Record<
+				string,
+				Record<string, Record<string, unknown>>
+			>;
 
-		test('in a group of no author, which lists no notes of one', () => {
-			const source = published((candidate) => {
-				const { authors, groups } = graphOf(candidate);
-				authors.openai.notes = 'OpenAI.';
-				groups['gpt-test-uncensored'].notes = 'Weights without refusals.';
+		test('in a group that the build makes and names after the model', () => {
+			const { groups, models } = built(
+				published((graph) => (graph.authors.openai.notes = 'OpenAI writes GPT.'))
+			);
+			const note = {
+				kind: 'group',
+				id: 'gpt-test-uncensored',
+				text: 'Weights of GPT Test from which other publishers removed the refusals. The groups of OpenAI leave them out.'
+			};
+			expect(groups).toEqual({
+				'gpt-test-uncensored': {
+					authorId: null,
+					name: 'GPT Test Uncensored',
+					parentIds: [],
+					notes: [note]
+				}
 			});
-			const catalog = buildCatalog(source);
-			const note = { kind: 'group', id: 'gpt-test-uncensored', text: 'Weights without refusals.' };
-			expect(catalog.graph.groups).toMatchObject({
-				'gpt-test-uncensored': { authorId: null, parentIds: [], notes: [note] }
-			});
-			const models = graphOf(catalog as unknown as Source).models;
-			for (const [author, notes] of [
-				['openai', [{ kind: 'author', id: 'openai', text: 'OpenAI.' }, note]],
+			const authorNote = { kind: 'author', id: 'openai', text: 'OpenAI writes GPT.' };
+			for (const [authorId, notes] of [
+				['openai', [authorNote, note]],
 				['anthropic', [note]]
-			] as const) {
-				const model = models[`gpt-test-uncensored-${author}`];
-				expect(model).toMatchObject({ authorId: author, groupIds: ['gpt-test-uncensored'], notes });
-			}
+			] as const)
+				expect(models[`gpt-test-uncensored-${authorId}`]).toMatchObject({
+					authorId,
+					groupIds: ['gpt-test-uncensored'],
+					refusalsRemoved: true,
+					refusalsRemovedFrom: 'gpt-test',
+					notes
+				});
+			expect(models['gpt-test']).toMatchObject({
+				groupIds: [],
+				refusalsRemoved: false,
+				refusalsRemovedFrom: null
+			});
 		});
 
 		test('beside the groups of the author who published them', () => {
-			const source = published((candidate) => {
-				const { groups, models } = graphOf(candidate);
-				groups.gpt = { authorId: 'openai', name: 'GPT' };
-				models['gpt-test-uncensored-openai'].groupIds = ['gpt-test-uncensored', 'gpt'];
-			});
+			const { models } = built(
+				published((graph) => {
+					Object.assign(graph, { groups: { gpt: { authorId: 'openai', name: 'GPT' } } });
+					graph.models['gpt-test-uncensored-openai'].groupIds = ['gpt'];
+				})
+			);
+			expect(models['gpt-test-uncensored-openai'].groupIds).toEqual(['gpt', 'gpt-test-uncensored']);
+		});
+
+		test('in one group for all checkpoints of a model, and in another for each size', () => {
+			const { groups, models } = built(
+				changed((source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+					const { models: all, deployments } = graphOf(source);
+					deployments['openai-gpt-test-0102'].upstream = { model: 'gpt-test-0102' };
+					all['gpt-test-0813'].groupIds = ['gpt-test'];
+					all['gpt-test-mini'] = { ...all['gpt-test-0102'], name: 'GPT Test mini', groupIds: [] };
+					for (const [id, original] of [
+						['gpt-test-0102-uncensored-openai', 'gpt-test-0102'],
+						['gpt-test-0813-uncensored-openai', 'gpt-test-0813'],
+						['gpt-test-mini-uncensored-openai', 'gpt-test-mini']
+					] as const) {
+						withoutRefusals(source, id, { original });
+						all[id].groupIds = [];
+					}
+				})
+			);
 			expect(
-				graphOf(buildCatalog(source) as unknown as Source).models['gpt-test-uncensored-openai']
-			).toMatchObject({ groupIds: ['gpt', 'gpt-test-uncensored'] });
+				Object.entries(models).flatMap(([id, { groupIds, refusalsRemoved }]) =>
+					refusalsRemoved ? [[id, groupIds]] : []
+				)
+			).toEqual([
+				['gpt-test-0102-uncensored-openai', ['gpt-test-uncensored']],
+				['gpt-test-0813-uncensored-openai', ['gpt-test-uncensored']],
+				['gpt-test-mini-uncensored-openai', ['gpt-test-mini-uncensored']]
+			]);
+			expect(groups['gpt-test-uncensored'].name).toBe('GPT Test Uncensored');
+			expect(groups['gpt-test-mini-uncensored'].name).toBe('GPT Test mini Uncensored');
 		});
 
 		test.each([
 			[
-				'a group of no author that is not named after what its models lack',
-				(graph: ReturnType<typeof graphOf>) => (graph.groups['gpt-test'] = { name: 'GPT Test' }),
-				'Group gpt-test: name its author, or gather the models of several publishers'
+				'a group of theirs in the source',
+				(graph: Graph) =>
+					Object.assign(graph, {
+						groups: { 'gpt-test-uncensored': { authorId: 'openai', name: 'GPT Test Uncensored' } }
+					}),
+				'Group gpt-test-uncensored: remove it, because the build makes this group itself'
 			],
 			[
-				'a group of no author inside another',
-				(graph: ReturnType<typeof graphOf>) => {
-					graph.groups.gpt = { authorId: 'openai', name: 'GPT' };
-					graph.groups['gpt-test-uncensored'].parentIds = ['gpt'];
-				},
-				'Group gpt-test-uncensored: name its author, or gather the models of several publishers'
+				'a group that names no author',
+				(graph: Graph) => Object.assign(graph, { groups: { gpt: { name: 'GPT' } } }),
+				'missing referenced node'
 			],
 			[
-				"an author's group inside one of no author",
-				(graph: ReturnType<typeof graphOf>) =>
-					(graph.groups.gpt = {
-						authorId: 'openai',
-						name: 'GPT',
-						parentIds: ['gpt-test-uncensored']
+				"an author's group inside theirs",
+				(graph: Graph) =>
+					Object.assign(graph, {
+						groups: { gpt: { authorId: 'openai', name: 'GPT', parentIds: ['gpt-test-uncensored'] } }
 					}),
 				'another author'
 			],
 			[
-				'a model with its refusals in a group of no author',
-				(graph: ReturnType<typeof graphOf>) =>
-					delete graph.models['gpt-test-uncensored-anthropic'].refusalsRemoved,
-				'Model gpt-test-uncensored-anthropic: only models without refusals share a group'
+				'a model with its refusals in their group',
+				(graph: Graph) => (graph.models['gpt-test'].groupIds = ['gpt-test-uncensored']),
+				'Model gpt-test: state refusalsRemovedFrom instead of the group gpt-test-uncensored'
 			],
 			[
-				'a model without refusals in no such group',
-				(graph: ReturnType<typeof graphOf>) =>
-					(graph.models['gpt-test-uncensored-anthropic'].groupIds = []),
-				'Model gpt-test-uncensored-anthropic: name the one group of all publishers'
+				'weights that come from a model without refusals',
+				(graph: Graph) =>
+					(graph.models['gpt-test-uncensored-anthropic'].refusalsRemovedFrom =
+						'gpt-test-uncensored-openai'),
+				'Model gpt-test-uncensored-anthropic: name the model that had the refusals, gpt-test, because gpt-test-uncensored-openai has none'
 			],
 			[
-				'a model without refusals in two such groups',
-				(graph: ReturnType<typeof graphOf>) => {
-					graph.groups['gpt-uncensored'] = { name: 'GPT Uncensored' };
-					graph.models['gpt-test-uncensored-anthropic'].groupIds = [
-						'gpt-test-uncensored',
-						'gpt-uncensored'
-					];
-				},
-				'Model gpt-test-uncensored-anthropic: name the one group of all publishers'
-			]
-		])('and rejects %s', (_name, mutate, message) => {
-			expect(() => buildCatalog(published((source) => void mutate(graphOf(source))))).toThrow(
-				message
-			);
+				'weights that come from a model that the catalog does not list',
+				(graph: Graph) =>
+					(graph.models['gpt-test-uncensored-anthropic'].refusalsRemovedFrom = 'gpt-none'),
+				'missing referenced node'
+			],
+			...(
+				[
+					['ID', () => ({})],
+					['name', () => ({ name: 'GPT Test Heretic' })],
+					['alias', () => ({ aliases: ['gpt-test-abliterated'] })],
+					['repository', () => ({ weightsUrl: 'https://weights.example/openai/GPT-Decensored' })]
+				] as const
+			).map(
+				([where, facts]) =>
+					[
+						`a model whose ${where} says that its refusals were removed, without their source`,
+						(graph: Graph) => {
+							const id = where === 'ID' ? 'gpt-derestricted' : 'gpt-other';
+							graph.models[id] = {
+								...graph.models['gpt-test'],
+								name: 'GPT Other',
+								openWeights: true,
+								weightsUrl: 'https://weights.example/openai/GPT-Other',
+								...facts()
+							};
+						},
+						'name the original model in refusalsRemovedFrom, because its names say that its refusals were removed'
+					] as const
+			)
+		] as const)('and rejects %s', (_name, mutate, message) => {
+			expect(() => buildCatalog(published((graph) => void mutate(graph)))).toThrow(message);
 		});
 	});
 
@@ -1136,7 +1212,7 @@ describe('catalog source compiler invariants', () => {
 				'a model without a date beside another checkpoint of its name, where the IDs name the author',
 				(source: Source) => {
 					withoutRefusals(source, 'gpt-test-uncensored-openai');
-					addCheckpoint(source, 'gpt-test-uncensored-0813-openai');
+					withoutRefusals(source, 'gpt-test-uncensored-0813-openai');
 				},
 				'gpt-test-uncensored-openai: add the date of its checkpoint to the ID, because gpt-test-uncensored-0813-openai is another checkpoint of this name'
 			],
@@ -3404,9 +3480,15 @@ describe('catalog source compiler invariants', () => {
 		expect(() => buildCatalog(versioned('azure-gpt-test', '2'))).toThrow(
 			"azure-gpt-test: the deployment's facts name it azure-gpt-test-v2"
 		);
-		expect(() => buildCatalog(versioned('azure-gpt-test-v2026-01-02', '2026-01-02'))).toThrow(
-			"azure-gpt-test-v2026-01-02: the deployment's facts name it azure-gpt-test"
-		);
+		for (const date of ['2026-01-02', '20260102']) {
+			expect(() => buildCatalog(versioned(`azure-gpt-test-v${date}`, date))).toThrow(
+				`azure-gpt-test-v${date}: the deployment's facts name it azure-gpt-test`
+			);
+			expect(
+				buildCatalog(versioned('azure-gpt-test', date)).graph.deployments['azure-gpt-test'].upstream
+					.modelVersion
+			).toBe(date);
+		}
 		const fast = changed((source) => {
 			asAzure(source);
 			source.graph.deployments['azure-gpt-test-fast'] = structuredClone(
@@ -3947,12 +4029,12 @@ describe('catalog source compiler invariants', () => {
 		test.each([
 			['eu-west-3', ['eu-west-3'], 'aws-eu-west-3'],
 			['us-gov-west-1', ['us-gov-west-1'], 'aws-us-gov-west-1'],
-			['eu', ['eu-central-1', 'eu-west-1'], 'eu']
+			['eu', ['eu-central-1', 'eu-south-1', 'eu-west-1'], 'eu']
 		])('Bedrock in %s without an inference profile', (geo, regions, processingLocation) => {
 			const source = changed((source) => asBedrock(source, geo, regions));
-			expect(handling(source, `aws-gpt-test-${geo}`, 'aws-bedrock-chat-completions')).toMatchObject(
-				{ processingLocation, storageLocation: 'unknown' }
-			);
+			expect(
+				handling(source, `aws-gpt-test-${geo}`, 'aws-bedrock-runtime-chat-completions')
+			).toMatchObject({ processingLocation, storageLocation: 'unknown' });
 		});
 
 		test('an Azure Data Zone that Microsoft runs keeps processing and storage in its zone', () => {
@@ -4029,6 +4111,61 @@ describe('catalog source compiler invariants', () => {
 					source.graph.deployments = { 'azure-gpt-test-instant': deployment };
 				},
 				'azure-gpt-test-instant.dataHandling.retentionDays follows from its upstream fields'
+			]
+		]);
+	});
+
+	describe("runs OpenAI's GPT models on Bedrock on routes of their own", () => {
+		const gpt = {
+			model: 'us.openai.gpt-test',
+			openWeights: false,
+			routeId: 'aws-bedrock-runtime-openai-responses'
+		};
+
+		test('at Standard, and at Ultrafast beside it', () => {
+			const { deployments } = buildCatalog(
+				changed((source) => {
+					asBedrock(source, 'us', undefined, { ...gpt, serviceTier: 'ultrafast' });
+					const ultrafast = source.graph.deployments['aws-gpt-test-ultrafast-us'];
+					source.graph.deployments['aws-gpt-test-us'] = {
+						...structuredClone(ultrafast),
+						upstream: { model: gpt.model, inferenceGeo: 'us' }
+					};
+				})
+			).graph;
+			const tiers = Object.entries(deployments).map(([id, { upstream }]) => [id, upstream]);
+			const upstream = { model: gpt.model, inferenceGeo: 'us' };
+			expect(Object.fromEntries(tiers)).toEqual({
+				'aws-gpt-test-us': { ...upstream, serviceTier: 'standard' },
+				'aws-gpt-test-ultrafast-us': { ...upstream, serviceTier: 'ultrafast' }
+			});
+		});
+
+		testRejections([
+			[
+				'on the route of the other models',
+				(source: Source) =>
+					asBedrock(source, 'us', undefined, {
+						...gpt,
+						routeId: 'aws-bedrock-runtime-chat-completions'
+					}),
+				"aws-gpt-test-us: OpenAI's GPT models do not use the aws-bedrock-runtime-chat-completions route"
+			],
+			[
+				"OpenAI's open models there",
+				(source: Source) => asBedrock(source, 'us', undefined, { ...gpt, openWeights: true }),
+				"aws-gpt-test-us: only OpenAI's GPT models use the aws-bedrock-runtime-openai-responses route"
+			],
+			[
+				'a tier that Bedrock does not offer',
+				(source: Source) => asBedrock(source, 'us', undefined, { ...gpt, serviceTier: 'priority' }),
+				'aws-gpt-test-priority-us: upstream selector does not match provider aws'
+			],
+			[
+				'Ultrafast for another model',
+				(source: Source) =>
+					asBedrock(source, 'us', undefined, { model: gpt.model, serviceTier: 'ultrafast' }),
+				'aws-gpt-test-ultrafast-us: upstream selector does not match provider aws'
 			]
 		]);
 	});
@@ -4145,51 +4282,55 @@ describe('catalog source compiler invariants', () => {
 		]);
 	});
 
-	describe('rejects a Fast deployment that cannot be billed at Standard', () => {
-		function addFast(source: Source) {
-			source.graph.deployments['openai-gpt-test-fast'] = {
+	describe.each([
+		['Fast', 'fast'],
+		['Ultrafast', 'ultrafast']
+	])('rejects a deployment at %s that cannot be billed at Standard', (tier, serviceTier) => {
+		function addQuick(source: Source) {
+			source.graph.deployments[`openai-gpt-test-${serviceTier}`] = {
 				...structuredClone(source.graph.deployments['openai-gpt-test']),
-				upstream: { model: 'gpt-test', serviceTier: 'fast' }
+				upstream: { model: 'gpt-test', serviceTier }
 			};
 		}
+		const refusal = `openai-gpt-test-${serviceTier}: ${tier} needs a Standard deployment on openai-responses`;
 		testRejections([
 			[
-				'a Fast deployment without a Standard one',
+				'without a Standard one',
 				(source: Source) => {
-					addFast(source);
+					addQuick(source);
 					delete source.graph.deployments['openai-gpt-test'];
 				},
-				'openai-gpt-test-fast: Fast needs a Standard deployment on openai-responses'
+				refusal
 			],
 			[
-				'a Standard deployment that Stogas does not serve',
+				'beside a Standard deployment that Stogas does not serve',
 				(source: Source) => {
-					addFast(source);
+					addQuick(source);
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
 						stogasByok: false,
 						notes: 'Not served.'
 					});
 				},
-				'openai-gpt-test-fast: Fast needs a Standard deployment on openai-responses'
+				refusal
 			],
 			[
-				'a Standard deployment that Stogas serves only in fewer ways',
+				'beside a Standard deployment that Stogas serves only in fewer ways',
 				(source: Source) => {
-					addFast(source);
+					addQuick(source);
 					source.graph.providers.openai.stogasManaged = true;
 					Object.assign(source.graph.deployments['openai-gpt-test'], { stogasManaged: false });
 				},
-				'openai-gpt-test-fast: Fast needs a Standard deployment on openai-responses'
+				refusal
 			],
 			[
-				'a Standard deployment that retires first',
+				'beside a Standard deployment that retires first',
 				(source: Source) => {
-					addFast(source);
+					addQuick(source);
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
 						retirementDate: '2099-01-01'
 					});
 				},
-				'Fast needs a Standard deployment'
+				`${tier} needs a Standard deployment`
 			]
 		]);
 	});

@@ -1,20 +1,21 @@
 # Bedrock runs Nemotron 3 Super only in the Region of each request, at the same prices in each EU
-# Region.
+# Region that has it.
 # Prices from the AWS Price List (AmazonBedrock, nvidia.nemotron-super-3-120b-input-tokens and
 # nvidia.nemotron-super-3-120b-output-tokens), reviewed 2026-12-22:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
 # Regions and Chat Completions support from Bedrock's model list and the model card, reviewed
 # 2026-12-22:
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-super-3-120b.html
+# An account must turn Europe (Milan) on before it can use it.
 # The comments of aws-nemotron-3-super-us state the sources of the other facts. AWS refuses every
 # model call of our account, so no request of ours has reached the model here.
 deployments:
   modelId: nemotron-3-super
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: nvidia.nemotron-super-3-120b
     inferenceGeo: eu
-    regions: [eu-central-1, eu-north-1, eu-west-1]
+    regions: [eu-central-1, eu-north-1, eu-south-1, eu-west-1]
   contextWindowTokens: 262144
   reasoningDefault: none
   capabilities:

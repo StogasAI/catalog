@@ -1,0 +1,32 @@
+# Bedrock runs Nemotron Nano 9B v2 only in the Region of each request, here in Asia Pacific (Tokyo).
+# Prices from the AWS Price List (AmazonBedrock, Nemotron-Nano-9B-V2-input-tokens and
+# Nemotron-Nano-9B-V2-output-tokens), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nvidia-nemotron-nano-9b-v2.html
+# The comments of aws-nemotron-nano-9b-v2-us state the sources of the other facts. AWS refuses every
+# model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: nemotron-nano-9b-v2
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: nvidia.nemotron-nano-9b-v2
+    inferenceGeo: ap-northeast-1
+    regions: [ap-northeast-1]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.07'
+    output_tokens:
+      per_mill_tokens: '0.28'

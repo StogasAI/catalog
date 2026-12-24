@@ -1,0 +1,33 @@
+# Bedrock runs Ministral 3 8B only in the Region of each request, here in Asia Pacific (Tokyo).
+# Prices from the AWS Price List (AmazonBedrock, Ministral-3-8b-Instruct-input-tokens and
+# Ministral-3-8b-Instruct-output-tokens), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3-8b.html
+# The comments of aws-ministral-8b-2512-us state the sources of the other facts. AWS refuses every
+# model call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: ministral-8b-2512
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: mistral.ministral-3-8b-instruct
+    inferenceGeo: ap-northeast-1
+    regions: [ap-northeast-1]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-04-25
+  contextWindowTokens: 131072
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.18'
+    output_tokens:
+      per_mill_tokens: '0.18'

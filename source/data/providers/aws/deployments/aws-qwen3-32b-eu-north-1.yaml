@@ -8,7 +8,7 @@
 # call of our account, so no request of ours has reached the model here.
 deployments:
   modelId: qwen3-32b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: qwen.qwen3-32b-v1:0
     inferenceGeo: eu-north-1

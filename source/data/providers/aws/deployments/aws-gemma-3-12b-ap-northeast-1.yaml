@@ -1,0 +1,32 @@
+# Bedrock runs Gemma 3 12B only in the Region of each request, here in Asia Pacific (Tokyo).
+# Prices from the AWS Price List (AmazonBedrock, Gemma-3-12B-IT-input-tokens and
+# Gemma-3-12B-IT-output-tokens), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Region from Bedrock's model list and Chat Completions support from the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-google-gemma-3-12b-it.html
+# The comments of aws-gemma-3-12b-us state the sources of the other facts. AWS refuses every model
+# call of our account, so no request of ours has reached the model here.
+deployments:
+  modelId: gemma-3-12b
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  upstream:
+    model: google.gemma-3-12b-it
+    inferenceGeo: ap-northeast-1
+    regions: [ap-northeast-1]
+  requiredAccountOptions: [legacy-model-access]
+  retirementDate: 2027-03-30
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling:
+    logitBias: false
+  documentFormats:
+    mediaTypes: []
+    extensions: []
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.11'
+    output_tokens:
+      per_mill_tokens: '0.35'

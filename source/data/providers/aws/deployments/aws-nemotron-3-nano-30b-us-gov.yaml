@@ -12,7 +12,7 @@
 # https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
 deployments:
   modelId: nemotron-3-nano-30b
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: us-gov.nvidia.nemotron-nano-3-30b
     inferenceGeo: us-gov

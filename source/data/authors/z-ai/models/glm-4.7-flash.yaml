@@ -1,0 +1,16 @@
+# Z.ai's guide states the same limits, text input and thinking switch as for GLM-4.7. The
+# configuration has 202,752 positions. No page of Z.ai dates the model, whose weights Z.ai published
+# on January 19, 2026. Reviewed 2026-12-23: https://docs.z.ai/guides/llm/glm-4.7 and
+# https://huggingface.co/zai-org/GLM-4.7-Flash
+models:
+  authorId: z-ai
+  name: GLM-4.7 Flash
+  groupIds: [glm-4]
+  contextWindowTokens: 202752
+  maxOutputTokens: 131072
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/zai-org/GLM-4.7-Flash
+  releaseDate: 2026-01-19

@@ -1,0 +1,20 @@
+# Z.ai's guide states the 1M window, 128K of output, picture and video input, and that thinking
+# cannot be turned off. Its page for the weights names the efforts low, high and max, reads every
+# other value, or none, as max, and calls it a model of the GLM-5 series. Its release notes date it.
+# Reviewed 2026-12-23: https://docs.z.ai/guides/llm/glm-5.3-flash,
+# https://huggingface.co/zai-org/GLM-5.3-Flash and https://docs.z.ai/release-notes/new-released
+models:
+  authorId: z-ai
+  name: GLM-5.3 Flash
+  groupIds: [glm-5]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 131072
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: required
+  reasoningEfforts: [low, high, max]
+  reasoningDefault: max
+  openWeights: true
+  weightsUrl: https://huggingface.co/zai-org/GLM-5.3-Flash
+  releaseDate: 2026-08-26
+  succeeds: glm-4.7-flash

@@ -5,7 +5,7 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3-1-highspeed.html
 deployments:
   modelId: kimi-k3.1-pro
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: global.moonshotai.kimi-k3.1
     inferenceGeo: global

@@ -19,4 +19,5 @@ models:
   openWeights: false
   snapshot: 2025-12-11
   releaseDate: 2025-12-11
+  succeeds: gpt-5.1-2025-11-13
   knowledgeCutoff: 2025-08-31

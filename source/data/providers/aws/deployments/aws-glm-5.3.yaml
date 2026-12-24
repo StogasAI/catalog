@@ -7,7 +7,7 @@
 # states. Other deployments' recorded requests confirm the route.
 deployments:
   modelId: glm-5.3
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: global.zai.glm-5.3
     inferenceGeo: global

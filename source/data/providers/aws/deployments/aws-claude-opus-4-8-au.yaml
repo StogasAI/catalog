@@ -1,11 +1,12 @@
-# Bedrock's Australia inference profile, at AWS's 10 percent premium over the global profile.
-# From Sydney it runs only in Sydney and Melbourne; the gateway uses no other source Region for it.
+# Bedrock's Australia inference profile, at AWS's 10 percent premium over the global profile. From
+# Sydney and Melbourne it runs only in the two of them; the gateway uses no other source Region for
+# it.
 # Prices from the AWS Price List (AmazonBedrockFoundationModels, "Standard"), reviewed 2026-11-05:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
 # Messages API support, limits and retention reviewed 2026-11-03: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-4-8.html
 deployments:
   modelId: claude-opus-4-8
-  routeIds: [aws-bedrock-messages]
+  routeIds: [aws-bedrock-runtime-messages]
   upstream:
     model: au.anthropic.claude-opus-4-8
     inferenceGeo: au

@@ -1,0 +1,15 @@
+# NVIDIA's model card states image, video and text input, the release date and a reasoning switch in
+# the system prompt, and no output ceiling. The configuration has 131,072 positions. Reviewed
+# 2026-12-23: https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16
+models:
+  authorId: nvidia
+  name: Nemotron Nano 12B v2 VL
+  groupIds: [nemotron-nano]
+  contextWindowTokens: 131072
+  maxOutputTokens: 131072
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: true
+  weightsUrl: https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-12B-v2-VL-BF16
+  releaseDate: 2025-10-28

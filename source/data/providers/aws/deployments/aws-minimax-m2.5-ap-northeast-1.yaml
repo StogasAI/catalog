@@ -9,7 +9,7 @@
 # call of our account, so no request of ours has reached the model here.
 deployments:
   modelId: minimax-m2.5
-  routeIds: [aws-bedrock-chat-completions]
+  routeIds: [aws-bedrock-runtime-chat-completions]
   upstream:
     model: minimax.minimax-m2.5
     inferenceGeo: ap-northeast-1
