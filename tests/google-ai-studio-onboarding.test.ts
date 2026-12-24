@@ -304,7 +304,8 @@ describe('Google AI Studio onboarding', () => {
 					...route,
 					id: 'google-ai-studio-generate-content',
 					inputLimits: { requestBytes: 100000000, ...inputLimits },
-					postQuantumTls: true
+					postQuantumTls: true,
+					supportsCancellation: true
 				},
 				{
 					...route,

@@ -38,6 +38,10 @@ routes:
     repetitionPenalty: false
     seed: true
     logitBias: false
+  # Every event of a stream reports the usage so far (capture google-ai-studio/generate-content-quotes),
+  # and Google bills a stream that the client stops at most up to the last event that it sent. Reviewed
+  # 2026-12-24: https://aistudio.google.com/docs/billing#am-i-charged-for-failed-requests
+  supportsCancellation: true
   # A request holds at most 100 MB, 3,600 images, 9.5 hours of audio, and 10 videos of up to 3 hours at
   # the default resolution. A document holds at most 50 MB and a PDF 1,000 pages. Google fetches at
   # most 15 MB from a URL. Reviewed 2026-12-16: https://aistudio.google.com/docs/file-input-methods,
