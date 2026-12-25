@@ -2980,6 +2980,16 @@ describe('catalog source compiler invariants', () => {
 				'openai-gpt-test selects both model:openai.gpt.test and deployment:openai-gpt-test'
 			],
 			[
+				'model with the name of a request that names no model',
+				(source: Source) => {
+					source.graph.models['auto'] = {
+						...structuredClone(source.graph.models['gpt-test']),
+						name: 'GPT Other'
+					};
+				},
+				'auto selects both any model and model:auto'
+			],
+			[
 				'group selector collision under request matching',
 				(source: Source) =>
 					Object.assign(source.graph, {

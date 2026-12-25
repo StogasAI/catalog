@@ -2339,7 +2339,8 @@ function compileGraph(source, places, companies, before) {
 			})
 		)
 	};
-	const selectors = new Map();
+	// A request that sends `auto` names no model, so no model or deployment takes that name.
+	const selectors = new Map([['auto', 'any model']]);
 	const groupSelectors = new Map();
 	const deployments = {};
 	const modelDeployments = new Map();
