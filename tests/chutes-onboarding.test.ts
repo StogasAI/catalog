@@ -231,9 +231,9 @@ const deployments: ProviderDeploymentContract[] = [
 		1048576,
 		65535,
 		'fp4',
-		'1.25',
-		'0.125',
-		'3.95',
+		'1.35',
+		'0.135',
+		'4.25',
 		true,
 		['text'],
 		'optional',
@@ -328,9 +328,9 @@ const deployments: ProviderDeploymentContract[] = [
 		1048576,
 		65535,
 		'mxfp4',
-		'1.85',
-		'0.140045',
-		'9.5',
+		'2.3',
+		'0.17411',
+		'12',
 		true,
 		['text', 'image', 'video'],
 		'required',
@@ -463,9 +463,9 @@ const deployments: ProviderDeploymentContract[] = [
 		262144,
 		65536,
 		'fp8',
-		'0.06',
-		'0.03',
-		'1.5',
+		'0.1',
+		'0.05',
+		'2',
 		true,
 		['text', 'image', 'video'],
 		'optional',
@@ -532,7 +532,7 @@ const deployments: ProviderDeploymentContract[] = [
 				reasoning: 'optional',
 				reasoningEfforts: ['low', 'high', 'max']
 			},
-			['0.3', '0.03', '1.2'],
+			['0.2', '0.005', '0.8'],
 			{ structuredOutputs: false }
 		),
 		// Chutes passes the effort to DeepSeek's chat template (capture chutes/deepseek-reasoning-efforts).
@@ -553,7 +553,7 @@ const deployments: ProviderDeploymentContract[] = [
 				reasoning: 'optional',
 				reasoningEfforts: ['low', 'high', 'max']
 			},
-			['0.85', '0.15', '2.65']
+			['0.85', '0.12', '2.65']
 		),
 		// Chutes passes the effort to DeepSeek's chat template (capture chutes/deepseek-reasoning-efforts).
 		reasoningEfforts: ['low', 'high', 'max']
