@@ -1,6 +1,6 @@
 import type { CatalogFile } from './catalog-files.mjs';
 
-type ReleaseArtifact = { sha256: string; sha512: string; size_bytes: number };
+type ReleaseArtifact = { sha512: string; size_bytes: number };
 
 /** The release's one artifact, the catalog's root, which names every other file. */
 export const CATALOG_ROOT: 'catalog.json';

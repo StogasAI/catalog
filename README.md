@@ -88,7 +88,7 @@ bun run editor
 
 ## Releases
 
-Each release has a sequence number and a manifest with the source commit, a source digest, and the root's SHA-256 and SHA-512. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. Stogas approves a catalog only when both proofs name the bytes of its own build, and gateways load only the catalogs that its signed evidence approves.
+Each release has a sequence number and a manifest with the source commit, a source digest, and the root's size and SHA-512. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. Stogas approves a catalog only when both proofs name the bytes of its own build, and gateways load only the catalogs that its signed evidence approves.
 
 `bun run build:release` builds a release in a disposable Docker container from a read-only copy of the source.
 

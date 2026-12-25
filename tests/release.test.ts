@@ -200,7 +200,6 @@ describe('catalog release metadata', () => {
 			const rootBytes = readFileSync('generated/catalog.json');
 			expect(Object.keys(envelope.document.artifacts)).toEqual(['catalog.json']);
 			expect(envelope.document.artifacts['catalog.json']).toEqual({
-				sha256: createHash('sha256').update(rootBytes).digest('hex'),
 				sha512: createHash('sha512').update(rootBytes).digest('hex'),
 				size_bytes: rootBytes.byteLength
 			});
@@ -223,9 +222,9 @@ describe('catalog release metadata', () => {
 			for (const changed of [
 				withRoot({ ...listed, size_bytes: 16 * 1024 * 1024 + 1 }),
 				withRoot({ ...listed, size_bytes: 0 }),
-				withRoot({ sha256: listed.sha256, size_bytes: listed.size_bytes }),
-				withRoot({ sha512: listed.sha512, size_bytes: listed.size_bytes }),
-				withRoot({ ...listed, sha512: listed.sha256 }),
+				withRoot({ size_bytes: listed.size_bytes }),
+				withRoot({ ...listed, sha256: 'a'.repeat(64) }),
+				withRoot({ ...listed, sha512: 'a'.repeat(64) }),
 				withRoot({ ...listed, sha512: listed.sha512.toUpperCase() }),
 				{
 					...envelope,
@@ -308,13 +307,13 @@ describe('catalog release workflow', () => {
 				(payload) => writeFileSync(join(payload, 'notes.txt'), ''),
 				(payload) => rmSync(join(payload, 'catalog.json')),
 				(payload) => writeFileSync(join(payload, 'catalog.json'), '{}'),
-				...['sha256', 'sha512'].map((algorithm) => (payload: string) => {
+				(payload) => {
 					// The file's own digest stays, and the manifest names another.
 					const path = join(payload, 'catalog-release.json');
 					const manifest = readFileSync(path, 'utf8');
-					const named = JSON.parse(manifest).artifacts['catalog.json'][algorithm];
+					const named = JSON.parse(manifest).artifacts['catalog.json'].sha512;
 					writeFileSync(path, manifest.replace(named, '0'.repeat(named.length)));
-				}),
+				},
 				(payload) => {
 					// The same manifest in another form.
 					const path = join(payload, 'catalog-release.json');
@@ -476,7 +475,6 @@ describe('catalog release repair', () => {
 		const bytes = Buffer.from(JSON.stringify(root));
 		writeFileSync(join(blobs, `${digest(bytes)}.json`), bytes);
 		approval.document.artifacts['catalog.json'] = {
-			sha256: createHash('sha256').update(bytes).digest('hex'),
 			sha512: digest(bytes),
 			size_bytes: bytes.byteLength
 		};

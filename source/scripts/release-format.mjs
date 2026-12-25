@@ -70,10 +70,10 @@ export function catalogManifest(repositoryRoot, sequenceInput) {
 	const sequence = parseSequence(sequenceInput);
 	// Missing build output stops a release before any source inspection.
 	const bytes = catalogArtifact(repositoryRoot);
-	// Build proofs name the root by its SHA-256. Its SHA-512 ties its bytes to the signature over
-	// the manifest, and names the file that is published.
+	// The SHA-512 ties the root's bytes to the build proofs and the signature, which all name the
+	// manifest, and names the file that is published.
 	const artifacts = {
-		[CATALOG_ROOT]: { sha256: sha256(bytes), sha512: sha512(bytes), size_bytes: bytes.byteLength }
+		[CATALOG_ROOT]: { sha512: sha512(bytes), size_bytes: bytes.byteLength }
 	};
 	const releasePolicy = catalogReleasePolicy(repositoryRoot);
 	const commit = git(repositoryRoot, ['rev-parse', 'HEAD']);
@@ -122,8 +122,7 @@ export function parseCatalogReleaseManifest(value) {
 		!hex(value.source.commit, 40) ||
 		!hex(value.source.sha512, 128) ||
 		!hasKeys(value.artifacts, [CATALOG_ROOT]) ||
-		!hasKeys(value.artifacts[CATALOG_ROOT], ['sha256', 'sha512', 'size_bytes']) ||
-		!hex(value.artifacts[CATALOG_ROOT].sha256, 64) ||
+		!hasKeys(value.artifacts[CATALOG_ROOT], ['sha512', 'size_bytes']) ||
 		!hex(value.artifacts[CATALOG_ROOT].sha512, 128) ||
 		!sequence(value.artifacts[CATALOG_ROOT].size_bytes) ||
 		value.artifacts[CATALOG_ROOT].size_bytes > CATALOG_ROOT_LIMIT

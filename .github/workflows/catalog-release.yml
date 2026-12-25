@@ -88,8 +88,6 @@ jobs:
             '.schema == "stogas.catalog.release.v1" and .source.repository == $repository and
               .source.tag == $tag and .source.commit == $commit' catalog-release.json
           jq --compact-output --sort-keys . catalog-release.json | cmp - catalog-release.json
-          jq --raw-output '.artifacts | to_entries[] | "\(.value.sha256)  \(.key)"' catalog-release.json |
-            sha256sum --check --strict
           jq --raw-output '.artifacts | to_entries[] | "\(.value.sha512)  \(.key)"' catalog-release.json |
             sha512sum --check --strict
           diff <(jq --raw-output '"catalog-release.json", (.artifacts | keys[])' catalog-release.json | sort) \
