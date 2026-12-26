@@ -8,6 +8,8 @@ models:
   maxOutputTokens: 393216
   inputModalities: [text, image]
   outputModalities: [text]
+  capabilities:
+    customTools: false
   reasoning: optional
   reasoningEfforts: [low, high, max]
   # DeepSeek runs xhigh as high. Reviewed 2026-12-22:

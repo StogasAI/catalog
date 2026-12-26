@@ -947,6 +947,19 @@ describe('Azure provider onboarding contract', () => {
 		}
 	});
 
+	// Azure's routes state custom tools for its GPT models, so a model of another author has to say that
+	// it takes none.
+	test("states custom tools only for OpenAI's models", () => {
+		const others = Object.entries(catalog.graph.deployments)
+			.filter(([, deployment]) => catalog.graph.models[deployment.modelId].authorId !== 'openai')
+			.filter(([, deployment]) =>
+				Object.values(deployment.routes).some(
+					(route) => (route as { capabilities: { customTools: boolean } }).capabilities.customTools
+				)
+			);
+		expect(others.map(([id]) => id)).toEqual([]);
+	});
+
 	test('offers modified abuse monitoring for the OpenAI models that Microsoft offers it for', () => {
 		// Microsoft keeps it for models made available before January 15, 2027, offers it for none
 		// after, and has not described what replaces it, so the retention of a later model is unknown.
