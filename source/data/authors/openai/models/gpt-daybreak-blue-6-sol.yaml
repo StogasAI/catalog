@@ -22,4 +22,3 @@ models:
   releaseDate: 2026-12-01
   succeeds: gpt-daybreak-blue-5.6-sol
   knowledgeCutoff: 2026-04-20
-  notes: GPT-6 Sol with fewer refusals for approved teams that do defensive security work.

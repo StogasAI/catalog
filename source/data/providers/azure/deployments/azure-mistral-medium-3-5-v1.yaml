@@ -13,7 +13,6 @@ deployments:
   # Microsoft lists 128,000 input tokens and 128,000 output tokens. Reviewed 2026-11-19:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
   retirementDate: 2027-10-01
-  notes: Azure returns the reasoning of Mistral Medium 3.5 inside the message content in Mistral's own format, so Stogas serves the model without reasoning.
   maxInputTokens: 128000
   # At effort high, Azure returns the model's reasoning as a thinking part of the content array,
   # which Chat Completions does not have, and it refuses efforts other than none and high (probed

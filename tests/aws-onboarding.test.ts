@@ -1620,8 +1620,6 @@ const wholeWindow = { contextWindowTokens: 1050000, maxInputTokens: 922000 };
 // its audits. GovCloud's authorizations name GPT-5.6 Cyber.
 const daybreak = (...requiredAccountOptions: string[]) => ({
 	dataHandling: { ...providerHandling, certifications: [] },
-	notes:
-		"AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.",
 	requiredAccountOptions
 });
 const gpt: GPT[] = [

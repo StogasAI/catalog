@@ -21,4 +21,3 @@ models:
   promptCacheMinimumTokens: 1024
   releaseDate: 2026-12-01
   knowledgeCutoff: 2026-05-18
-  notes: GPT-6 Luna with fewer refusals for approved teams that do defensive security work.

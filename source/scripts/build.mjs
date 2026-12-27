@@ -672,7 +672,7 @@ const saysRefusalsRemoved = /uncensored|decensored|abliterat|derestricted|hereti
  * original is another model and so has another group, its checkpoints share one, and how a
  * deployment stores the weights changes nothing.
  */
-function uncensoredGroups({ authors, groups = {}, models }) {
+function uncensoredGroups({ groups = {}, models }) {
 	const made = {};
 	const groupOf = new Map();
 	for (const [id, { refusalsRemovedFrom: originalId }] of Object.entries(models)) {
@@ -686,16 +686,11 @@ function uncensoredGroups({ authors, groups = {}, models }) {
 		const groupId = `${name}-uncensored`;
 		if (Object.hasOwn(groups, groupId))
 			throw new Error(`Group ${groupId}: remove it, because the build makes this group itself`);
-		const originalName = groups[name]?.name ?? original.name;
 		made[groupId] = {
 			authorId: null,
-			name: `${originalName} Uncensored`,
+			name: `${groups[name]?.name ?? original.name} Uncensored`,
 			parentIds: [],
-			notes: ownNotes(
-				'group',
-				groupId,
-				`Weights of ${originalName} from which other publishers removed the refusals. The groups of ${requireNode(authors, original.authorId, originalId).name} leave them out.`
-			)
+			notes: []
 		};
 		groupOf.set(id, groupId);
 	}

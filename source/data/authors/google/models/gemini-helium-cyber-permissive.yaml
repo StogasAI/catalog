@@ -30,6 +30,3 @@ models:
   promptCacheMinimumTokens: 4096
   # Reviewed 2026-12-23: https://docs.cloud.google.com/gemini/platform/models/model-versions
   releaseDate: 2026-12-23
-  # Section 31(a)(ii) of Google's Service Specific Terms, which Section 31(b) applies to Google
-  # Frontier Cyber Models. Reviewed 2026-12-23: https://cloud.google.com/terms/service-terms
-  notes: Google's terms forbid integrating a Google Cyber Model into third-party services, platforms or tools.

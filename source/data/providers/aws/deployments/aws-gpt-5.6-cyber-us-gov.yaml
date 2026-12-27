@@ -22,7 +22,6 @@ deployments:
     inferenceGeo: us-gov
   requiredAccountOptions: [daybreak-red]
   stogasByok: false
-  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
   dataHandling:
     storageLocation: US
     certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]

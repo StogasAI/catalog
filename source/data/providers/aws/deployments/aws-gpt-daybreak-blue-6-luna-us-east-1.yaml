@@ -20,7 +20,6 @@ deployments:
     inferenceGeo: us-east-1
     regions: [us-east-1]
   requiredAccountOptions: [daybreak-blue, daybreak-red]
-  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
   dataHandling:
     storageLocation: US
     certifications: []

@@ -492,33 +492,20 @@ describe('catalog source compiler invariants', () => {
 			>;
 
 		test('in a group that the build makes and names after the model', () => {
-			const { groups, models } = built(
-				published((graph) => (graph.authors.openai.notes = 'OpenAI writes GPT.'))
-			);
-			const note = {
-				kind: 'group',
-				id: 'gpt-test-uncensored',
-				text: 'Weights of GPT Test from which other publishers removed the refusals. The groups of OpenAI leave them out.'
-			};
+			const { groups, models } = built(published());
 			expect(groups).toEqual({
 				'gpt-test-uncensored': {
 					authorId: null,
 					name: 'GPT Test Uncensored',
-					parentIds: [],
-					notes: [note]
+					parentIds: []
 				}
 			});
-			const authorNote = { kind: 'author', id: 'openai', text: 'OpenAI writes GPT.' };
-			for (const [authorId, notes] of [
-				['openai', [authorNote, note]],
-				['anthropic', [note]]
-			] as const)
+			for (const authorId of ['openai', 'anthropic'])
 				expect(models[`gpt-test-uncensored-${authorId}`]).toMatchObject({
 					authorId,
 					groupIds: ['gpt-test-uncensored'],
 					refusalsRemoved: true,
-					refusalsRemovedFrom: 'gpt-test',
-					notes
+					refusalsRemovedFrom: 'gpt-test'
 				});
 			expect(models['gpt-test']).toMatchObject({
 				groupIds: [],

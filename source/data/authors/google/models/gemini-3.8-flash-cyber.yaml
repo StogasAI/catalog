@@ -23,6 +23,3 @@ models:
   promptCacheMinimumTokens: 6144
   # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/model-versions
   releaseDate: 2026-09-16
-  # Section 31(a)(ii) of Google's Service Specific Terms. Reviewed 2026-12-03:
-  # https://cloud.google.com/terms/service-terms
-  notes: Google's terms forbid integrating a Google Cyber Model into third-party services, platforms or tools.

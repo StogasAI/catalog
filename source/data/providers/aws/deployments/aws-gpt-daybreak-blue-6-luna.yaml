@@ -18,7 +18,6 @@ deployments:
     model: global.openai.gpt-daybreak-blue-6-luna
     inferenceGeo: global
   requiredAccountOptions: [daybreak-blue, daybreak-red]
-  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
   dataHandling:
     storageLocation: world
     certifications: []

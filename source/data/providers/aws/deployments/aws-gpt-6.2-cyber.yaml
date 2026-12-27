@@ -19,7 +19,6 @@ deployments:
     model: global.openai.gpt-6.2-cyber
     inferenceGeo: global
   requiredAccountOptions: [gpt-6.2-cyber-access]
-  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
   dataHandling:
     storageLocation: world
     certifications: []

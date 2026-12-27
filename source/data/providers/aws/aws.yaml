@@ -104,7 +104,8 @@ providers:
     # OpenAI decides whether an AWS account may use its models for security work, apart from what it
     # approved for its own API: Daybreak Blue opens the Daybreak Blue models, and Daybreak Red also
     # GPT-5.6 Cyber. GPT-6 Cyber needs a check of its own on top of Daybreak Red, and GPT-6.2 Cyber
-    # the approval of the US government. Reviewed 2026-12-23:
+    # the approval of the US government. AWS approves them only for an organization's internal use, not
+    # for products that its customers use. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html,
     # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-cyber.html and
     # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-cyber.html

@@ -19,7 +19,6 @@ deployments:
     model: global.openai.gpt-6-cyber
     inferenceGeo: global
   requiredAccountOptions: [gpt-6-cyber-access]
-  notes: AWS approves Daybreak models only for your organization's internal use, not for products that your customers use.
   # Its model card lists text as the only input, where OpenAI's own API also reads images.
   inputModalities: [text]
   dataHandling:
