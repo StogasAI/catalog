@@ -11,6 +11,8 @@ deployments:
   # Microsoft documents only Chat Completions for this model, through which the gateway serves
   # Responses requests too.
   retirementDate: 2027-04-16
+  # The model reasons when a request sets no effort (capture azure/preview-models-reasoning).
+  reasoningDefault: enabled
   capabilities:
     explicitPromptCaching: false
   # No request has shown that this model reads a file on Azure.
