@@ -1,0 +1,15 @@
+deployments:
+  modelId: muse-glimmer-1.5-30b
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: meta/Muse-Glimmer-1.5-30B-TEE
+    chuteId: 9b19afbc-2930-55eb-b919-6d53829f09cf
+    gpuCount: 1
+  weightPrecision: fp4
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.3'
+    cached_input_tokens:
+      per_mill_tokens: '0.039'
+    output_tokens:
+      per_mill_tokens: '1.2'

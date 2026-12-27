@@ -12,8 +12,8 @@ deployments:
     toolChoice: false
   pricing:
     input_tokens:
-      per_mill_tokens: '1.25'
+      per_mill_tokens: '1.95'
     cached_input_tokens:
-      per_mill_tokens: '0.2'
+      per_mill_tokens: '0.312'
     output_tokens:
-      per_mill_tokens: '4'
+      per_mill_tokens: '6.2'

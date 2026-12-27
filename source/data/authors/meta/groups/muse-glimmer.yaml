@@ -1,0 +1,4 @@
+groups:
+  authorId: meta
+  name: 'Muse Glimmer'
+  parentIds: [muse]

@@ -1,0 +1,18 @@
+# The model card states a context of more than 1M tokens, which the weights' configuration gives as
+# 1,048,576, and text, image and video input. It names no way to turn reasoning off and no output
+# ceiling, so the record holds the longest one that a provider serves. It states the efforts low to
+# xhigh, xhigh by default, but no request has shown that Chutes, the only host here, follows one.
+# Reviewed 2026-12-27: https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B and
+# https://research.meta.ai/blog/muse-glimmer-1-5
+models:
+  authorId: meta
+  name: Muse Glimmer 1.5 30B
+  groupIds: [muse-glimmer]
+  contextWindowTokens: 1048576
+  maxOutputTokens: 65536
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: required
+  openWeights: true
+  weightsUrl: https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B
+  releaseDate: 2026-12-18
