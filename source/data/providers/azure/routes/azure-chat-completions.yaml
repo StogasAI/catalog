@@ -10,6 +10,7 @@ routes:
     # Azure's GPT models take custom tools on Chat Completions and Responses (capture
     # openai/custom-tools). Its models of other developers state none.
     customTools: true
+    toolSearch: false
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

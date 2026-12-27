@@ -13,6 +13,7 @@ const capabilities = {
 	implicitPromptCaching: true,
 	parallelFunctionCalling: true,
 	customTools: false,
+	toolSearch: false,
 	streaming: true,
 	structuredOutputs: true,
 	systemMessages: true,

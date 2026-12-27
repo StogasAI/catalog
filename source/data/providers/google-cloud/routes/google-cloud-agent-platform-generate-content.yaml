@@ -23,6 +23,7 @@ routes:
     functionCalling: true
     parallelFunctionCalling: true
     customTools: false
+    toolSearch: false
     implicitPromptCaching: true
     explicitPromptCaching: false
     structuredOutputs: true

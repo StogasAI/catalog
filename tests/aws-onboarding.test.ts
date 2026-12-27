@@ -25,6 +25,7 @@ const capabilities = {
 	implicitPromptCaching: false,
 	parallelFunctionCalling: true,
 	customTools: false,
+	toolSearch: true,
 	streaming: true,
 	structuredOutputs: true,
 	systemMessages: true,
@@ -500,6 +501,7 @@ const formats = {
 const chatHandling = { ...kept, isolatedPromptCache: false } as const;
 const chatCapabilities = {
 	...capabilities,
+	toolSearch: false,
 	implicitPromptCaching: true,
 	// Kimi answered ten questions under tool_choice none in text, short of the thirty that show a
 	// model held to none, and the models of the Region of each request call the tool or write the
@@ -1596,6 +1598,7 @@ for (const { model, places, ...facts } of [
 const gptCapabilities = {
 	...capabilities,
 	customTools: true,
+	toolSearch: true,
 	implicitPromptCaching: true,
 	toolResultDocuments: false
 };

@@ -10,6 +10,7 @@ routes:
     # Azure's GPT models take custom tools (capture openai/custom-tools). Its models of other
     # developers state none.
     customTools: true
+    toolSearch: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

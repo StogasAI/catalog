@@ -9,6 +9,8 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # OpenAI and Azure refuse it (captures openai/tool-search-models and azure/tool-search-models).
+    toolSearch: false
     explicitPromptCaching: false
   reasoning: optional
   reasoningEfforts: [low, medium, high, xhigh]

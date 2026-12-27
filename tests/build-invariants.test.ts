@@ -18,6 +18,7 @@ const capabilities = {
 	functionCalling: true,
 	parallelFunctionCalling: true,
 	customTools: false,
+	toolSearch: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: true,
 	structuredOutputs: true,

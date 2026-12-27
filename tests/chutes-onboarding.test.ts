@@ -9,6 +9,7 @@ const capabilities = {
 	functionCalling: true,
 	parallelFunctionCalling: false,
 	customTools: false,
+	toolSearch: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: false,
 	streaming: true,

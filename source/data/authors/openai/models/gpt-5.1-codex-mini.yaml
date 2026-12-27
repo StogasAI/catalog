@@ -10,6 +10,8 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # Azure refuses it (capture azure/tool-search-models).
+    toolSearch: false
     explicitPromptCaching: false
   reasoning: required
   # Capture azure/older-gpt-efforts.
