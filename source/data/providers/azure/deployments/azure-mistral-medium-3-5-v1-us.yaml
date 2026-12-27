@@ -14,10 +14,9 @@ deployments:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
   retirementDate: 2027-10-01
   maxInputTokens: 128000
-  # At effort high, Azure returns the model's reasoning as a thinking part of the content array,
-  # which Chat Completions does not have, and it refuses efforts other than none and high (probed
-  # 2026-11-19, capture azure/other-model-formats-sampling).
-  reasoning: unsupported
+  # The model answers without reasoning when a request sets no effort, and Azure refuses every effort
+  # but none and high (captures azure/other-model-formats-sampling and azure/mistral-content-parts).
+  reasoningDefault: none
   # Mistral Medium 3.5 calls tools, although Microsoft lists no tool calling, and answers in text
   # under tool_choice required (probed 2026-11-19, capture azure/other-model-formats-tool-choice).
   capabilities:

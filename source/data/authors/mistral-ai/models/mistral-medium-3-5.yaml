@@ -1,7 +1,7 @@
 # Mistral AI's model page states the API names, the release date, the 256k window, which the
 # configuration gives as 262,144 positions, and text and image input. The model card turns
-# reasoning on with the effort high and off with none, which Azure does not serve, and states no
-# output ceiling, so the limit is the 128,000 tokens that Microsoft lists. Reviewed 2026-11-19:
+# reasoning on with the effort high and off with none, and states no output ceiling, so the limit is
+# the 128,000 tokens that Microsoft lists. Reviewed 2026-11-19:
 # https://docs.mistral.ai/models/mistral-medium-3-5-26-04 and
 # https://huggingface.co/mistralai/Mistral-Medium-3.5-128B
 models:
@@ -15,6 +15,7 @@ models:
   capabilities:
     customTools: false
   reasoning: optional
+  reasoningEfforts: [high]
   openWeights: true
   weightsUrl: https://huggingface.co/mistralai/Mistral-Medium-3.5-128B
   releaseDate: 2026-04-28
