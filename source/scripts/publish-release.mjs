@@ -1,4 +1,3 @@
-import { createHmac } from 'node:crypto';
 import {
 	existsSync,
 	lstatSync,
@@ -12,9 +11,8 @@ import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { getS3Object, putS3Object } from './aws-s3.mjs';
 import { CATALOG_CHAINS_LIMIT, CATALOG_ROOT_LIMIT } from './catalog-files.mjs';
-import { readBoundedResponseBuffer, readBoundedResponseText } from './http.mjs';
+import { r2Store, s3Store } from './object-stores.mjs';
 import {
 	CATALOG_ROOT,
 	catalogArtifact,
@@ -34,7 +32,7 @@ const sequence = parseSequence(process.argv[3]);
 const tag = `catalog-v${sequence}`;
 const outputRoot = releaseOutputRoot(process.argv[4]);
 const approvalPath = join(outputRoot, 'catalog-approval.json');
-const targetBucket = process.argv[5]?.trim();
+const r2Bucket = process.argv[5];
 // `prepare` takes GitLab's build proof of the tag, because the draft release holds GitHub's, and
 // `prepare-placeholder` what stands for each.
 const proofPaths = process.argv.slice(6);
@@ -44,22 +42,10 @@ const publicationEnvironment = process.env.CATALOG_PUBLICATION_ENVIRONMENT?.trim
 if (publicationEnvironment !== 'staging' && publicationEnvironment !== 'prod') {
 	throw new Error('CATALOG_PUBLICATION_ENVIRONMENT must be staging or prod.');
 }
-const immutableCacheControl = 'public, max-age=31536000, immutable';
-const requestTimeoutMs = 30_000;
-// The root or the file of chain hashes is the largest object.
-const maxObjectBytes = Math.max(CATALOG_ROOT_LIMIT, CATALOG_CHAINS_LIMIT);
-const maxErrorBytes = 64 * 1024;
-const retryableObjectStoreStatus = new Set([409, 429, 500, 502, 503, 504]);
+// The root or the file of chain hashes is the largest file.
+const maxFileBytes = Math.max(CATALOG_ROOT_LIMIT, CATALOG_CHAINS_LIMIT);
 // Uploads and readbacks at once; a large catalog has hundreds of parts.
 const objectConcurrency = 8;
-let r2CredentialsPromise;
-// A catalog becomes current only when Control lists its approval in signed evidence, so
-// publication uploads just its content-addressed root and the files that the root names to both
-// evidence origins. Each object that an origin already holds stays as it is.
-const destinations = [
-	{ get: getR2Object, name: 'R2', put: putR2Object },
-	{ get: getS3Object, name: 'S3', put: putS3Object }
-];
 
 if (action === 'prepare') {
 	await prepareRelease();
@@ -69,19 +55,18 @@ if (action === 'prepare') {
 	await repairRelease();
 } else {
 	throw new Error(
-		'Use: publish-release.mjs <prepare|prepare-placeholder|repair> <sequence> <release-output-dir> [r2-bucket] [attestation...]'
+		'Use: publish-release.mjs <prepare|prepare-placeholder|repair> <sequence> <release-output-dir> <r2-bucket> [attestation...]'
 	);
 }
 
 async function preparePlaceholderRelease() {
 	requireCommands(['git']);
-	requireStorageEnvironment();
 	if (publicationEnvironment !== 'staging') {
 		throw new Error('Placeholder proofs are allowed only for staging.');
 	}
 	createRelease(...proofPaths);
 	parseEnvelope(approvalPath);
-	await publishImmutables(artifactPaths(outputRoot), outputRoot);
+	await publishImmutables(artifactPaths(outputRoot));
 	console.log(`Prepared staging catalog ${sequence} with placeholder build proofs.`);
 	console.log(`  approval ${approvalPath}`);
 }
@@ -93,7 +78,6 @@ async function prepareRelease() {
 		throw new Error("prepare requires GitLab's build proof of the tag, gitlab-attestation.jsonl.");
 	}
 	requireCommands(['gh', 'git']);
-	requireStorageEnvironment();
 	requireCleanTaggedSource();
 
 	const workRoot = mkdtempSync(join(tmpdir(), `stogas-catalog-${sequence}-`));
@@ -108,7 +92,7 @@ async function prepareRelease() {
 		if (canonicalJsonValue(envelope.document) !== canonicalJsonValue(proposedManifest)) {
 			throw new Error('The Stogas manifest differs from the GitHub Actions manifest.');
 		}
-		await publishImmutables(artifactPaths(outputRoot), outputRoot);
+		await publishImmutables(artifactPaths(outputRoot));
 		// A public release cannot change, so a repeated publication finds it as it was checked.
 		if (publicationEnvironment === 'prod' && draft) {
 			publishGitHubRelease(proposalRoot, gitlabAttestationPath);
@@ -130,11 +114,8 @@ function createRelease(...attestationPaths) {
 }
 
 async function repairRelease() {
-	requireStorageEnvironment();
 	parseEnvelope(approvalPath);
-	const paths = artifactPaths(outputRoot);
-	await publishImmutables(paths, outputRoot);
-	await requireImmutableReadbacks(paths, outputRoot);
+	await publishImmutables(artifactPaths(outputRoot));
 	console.log(`Repaired catalog ${sequence} artifacts.`);
 }
 
@@ -142,20 +123,6 @@ function requireCommands(commands) {
 	for (const command of commands) {
 		run(command, ['--version'], commandEnvironment(command), { stdout: 'ignore' });
 	}
-}
-
-function requireStorageEnvironment() {
-	for (const name of [
-		'CLOUDFLARE_ACCOUNT_ID',
-		'CLOUDFLARE_API_TOKEN',
-		'AWS_ACCESS_KEY_ID',
-		'AWS_BUCKET',
-		'AWS_REGION',
-		'AWS_SECRET_ACCESS_KEY'
-	]) {
-		requiredEnvironment(name);
-	}
-	if (!targetBucket) requiredEnvironment('R2_BUCKET');
 }
 
 function releaseOutputRoot(value) {
@@ -294,58 +261,38 @@ function artifactPaths(root) {
 	return entries.map((entry) => join(directory, entry.name)).sort();
 }
 
-async function publishImmutables(paths, root) {
-	await eachLimited(paths, (path) => publishImmutable(path, root));
-}
-
-async function eachLimited(items, task) {
-	const queue = [...items];
+// A catalog becomes current only when Control lists its approval in signed evidence, so
+// publication uploads just its content-addressed root and the files that the root names to both
+// evidence origins. Each object that an origin already holds stays as it is.
+async function publishImmutables(paths) {
+	const stores = [s3Store({ locked: publicationEnvironment === 'prod' }), await r2Store(r2Bucket)];
+	const queue = [...paths];
 	await Promise.all(
 		Array.from({ length: Math.min(objectConcurrency, queue.length) }, async () => {
-			while (queue.length) await task(queue.shift());
+			while (queue.length) await publishImmutable(queue.shift(), stores);
 		})
 	);
 }
 
-async function publishImmutable(path, root) {
-	const key = objectKey(relative(root, path).replaceAll('\\', '/'));
+async function publishImmutable(path, stores) {
+	const key = `catalog/${relative(outputRoot, path).replaceAll('\\', '/')}`;
 	const bytes = readBoundedRegularFile(path);
 	await Promise.all(
-		destinations.map(async (destination) => {
-			const existing = await destination.get(key);
-			if (existing) {
-				if (!bytes.equals(existing.bytes)) {
-					throw new Error(
-						`Refusing to overwrite immutable catalog object ${key} in ${destination.name}.`
-					);
-				}
-				return;
-			}
-			await destination.put(key, bytes, {
-				cacheControl: immutableCacheControl,
-				ifNoneMatch: '*'
-			});
-			const published = await destination.get(key);
-			if (!published || !bytes.equals(published.bytes)) {
-				throw new Error(
-					`Catalog object ${key} failed ${destination.name} post-publication verification.`
-				);
-			}
+		stores.map(async (store) => {
+			if (await holds(store, key, bytes)) return;
+			await store.create(key, bytes);
+			if (!(await holds(store, key, bytes)))
+				throw new Error(`${store.name} does not hold ${key} after its upload.`);
 		})
 	);
 }
 
-async function requireImmutableReadbacks(paths, root) {
-	await eachLimited(
-		destinations.flatMap((destination) => paths.map((path) => ({ destination, path }))),
-		async ({ destination, path }) => {
-			const key = objectKey(relative(root, path).replaceAll('\\', '/'));
-			const published = await destination.get(key);
-			if (!published || !readBoundedRegularFile(path).equals(published.bytes)) {
-				throw new Error(`Catalog object ${key} is absent or different in ${destination.name}.`);
-			}
-		}
-	);
+/** Whether a store holds this file. Another one under its key ends the publication. */
+async function holds(store, key, bytes) {
+	const held = await store.get(key);
+	if (held && !bytes.equals(held))
+		throw new Error(`${store.name} holds another file as ${key}, which nothing may replace.`);
+	return held !== null;
 }
 
 function publishGitHubRelease(proposalRoot, gitlabAttestationPath) {
@@ -374,208 +321,13 @@ function publishGitHubRelease(proposalRoot, gitlabAttestationPath) {
 	run('gh', ['release', 'edit', tag, '--repo', 'StogasAI/catalog', '--draft=false']);
 }
 
-async function getR2Object(key) {
-	const response = await r2Request('GET', key);
-	if (response.status === 404) {
-		await response.body?.cancel();
-		return null;
-	}
-	if (!response.ok) {
-		await response.body?.cancel().catch(() => {});
-		throw new Error(`R2 GET ${key} failed (${response.status}).`);
-	}
-	return { bytes: await readBoundedResponseBuffer(response, maxObjectBytes) };
-}
-
-async function putR2Object(key, bytes, options = {}) {
-	const headers = {
-		'cache-control': options.cacheControl,
-		'content-type': 'application/json'
-	};
-	if (options.ifNoneMatch) headers['if-none-match'] = options.ifNoneMatch;
-	const response = await r2Request('PUT', key, bytes, headers);
-	if (!response.ok) {
-		await response.body?.cancel().catch(() => {});
-		throw new Error(`R2 PUT ${key} failed (${response.status}).`);
-	}
-	await response.body?.cancel().catch(() => {});
-}
-
-function bucket() {
-	const value = targetBucket || requiredEnvironment('R2_BUCKET');
-	if (value.length > 255 || hasAsciiControl(value)) {
-		throw new Error('R2 bucket is invalid.');
-	}
-	return value;
-}
-
-async function r2Request(method, key, body, extraHeaders = {}) {
-	let lastError;
-	for (let attempt = 1; attempt <= 3; attempt += 1) {
-		try {
-			const signed = await signedR2Request(method, key, body, extraHeaders);
-			const response = await fetch(signed.url, {
-				body,
-				headers: signed.headers,
-				method,
-				redirect: 'error',
-				signal: AbortSignal.timeout(requestTimeoutMs)
-			});
-			if (response.redirected) {
-				await response.body?.cancel();
-				throw new Error(`R2 ${method} ${key} redirected unexpectedly`);
-			}
-			if (!retryableObjectStoreStatus.has(response.status) || attempt === 3) return response;
-			await response.body?.cancel();
-			lastError = new Error(`R2 returned retryable HTTP ${response.status}`);
-		} catch (error) {
-			lastError = error;
-			if (attempt === 3) throw error;
-		}
-		await new Promise((resolve) => setTimeout(resolve, attempt * 100));
-	}
-	throw lastError;
-}
-
-async function signedR2Request(method, key, body, extraHeaders) {
-	const credentials = await r2Credentials();
-	const account = requiredEnvironment('CLOUDFLARE_ACCOUNT_ID');
-	if (!/^[0-9a-f]{32}$/.test(account)) throw new Error('CLOUDFLARE_ACCOUNT_ID is invalid.');
-	const host = `${account}.r2.cloudflarestorage.com`;
-	const canonicalUri = `/${encodeRfc3986(bucket())}/${key.split('/').map(encodeRfc3986).join('/')}`;
-	const now = new Date();
-	const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-	const date = amzDate.slice(0, 8);
-	const payloadHash = sha256(body ?? '');
-	const headers = {
-		host,
-		'x-amz-content-sha256': payloadHash,
-		'x-amz-date': amzDate,
-		...definedHeaders(extraHeaders)
-	};
-	const headerNames = Object.keys(headers).sort();
-	const canonicalHeaders = headerNames
-		.map((name) => `${name}:${String(headers[name]).trim().replace(/\s+/g, ' ')}\n`)
-		.join('');
-	const signedHeaders = headerNames.join(';');
-	const canonicalRequest = [
-		method,
-		canonicalUri,
-		'',
-		canonicalHeaders,
-		signedHeaders,
-		payloadHash
-	].join('\n');
-	const scope = `${date}/auto/s3/aws4_request`;
-	const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256(canonicalRequest)].join('\n');
-	const dateKey = hmac(`AWS4${credentials.secretAccessKey}`, date);
-	const regionKey = hmac(dateKey, 'auto');
-	const serviceKey = hmac(regionKey, 's3');
-	const signingKey = hmac(serviceKey, 'aws4_request');
-	const signature = createHmac('sha256', signingKey).update(stringToSign).digest('hex');
-	headers.authorization =
-		`AWS4-HMAC-SHA256 Credential=${credentials.accessKeyId}/${scope}, ` +
-		`SignedHeaders=${signedHeaders}, Signature=${signature}`;
-	return { headers, url: `https://${host}${canonicalUri}` };
-}
-
-function r2Credentials() {
-	if (!r2CredentialsPromise) r2CredentialsPromise = resolveR2Credentials();
-	return r2CredentialsPromise;
-}
-
-async function resolveR2Credentials() {
-	const account = requiredEnvironment('CLOUDFLARE_ACCOUNT_ID');
-	const apiToken = requiredEnvironment('CLOUDFLARE_API_TOKEN');
-	const response = await fetch(
-		`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/tokens/verify`,
-		{
-			headers: { authorization: `Bearer ${apiToken}` },
-			redirect: 'error',
-			signal: AbortSignal.timeout(requestTimeoutMs)
-		}
-	);
-	if (response.redirected) {
-		await response.body?.cancel().catch(() => {});
-		throw new Error('R2 token verification redirected unexpectedly.');
-	}
-	const body = await readBoundedResponseText(response, maxErrorBytes).catch(() => '');
-	if (!response.ok) {
-		throw new Error(`R2 token verification failed (${response.status}).`);
-	}
-	let verified;
-	try {
-		verified = JSON.parse(body);
-	} catch {
-		throw new Error('R2 token verification returned invalid JSON.');
-	}
-	const accessKeyId = verified?.result?.id;
-	if (verified?.success !== true || verified?.result?.status !== 'active' || !accessKeyId) {
-		throw new Error('R2 API token is not active.');
-	}
-	return {
-		accessKeyId,
-		secretAccessKey: sha256(apiToken)
-	};
-}
-
-function definedHeaders(headers) {
-	return Object.fromEntries(
-		Object.entries(headers).filter(([, value]) => value !== undefined && value !== null)
-	);
-}
-
-function encodeRfc3986(value) {
-	return encodeURIComponent(value).replace(
-		/[!'()*]/g,
-		(character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`
-	);
-}
-
-function hmac(key, value) {
-	return createHmac('sha256', key).update(value).digest();
-}
-
-function objectKey(path) {
-	const prefix = (process.env.R2_PREFIX ?? 'catalog').trim().replace(/^\/+|\/+$/g, '');
-	const normalizedPath = validObjectPath(path, 'Catalog object path');
-	return prefix ? `${validObjectPath(prefix, 'R2 prefix')}/${normalizedPath}` : normalizedPath;
-}
-
-function validObjectPath(value, label) {
-	if (
-		value.length === 0 ||
-		value.length > 1024 ||
-		value.includes('\\') ||
-		hasAsciiControl(value) ||
-		value.split('/').some((segment) => !segment || segment === '.' || segment === '..')
-	) {
-		throw new Error(`${label} is invalid.`);
-	}
-	return value;
-}
-
-function hasAsciiControl(value) {
-	for (const character of value) {
-		const code = character.charCodeAt(0);
-		if (code <= 0x1f || code === 0x7f) return true;
-	}
-	return false;
-}
-
-function requiredEnvironment(name) {
-	const value = process.env[name]?.trim();
-	if (!value) throw new Error(`${name} is required.`);
-	return value;
-}
-
 function parseJsonFile(path) {
 	return JSON.parse(readBoundedRegularFile(path).toString('utf8'));
 }
 
 function readBoundedRegularFile(path) {
 	const stats = lstatSync(path);
-	if (stats.isSymbolicLink() || !stats.isFile() || stats.size > maxObjectBytes) {
+	if (stats.isSymbolicLink() || !stats.isFile() || stats.size > maxFileBytes) {
 		throw new Error(`${basename(path)} must be a bounded regular file.`);
 	}
 	return readFileSync(path);
@@ -591,7 +343,7 @@ function readContainedRegularFile(root, relativePath) {
 		if (index < segments.length - 1 && !stats.isDirectory()) {
 			throw new Error('Release path contains a non-directory parent.');
 		}
-		if (index === segments.length - 1 && (!stats.isFile() || stats.size > maxObjectBytes)) {
+		if (index === segments.length - 1 && (!stats.isFile() || stats.size > maxFileBytes)) {
 			throw new Error('Release file is not a bounded regular file.');
 		}
 	}
@@ -639,14 +391,10 @@ function commandEnvironment(command) {
 	for (const name of [
 		'AWS_ACCESS_KEY_ID',
 		'AWS_BUCKET',
-		'AWS_OBJECT_LOCK_ENABLED',
 		'AWS_REGION',
 		'AWS_SECRET_ACCESS_KEY',
-		'AWS_SESSION_TOKEN',
 		'CLOUDFLARE_ACCOUNT_ID',
-		'CLOUDFLARE_API_TOKEN',
-		'R2_BUCKET',
-		'R2_PREFIX'
+		'CLOUDFLARE_API_TOKEN'
 	]) {
 		delete environment[name];
 	}

@@ -20,18 +20,20 @@ import {
 	sourceDigest
 } from '../source/scripts/release-format.mjs';
 
-// Every request goes to in-memory R2 and S3, which record the objects they hold on exit.
+// Every request goes to in-memory R2 and S3, which start with the objects of `held.json` and record
+// on exit the keys that they hold.
 const fakeStores = `
-import { writeFileSync } from 'node:fs';
-const objects = new Map();
-globalThis.fetch = async (input, init = {}) => {
-	const url = new URL(input);
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+const objects = new Map(existsSync('held.json') ? JSON.parse(readFileSync('held.json')) : []);
+globalThis.fetch = async (input, init) => {
+	const request = new Request(input, init);
+	const url = new URL(request.url);
 	if (url.hostname === 'api.cloudflare.com')
 		return Response.json({ success: true, result: { id: 'test-key', status: 'active' } });
 	const key = url.hostname.split('.').slice(1, 3).join('.') + ':' + url.pathname;
-	if (init.method === 'PUT') {
+	if (request.method === 'PUT') {
 		if (objects.has(key)) return new Response(null, { status: 412 });
-		objects.set(key, Buffer.from(init.body));
+		objects.set(key, await request.bytes());
 		return new Response(null, { status: 200 });
 	}
 	return objects.has(key) ? new Response(objects.get(key)) : new Response(null, { status: 404 });
@@ -44,9 +46,11 @@ const STORAGE = {
 	AWS_ACCESS_KEY_ID: 'test-access',
 	AWS_SECRET_ACCESS_KEY: 'test-secret',
 	AWS_BUCKET: 'test-bucket',
-	AWS_REGION: 'us-east-1',
-	R2_BUCKET: 'test-bucket'
+	AWS_REGION: 'us-east-1'
 };
+/** Gives scripts copied to `folder` or below it the packages that they import. */
+const linkPackages = (folder: string) =>
+	symlinkSync(resolve('node_modules'), join(folder, 'node_modules'), 'dir');
 
 describe('catalog release metadata', () => {
 	test('publication runs no installation or check scripts', () => {
@@ -57,6 +61,7 @@ describe('catalog release metadata', () => {
 				recursive: true,
 				filter: (path) => !basename(path).includes('.tmp-')
 			});
+			linkPackages(root);
 			writeFileSync(
 				join(root, 'package.json'),
 				JSON.stringify({
@@ -384,6 +389,8 @@ if (command === 'release edit' && rest.includes('--draft=false'))
 			);
 			run('git', 'tag', 'catalog-v7');
 			run('git', 'push', '--quiet', 'origin', 'catalog-v7');
+			// Above the repository, whose tag holds every file in it.
+			linkPackages(home);
 			mkdirSync(join(home, 'bin'));
 			writeFileSync(join(home, 'bin/gh'), fakeGh, { mode: 0o755 });
 			// Node reads the client, whose name has no extension, as a module only in such a package.
@@ -449,6 +456,7 @@ describe('catalog release repair', () => {
 			recursive: true,
 			filter: (path) => !basename(path).includes('.tmp-')
 		});
+		linkPackages(root);
 		writeFileSync(join(root, 'fake-stores.mjs'), fakeStores);
 		const proofPath = join(root, 'attestation.json');
 		writeFileSync(proofPath, JSON.stringify({ testAttestation: true }));
@@ -507,7 +515,8 @@ describe('catalog release repair', () => {
 				'source/scripts/publish-release.mjs',
 				'repair',
 				'7',
-				'release/catalog-v7'
+				'release/catalog-v7',
+				'test-bucket'
 			],
 			{
 				cwd: root,
@@ -548,6 +557,26 @@ describe('catalog release repair', () => {
 			} finally {
 				rmSync(root, { recursive: true, force: true });
 			}
+		}
+	}, 60_000);
+
+	test('replaces no file that a store already holds', () => {
+		const { root, blobs } = fixture();
+		try {
+			const [held, other] = keys(blobs);
+			const hold = (key: string, text: string) =>
+				writeFileSync(join(root, 'held.json'), JSON.stringify([[key, text]]));
+			hold(held!, readFileSync(join(blobs, basename(held!)), 'utf8'));
+			expect(repair(root)).toEqual({ exitCode: 0, stderr: '', stored: keys(blobs) });
+
+			hold(other!, '{}');
+			const refused = repair(root);
+			expect(refused.exitCode).not.toBe(0);
+			expect(refused.stderr).toContain(
+				`R2 holds another file as catalog/blobs/sha512/${basename(other!)}`
+			);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
 		}
 	}, 60_000);
 
