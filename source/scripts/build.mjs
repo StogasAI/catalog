@@ -701,8 +701,9 @@ function uncensoredGroups({ groups = {}, models }) {
  * A model is one checkpoint. Once its author has given one name to several, each record states its
  * own date in its ID, the name becomes the group that holds them, so that a client that sends it
  * learns what to send instead, and each deployment names the checkpoint in what it calls, because
- * a provider can move a name without a date to another one. Weights without refusals already have
- * a group, of all publishers.
+ * a provider can move a name without a date to another one. Open weights that their author
+ * published without a date are the exception: a provider that runs them has no other name for them.
+ * Weights without refusals already have a group, of all publishers.
  */
 function validateCheckpoints(graph) {
 	const named = Map.groupBy(Object.keys(graph.models), (id) => modelIdParts(graph, id).name);
@@ -724,12 +725,13 @@ function validateCheckpoints(graph) {
 	}
 	for (const [deploymentId, { modelId, upstream }] of Object.entries(graph.deployments)) {
 		const { name, date } = modelIdParts(graph, modelId);
-		if (
-			date !== undefined &&
-			named.get(name).length > 1 &&
-			upstream?.modelVersion === undefined &&
-			!upstream?.model?.includes(date)
-		) {
+		const checkpoints = named.get(name) ?? [];
+		if (checkpoints.length < 2 || upstream?.modelVersion !== undefined) continue;
+		const called = checkpoints.filter((id) =>
+			upstream?.model?.includes(modelIdParts(graph, id).date)
+		);
+		const undatedWeights = graph.models[modelId].weightsUrl?.includes(date) === false;
+		if (called.length === 0 ? !undatedWeights : !called.includes(modelId)) {
 			throw new Error(
 				`${deploymentId}: the upstream model or its version must name the checkpoint, because ${modelId} is one of several of its name`
 			);

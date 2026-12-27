@@ -639,6 +639,23 @@ const openModels: Omit<
 		authorId: 'deepseek',
 		capabilities: openModelCapabilities,
 		contextWindowTokens: 1048576,
+		id: 'google-cloud-deepseek-v4.1-flash-0910',
+		inputModalities: ['text', 'image'],
+		// Google's server takes more output than DeepSeek's own API.
+		maxOutputTokens: 1048576,
+		modelId: 'deepseek-v4.1-flash-0910',
+		modelMaxOutputTokens: 384000,
+		modelReasoning: 'optional',
+		modelReasoningEfforts: ['low', 'high', 'max'],
+		pricing: geminiPrices('0.3', '0.03', '1.2'),
+		promptCacheMinimumTokens: 256,
+		reasoningDefault: 'none',
+		withoutSampling: penalties
+	},
+	{
+		authorId: 'deepseek',
+		capabilities: openModelCapabilities,
+		contextWindowTokens: 1048576,
 		id: 'google-cloud-deepseek-v4.1-flash-1017',
 		inputModalities: ['text', 'image'],
 		// Google's server takes more output than DeepSeek's own API.
@@ -672,6 +689,7 @@ const openModels: Omit<
 const openModelUpstreams: Record<string, string> = {
 	'gpt-oss-120b': 'openai/gpt-oss-120b-maas',
 	'gemma-4-26b-a4b': 'google/gemma-4-26b-a4b-it-maas',
+	'deepseek-v4.1-flash-0910': 'deepseek-ai/deepseek-v4.1-flash-maas',
 	'deepseek-v4.1-flash-1017': 'deepseek-ai/deepseek-v4.1-flash-1017-maas',
 	'glm-5.2': 'zai-org/glm-5.2-maas'
 };

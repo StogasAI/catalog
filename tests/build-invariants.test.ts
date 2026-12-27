@@ -226,6 +226,18 @@ function dateCheckpoint(source: Source) {
 	delete deployments!['openai-gpt-test'];
 }
 
+/** Gives the dated test model a weights repository, and what its deployment calls, beside a later checkpoint. */
+function callsWeights(source: Source, repository: string, model: string) {
+	dateCheckpoint(source);
+	addCheckpoint(source, 'gpt-test-0813');
+	const graph = source.graph as unknown as Record<string, Record<string, object>>;
+	Object.assign(graph.models!['gpt-test-0102']!, {
+		openWeights: true,
+		weightsUrl: `https://weights.example/openai/${repository}`
+	});
+	Object.assign(graph.deployments!['openai-gpt-test-0102']!, { upstream: { model } });
+}
+
 /** Adds an author's weights of a model without its refusals, which nothing deploys. */
 function withoutRefusals(
 	source: Source,
@@ -747,6 +759,13 @@ describe('catalog source compiler invariants', () => {
 		expect(built.models['gpt-snap-2026-01-03'].aliases).toEqual(['gpt-snap']);
 		// The model that the author's API serves under a group's ID shares it as an alias.
 		expect(Object.keys(built.groups)).toEqual(['gpt']);
+	});
+
+	test('accepts a deployment that calls weights by a name without a date, as their author published them', () => {
+		const source = changed((source) => callsWeights(source, 'GPT-Test', 'openai/gpt-test-maas'));
+		const { deployments, groups } = buildCatalog(source).graph;
+		expect(deployments['openai-gpt-test-0102'].upstream.model).toBe('openai/gpt-test-maas');
+		expect(Object.keys(groups)).toEqual(['gpt-test']);
 	});
 
 	test("accepts the name of a model's weights repository, with or without its author and precision", () => {
@@ -1281,6 +1300,16 @@ describe('catalog source compiler invariants', () => {
 					dateCheckpoint(source);
 					addCheckpoint(source, 'gpt-test-0813');
 				},
+				'openai-gpt-test-0102: the upstream model or its version must name the checkpoint, because gpt-test-0102 is one of several of its name'
+			],
+			[
+				'a deployment that names no checkpoint, of a model whose weights have a date',
+				(source: Source) => callsWeights(source, 'GPT-Test-0102', 'gpt-test'),
+				'openai-gpt-test-0102: the upstream model or its version must name the checkpoint, because gpt-test-0102 is one of several of its name'
+			],
+			[
+				'a deployment that names another checkpoint than its model',
+				(source: Source) => callsWeights(source, 'GPT-Test', 'gpt-test-0813'),
 				'openai-gpt-test-0102: the upstream model or its version must name the checkpoint, because gpt-test-0102 is one of several of its name'
 			],
 			[
