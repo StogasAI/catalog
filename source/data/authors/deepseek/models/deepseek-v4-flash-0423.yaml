@@ -10,6 +10,8 @@ models:
   outputModalities: [text]
   capabilities:
     customTools: false
+  # The model card names three modes: no thinking, high and max. Reviewed 2026-12-27:
+  # https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash
   reasoning: optional
   reasoningEfforts: [high, max]
   openWeights: true

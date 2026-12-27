@@ -7,6 +7,9 @@ models:
   maxOutputTokens: 128000
   inputModalities: [text, image]
   outputModalities: [text]
+  # OpenAI's model page states reasoning without its efforts, and AWS's model card lists them.
+  # Reviewed 2026-12-27:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-cyber.html
   reasoning: optional
   reasoningEfforts: [low, medium, high, xhigh, max]
   reasoningEffortsByInterface:

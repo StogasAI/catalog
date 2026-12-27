@@ -6,6 +6,7 @@ models:
   maxOutputTokens: 1048576
   inputModalities: [text, image, video]
   outputModalities: [text]
+  # Reviewed 2026-12-27: https://huggingface.co/moonshotai/Kimi-K3
   reasoning: required
   reasoningEfforts: [low, high, max]
   openWeights: true

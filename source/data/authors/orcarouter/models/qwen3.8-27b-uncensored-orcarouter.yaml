@@ -7,6 +7,9 @@ models:
   maxOutputTokens: 65536
   inputModalities: [text, image, video]
   outputModalities: [text]
+  # The weights keep the efforts of Qwen's chat template, which Hugging Face shows for them without
+  # an approval. Reviewed 2026-12-27:
+  # https://huggingface.co/api/models/orcarouter/Qwen3.8-27B-Uncensored
   reasoning: optional
   reasoningEfforts: [low, medium, xhigh]
   openWeights: true

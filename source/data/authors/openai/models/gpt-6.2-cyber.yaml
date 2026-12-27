@@ -7,10 +7,9 @@ models:
   maxOutputTokens: 128000
   inputModalities: [text]
   outputModalities: [text]
-  # OpenAI's model page states reasoning without its efforts, so the record takes those that OpenAI
-  # states for the other GPT-6.2 models, which refuse none. Reviewed 2026-12-22:
-  # https://developers.openai.com/api/docs/models/gpt-6.2-cyber and
-  # https://developers.openai.com/api/docs/guides/reasoning
+  # OpenAI's model page states reasoning without its efforts, and AWS's model card lists them.
+  # Reviewed 2026-12-27:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-cyber.html
   reasoning: required
   reasoningEfforts: [low, medium, high, xhigh, max]
   reasoningEffortsByInterface:

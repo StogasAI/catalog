@@ -10,6 +10,8 @@ models:
   outputModalities: [text]
   capabilities:
     explicitPromptCaching: false
+  # Microsoft states that minimal works only with the first GPT-5 models. Reviewed 2026-12-27:
+  # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning
   reasoning: required
   reasoningEfforts: [minimal, low, medium, high]
   openWeights: false
