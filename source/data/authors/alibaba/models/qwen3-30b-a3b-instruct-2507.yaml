@@ -1,0 +1,16 @@
+# The model card states a native context length of 262,144 tokens and that the model has no thinking
+# mode. No output ceiling is stated, so the record holds the longest one that a provider serves.
+# Alibaba's repository dates the release July 30, 2025. Reviewed 2026-12-27:
+# https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507 and https://github.com/QwenLM/Qwen3
+models:
+  authorId: alibaba
+  name: Qwen3 30B A3B Instruct 2507
+  groupIds: [qwen3]
+  contextWindowTokens: 262144
+  maxOutputTokens: 65536
+  inputModalities: [text]
+  outputModalities: [text]
+  reasoning: unsupported
+  openWeights: true
+  weightsUrl: https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507
+  releaseDate: 2025-07-30

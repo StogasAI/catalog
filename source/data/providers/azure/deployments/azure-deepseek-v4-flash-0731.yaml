@@ -14,6 +14,7 @@ deployments:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
   retirementDate: 2027-03-06
   contextWindowTokens: 1000000
+  maxOutputTokens: 384000
   # The model answers without reasoning when a request sets no effort (capture
   # azure/preview-models-reasoning).
   reasoningDefault: none

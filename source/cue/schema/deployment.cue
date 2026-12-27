@@ -24,10 +24,12 @@ package catalog
 
 // Chutes selects an instance of its end-to-end encrypted route by the GPU count that the encrypted
 // transport attests. The build requires the count on that route and refuses it on the others.
+// fast is a chute of its own that runs a faster version of a model's weights.
 #ChutesUpstream: close({
-	model:     #UpstreamId
-	chuteId:   #Uuid
-	gpuCount?: int & >=1 & <=8
+	model:        #UpstreamId
+	chuteId:      #Uuid
+	gpuCount?:    int & >=1 & <=8
+	serviceTier?: "fast"
 })
 
 // A number, or a date that Azure writes with hyphens or, for Claude, as eight digits.

@@ -1,0 +1,23 @@
+deployments:
+  modelId: glm-5.4
+  routeIds: [chutes-chat-completions]
+  upstream:
+    model: zai-org/GLM-5.4
+    chuteId: baa5d71d-e46a-5001-9b04-2cf713522492
+  # No request has shown that an effort changes how long GLM-5.4 reasons on Chutes.
+  reasoningEfforts: []
+  reasoningDefault: null
+  capabilities:
+    structuredOutputs: false
+  sampling:
+    topK: false
+    frequencyPenalty: false
+    presencePenalty: false
+    repetitionPenalty: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '1.307'
+    cached_input_tokens:
+      per_mill_tokens: '0.261'
+    output_tokens:
+      per_mill_tokens: '4.107'

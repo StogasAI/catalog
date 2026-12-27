@@ -1,0 +1,15 @@
+deployments:
+  modelId: hy4.1-flash
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: tencent/Hy4.1-Flash-TEE
+    chuteId: 9cc337f5-986e-56da-9841-ef2be117bef7
+    gpuCount: 8
+  weightPrecision: int4
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.15'
+    cached_input_tokens:
+      per_mill_tokens: '0.015'
+    output_tokens:
+      per_mill_tokens: '0.6'

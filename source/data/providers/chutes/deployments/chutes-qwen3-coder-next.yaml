@@ -1,0 +1,16 @@
+deployments:
+  modelId: qwen3-coder-next
+  routeIds: [chutes-chat-completions-tee]
+  upstream:
+    model: Qwen/Qwen3-Coder-Next-TEE
+    chuteId: 6320ab82-9e94-5d63-8e38-d136f61dc157
+    gpuCount: 1
+  weightPrecision: fp4
+  maxOutputTokens: 65536
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.11'
+    cached_input_tokens:
+      per_mill_tokens: '0.0495'
+    output_tokens:
+      per_mill_tokens: '0.8'

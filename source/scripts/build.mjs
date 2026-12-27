@@ -2717,7 +2717,7 @@ function compileGraph(source, places, companies, before) {
 			(providerId === 'chutes' &&
 				deployment.routeIds.every(
 					(routeId) =>
-						JSON.stringify(selectorKeys) ===
+						JSON.stringify(selectorKeys.filter((key) => key !== 'serviceTier')) ===
 						JSON.stringify(chutesSelectorKeys(graph.routes[routeId].dataHandling.endToEndEncrypted))
 				)) ||
 			(providerId === 'azure' &&

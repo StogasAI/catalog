@@ -1,0 +1,15 @@
+deployments:
+  modelId: qwen3.8-flash
+  routeIds: [chutes-chat-completions]
+  upstream:
+    model: Qwen/Qwen3.8-Flash
+    chuteId: e90dc257-7fe9-5e49-bc49-4a6ad93ef535
+  sampling:
+    frequencyPenalty: false
+  pricing:
+    input_tokens:
+      per_mill_tokens: '0.142'
+    cached_input_tokens:
+      per_mill_tokens: '0.0152'
+    output_tokens:
+      per_mill_tokens: '0.446'

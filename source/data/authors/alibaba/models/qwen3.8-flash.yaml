@@ -1,0 +1,17 @@
+# Alibaba Cloud Model Studio states a context window of 1,000,000 tokens, 991,808 input tokens,
+# 131,072 output tokens, picture and video input, and a thinking mode that a request can turn off.
+# Alibaba publishes the weights of Qwen3.8-Flash-Next only. Reviewed 2026-12-27:
+# https://www.alibabacloud.com/help/en/model-studio/qwen3-8-flash,
+# https://www.alibabacloud.com/help/en/model-studio/deep-thinking and https://huggingface.co/Qwen
+models:
+  authorId: alibaba
+  name: Qwen3.8 Flash
+  groupIds: [qwen3.8]
+  contextWindowTokens: 1000000
+  maxInputTokens: 991808
+  maxOutputTokens: 131072
+  inputModalities: [text, image, video]
+  outputModalities: [text]
+  reasoning: optional
+  openWeights: false
+  releaseDate: 2026-08-26

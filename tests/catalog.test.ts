@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 155, providers: 7, routes: 33, deployments: 1458 });
+		).toEqual({ authors: 19, models: 159, providers: 7, routes: 33, deployments: 1470 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -268,9 +268,10 @@ describe('compiled catalog', () => {
 			maxOutputTokens: 65536,
 			routes: { 'chutes-chat-completions-tee': { inputModalities: ['text'] } }
 		});
-		// Chutes serves fewer efforts and fewer output tokens than the model has, and Azure all.
+		// Chutes served fewer efforts and output tokens than the model has, and Azure serves every
+		// effort and rounds the output limit down.
 		expect(catalog.graph.models['deepseek-v4-flash-0731']).toMatchObject({
-			maxOutputTokens: 384_000,
+			maxOutputTokens: 393_216,
 			name: 'DeepSeek V4 Flash 0731',
 			reasoningEfforts: ['low', 'high', 'max']
 		});

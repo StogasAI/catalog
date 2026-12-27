@@ -3,9 +3,9 @@ models:
   name: DeepSeek V4 Flash 0731
   groupIds: [deepseek-v4-flash]
   contextWindowTokens: 1048576
-  # DeepSeek's model card recommends up to 384K output tokens (393,216), and Microsoft lists 384,000.
-  # Reviewed 2026-12-24: https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731
-  maxOutputTokens: 384000
+  # DeepSeek's model card recommends up to 384K output tokens (393,216). Reviewed 2026-12-27:
+  # https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731
+  maxOutputTokens: 393216
   inputModalities: [text]
   outputModalities: [text]
   capabilities:

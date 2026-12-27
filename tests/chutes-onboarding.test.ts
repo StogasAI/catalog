@@ -25,8 +25,8 @@ const chuteIds: Record<string, string> = {
 	'chutes-deepseek-v3.2': '398651e1-5f85-5e50-a513-7c5324e8e839',
 	'chutes-deepseek-v4-flash-0731': 'b4d58772-e72b-55d1-9d73-d30dff6d2ed8',
 	'chutes-deepseek-v4.1-flash-1017-uncensored-dealignai': 'a32a5431-77d3-5cf2-96d6-0b30b48f9a40',
-	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': '21bde615-9ded-5c1b-8252-1c5eb5bb270a',
 	'chutes-deepseek-v4.1-flash-1214': '567d2b06-2bd7-5df8-9d45-a4164743116c',
+	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': '21bde615-9ded-5c1b-8252-1c5eb5bb270a',
 	'chutes-ergo': '53acf3b1-e0a0-5a20-940e-a3972b14d68f',
 	'chutes-gemma-4-26b-a4b': 'b7b1b4f3-284f-52f6-99c1-65097fab1ad5',
 	'chutes-gemma-4-31b': '42ee92ba-a537-5a73-8741-876067750db7',
@@ -34,9 +34,16 @@ const chuteIds: Record<string, string> = {
 	'chutes-glm-5.1': 'b048fe26-0352-5c46-acf7-335e527e7f3d',
 	'chutes-glm-5.2': '08901219-159f-55a7-87cf-9d0d02744668',
 	'chutes-glm-5.3-flash-uncensored-dealignai': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
+	'chutes-gpt-oss-120b': '8f3bb827-b9e6-5487-88bc-ee8f0c6f5810',
+	'chutes-hy4.1-flash': '9cc337f5-986e-56da-9841-ef2be117bef7',
 	'chutes-inkling-2-mini': '05541a55-e5aa-5b4e-baaa-afe391d06f0a',
 	'chutes-kimi-k2.6': 'aac09863-35b4-5d9b-9b67-6e6a9d54273a',
 	'chutes-kimi-k3': '0bb5d4c2-b5da-587d-b88e-62b4839028ec',
+	'chutes-kimi-k3.1-pro': 'fc087156-7968-52d0-9b3c-c441b93d1277',
+	'chutes-mistral-nemo-instruct-2407': '35fa4662-e620-5fe1-836f-7852445b7b53',
+	'chutes-qwen3-30b-a3b-instruct-2507': 'dbccddac-c54f-5c07-b045-1ae2f047a046',
+	'chutes-qwen3-coder-next': '6320ab82-9e94-5d63-8e38-d136f61dc157',
+	'chutes-qwen3-vl-30b-a3b-instruct': '1d870217-49c4-5575-b5c6-90835eb3bcac',
 	'chutes-qwen3.5-27b': 'd24fc0ce-25e3-5377-8e8a-af99ee9bb70d',
 	'chutes-qwen3.5-397b-a17b': '51a4284a-a5a0-5e44-a9cc-6af5a2abfbcf',
 	'chutes-qwen3.6-27b': '7aa5e899-c0ba-5482-af48-d3f31d635c9f',
@@ -49,8 +56,8 @@ const gpuCounts: Record<string, number> = {
 	'chutes-deepseek-v3.2': 8,
 	'chutes-deepseek-v4-flash-0731': 8,
 	'chutes-deepseek-v4.1-flash-1017-uncensored-dealignai': 8,
-	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': 8,
 	'chutes-deepseek-v4.1-flash-1214': 8,
+	'chutes-deepseek-v4.1-flash-1214-uncensored-dealignai': 8,
 	'chutes-ergo': 8,
 	'chutes-gemma-4-26b-a4b': 1,
 	'chutes-gemma-4-31b': 1,
@@ -58,9 +65,16 @@ const gpuCounts: Record<string, number> = {
 	'chutes-glm-5.1': 8,
 	'chutes-glm-5.2': 8,
 	'chutes-glm-5.3-flash-uncensored-dealignai': 8,
+	'chutes-gpt-oss-120b': 1,
+	'chutes-hy4.1-flash': 8,
 	'chutes-inkling-2-mini': 1,
 	'chutes-kimi-k2.6': 8,
 	'chutes-kimi-k3': 8,
+	'chutes-kimi-k3.1-pro': 8,
+	'chutes-mistral-nemo-instruct-2407': 1,
+	'chutes-qwen3-30b-a3b-instruct-2507': 1,
+	'chutes-qwen3-coder-next': 1,
+	'chutes-qwen3-vl-30b-a3b-instruct': 1,
 	'chutes-qwen3.5-27b': 1,
 	'chutes-qwen3.5-397b-a17b': 8,
 	'chutes-qwen3.6-27b': 1,
@@ -75,6 +89,8 @@ const answersForcedChoiceInText = [
 	'chutes-glm-5.3-flash-uncensored-dealignai',
 	'chutes-kimi-k3'
 ];
+// Sampling fields that Chutes does not list for some operators.
+const withoutPenalties = ['topK', 'frequencyPenalty', 'presencePenalty', 'repetitionPenalty'];
 const dataHandling = {
 	processingLocation: 'world',
 	storageLocation: 'unknown',
@@ -202,27 +218,24 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{}
 	),
-	{
-		...deployment(
-			'chutes-deepseek-v3.2',
-			'deepseek-v3.2',
-			'deepseek',
-			'deepseek-ai/DeepSeek-V3.2-TEE',
-			131072,
-			65536,
-			'fp8',
-			'1',
-			'0.1',
-			'1',
-			true,
-			['text'],
-			'optional',
-			[],
-			null,
-			{ maxOutputTokens: 131072 }
-		),
-		retirementDate: '2026-12-12'
-	},
+	deployment(
+		'chutes-deepseek-v3.2',
+		'deepseek-v3.2',
+		'deepseek',
+		'deepseek-ai/DeepSeek-V3.2-TEE',
+		131072,
+		65536,
+		'fp8',
+		'0.26',
+		'0.13',
+		'0.42',
+		true,
+		['text'],
+		'optional',
+		[],
+		null,
+		{ maxOutputTokens: 131072 }
+	),
 	deployment(
 		'chutes-glm-5.2',
 		'glm-5.2',
@@ -378,6 +391,119 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{}
 	),
+	deployment(
+		'chutes-qwen3-30b-a3b-instruct-2507',
+		'qwen3-30b-a3b-instruct-2507',
+		'alibaba',
+		'Qwen/Qwen3-30B-A3B-Instruct-2507-TEE',
+		262144,
+		65536,
+		'fp4',
+		'0.1',
+		'0.05',
+		'0.32'
+	),
+	deployment(
+		'chutes-qwen3-vl-30b-a3b-instruct',
+		'qwen3-vl-30b-a3b-instruct',
+		'alibaba',
+		'Qwen/Qwen3-VL-30B-A3B-Instruct-TEE',
+		262144,
+		16384,
+		'fp4',
+		'0.17',
+		'0.085',
+		'0.65',
+		true,
+		['text', 'image', 'video']
+	),
+	deployment(
+		'chutes-qwen3-coder-next',
+		'qwen3-coder-next',
+		'alibaba',
+		'Qwen/Qwen3-Coder-Next-TEE',
+		262144,
+		65536,
+		'fp4',
+		'0.11',
+		'0.0495',
+		'0.8',
+		true,
+		['text'],
+		'unsupported',
+		[],
+		null,
+		{ maxOutputTokens: 262144 }
+	),
+	deployment(
+		'chutes-mistral-nemo-instruct-2407',
+		'mistral-nemo-instruct-2407',
+		'mistral-ai',
+		'mistralai/Mistral-Nemo-Instruct-2407-TEE',
+		131072,
+		65536,
+		'fp8',
+		'0.03',
+		'0.015',
+		'0.03'
+	),
+	deployment(
+		'chutes-hy4.1-flash',
+		'hy4.1-flash',
+		'tencent',
+		'tencent/Hy4.1-Flash-TEE',
+		1048576,
+		65536,
+		'int4',
+		'0.15',
+		'0.015',
+		'0.6',
+		true,
+		['text', 'image'],
+		'optional'
+	),
+	{
+		...deployment(
+			'chutes-kimi-k3.1-pro',
+			'kimi-k3.1-pro',
+			'moonshot-ai',
+			'moonshotai/Kimi-K3.1-Pro-TEE',
+			1048576,
+			65535,
+			'mxfp4',
+			'2',
+			'0.2',
+			'10',
+			true,
+			['text', 'image', 'video'],
+			'required',
+			['low', 'high', 'max'],
+			null,
+			{ maxOutputTokens: 1048576 }
+		),
+		reasoningEfforts: []
+	},
+	{
+		...deployment(
+			'chutes-gpt-oss-120b',
+			'gpt-oss-120b',
+			'openai',
+			'openai/gpt-oss-120b-TEE',
+			131072,
+			65536,
+			'mxfp4',
+			'0.09',
+			'0.0315',
+			'0.36',
+			true,
+			['text'],
+			'required',
+			['low', 'medium', 'high'],
+			null,
+			{ maxOutputTokens: 131072 }
+		),
+		reasoningEfforts: []
+	},
 	// The models below are other models with their refusals removed by an edit of the weights. Each
 	// is a model of the publisher of the edited weights, whose company no source names.
 	{
@@ -512,7 +638,7 @@ const deployments: ProviderDeploymentContract[] = [
 			'optional',
 			['low', 'high', 'max'],
 			null,
-			{ maxOutputTokens: 384000 }
+			{ maxOutputTokens: 393216 }
 		),
 		retirementDate: '2026-12-12',
 		reasoningEfforts: ['high', 'max']
@@ -628,6 +754,103 @@ const deployments: ProviderDeploymentContract[] = [
 		['2', '0.25', '6'],
 		{ toolChoice: false }
 	),
+	{
+		...standard(
+			'chutes-qwen3.8-flash-unknown-hosted',
+			'qwen3.8-flash',
+			'alibaba',
+			'Qwen/Qwen3.8-Flash',
+			'e90dc257-7fe9-5e49-bc49-4a6ad93ef535',
+			{ contextWindowTokens: 1000000, maxInputTokens: 991808, maxOutputTokens: 131072 },
+			{ inputModalities: ['text', 'image', 'video'], reasoning: 'optional' },
+			['0.142', '0.0152', '0.446']
+		),
+		withoutSampling: ['frequencyPenalty']
+	},
+	{
+		...standard(
+			'chutes-deepseek-v4.1-flash-1214-unknown-hosted',
+			'deepseek-v4.1-flash-1214',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4.1-Flash-1214',
+			'b79857a9-836d-5783-ae47-e092275373db',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{
+				contextWindowTokens: 1048576,
+				inputModalities: ['text', 'image'],
+				maxOutputTokens: 393216,
+				reasoning: 'optional',
+				reasoningEfforts: ['low', 'high', 'max']
+			},
+			['0.2', '0.005', '0.8']
+		),
+		withoutSampling: [...withoutPenalties, 'seed']
+	},
+	{
+		...standard(
+			'chutes-deepseek-v4-flash-0731-unknown-hosted',
+			'deepseek-v4-flash-0731',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4-Flash-0731',
+			'7f32ef2d-ae49-5aec-8ca0-de14a76ccb67',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{
+				contextWindowTokens: 1048576,
+				inputModalities: ['text'],
+				maxOutputTokens: 393216,
+				reasoning: 'optional',
+				reasoningEfforts: ['low', 'high', 'max']
+			},
+			['0.411', '0.041', '1.232'],
+			{ structuredOutputs: false }
+		),
+		withoutSampling: [...withoutPenalties, 'seed']
+	},
+	{
+		...standard(
+			'chutes-glm-5.4-unknown-hosted',
+			'glm-5.4',
+			'z-ai',
+			'zai-org/GLM-5.4',
+			'baa5d71d-e46a-5001-9b04-2cf713522492',
+			{ contextWindowTokens: 1048576, maxOutputTokens: 131072 },
+			{
+				inputModalities: ['text', 'image', 'video'],
+				reasoning: 'required',
+				reasoningEfforts: ['low', 'high', 'max']
+			},
+			['1.307', '0.261', '4.107'],
+			{ structuredOutputs: false }
+		),
+		// Z.ai's default is an effort, and no request has shown that efforts work on Chutes.
+		reasoningDefault: null,
+		withoutSampling: withoutPenalties
+	},
+	// Chutes gives the faster version of GLM-5.3 a chute of its own.
+	{
+		...standard(
+			'chutes-glm-5.3-unknown-hosted-fast',
+			'glm-5.3',
+			'z-ai',
+			'zai-org/GLM-5.3-Prime',
+			'04105e43-2379-5154-b37e-23f139d407ed',
+			{ contextWindowTokens: 1048576, maxOutputTokens: 131072 },
+			{
+				inputModalities: ['text'],
+				maxOutputTokens: 131072,
+				reasoning: 'required',
+				reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max']
+			},
+			['1.867', '0.374', '5.867'],
+			{ structuredOutputs: false }
+		),
+		upstream: {
+			chuteId: '04105e43-2379-5154-b37e-23f139d407ed',
+			model: 'zai-org/GLM-5.3-Prime',
+			serviceTier: 'fast'
+		},
+		withoutSampling: withoutPenalties
+	},
 	standard(
 		'chutes-qwen4-max-unknown-hosted',
 		'qwen4-max',
