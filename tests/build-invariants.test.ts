@@ -240,6 +240,41 @@ function callsWeights(source: Source, repository: string, model: string) {
 	Object.assign(graph.deployments!['openai-gpt-test-0102']!, { upstream: { model } });
 }
 
+/**
+ * Moves the test deployment to the unversioned model of a name with two checkpoints, whose facts are
+ * the test model's own.
+ */
+function unversionedOffer(
+	source: Source,
+	facts: object = {},
+	upstream: object = { model: 'gpt-test' }
+) {
+	dateCheckpoint(source);
+	addCheckpoint(source, 'gpt-test-0813');
+	const { models, deployments } = source.graph as unknown as Record<string, Record<string, object>>;
+	models!['gpt-test-unversioned'] = {
+		...models!['gpt-test-0102']!,
+		name: 'GPT Test (unversioned)',
+		...facts
+	};
+	deployments!['openai-gpt-test-unversioned'] = {
+		...deployments!['openai-gpt-test-0102']!,
+		modelId: 'gpt-test-unversioned',
+		upstream
+	};
+	delete deployments!['openai-gpt-test-0102'];
+}
+
+/** Gives both checkpoints beside the unversioned model of the test published weights. */
+function openCheckpoints(source: Source) {
+	const models: Record<string, object> = source.graph.models;
+	for (const id of ['gpt-test-0102', 'gpt-test-0813'])
+		Object.assign(models[id]!, {
+			openWeights: true,
+			weightsUrl: `https://weights.example/openai/${id}`
+		});
+}
+
 /** Adds an author's weights of a model without its refusals, which nothing deploys. */
 function withoutRefusals(
 	source: Source,
@@ -768,6 +803,41 @@ describe('catalog source compiler invariants', () => {
 		const { deployments, groups } = buildCatalog(source).graph;
 		expect(deployments['openai-gpt-test-0102'].upstream.model).toBe('openai/gpt-test-maas');
 		expect(Object.keys(groups)).toEqual(['gpt-test']);
+	});
+
+	test('lists an offer that does not say which checkpoint runs under the unversioned model of the name', () => {
+		const { deployments, models } = buildCatalog(
+			changed((source) => unversionedOffer(source))
+		).graph;
+		expect(deployments['openai-gpt-test-unversioned'].modelId).toBe('gpt-test-unversioned');
+		expect(models['gpt-test-unversioned']).toMatchObject({
+			groupIds: ['gpt-test'],
+			releaseDate: '2026-01-02',
+			snapshot: null,
+			succeeds: null,
+			successorIds: [],
+			weightsUrl: null
+		});
+		// What only some checkpoints have is left out, and a smaller window than theirs is allowed.
+		const narrower = {
+			contextWindowTokens: 900,
+			inputModalities: ['text'],
+			reasoningEfforts: ['low']
+		};
+		expect(
+			buildCatalog(changed((source) => unversionedOffer(source, narrower))).graph.models[
+				'gpt-test-unversioned'
+			]
+		).toMatchObject(narrower);
+		// Whichever checkpoint runs, its weights are published, but nobody says which.
+		const open = changed((source) => {
+			unversionedOffer(source, { openWeights: true });
+			openCheckpoints(source);
+		});
+		expect(buildCatalog(open).graph.models['gpt-test-unversioned']).toMatchObject({
+			openWeights: true,
+			weightsUrl: null
+		});
 	});
 
 	test("accepts the name of a model's weights repository, with or without its author and precision", () => {
@@ -1313,6 +1383,96 @@ describe('catalog source compiler invariants', () => {
 				'a deployment that names another checkpoint than its model',
 				(source: Source) => callsWeights(source, 'GPT-Test', 'gpt-test-0813'),
 				'openai-gpt-test-0102: the upstream model or its version must name the checkpoint, because gpt-test-0102 is one of several of its name'
+			],
+			[
+				'an unversioned model of a name with one checkpoint',
+				(source: Source) => {
+					unversionedOffer(source);
+					delete (source.graph.models as Record<string, object>)['gpt-test-0813'];
+				},
+				'gpt-test-unversioned: put its offers under gpt-test-0102, because a name that no other checkpoint has leaves nothing open'
+			],
+			[
+				'an unversioned model of a name that the catalog does not list',
+				(source: Source) => {
+					unversionedOffer(source);
+					const models = source.graph.models as Record<string, object>;
+					delete models['gpt-test-0102'];
+					delete models['gpt-test-0813'];
+				},
+				'gpt-test-unversioned: put its offers under a model of this name, because a name that no other checkpoint has leaves nothing open'
+			],
+			[
+				'an unversioned model outside the group of its name',
+				(source: Source) => unversionedOffer(source, { groupIds: [] }),
+				'gpt-test-unversioned: name the group gpt-test, which holds every checkpoint of this name'
+			],
+			...(
+				[
+					['knowledgeCutoff', '2025-06-01'],
+					['snapshot', '2026-01-02'],
+					['succeeds', 'gpt-test-0102'],
+					['weightsUrl', 'https://weights.example/openai/GPT-Test']
+				] as const
+			).map(
+				([field, value]) =>
+					[
+						`an unversioned model that states ${field}`,
+						(source: Source) => unversionedOffer(source, { [field]: value }),
+						field === 'succeeds'
+							? 'gpt-test-unversioned: succeeds must name a model of the same author that was released earlier'
+							: `gpt-test-unversioned: leave out ${field}, which only a known checkpoint has`
+					] as const
+			),
+			[
+				'an unversioned model with the release date of a later checkpoint',
+				(source: Source) => unversionedOffer(source, { releaseDate: '2026-08-13' }),
+				'gpt-test-unversioned: state the release date of the earliest checkpoint of its name, 2026-01-02'
+			],
+			...(
+				[
+					['contextWindowTokens', { contextWindowTokens: 2000 }],
+					['inputModalities', { inputModalities: ['text', 'image', 'audio'] }],
+					['reasoningEfforts', { reasoningEfforts: ['low', 'medium', 'high'] }],
+					['reasoning', { reasoning: 'required' }]
+				] as const
+			).map(
+				([field, facts]) =>
+					[
+						`an unversioned model whose ${field} one checkpoint lacks`,
+						(source: Source) => unversionedOffer(source, facts),
+						`gpt-test-unversioned: state only the ${field} that every checkpoint of its name has, because gpt-test-0102 can be the one that runs`
+					] as const
+			),
+			[
+				'an unversioned model with open weights, which one checkpoint lacks',
+				(source: Source) => {
+					unversionedOffer(source, { openWeights: true });
+					openCheckpoints(source);
+					Object.assign((source.graph.models as Record<string, object>)['gpt-test-0813']!, {
+						openWeights: false,
+						weightsUrl: undefined
+					});
+				},
+				'gpt-test-unversioned: state openWeights false, because not every checkpoint of its name has open weights'
+			],
+			[
+				'an unversioned model that hides the open weights of every checkpoint',
+				(source: Source) => {
+					unversionedOffer(source);
+					openCheckpoints(source);
+				},
+				'gpt-test-unversioned: state openWeights true, because every checkpoint of its name has open weights'
+			],
+			[
+				'an unversioned offer whose upstream model names a checkpoint',
+				(source: Source) => unversionedOffer(source, {}, { model: 'gpt-test-0813' }),
+				'openai-gpt-test-unversioned: put it under gpt-test-0813, which its upstream model names, because gpt-test-unversioned is for offers that name no checkpoint'
+			],
+			[
+				'an unversioned offer that names the version it runs',
+				(source: Source) => unversionedOffer(source, {}, { model: 'gpt-test', modelVersion: '4' }),
+				'put it under the checkpoint that version 4 runs, because gpt-test-unversioned is for offers that name none'
 			],
 			[
 				'invalid knowledge cutoff',

@@ -432,6 +432,20 @@ exit 1
 			error: 'per_mill_tokens'
 		},
 		{
+			name: 'a deployment without the price of its input',
+			path: 'source/data/providers/chutes/deployments/chutes-deepseek-v4-pro-unversioned-unknown-hosted.yaml',
+			from: "    input_tokens:\n      per_mill_tokens: '1.6'\n",
+			to: '',
+			error: 'input_tokens'
+		},
+		{
+			name: 'a deployment without the price of its output',
+			path: 'source/data/providers/chutes/deployments/chutes-deepseek-v4-pro-unversioned-unknown-hosted.yaml',
+			from: "    output_tokens:\n      per_mill_tokens: '3.2'\n",
+			to: '',
+			error: 'output_tokens'
+		},
+		{
 			name: 'token rate with an unknown prompt size key',
 			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
 			from: "      per_mill_context_gt_272k: '10'",

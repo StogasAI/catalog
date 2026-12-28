@@ -1747,7 +1747,7 @@ const gpt: GPT[] = [
 		reviewed: true,
 		// Its card names no images, which the model reads on OpenAI's own API.
 		facts: {
-			...daybreak('gpt-6-cyber-access'),
+			...daybreak('daybreak-red'),
 			capabilities: { ...gptCapabilities, toolResultImages: false },
 			withoutInputModalities: ['image']
 		}
@@ -1898,11 +1898,10 @@ const bedrockOpenAIResponses: ProviderRouteContract = {
 	acceptedInterfaces: ['chat_completions', 'responses'],
 	sampling: ['temperature', 'topP', 'frequencyPenalty', 'presencePenalty']
 };
-// OpenAI or the US government decides whether an account may use OpenAI's models for security work.
+// OpenAI decides whether an account may use its models for security work.
 const openaiApprovals = [
 	['daybreak-blue', 'Daybreak Blue'],
 	['daybreak-red', 'Daybreak Red'],
-	['gpt-6-cyber-access', 'GPT-6 Cyber access'],
 	['gpt-6.2-cyber-access', 'GPT-6.2 Cyber access']
 ] as const;
 

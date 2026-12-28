@@ -657,18 +657,20 @@ function isModelAlias(modelId, model, alias, authorNames) {
 	);
 }
 
-// The date that ends an ID where its author has given the name to several checkpoints.
-const checkpointDate = /-(\d{4}|\d{8}|\d{4}-\d{2}-\d{2})$/u;
+// What ends an ID where its author has given the name to several checkpoints: the date of the
+// model's own, or `unversioned` for the offers that do not say which of them runs.
+const unversioned = 'unversioned';
+const checkpointEnd = /-(\d{4}|\d{8}|\d{4}-\d{2}-\d{2}|unversioned)$/u;
 
 /**
- * The name that a model's ID holds and the date of its checkpoint. The author at the end of an ID
- * follows the date and is a part of the name, because other authors use the name without it.
+ * The name that a model's ID holds and what the ID says of its checkpoint. The author at the end of
+ * an ID follows both and is a part of the name, because other authors use the name without it.
  */
 function modelIdParts(graph, modelId) {
 	const author = `-${graph.models[modelId].authorId}`;
 	const end = modelId.endsWith(author) ? author : '';
 	const own = modelId.slice(0, modelId.length - end.length);
-	return { name: own.replace(checkpointDate, '') + end, date: checkpointDate.exec(own)?.[1] };
+	return { name: own.replace(checkpointEnd, '') + end, checkpoint: checkpointEnd.exec(own)?.[1] };
 }
 
 // What an ID, a name or a repository says when its publisher removed the refusals of a model.
@@ -713,11 +715,16 @@ function uncensoredGroups({ groups = {}, models }) {
  * learns what to send instead, and each deployment names the checkpoint in what it calls, because
  * a provider can move a name without a date to another one. Open weights that their author
  * published without a date are the exception: a provider that runs them has no other name for them.
+ * An offer that does not say which checkpoint runs stands under the unversioned model of the name.
  * Weights without refusals already have a group, of all publishers.
  */
 function validateCheckpoints(graph) {
 	const named = Map.groupBy(Object.keys(graph.models), (id) => modelIdParts(graph, id).name);
 	for (const [name, ids] of named) {
+		const [undated, checkpoints] = [true, false].map((wanted) =>
+			ids.filter((id) => (modelIdParts(graph, id).checkpoint === unversioned) === wanted)
+		);
+		for (const id of undated) validateUnversioned(graph, id, checkpoints);
 		if (ids.length === 1) continue;
 		if (graph.models[name]) {
 			throw new Error(
@@ -734,18 +741,68 @@ function validateCheckpoints(graph) {
 		}
 	}
 	for (const [deploymentId, { modelId, upstream }] of Object.entries(graph.deployments)) {
-		const { name, date } = modelIdParts(graph, modelId);
+		const { name, checkpoint } = modelIdParts(graph, modelId);
 		const checkpoints = named.get(name) ?? [];
-		if (checkpoints.length < 2 || upstream?.modelVersion !== undefined) continue;
+		const version = upstream?.modelVersion;
+		if (checkpoint === unversioned && version !== undefined)
+			throw new Error(
+				`${deploymentId}: put it under the checkpoint that version ${version} runs, because ${modelId} is for offers that name none`
+			);
+		if (checkpoints.length < 2 || version !== undefined) continue;
 		const called = checkpoints.filter((id) =>
-			upstream?.model?.includes(modelIdParts(graph, id).date)
+			upstream?.model?.includes(modelIdParts(graph, id).checkpoint)
 		);
-		const undatedWeights = graph.models[modelId].weightsUrl?.includes(date) === false;
+		if (checkpoint === unversioned) {
+			if (called.length === 0) continue;
+			throw new Error(
+				`${deploymentId}: put it under ${called[0]}, which its upstream model names, because ${modelId} is for offers that name no checkpoint`
+			);
+		}
+		const undatedWeights = graph.models[modelId].weightsUrl?.includes(checkpoint) === false;
 		if (called.length === 0 ? !undatedWeights : !called.includes(modelId)) {
 			throw new Error(
 				`${deploymentId}: the upstream model or its version must name the checkpoint, because ${modelId} is one of several of its name`
 			);
 		}
+	}
+}
+
+/**
+ * The unversioned model of a name stands for each of its checkpoints, because any of them can be the
+ * one that runs. So it states nothing that one of them lacks, and nothing that only one has.
+ */
+function validateUnversioned(graph, modelId, checkpoints) {
+	if (checkpoints.length < 2)
+		throw new Error(
+			`${modelId}: put its offers under ${checkpoints[0] ?? 'a model of this name'}, because a name that no other checkpoint has leaves nothing open`
+		);
+	const model = graph.models[modelId];
+	const own = ['knowledgeCutoff', 'snapshot', 'succeeds', 'weightsUrl'].find(
+		(field) => model[field] !== null
+	);
+	if (own) throw new Error(`${modelId}: leave out ${own}, which only a known checkpoint has`);
+	const [earliest] = checkpoints.map((id) => graph.models[id].releaseDate).sort();
+	if (model.releaseDate !== earliest)
+		throw new Error(
+			`${modelId}: state the release date of the earliest checkpoint of its name, ${earliest}`
+		);
+	const open = checkpoints.every((id) => graph.models[id].openWeights === true);
+	if ((model.openWeights === true) !== open)
+		throw new Error(
+			`${modelId}: state openWeights ${open}, because ${open ? 'every checkpoint' : 'not every checkpoint'} of its name has open weights`
+		);
+	for (const id of checkpoints) {
+		const checkpoint = graph.models[id];
+		const more =
+			['contextWindowTokens', 'maxInputTokens'].find((field) => model[field] > checkpoint[field]) ??
+			['inputModalities', 'outputModalities', 'reasoningEfforts'].find((field) =>
+				model[field].some((value) => !checkpoint[field].includes(value))
+			) ??
+			(model.reasoning === checkpoint.reasoning ? undefined : 'reasoning');
+		if (more)
+			throw new Error(
+				`${modelId}: state only the ${more} that every checkpoint of its name has, because ${id} can be the one that runs`
+			);
 	}
 }
 
@@ -2491,7 +2548,10 @@ function compileGraph(source, places, companies, before) {
 			`${modelId}: outputModalities`
 		);
 		if (!validDate(model.releaseDate)) throw new Error(`${modelId}: releaseDate is invalid`);
-		if ((model.openWeights === true) !== (model.weightsUrl !== null)) {
+		if (
+			modelIdParts(graph, modelId).checkpoint !== unversioned &&
+			(model.openWeights === true) !== (model.weightsUrl !== null)
+		) {
 			throw new Error(`${modelId}: state weightsUrl exactly when openWeights is true`);
 		}
 		if (model.succeeds === null) {

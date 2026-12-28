@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 160, providers: 7, routes: 33, deployments: 1472 });
+		).toEqual({ authors: 19, models: 162, providers: 7, routes: 33, deployments: 1474 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -379,7 +379,9 @@ describe('compiled catalog', () => {
 			weightsUrl: 'https://huggingface.co/moonshotai/Kimi-K3'
 		});
 		for (const [modelId, model] of Object.entries(models)) {
-			expect(model.weightsUrl !== null, `${modelId} weightsUrl`).toBe(model.openWeights);
+			expect(model.weightsUrl !== null, `${modelId} weightsUrl`).toBe(
+				model.openWeights && !modelId.endsWith('-unversioned')
+			);
 			for (const successorId of model.successorIds)
 				expect(models[successorId]!.succeeds, successorId).toBe(modelId);
 		}
@@ -711,10 +713,9 @@ describe('compiled catalog', () => {
 				'gpt-daybreak-blue-6-luna',
 				'gpt-daybreak-blue-6-sol'
 			],
-			'aws: daybreak-red': ['gpt-5.6-cyber'],
+			'aws: daybreak-red': ['gpt-5.6-cyber', 'gpt-6-cyber'],
 			'aws: glm-5.3-access': ['glm-5.3'],
 			'aws: glm-5.4-access': ['glm-5.4'],
-			'aws: gpt-6-cyber-access': ['gpt-6-cyber'],
 			'aws: gpt-6.2-cyber-access': ['gpt-6.2-cyber'],
 			// AWS closes a model to new customers once it has announced the model's end.
 			'aws: legacy-model-access': [

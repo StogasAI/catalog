@@ -32,7 +32,8 @@ package catalog
 	reasoningDefault?: #ReasoningDefault
 	// The author publishes the model's weights for download.
 	openWeights: bool
-	// The author's page for the published weights. Stated exactly when openWeights is true.
+	// The author's page for the published weights. Stated exactly when openWeights is true, except for
+	// an unversioned model, because nobody says which of the checkpoints' weights run.
 	weightsUrl?: =~"^https://[^\\s]+$"
 	// The listed model whose refusals this model's publisher removed, by an edit of the weights or by
 	// training, and says so. Omitted otherwise. The build marks the model with refusalsRemoved and

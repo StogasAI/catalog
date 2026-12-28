@@ -703,6 +703,33 @@ const deployments: ProviderDeploymentContract[] = [
 		// Chutes passes the effort to DeepSeek's chat template (capture chutes/deepseek-reasoning-efforts).
 		reasoningEfforts: ['low', 'high', 'max']
 	},
+	// Chutes does not say which release of either model its operators run.
+	{
+		...standard(
+			'chutes-deepseek-v4-pro-unversioned-unknown-hosted',
+			'deepseek-v4-pro-unversioned',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4-Pro',
+			'8b468869-8755-5298-a09e-80c0e0f72fb5',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{ inputModalities: ['text'], maxOutputTokens: 393216, reasoning: 'optional' },
+			['1.6', '0.133', '3.2']
+		),
+		withoutSampling: [...withoutPenalties, 'seed']
+	},
+	{
+		...standard(
+			'chutes-deepseek-v4.1-flash-unversioned-unknown-hosted',
+			'deepseek-v4.1-flash-unversioned',
+			'deepseek',
+			'deepseek-ai/DeepSeek-V4.1-Flash',
+			'd3c1e4ca-9286-5404-b5a7-bc190593d02b',
+			{ contextWindowTokens: 1_000_000, maxOutputTokens: 393216 },
+			{ inputModalities: ['text', 'image'], maxOutputTokens: 393216, reasoning: 'optional' },
+			['0.2', '0.005', '0.8']
+		),
+		withoutSampling: [...withoutPenalties, 'seed']
+	},
 	standard(
 		'chutes-glm-5.3-unknown-hosted',
 		'glm-5.3',
