@@ -50,6 +50,7 @@ const capabilityNames = [
 	'parallelFunctionCalling',
 	'customTools',
 	'toolSearch',
+	'programmaticToolCalling',
 	'implicitPromptCaching',
 	'explicitPromptCaching',
 	'structuredOutputs',
@@ -122,8 +123,10 @@ const certificationIncludes = {
 // have call meters. OpenAI bills the containers that code interpreter and hosted shells run in by
 // session, which no request measures, and image generation by the image model's tokens, whose
 // cached part no reply reports. Anthropic charges nothing for the code execution that a web search
-// or web fetch of February 2026 or later calls. Google bills each query of its searches and of
-// Grounding with Google Maps, and each request that Gemini grounds with a data store.
+// or web fetch of February 2026 or later calls. Azure bills each request that its web search sends
+// to Microsoft's Web IQ, which its reply counts, at one price for either web search tool. Google
+// bills each query of its searches and of Grounding with Google Maps, and each request that Gemini
+// grounds with a data store.
 const hostedToolIds = [
 	'web_search',
 	'web_fetch',
@@ -138,6 +141,7 @@ const hostedToolIds = [
 ];
 const hostedToolRanks = new Map(hostedToolIds.map((value, index) => [value, index]));
 const anthropicWebSearchMeters = ['anthropic_web_search_calls'];
+const azureWebSearchMeters = ['azure_web_search_calls'];
 const googleSearchMeters = ['google_search_calls'];
 const googleEnterpriseSearchMeters = ['google_enterprise_web_search_calls'];
 const googleMapsMeters = ['google_maps_calls'];
@@ -149,7 +153,12 @@ const openaiWebSearchMeters = [
 ];
 const openaiFileSearchMeters = ['openai_responses_file_search_calls'];
 const hostedToolMeters = {
-	web_search: [...anthropicWebSearchMeters, ...googleSearchMeters, ...openaiWebSearchMeters],
+	web_search: [
+		...anthropicWebSearchMeters,
+		...azureWebSearchMeters,
+		...googleSearchMeters,
+		...openaiWebSearchMeters
+	],
 	web_fetch: [],
 	mcp: [],
 	file_search: openaiFileSearchMeters,
@@ -1259,7 +1268,7 @@ function narrowestInputLimits(...sources) {
 
 // What a record keeps of the facts that its route states for every model on it: no tool result with
 // images or documents that it cannot take, no limit on content that it cannot take, no parallel
-// calls, custom tools or tool search without functions and no tool choice without a tool.
+// calls, custom tools, tool search or programs without functions and no tool choice without a tool.
 function withoutUnusable(record, hostedTools) {
 	const images = record.inputModalities.includes('image');
 	const documents = record.documentFormats.mediaTypes.length > 0;
@@ -1274,6 +1283,7 @@ function withoutUnusable(record, hostedTools) {
 			parallelFunctionCalling: record.capabilities.parallelFunctionCalling && functions,
 			customTools: record.capabilities.customTools && functions,
 			toolSearch: record.capabilities.toolSearch && functions,
+			programmaticToolCalling: record.capabilities.programmaticToolCalling && functions,
 			toolChoice: record.capabilities.toolChoice && (functions || hostedTools),
 			toolChoiceNone: record.capabilities.toolChoiceNone && (functions || hostedTools),
 			toolResultImages: record.capabilities.toolResultImages && images,
@@ -1730,8 +1740,8 @@ function validateServedFacts(
 			throw new Error(
 				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
 			);
-		// Only OpenAI's own Responses API runs file search, hosted shells and image generation. Claude's
-		// wire also runs remote MCP and code, and Gemini's generateContent also runs code. Claude's
+		// Only OpenAI's own Responses API runs hosted shells and image generation. Claude's wire also runs
+		// remote MCP and code, and Gemini's generateContent also runs file search and code. Claude's
 		// code offer is Anthropic's code execution, which the gateway runs only for a web search or
 		// web fetch that lets code call it (dynamic filtering).
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
@@ -1740,7 +1750,7 @@ function validateServedFacts(
 				throw new Error(`${deploymentId} on ${routeId}: Claude's wire has no ${tool}`);
 			}
 		}
-		for (const tool of ['mcp', 'file_search', 'shell', 'image_generation']) {
+		for (const tool of ['mcp', 'shell', 'image_generation']) {
 			if (geminiWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Gemini's wire has no ${tool}`);
 			}
@@ -1750,24 +1760,27 @@ function validateServedFacts(
 				throw new Error(`${deploymentId} on ${routeId}: only Gemini's wire has ${tool}`);
 			}
 		}
-		// Each wire charges a search on its own meters, so an offer must price exactly those, and no
-		// call bills at zero.
+		// Each wire charges a search on its own meters, and Azure on its own for OpenAI's wire, so an
+		// offer must price exactly those, and no call bills at zero. Google bills no call of a file
+		// search, only the tokens that it found.
 		const searchMeters = anthropicWire
 			? anthropicWebSearchMeters
 			: geminiWire
 				? googleSearchMeters
-				: openaiWebSearchMeters;
+				: graph.routes[routeId].providerId === 'azure'
+					? azureWebSearchMeters
+					: openaiWebSearchMeters;
 		for (const [tool, required] of [
 			['web_search', searchMeters],
 			['enterprise_web_search', googleEnterpriseSearchMeters],
 			['google_maps', googleMapsMeters],
 			['vertex_ai_search', googleDataStoreSearchMeters],
-			['file_search', openaiFileSearchMeters]
+			['file_search', geminiWire ? [] : openaiFileSearchMeters]
 		]) {
 			const offer = route.hostedTools[tool];
 			if (offer && !same(Object.keys(offer.pricing).sort(), [...required].sort())) {
 				throw new Error(
-					`${deploymentId} on ${routeId}: ${tool} needs exactly the meters ${required.join(', ')}`
+					`${deploymentId} on ${routeId}: ${tool} ${required.length ? `needs exactly the meters ${required.join(', ')}` : 'bills no calls'}`
 				);
 			}
 		}
@@ -2920,10 +2933,13 @@ function compileGraph(source, places, companies, before) {
 				throw new Error(
 					`${deploymentId} on ${routeId}: Stogas's own account shares its prompt cache`
 				);
-			// The gateway sends no cap on hosted calls that the client left uncapped, and a remote MCP
-			// server decides how large each result is, so a hold could not bound their cost there.
+			// The gateway sends no cap on hosted calls that the client left uncapped, a remote MCP server
+			// decides how large each result is, and the model reads all that a program returns, so a hold
+			// could not bound their cost there.
 			if (modes.stogasManaged && Object.keys(route.hostedTools).length > 0)
 				throw new Error(`${deploymentId} on ${routeId}: Stogas's own account runs no hosted tools`);
+			if (modes.stogasManaged && route.capabilities.programmaticToolCalling)
+				throw new Error(`${deploymentId} on ${routeId}: Stogas's own account runs no programs`);
 		}
 		validateServedFacts(
 			graph,

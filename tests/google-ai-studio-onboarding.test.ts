@@ -14,6 +14,7 @@ const capabilities = {
 	parallelFunctionCalling: true,
 	customTools: false,
 	toolSearch: false,
+	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
 	systemMessages: true,
@@ -103,6 +104,7 @@ const route = {
 			dataHandling: {}
 		},
 		{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } },
+		{ tool: 'file_search', dataHandling: {} },
 		{ tool: 'code_interpreter', dataHandling: {} },
 		{
 			tool: 'google_maps',

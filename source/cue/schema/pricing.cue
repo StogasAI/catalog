@@ -37,6 +37,7 @@ package catalog
 // such as search results or a fetched page, bills as input tokens.
 #HostedToolPricing: close({
 	anthropic_web_search_calls?:                              #CallRate
+	azure_web_search_calls?:                                  #CallRate
 	google_search_calls?:                                     #CallRate
 	google_enterprise_web_search_calls?:                      #CallRate
 	google_maps_calls?:                                       #CallRate

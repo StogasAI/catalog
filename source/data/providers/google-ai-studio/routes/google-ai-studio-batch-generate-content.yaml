@@ -18,6 +18,7 @@ routes:
     parallelFunctionCalling: true
     customTools: false
     toolSearch: false
+    programmaticToolCalling: false
     implicitPromptCaching: true
     explicitPromptCaching: false
     structuredOutputs: true
@@ -107,6 +108,10 @@ routes:
     - tool: web_fetch
       dataHandling:
         sharedWith: [unknown]
+    # File search reads the file search stores that a request names. Google bills what it found as input
+    # tokens, which the reply counts, and charges nothing for a search or for the storage. Only the Live
+    # API lacks it. Reviewed 2026-12-28: https://aistudio.google.com/docs/file-search#limitations
+    - tool: file_search
     # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
     - tool: code_interpreter
     # Grounding with Google Maps. Google bills each Maps query, after 5,000 free requests a month.

@@ -19,6 +19,7 @@ const capabilities = {
 	parallelFunctionCalling: true,
 	customTools: false,
 	toolSearch: false,
+	programmaticToolCalling: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: true,
 	structuredOutputs: true,
@@ -1604,6 +1605,14 @@ describe('catalog source compiler invariants', () => {
 			"openai-gpt-test on openai-responses: Stogas's own account runs no hosted tools"
 		],
 		[
+			'rejects programs on a route that Stogas serves with its own account',
+			(source) => {
+				source.graph.providers.openai.stogasManaged = true;
+				source.graph.routes['openai-responses'].capabilities.programmaticToolCalling = true;
+			},
+			"openai-gpt-test on openai-responses: Stogas's own account runs no programs"
+		],
+		[
 			'rejects a route that withdraws a way that its provider does not offer',
 			(source) => {
 				Object.assign(source.graph.routes['openai-responses'], { stogasManaged: false });
@@ -2881,6 +2890,23 @@ describe('catalog source compiler invariants', () => {
 				'openai-gpt-test on openai-responses: web_search needs exactly the meters'
 			],
 			[
+				"Azure's web search on OpenAI's call meters",
+				(source: Source) => {
+					asAzure(source);
+					source.graph.routes['azure-responses'].hostedTools = [openaiWebSearch('7')];
+				},
+				'azure-gpt-test on azure-responses: web_search needs exactly the meters azure_web_search_calls'
+			],
+			[
+				"OpenAI's web search on Azure's call meter",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [
+						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } }
+					];
+				},
+				'openai-gpt-test on openai-responses: web_search needs exactly the meters openai_responses_web_search_calls'
+			],
+			[
 				'file search without its call meter',
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [
@@ -2917,7 +2943,7 @@ describe('catalog source compiler invariants', () => {
 				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no file_search"
 			],
 			[
-				"file search on Gemini's wire",
+				"a call price for file search on Gemini's wire",
 				(source: Source) =>
 					asGoogleAIStudio(source, [
 						{
@@ -2925,7 +2951,7 @@ describe('catalog source compiler invariants', () => {
 							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
 						}
 					]),
-				"google-ai-studio-gpt-test on google-ai-studio-generate-content: Gemini's wire has no file_search"
+				'google-ai-studio-gpt-test on google-ai-studio-generate-content: file_search bills no calls'
 			],
 			[
 				'Google Maps without its call meter',

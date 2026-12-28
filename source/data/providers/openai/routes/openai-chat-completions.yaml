@@ -19,6 +19,7 @@ routes:
     # them too and answers with custom calls (capture openai/custom-tools).
     customTools: true
     toolSearch: false
+    programmaticToolCalling: false
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

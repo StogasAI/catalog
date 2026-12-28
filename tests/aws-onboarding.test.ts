@@ -26,6 +26,7 @@ const capabilities = {
 	parallelFunctionCalling: true,
 	customTools: false,
 	toolSearch: true,
+	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
 	systemMessages: true,

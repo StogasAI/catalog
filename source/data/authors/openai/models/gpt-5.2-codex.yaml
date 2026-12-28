@@ -8,6 +8,8 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # Azure refuses it (capture azure/programmatic-tool-calling-models).
+    programmaticToolCalling: false
     explicitPromptCaching: false
   reasoning: required
   # Capture azure/older-gpt-efforts.

@@ -30,6 +30,9 @@ routes:
     # tools with free input or regex grammars, and Lark grammars are not listed.
     customTools: true
     toolSearch: true
+    # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/google-cloud does not list
+    # it, and says that hosted code execution is not available.
+    programmaticToolCalling: false
     implicitPromptCaching: true
     # Both companies list explicit breakpoints, but Google refused prompt_cache_breakpoint and
     # prompt_cache_options in the live requests behind https://github.com/maximhq/bifrost/pull/10582

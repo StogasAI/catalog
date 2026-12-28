@@ -18,7 +18,9 @@ package catalog
 	customTools: bool
 	// The model takes tools that a request defers and a tool search that loads them. The provider runs
 	// the search, except for OpenAI's models at Amazon Bedrock and Google Cloud, where the client does.
-	toolSearch:            bool
+	toolSearch: bool
+	// The model writes programs that call the request's tools, and the provider runs them.
+	programmaticToolCalling: bool
 	implicitPromptCaching: bool
 	explicitPromptCaching: bool
 	structuredOutputs:     bool
@@ -44,6 +46,7 @@ package catalog
 	parallelFunctionCalling?: false
 	customTools?:             false
 	toolSearch?:              false
+	programmaticToolCalling?: false
 	implicitPromptCaching?:   false
 	explicitPromptCaching?:   false
 	structuredOutputs?:       false

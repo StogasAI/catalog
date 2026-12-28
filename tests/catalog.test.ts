@@ -1089,6 +1089,27 @@ describe('compiled catalog', () => {
 		expect(deployments['openai-gpt-5.6-terra-fast'].maxInputTokens).toBe(922_000);
 	});
 
+	test('runs programs on the Responses API of OpenAI and Azure alone, from GPT-5.6 on', () => {
+		const runs = new Set([
+			'azure-batch-responses',
+			'azure-responses',
+			'openai-batch-responses',
+			'openai-responses'
+		]);
+		const { deployments, models } = catalog.graph;
+		const first = models['gpt-5.6-luna'].releaseDate;
+		for (const [id, { modelId, routes, upstream }] of Object.entries(deployments))
+			for (const [routeId, { capabilities }] of Object.entries(routes))
+				expect([id, routeId, capabilities.programmaticToolCalling]).toEqual([
+					id,
+					routeId,
+					// Nothing shows that Azure Government runs them.
+					runs.has(routeId) &&
+						models[modelId].releaseDate >= first &&
+						upstream.deploymentType !== 'data_zone_standard_us_gov'
+				]);
+	});
+
 	test('publishes every GPT-5.6 and GPT-6 Pro service tier as a Responses-only deployment', () => {
 		const deployments = catalog.graph.deployments;
 		for (const modelId of [

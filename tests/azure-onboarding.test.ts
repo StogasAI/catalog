@@ -960,6 +960,30 @@ describe('Azure provider onboarding contract', () => {
 		expect(others.map(([id]) => id)).toEqual([]);
 	});
 
+	test("prices Microsoft's web search for every GPT model on Responses, but in Azure Government", () => {
+		for (const [id, deployment] of azureDeployments())
+			for (const [routeId, route] of Object.entries(deployment.routes)) {
+				if (routeId === 'azure-anthropic-messages') continue;
+				const search = route.hostedTools?.web_search;
+				const offered =
+					routeId === 'azure-responses' &&
+					deployment.upstream.deploymentType !== 'data_zone_standard_us_gov';
+				expect([id, routeId, search?.pricing]).toEqual([
+					id,
+					routeId,
+					offered ? { azure_web_search_calls: { per_1k_calls: '7' } } : undefined
+				]);
+				// Web IQ states no place and no retention.
+				if (search)
+					expect(search.dataHandling).toMatchObject({
+						processingLocation: 'unknown',
+						storageLocation: 'unknown',
+						retentionDays: null,
+						zeroDataRetention: false
+					});
+			}
+	});
+
 	test('offers modified abuse monitoring for the OpenAI models that Microsoft offers it for', () => {
 		// Microsoft keeps it for models made available before January 15, 2027, offers it for none
 		// after, and has not described what replaces it, so the retention of a later model is unknown.

@@ -11,6 +11,7 @@ routes:
     # developers state none.
     customTools: true
     toolSearch: true
+    programmaticToolCalling: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true
@@ -234,6 +235,23 @@ routes:
       - text/x-zsh
       - text/xml
   hostedTools:
+    # Azure answers web_search and web_search_preview from Microsoft's Web IQ index and charges each
+    # request to it, which a reply counts in tool_usage.web_search.num_requests (capture
+    # azure/web-search). Web IQ states no place and no retention, and Microsoft's data protection
+    # addendum leaves it out. Reviewed 2026-12-27:
+    # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search,
+    # https://learn.microsoft.com/en-us/web-iq/resources/pricing
+    # and https://www.microsoft.com/en-us/webiq/webiq-legal
+    - tool: web_search
+      pricing:
+        azure_web_search_calls:
+          per_1k_calls: '7'
+      dataHandling:
+        processingLocation: unknown
+        storageLocation: unknown
+        retentionDays: null
+        zeroDataRetention: false
+        certifications: []
     # Azure runs OpenAI's remote MCP tool with the same fields, approvals and items for every GPT
     # model on this route, and charges only the tokens. Reviewed 2026-12-05:
     # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#using-remote-mcp-servers

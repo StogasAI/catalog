@@ -8,6 +8,9 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
+    # azure/programmatic-tool-calling-models).
+    programmaticToolCalling: false
     explicitPromptCaching: false
   reasoning: optional
   # OpenAI's page lists no effort none, which the model takes and runs without an effort (captures

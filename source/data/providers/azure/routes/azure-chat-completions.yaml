@@ -11,6 +11,7 @@ routes:
     # openai/custom-tools). Its models of other developers state none.
     customTools: true
     toolSearch: false
+    programmaticToolCalling: false
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

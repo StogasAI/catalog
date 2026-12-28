@@ -13,6 +13,8 @@ models:
   capabilities:
     # OpenAI refuses it (capture openai/tool-search-models).
     toolSearch: false
+    # OpenAI refuses it (capture openai/programmatic-tool-calling).
+    programmaticToolCalling: false
     implicitPromptCaching: false
     explicitPromptCaching: false
     structuredOutputs: false

@@ -16,6 +16,11 @@ routes:
     # capture openai/custom-tools.
     customTools: true
     toolSearch: true
+    # OpenAI and Azure run programs for every GPT model from GPT-5.6 on (captures
+    # openai/programmatic-tool-calling and azure/programmatic-tool-calling-models). Reviewed
+    # 2026-12-27:
+    # https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling
+    programmaticToolCalling: true
     implicitPromptCaching: true
     explicitPromptCaching: true
     structuredOutputs: true

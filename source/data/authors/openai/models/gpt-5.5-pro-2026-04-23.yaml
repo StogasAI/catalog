@@ -11,6 +11,8 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # OpenAI refuses it (capture openai/programmatic-tool-calling).
+    programmaticToolCalling: false
     streaming: false
     implicitPromptCaching: false
     explicitPromptCaching: false

@@ -10,6 +10,7 @@ const capabilities = {
 	parallelFunctionCalling: false,
 	customTools: false,
 	toolSearch: false,
+	programmaticToolCalling: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: false,
 	streaming: true,

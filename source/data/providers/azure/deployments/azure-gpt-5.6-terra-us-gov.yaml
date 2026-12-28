@@ -21,11 +21,17 @@ deployments:
     deploymentType: data_zone_standard_us_gov
   stogasByok: false
   # Nothing shows that these regions take the cache settings that bill a cache write, which
-  # their price list has no meter for.
+  # their price list has no meter for, or that they run a model's programs, which no page of
+  # Microsoft's names.
   capabilities:
+    programmaticToolCalling: false
     explicitPromptCaching: false
   dataHandling:
     certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4]
+  # Microsoft lists web search among the tools that Azure Government does not run. Reviewed
+  # 2026-12-28: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government
+  hostedTools:
+    web_search: false
   pricing:
     input_tokens:
       per_mill_tokens: '2.75'

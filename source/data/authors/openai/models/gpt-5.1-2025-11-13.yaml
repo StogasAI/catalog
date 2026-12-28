@@ -13,6 +13,9 @@ models:
   capabilities:
     # OpenAI and Azure refuse it (captures openai/tool-search-models and azure/tool-search-models).
     toolSearch: false
+    # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
+    # azure/programmatic-tool-calling-models).
+    programmaticToolCalling: false
     explicitPromptCaching: false
   reasoning: optional
   # Captures openai/older-gpt-efforts and azure/older-gpt-efforts.

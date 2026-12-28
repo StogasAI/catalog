@@ -11,6 +11,9 @@ models:
   inputModalities: [text, image]
   outputModalities: [text]
   capabilities:
+    # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
+    # azure/programmatic-tool-calling-models).
+    programmaticToolCalling: false
     implicitPromptCaching: false
     explicitPromptCaching: false
     structuredOutputs: false
