@@ -33,8 +33,8 @@ describe('catalog editor graph', () => {
 			graph: {
 				authors: { one: { name: 'One' }, two: { name: 'Two' } },
 				groups: {
-					shared: { authorId: null, name: 'Shared', parentIds: [] },
-					own: { authorId: 'one', name: 'Own', parentIds: [] }
+					shared: { authorId: null, name: 'Shared', parentIds: [], type: 'family' },
+					own: { authorId: 'one', name: 'Own', parentIds: [], type: 'family' }
 				},
 				models: {
 					grouped: { ...model, groupIds: ['own', 'shared'] },
@@ -71,10 +71,10 @@ describe('catalog editor graph', () => {
 			graph: {
 				authors: { author: { name: 'Author' } },
 				groups: {
-					root: { authorId: 'author', name: 'Root', parentIds: [] },
-					left: { authorId: 'author', name: 'Left', parentIds: ['root'] },
-					right: { authorId: 'author', name: 'Right', parentIds: ['root'] },
-					leaf: { authorId: 'author', name: 'Leaf', parentIds: ['left', 'right'] }
+					root: { authorId: 'author', name: 'Root', parentIds: [], type: 'family' },
+					left: { authorId: 'author', name: 'Left', parentIds: ['root'], type: 'generation' },
+					right: { authorId: 'author', name: 'Right', parentIds: ['root'], type: 'tier' },
+					leaf: { authorId: 'author', name: 'Leaf', parentIds: ['left', 'right'], type: 'tier' }
 				},
 				models: { model: { authorId: 'author', name: 'Model', groupIds: ['leaf'] } },
 				providers: { provider: { name: 'Provider' } },
