@@ -1790,8 +1790,8 @@ function validateServedFacts(
 			throw new Error(
 				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
 			);
-		// Only OpenAI's own Responses API runs hosted shells and image generation. Claude's wire also runs
-		// remote MCP and code, and Gemini's generateContent also runs file search and code.
+		// Only OpenAI's Responses API has hosted shells and image generation. Claude's wire also runs remote
+		// MCP and code, and Gemini's generateContent also runs file search and code.
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
 		for (const tool of ['file_search', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {

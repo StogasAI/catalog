@@ -14,7 +14,7 @@ package catalog
 	functionCalling:         bool
 	parallelFunctionCalling: bool
 	// The model takes OpenAI's custom tools itself and keeps a call's input to the tool's grammar.
-	// Routing sends custom tools and custom calls to no other route.
+	// Every other route gets the tool as a function, which nothing holds to the grammar.
 	customTools: bool
 	// The model takes tools that a request defers and a tool search that loads them. The provider runs
 	// the search, except for OpenAI's models at Amazon Bedrock and Google Cloud, where the client does.
