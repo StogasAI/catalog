@@ -28,8 +28,7 @@ models:
   # Safeguards the customer's own storage holds the content instead. Reviewed 2026-12-18:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements
   # and https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
-  dataHandling:
-    retentionDays: 30
+  minimumRetentionDays: 30
   accountOptions:
     claude-opus-5-6-zero-data-retention: false
     data-retention-exemption: false

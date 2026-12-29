@@ -34,7 +34,12 @@ routes:
   # Instances add the usage so far to every encrypted chunk, and Chutes bills a stream that the
   # client stops for no more than its last report.
   supportsCancellation: true
+  # The facts below are sourced in chutes-chat-completions.
   dataHandling:
+    processingLocation: world
+    storageLocation: unknown
+    retentionDays: null
+    trainingUse: false
     endToEndEncrypted: true
     tee: true
   notes: Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover.

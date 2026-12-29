@@ -1,6 +1,10 @@
 package catalog
 
-#ProviderDataHandling: close({
+// How a request on a route is handled, for a deployment that states nothing else. Every route
+// states it in full and inherits none of it, so that no route shows a guarantee that nobody checked
+// for its API. Compiled records state it on each deployment alone, because a deployment's region,
+// its hosting and its model can change each of these facts.
+#RouteDataHandling: close({
 	processingLocation: #ProcessingLocation
 	storageLocation:    #StorageLocation
 	// Maximum retention of stored prompts and responses; null means unknown.
@@ -12,6 +16,8 @@ package catalog
 	// No persistent retention of prompts or responses for this offering.
 	// Temporary in-memory prompt caching is compatible with ZDR.
 	zeroDataRetention?: true
+	// Requests and responses are encrypted between the gateway and the TEE that runs the model.
+	endToEndEncrypted?: true
 	// tee means provider inference processes request content inside a TEE.
 	tee?: true
 	// teeVerified is true only when Stogas verifies the approved measured
@@ -56,16 +62,8 @@ package catalog
 // record lists the entry with the suffix -eligible. No record lists one.
 #GrantedCertification: "hipaa"
 
-// A route states only what differs from its provider, such as a Chutes route that relays requests
-// to operators outside a TEE, and whether requests are encrypted end to end, which is false when
-// omitted.
-#RouteDataHandling: close({
-	#DeploymentDataHandling...
-	endToEndEncrypted?: true
-})
-
-// A deployment states only what differs from its routes. A list replaces the parent's whole list, as
-// for a route whose models another company runs under that company's own audits.
+// A deployment states only what differs from its routes, as its region or its hosting can. A list
+// replaces the route's whole list, such as the certifications of another company that runs the model.
 #DeploymentDataHandling: close({
 	processingLocation?:  #ProcessingLocation
 	storageLocation?:     #StorageLocation

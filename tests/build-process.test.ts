@@ -404,6 +404,13 @@ exit 1
 			error: 'name'
 		},
 		{
+			name: 'group of an unknown type',
+			path: 'source/data/authors/openai/groups/gpt-oss.yaml',
+			from: '  type: family\n',
+			to: '  type: series\n',
+			error: 'type'
+		},
+		{
 			name: 'group execution facts',
 			path: 'source/data/authors/openai/groups/gpt-oss.yaml',
 			from: '  authorId: openai',
@@ -413,8 +420,8 @@ exit 1
 		{
 			name: 'legacy provider moderation field',
 			path: 'source/data/providers/anthropic/anthropic.yaml',
-			from: '\n  dataHandling:',
-			to: '\n  moderated: true\n  dataHandling:',
+			from: '\n  companyId:',
+			to: '\n  moderated: true\n  companyId:',
 			error: 'moderated'
 		},
 		{

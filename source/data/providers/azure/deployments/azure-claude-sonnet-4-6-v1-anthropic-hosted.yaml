@@ -1,7 +1,6 @@
 deployments:
   modelId: claude-sonnet-4-6
   routeIds: [azure-anthropic-messages]
-  hosting: anthropic
   upstream:
     model: claude-sonnet-4-6
     modelFormat: Anthropic

@@ -318,12 +318,11 @@ describe('compiled catalog', () => {
 		expect(catalog.graph.models['gpt-oss-120b'].knowledgeCutoff).toBe('2024-06-01');
 	});
 
-	test('resolves public policy facts on routes and deployment routes', () => {
-		// Provider defaults are compiled into routes, so readers never combine nodes.
-		for (const provider of Object.values(catalog.graph.providers)) {
-			expect(provider).not.toHaveProperty('capabilities');
-			expect(provider).not.toHaveProperty('dataHandling');
-		}
+	test('states how content is handled on each deployment, and on no other record', () => {
+		const { authors, deployments, groups, models, providers, routes } = catalog.graph;
+		for (const kind of [authors, groups, models, providers, routes])
+			for (const [id, record] of Object.entries(kind))
+				expect(record, id).not.toHaveProperty('dataHandling');
 		const dataHandlingFields = [
 			'certifications',
 			'endToEndEncrypted',
@@ -337,17 +336,13 @@ describe('compiled catalog', () => {
 			'trainingUse',
 			'zeroDataRetention'
 		];
-		const records = [
-			...Object.values(catalog.graph.routes),
-			...Object.values(catalog.graph.deployments).flatMap((deployment) =>
-				Object.values(deployment.routes)
-			)
-		];
-		for (const { dataHandling } of records) {
+		for (const { dataHandling } of Object.values(deployments).flatMap((deployment) =>
+			Object.values(deployment.routes)
+		)) {
 			expect(Object.keys(dataHandling).sort()).toEqual(dataHandlingFields);
 			expect(dataHandling.teeVerified && !dataHandling.tee).toBe(false);
 		}
-		expect(catalog.graph.deployments['chutes-qwen3.6-27b']).not.toHaveProperty('dataHandling');
+		expect(deployments['chutes-qwen3.6-27b']).not.toHaveProperty('dataHandling');
 		expect(catalog).not.toHaveProperty('evidence');
 	});
 
@@ -562,12 +557,6 @@ describe('compiled catalog', () => {
 		expect(fastModels).toEqual(
 			new Set(['claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-5', 'claude-opus-5-5'])
 		);
-		expect(catalog.graph.routes['anthropic-messages'].dataHandling).toMatchObject({
-			endToEndEncrypted: false,
-			storageLocation: 'unknown',
-			retentionDays: 30,
-			zeroDataRetention: false
-		});
 		// Search and fetch run outside inference_geo, fetch sends URLs to website publishers, who can
 		// keep them, and the request names the MCP server.
 		expect(catalog.graph.routes['anthropic-messages'].hostedTools).toEqual([
@@ -594,6 +583,7 @@ describe('compiled catalog', () => {
 			// Anthropic's business associate agreement does not cover code execution.
 			{
 				...claudeCodeExecutionOffer,
+				notes: [{ kind: 'route', id: 'anthropic-messages', text: claudeCodeExecutionOffer.notes }],
 				dataHandling: {
 					...claudeCodeExecutionOffer.dataHandling,
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
@@ -602,6 +592,12 @@ describe('compiled catalog', () => {
 		]);
 		const servedOpus =
 			catalog.graph.deployments['anthropic-claude-opus-5-us'].routes['anthropic-messages'];
+		expect(servedOpus.dataHandling).toMatchObject({
+			endToEndEncrypted: false,
+			storageLocation: 'unknown',
+			retentionDays: 30,
+			zeroDataRetention: false
+		});
 		expect(servedOpus.hostedTools.web_search.pricing).toHaveProperty('anthropic_web_search_calls');
 		expect(Object.keys(servedOpus.hostedTools)).toEqual([
 			'code_interpreter',
@@ -609,14 +605,8 @@ describe('compiled catalog', () => {
 			'web_fetch',
 			'web_search'
 		]);
-		// Code execution runs only where Anthropic hosts a model whose code can call tools, and a web
-		// tool's later versions only where Anthropic hosts the model: Microsoft's own hosting on Azure
-		// runs the basic version alone.
-		const withoutCodeExecution = new Set([
-			'claude-haiku-4-5',
-			'claude-opus-4-1',
-			'claude-sonnet-4-5'
-		]);
+		// Code execution and a web tool's later versions run only where Anthropic hosts the model:
+		// Microsoft's own hosting on Azure runs the basic web search alone.
 		for (const [id, deployment] of Object.entries(catalog.graph.deployments)) {
 			for (const [routeId, served] of Object.entries(deployment.routes)) {
 				const route = catalog.graph.routes[routeId];
@@ -625,9 +615,7 @@ describe('compiled catalog', () => {
 				expect([id, routeId, served.hostedTools?.code_interpreter !== undefined]).toEqual([
 					id,
 					routeId,
-					Boolean(offered) &&
-						deployment.hosting === 'anthropic' &&
-						!withoutCodeExecution.has(deployment.modelId)
+					Boolean(offered) && deployment.hosting === 'anthropic'
 				]);
 				for (const offer of route.hostedTools ?? []) {
 					if (!offer.versions || !served.hostedTools?.[offer.tool]) continue;

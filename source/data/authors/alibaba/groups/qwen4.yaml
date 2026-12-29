@@ -1,4 +1,5 @@
 groups:
   authorId: alibaba
   name: 'Qwen4'
+  type: generation
   parentIds: [qwen]

@@ -1,4 +1,5 @@
 groups:
   authorId: openai
   name: 'GPT-4o mini'
+  type: tier
   parentIds: [gpt-4o, gpt-mini]

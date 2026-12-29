@@ -16,7 +16,6 @@ package catalog
 	// What an account with the provider can hold that changes how the provider handles its
 	// requests. A credential states which ones its account holds.
 	accountOptions?: [#AccountOption, ...#AccountOption]
-	dataHandling:    #ProviderDataHandling
 	// The date that the provider names for ending its service. Its routes and
 	// deployments retire then.
 	retirementDate?: #Date

@@ -34,8 +34,7 @@ models:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#model-specific-data-retention-requirements,
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
   # and https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-  dataHandling:
-    retentionDays: 30
+  minimumRetentionDays: 30
   accountOptions:
     bedrock-zero-data-retention: true
     claude-opus-5-6-zero-data-retention: false

@@ -28,6 +28,7 @@ export type DataHandlingContract = {
 
 export type ProviderRouteContract = {
 	capabilities?: Record<string, boolean>;
+	/** Where the route handles data in another way than most of its provider's do. */
 	dataHandling?: Partial<DataHandlingContract>;
 	documentFormats: { extensions: string[]; mediaTypes: string[] };
 	/** The provider's limits on one request; a limit that it does not state is omitted. */
@@ -61,11 +62,13 @@ export type ProviderRouteContract = {
 	notes?: string;
 };
 
-type HostedToolContract = {
+export type HostedToolContract = {
 	dataHandling: Partial<DataHandlingContract>;
 	pricing?: Record<string, Record<string, string>>;
-	/** The versions of a Claude web tool that the route runs, oldest first. */
+	/** The versions of a Claude tool that the route runs, oldest first. */
 	versions?: string[];
+	/** What the provider charges for the tool beyond its pricing. */
+	notes?: string;
 	tool:
 		| 'code_interpreter'
 		| 'enterprise_web_search'
@@ -151,6 +154,7 @@ export type ProviderOnboardingContract = {
 		/** Whether Stogas serves the provider with a customer's credential and with its own account. */
 		stogasByok: boolean;
 		stogasManaged: boolean;
+		/** How most of the provider's routes handle data. */
 		dataHandling: DataHandlingContract;
 		companyId: string;
 		headquarteredCountry: string;
@@ -230,8 +234,10 @@ export function assertProviderOnboardingContract(
 	const routes = new Map(contract.routes.map((route) => [route.id, route]));
 	const routeNotes = (route: ProviderRouteContract) =>
 		route.notes === undefined ? [] : [{ kind: 'route', id: route.id, text: route.notes }];
-	// A record without a note leaves the field out.
+	// A record without a note leaves the field out, and so does a tool.
 	const noted = (notes: unknown[]) => (notes.length > 0 ? { notes } : {});
+	// How a deployment on the route handles data, unless it states otherwise. No route's record states
+	// it.
 	const routeHandling = (route: ProviderRouteContract) => ({
 		sharedWith: [],
 		certifications: [],
@@ -241,7 +247,6 @@ export function assertProviderOnboardingContract(
 	for (const route of contract.routes) {
 		expect(graph.routes[route.id]).toEqual({
 			capabilities: { ...contract.provider.capabilities, ...route.capabilities },
-			dataHandling: routeHandling(route),
 			documentFormats: route.documentFormats,
 			inputLimits: {
 				requestBytes: route.inputLimits?.requestBytes ?? null,
@@ -287,7 +292,10 @@ export function assertProviderOnboardingContract(
 			batch: route.batch === true,
 			supportsCancellation: route.supportsCancellation === true,
 			postQuantumTls: route.postQuantumTls === true,
-			hostedTools: (route.hostedTools ?? []).map((offer) => ({ dataHandling: {}, ...offer })),
+			hostedTools: (route.hostedTools ?? []).map(({ notes, ...offer }) => ({
+				...offer,
+				...noted(notes === undefined ? [] : [{ kind: 'route', id: route.id, text: notes }])
+			})),
 			providerId,
 			endpoint: route.endpoint ?? null,
 			retirementDate: null,

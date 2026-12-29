@@ -238,5 +238,11 @@ routes:
       - text/x-yaml
       - text/x-zsh
       - text/xml
+  # The facts below are sourced in openai-responses.
   dataHandling:
+    processingLocation: world
+    storageLocation: unknown
     retentionDays: null
+    trainingUse: false
+    isolatedPromptCache: true
+    certifications: [soc2-type2, iso-27001, iso-27017, iso-27018, iso-27701]

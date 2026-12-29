@@ -3,4 +3,5 @@
 groups:
   authorId: openai
   name: 'GPT Pro'
+  type: tier
   parentIds: [gpt]

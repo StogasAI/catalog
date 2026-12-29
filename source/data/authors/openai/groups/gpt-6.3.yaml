@@ -1,4 +1,5 @@
 groups:
   authorId: openai
   name: 'GPT-6.3'
+  type: generation
   parentIds: [gpt-6]

@@ -177,8 +177,9 @@ package catalog
 	promptCacheMinimumTokens?: null | (int & >0)
 	inputLimits?:              #InputLimits
 	dataHandling?:             #DeploymentDataHandling
-	// Hosted tools of its routes that the provider does not run for this deployment's model.
-	hostedTools?: close({[#HostedToolId]: false})
+	// Hosted tools of its routes that the provider does not run for this deployment, as false, or whose
+	// calls cost another price there, as in an Azure Data Zone.
+	hostedTools?: close({[#HostedToolId]: false | close({pricing: #HostedToolPricing})})
 	// Account options of its provider that do not reach this deployment although they cover
 	// its routes.
 	accountOptions?: close({[#Id]: false})

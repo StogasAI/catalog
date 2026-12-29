@@ -1,4 +1,5 @@
 groups:
   authorId: meta
   name: 'Muse Ember'
+  type: tier
   parentIds: [muse]

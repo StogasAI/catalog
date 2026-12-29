@@ -26,10 +26,14 @@ deployments:
   promptCacheMinimumTokens: 1024
   dataHandling:
     certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4]
-  # Microsoft lists web search among the tools that Azure Government does not run. Reviewed
-  # 2026-12-28: https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government
+  # Microsoft lists web search and image generation among the tools that Azure Government does not
+  # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
+  # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
+  # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
   hostedTools:
     web_search: false
+    file_search: false
+    image_generation: false
   pricing:
     input_tokens:
       per_mill_tokens: '1.71875'

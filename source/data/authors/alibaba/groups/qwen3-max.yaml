@@ -1,4 +1,5 @@
 groups:
   authorId: alibaba
   name: 'Qwen3 Max'
+  type: tier
   parentIds: [qwen3, qwen-max]

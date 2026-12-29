@@ -1,4 +1,5 @@
 groups:
   authorId: openai
   name: 'GPT-6 Astra'
+  type: tier
   parentIds: [gpt-6, gpt-astra]

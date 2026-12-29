@@ -1,5 +1,9 @@
 import type { Edge, Node } from '@xyflow/svelte';
-import { orderModelGroups, type ModelGroup } from '../../source/scripts/model-groups.mjs';
+import {
+	modelGroupTypes,
+	orderModelGroups,
+	type ModelGroup
+} from '../../source/scripts/model-groups.mjs';
 import { CATALOG_SCHEMA } from '../../source/scripts/catalog-files.mjs';
 
 export type NodeType = 'author' | 'group' | 'model' | 'provider' | 'route' | 'deployment';
@@ -63,7 +67,9 @@ function parseGroupEntries(value: unknown): Record<string, ModelGroup> {
 	const groups = parseCatalogCollection(value, 'groups');
 	const result: Record<string, ModelGroup> = {};
 	for (const [id, group] of Object.entries(groups)) {
+		const type = modelGroupTypes.find((known) => known === group.type);
 		if (
+			!type ||
 			(group.authorId !== null && typeof group.authorId !== 'string') ||
 			typeof group.name !== 'string' ||
 			!Array.isArray(group.parentIds) ||
@@ -71,7 +77,7 @@ function parseGroupEntries(value: unknown): Record<string, ModelGroup> {
 		) {
 			throw new TypeError(`The generated catalog group ${id} is invalid.`);
 		}
-		result[id] = { authorId: group.authorId, name: group.name, parentIds: group.parentIds };
+		result[id] = { authorId: group.authorId, name: group.name, parentIds: group.parentIds, type };
 	}
 	return result;
 }

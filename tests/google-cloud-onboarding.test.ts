@@ -973,6 +973,8 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		pricing: { google_search_calls: { per_1k_calls: '14' } },
+		notes:
+			'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.',
 		tool: 'web_search'
 	},
 	{
@@ -989,6 +991,8 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { google_enterprise_web_search_calls: { per_1k_calls: '14' } },
+		notes:
+			'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.',
 		tool: 'enterprise_web_search'
 	},
 	{
@@ -999,11 +1003,14 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		pricing: { google_maps_calls: { per_1k_calls: '14' } },
+		notes:
+			'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.',
 		tool: 'google_maps'
 	},
 	{
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { google_vertex_ai_search_calls: { per_1k_calls: '2.5' } },
+		notes: 'The index of the data store is billed too, by its size.',
 		tool: 'vertex_ai_search'
 	}
 ];

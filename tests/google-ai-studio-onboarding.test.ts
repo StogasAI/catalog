@@ -42,6 +42,8 @@ const freeTier = {
 // job stays until the customer deletes it.
 const paidTier = { retentionDays: 55, storageLocation: 'world', trainingUse: false };
 const paidBatch = { ...paidTier, retentionDays: null };
+const freeQueries =
+	'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.';
 const inputLimits = {
 	urlBytes: 15000000,
 	images: { count: 3600 },
@@ -101,6 +103,7 @@ const route = {
 		{
 			tool: 'web_search',
 			pricing: { google_search_calls: { per_1k_calls: '14' } },
+			notes: freeQueries,
 			dataHandling: {}
 		},
 		{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } },
@@ -109,7 +112,8 @@ const route = {
 		{
 			tool: 'google_maps',
 			dataHandling: {},
-			pricing: { google_maps_calls: { per_1k_calls: '14' } }
+			pricing: { google_maps_calls: { per_1k_calls: '14' } },
+			notes: freeQueries
 		}
 	]
 } satisfies Partial<ProviderRouteContract>;

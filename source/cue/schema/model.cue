@@ -47,12 +47,10 @@ package catalog
 	promptCacheMinimumTokens?: int & >0
 	// Limits of the model that are narrower than those of its routes.
 	inputLimits?: #InputLimits
-	// What the model's developer requires wherever the model runs. A deployment keeps content for the
-	// longer of these days and its route's unless it states its own, and an unknown retention stays
-	// unknown.
-	dataHandling?: close({
-		retentionDays: int & >0
-	})
+	// The days for which the model's developer requires each host of the model to keep prompts and
+	// responses. A deployment keeps content for the longer of these days and its route's unless it
+	// states its own, and an unknown retention stays unknown.
+	minimumRetentionDays?: int & >0
 	// Whether an account option reaches the model, at each provider that has the option: false takes
 	// it away, and true says that it meets the retention above although it keeps content for fewer
 	// days, as one that moves the content to the customer's own storage does. The build asks for an

@@ -8,6 +8,11 @@ deployments:
     deploymentType: data_zone_standard_us
     reasoningMode: pro
   retirementDate: 2028-01-11
+  hostedTools:
+    file_search:
+      pricing:
+        openai_responses_file_search_calls:
+          per_1k_calls: '2.75'
   pricing:
     input_tokens:
       per_mill_tokens: '0.22'

@@ -1,4 +1,5 @@
 groups:
   authorId: anthropic
   name: 'Claude Opus 4'
+  type: tier
   parentIds: [claude-opus, claude-4]

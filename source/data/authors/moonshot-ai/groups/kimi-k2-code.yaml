@@ -1,4 +1,5 @@
 groups:
   authorId: moonshot-ai
   name: 'Kimi K2 Code'
+  type: tier
   parentIds: [kimi-k2, kimi-code]

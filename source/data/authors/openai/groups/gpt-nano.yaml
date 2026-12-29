@@ -1,4 +1,5 @@
 groups:
   authorId: openai
   name: 'GPT nano'
+  type: tier
   parentIds: [gpt]

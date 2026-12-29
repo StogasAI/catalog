@@ -1,4 +1,5 @@
 groups:
   authorId: anthropic
   name: 'Claude Haiku 5'
+  type: tier
   parentIds: [claude-haiku, claude-5]

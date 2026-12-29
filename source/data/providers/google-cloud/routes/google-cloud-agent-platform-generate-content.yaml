@@ -71,25 +71,50 @@ routes:
   documentFormats:
     extensions: [.pdf, .txt]
     mediaTypes: [application/pdf, text/plain]
+  # Request-response logging writes to a BigQuery table of the project, which is the customer's own
+  # storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
+  # Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says
+  # that these certifications still apply when a partner model runs as a managed API. Its HIPAA
+  # page names no partner model, and its FedRAMP High boundary covers United States regions only.
+  # Certifications reviewed 2026-11-17: https://cloud.google.com/security/compliance/services-in-scope
+  # and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
   # Google may keep the prompts of a Gemini model other than its Frontier Models for up to 90 days to
   # monitor abuse, and caches inputs for up to 24 hours until the project turns caching off. It names
   # no place for the cache, and the global endpoint has no region.
   # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
   # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
   dataHandling:
+    processingLocation: world
+    storageLocation: unknown
     retentionDays: 90
+    trainingUse: false
+    # Organizations never share Claude's prompt caches, on Google Cloud too, and Google never serves
+    # Gemini's cache of one project to another. Reviewed 2026-11-19:
+    # https://platform.claude.com/docs/en/build-with-claude/prompt-caching and 2026-11-20:
+    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+    isolatedPromptCache: true
+    certifications:
+      - soc2-type2
+      - iso-27001
+      - iso-27017
+      - iso-27018
+      - iso-27701
+      - iso-42001
+      - pci-dss
+      - csa-star-level-2
   # Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
   # for Enterprise, Grounding with Google Maps and grounding with a data store of Agent Search.
   hostedTools:
-    # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a
-    # month for each billing account, and no tokens for the results. It keeps the queries for up to
-    # three days, which no project can turn off, and names no place for them.
-    # Reviewed 2026-11-29: https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+    # Google bills each search query of a Gemini 3 or later model and no tokens for the results. It
+    # keeps the queries for up to three days, which no project can turn off, and names no place for
+    # them. Reviewed 2026-12-29:
+    # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
     # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
     - tool: web_search
       pricing:
         google_search_calls:
           per_1k_calls: '14'
+      notes: 'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.'
       dataHandling:
         processingLocation: unknown
         storageLocation: unknown
@@ -119,6 +144,7 @@ routes:
       pricing:
         google_enterprise_web_search_calls:
           per_1k_calls: '14'
+      notes: 'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.'
       dataHandling:
         processingLocation: unknown
     # Grounding with Google Maps. Google keeps the prompt, the context and the output for 30 days,
@@ -129,6 +155,7 @@ routes:
       pricing:
         google_maps_calls:
           per_1k_calls: '14'
+      notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
       dataHandling:
         processingLocation: unknown
         storageLocation: unknown
@@ -145,5 +172,6 @@ routes:
       pricing:
         google_vertex_ai_search_calls:
           per_1k_calls: '2.5'
+      notes: 'The index of the data store is billed too, by its size.'
       dataHandling:
         processingLocation: unknown

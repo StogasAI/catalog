@@ -960,6 +960,31 @@ describe('Azure provider onboarding contract', () => {
 		expect(others.map(([id]) => id)).toEqual([]);
 	});
 
+	// Microsoft's price list has a meter of its own for a file search in a Data Zone of the EU or the
+	// US, one for global deployments in every region, and none in Azure Government.
+	test("prices a file search by the deployment's type", () => {
+		const prices: Record<string, string | undefined> = {
+			global_standard: '2.5',
+			instant: '2.5',
+			data_zone_standard_apac: '2.5',
+			regional_standard_au: '2.5',
+			data_zone_standard_eu: '2.75',
+			data_zone_standard_us: '2.75'
+		};
+		const seen = new Set<string>();
+		for (const [id, deployment] of azureDeployments()) {
+			const offer = deployment.routes['azure-responses']?.hostedTools?.file_search;
+			if (!offer) continue;
+			const type = deployment.upstream.deploymentType!;
+			seen.add(type);
+			expect([id, offer.pricing]).toEqual([
+				id,
+				{ openai_responses_file_search_calls: { per_1k_calls: prices[type] } }
+			]);
+		}
+		expect([...seen].sort()).toEqual(Object.keys(prices).sort());
+	});
+
 	test("prices Microsoft's web search for every GPT model on Responses, but in Azure Government", () => {
 		for (const [id, deployment] of azureDeployments())
 			for (const [routeId, route] of Object.entries(deployment.routes)) {

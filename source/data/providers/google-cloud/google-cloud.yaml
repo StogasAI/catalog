@@ -158,32 +158,3 @@ providers:
         storageLocation: none
         retentionDays: 0
         zeroDataRetention: true
-  # Google states how long it keeps data for its own models, for Claude and for OpenAI's models, which
-  # their routes state. It says that its rules don't define zero retention for other partner models,
-  # so their retention is unknown.
-  # Request-response logging writes to a BigQuery table of the project, which is the customer's own
-  # storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
-  # Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says
-  # that these certifications still apply when a partner model runs as a managed API. Its HIPAA
-  # page names no partner model, and its FedRAMP High boundary covers United States regions only.
-  # Certifications reviewed 2026-11-17: https://cloud.google.com/security/compliance/services-in-scope
-  # and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: null
-    trainingUse: false
-    # Organizations never share Claude's prompt caches, on Google Cloud too, and Google never serves
-    # Gemini's cache of one project to another. Reviewed 2026-11-19:
-    # https://platform.claude.com/docs/en/build-with-claude/prompt-caching and 2026-11-20:
-    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-    isolatedPromptCache: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2

@@ -97,11 +97,11 @@ package catalog
 	// stream, and Responses takes no seed.
 	capabilities: #RouteCapabilities
 	sampling:     #Sampling
-	// The company that runs every model of the route, when it is not the provider's company: the
-	// company whose service the provider resells, or unknown when the provider forwards requests
-	// to companies that it does not name. A deployment can name another.
-	hosting?:      #CompanyRef
-	dataHandling?: #RouteDataHandling
+	// The company that runs the route's models, when it is not the provider's company: the company
+	// whose service the provider resells, or unknown when the provider forwards requests to
+	// companies that it does not name. A deployment that another company runs names it.
+	hosting?:     #CompanyRef
+	dataHandling: #RouteDataHandling
 	// Tools that run at the provider, or at a service that it calls, when a
 	// request lists them. Every deployment of the route offers them unless it
 	// takes one away, and requests that list a tool route only to deployments

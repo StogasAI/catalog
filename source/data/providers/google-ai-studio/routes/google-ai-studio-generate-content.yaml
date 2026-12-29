@@ -104,15 +104,26 @@ routes:
       - text/plain
       - text/rtf
       - text/xml
+  # Google's list of audited services names Agent Platform and not this API. Certifications reviewed
+  # 2026-12-16: https://cloud.google.com/security/compliance/services-in-scope
+  dataHandling:
+    processingLocation: world
+    storageLocation: unknown
+    retentionDays: null
+    trainingUse: true
+    # Google never serves the cache of one project to another. Reviewed 2026-12-16:
+    # https://aistudio.google.com/docs/caching
+    isolatedPromptCache: true
   hostedTools:
-    # Google bills each search query of a Gemini 3 or later model, after 5,000 free queries a month
-    # for all of them, and keeps the prompt, the context and the output for 30 days, which no
-    # project can turn off. Reviewed 2026-12-16: https://aistudio.google.com/docs/google-search and
+    # Google bills each search query of a Gemini 3 or later model, and keeps the prompt, the context
+    # and the output for 30 days, which no project can turn off. Reviewed 2026-12-29:
+    # https://aistudio.google.com/docs/google-search and
     # https://aistudio.google.com/docs/pricing#pricing-for-tools
     - tool: web_search
       pricing:
         google_search_calls:
           per_1k_calls: '14'
+      notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
     # URL context fetches the pages that a prompt names, so their publishers see each request for
     # one, and bills what it read as input tokens.
     - tool: web_fetch
@@ -124,8 +135,9 @@ routes:
     - tool: file_search
     # Gemini runs Python in Google's sandbox and bills the code and its result as tokens.
     - tool: code_interpreter
-    # Grounding with Google Maps. Google bills each Maps query, after 5,000 free requests a month.
+    # Grounding with Google Maps. Google bills each Maps query.
     - tool: google_maps
       pricing:
         google_maps_calls:
           per_1k_calls: '14'
+      notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'

@@ -1,4 +1,5 @@
 groups:
   authorId: meta
   name: 'Muse Glimmer'
+  type: tier
   parentIds: [muse]

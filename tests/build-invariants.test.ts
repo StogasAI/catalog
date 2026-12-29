@@ -41,6 +41,26 @@ const sampling = {
 	logitBias: true
 };
 
+// How a test route handles data. Source states of the other facts only the guarantees that hold, the
+// audits and the companies that content is shared with.
+const dataHandling: {
+	processingLocation: string;
+	storageLocation: string;
+	retentionDays: number | null;
+	trainingUse: boolean | null;
+	zeroDataRetention?: boolean;
+	endToEndEncrypted?: boolean;
+	tee?: boolean;
+	teeVerified?: boolean;
+	certifications?: string[];
+	sharedWith?: string[];
+} = {
+	processingLocation: 'world',
+	storageLocation: 'unknown',
+	retentionDays: 30,
+	trainingUse: false
+};
+
 // Web search as OpenAI's Responses API offers it, with every call meter of its wire.
 function openaiWebSearch(price: string) {
 	return {
@@ -96,7 +116,7 @@ function sourceFixture() {
 					reasoning: 'optional',
 					reasoningEfforts: ['low', 'high'],
 					reasoningMaxTokens: null,
-					dataHandling: undefined as { retentionDays: number } | undefined,
+					minimumRetentionDays: undefined as number | undefined,
 					accountOptions: undefined as Record<string, boolean> | undefined,
 					releaseDate: '2026-01-02'
 				}
@@ -108,16 +128,7 @@ function sourceFixture() {
 					stogasManaged: undefined as true | undefined,
 					companyId: 'openai',
 					accountLocations: ['DE', 'US'] as string[] | undefined,
-					accountOptions: undefined as Array<Record<string, unknown>> | undefined,
-					dataHandling: {
-						processingLocation: 'world',
-						storageLocation: 'unknown',
-						retentionDays: 30,
-						trainingUse: false,
-						zeroDataRetention: false,
-						tee: false,
-						teeVerified: false
-					}
+					accountOptions: undefined as Array<Record<string, unknown>> | undefined
 				}
 			},
 			routes: {
@@ -130,7 +141,7 @@ function sourceFixture() {
 					sampling: structuredClone(sampling),
 					hosting: undefined as string | undefined,
 					documentFormats: undefined as { extensions: string[]; mediaTypes: string[] } | undefined,
-					dataHandling: { endToEndEncrypted: false },
+					dataHandling: structuredClone(dataHandling),
 					hostedTools: [] as Array<Record<string, unknown>>
 				}
 			},
@@ -184,7 +195,7 @@ function addSecondOpenAIRoute(source: Source) {
 		inputModalities: ['text', 'image'],
 		capabilities: structuredClone(capabilities),
 		sampling: structuredClone(sampling),
-		dataHandling: { endToEndEncrypted: false }
+		dataHandling: structuredClone(dataHandling)
 	};
 }
 
@@ -217,7 +228,7 @@ function dateCheckpoint(source: Source) {
 		Record<string, Record<string, unknown>>
 	>;
 	Object.assign(source.graph, {
-		groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test' } }
+		groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test', type: 'family' } }
 	});
 	models!['gpt-test-0102'] = { ...models!['gpt-test']!, groupIds: ['gpt-test'] };
 	deployments!['openai-gpt-test-0102'] = {
@@ -351,7 +362,9 @@ function asAnthropic(source: Source) {
 	asProvider(source, 'anthropic', 'anthropic', 'Anthropic');
 	source.graph.routes['anthropic-messages'] = {
 		...source.graph.routes['openai-responses'],
-		providerId: 'anthropic'
+		providerId: 'anthropic',
+		interface: 'messages',
+		acceptedInterfaces: ['responses', 'messages']
 	};
 	delete source.graph.routes['openai-responses'];
 	source.graph.deployments['anthropic-gpt-test-us'] = {
@@ -472,14 +485,19 @@ describe('catalog source compiler invariants', () => {
 		const source = sourceFixture();
 		const original = buildCatalog(source);
 		source.graph.groups = {
-			root: { authorId: 'openai', name: 'Root' },
-			left: { authorId: 'openai', name: 'Left', parentIds: ['root'] },
-			right: { authorId: 'openai', name: 'Right', parentIds: ['root'] },
-			leaf: { authorId: 'openai', name: 'Leaf', parentIds: ['right', 'left'] }
+			root: { authorId: 'openai', name: 'Root', type: 'family' },
+			left: { authorId: 'openai', name: 'Left', type: 'generation', parentIds: ['root'] },
+			right: { authorId: 'openai', name: 'Right', type: 'tier', parentIds: ['root'] },
+			leaf: { authorId: 'openai', name: 'Leaf', type: 'tier', parentIds: ['right', 'left'] }
 		};
 		source.graph.models['gpt-test'].groupIds = ['leaf'];
 		const grouped = buildCatalog(source);
-		expect(grouped.graph.groups.leaf.parentIds).toEqual(['left', 'right']);
+		expect(grouped.graph.groups.leaf).toEqual({
+			authorId: 'openai',
+			name: 'Leaf',
+			type: 'tier',
+			parentIds: ['left', 'right']
+		});
 		expect(grouped.graph.models['gpt-test'].groupIds).toEqual(['leaf']);
 		expect(chainHash(grouped)).toBe(chainHash(original));
 		for (const [mutate, message] of [
@@ -488,6 +506,24 @@ describe('catalog source compiler invariants', () => {
 					value.graph.groups.root.parentIds = ['leaf'];
 				},
 				'acyclic'
+			],
+			[
+				(value) => {
+					value.graph.groups.left.type = 'family';
+				},
+				'Group left: a family has no parent, and every other group has one'
+			],
+			[
+				(value) => {
+					value.graph.groups.root.type = 'tier';
+				},
+				'Group root: a family has no parent, and every other group has one'
+			],
+			[
+				(value) => {
+					value.graph.groups.leaf.type = 'generation';
+				},
+				'Group leaf: the parent right of a generation is a tier'
 			],
 			[
 				(value) => {
@@ -546,6 +582,7 @@ describe('catalog source compiler invariants', () => {
 				'gpt-test-uncensored': {
 					authorId: null,
 					name: 'GPT Test Uncensored',
+					type: 'uncensored',
 					parentIds: []
 				}
 			});
@@ -566,7 +603,9 @@ describe('catalog source compiler invariants', () => {
 		test('beside the groups of the author who published them', () => {
 			const { models } = built(
 				published((graph) => {
-					Object.assign(graph, { groups: { gpt: { authorId: 'openai', name: 'GPT' } } });
+					Object.assign(graph, {
+						groups: { gpt: { authorId: 'openai', name: 'GPT', type: 'family' } }
+					});
 					graph.models['gpt-test-uncensored-openai'].groupIds = ['gpt'];
 				})
 			);
@@ -623,7 +662,14 @@ describe('catalog source compiler invariants', () => {
 				"an author's group inside theirs",
 				(graph: Graph) =>
 					Object.assign(graph, {
-						groups: { gpt: { authorId: 'openai', name: 'GPT', parentIds: ['gpt-test-uncensored'] } }
+						groups: {
+							gpt: {
+								authorId: 'openai',
+								name: 'GPT',
+								type: 'tier',
+								parentIds: ['gpt-test-uncensored']
+							}
+						}
 					}),
 				'another author'
 			],
@@ -745,9 +791,15 @@ describe('catalog source compiler invariants', () => {
 			graph: Record<string, Record<string, Record<string, unknown>>>;
 		};
 		graph.groups = {
-			gpt: { authorId: 'openai', name: 'GPT', notes: 'Every GPT model.' },
-			'gpt-5': { authorId: 'openai', name: 'GPT-5', parentIds: ['gpt'], notes: 'GPT-5.' },
-			'gpt-mini': { authorId: 'openai', name: 'GPT mini', parentIds: ['gpt'] }
+			gpt: { authorId: 'openai', name: 'GPT', type: 'family', notes: 'Every GPT model.' },
+			'gpt-5': {
+				authorId: 'openai',
+				name: 'GPT-5',
+				type: 'generation',
+				parentIds: ['gpt'],
+				notes: 'GPT-5.'
+			},
+			'gpt-mini': { authorId: 'openai', name: 'GPT mini', type: 'tier', parentIds: ['gpt'] }
 		};
 		graph.authors.openai.notes = 'OpenAI.';
 		Object.assign(graph.models['gpt-test'], {
@@ -774,7 +826,9 @@ describe('catalog source compiler invariants', () => {
 	test('accepts aliases that move a word across the version, add or remove the snapshot date, or name a group', () => {
 		const source = sourceFixture();
 		const { models } = source.graph;
-		Object.assign(source.graph, { groups: { gpt: { authorId: 'openai', name: 'GPT' } } });
+		Object.assign(source.graph, {
+			groups: { gpt: { authorId: 'openai', name: 'GPT', type: 'family' } }
+		});
 		Object.assign(models['gpt-test'], { aliases: ['gpt'], groupIds: ['gpt'] });
 		models['gpt-opus-4-5'] = {
 			...models['gpt-test'],
@@ -896,7 +950,7 @@ describe('catalog source compiler invariants', () => {
 			countries: ['CY', 'JP']
 		};
 		source.graph.providers.openai.accountLocations = ['AQ', 'CY', 'DE'];
-		Object.assign(source.graph.providers.openai.dataHandling, {
+		Object.assign(source.graph.routes['openai-responses'].dataHandling, {
 			processingLocation: 'eu',
 			storageLocation: 'US-CA'
 		});
@@ -966,7 +1020,7 @@ describe('catalog source compiler invariants', () => {
 		const source = sourceFixture();
 		// The EU holds Germany but not Switzerland, so a region of both lies only in Europe.
 		source.locations.alps = { name: 'Alps', kind: 'region', countries: ['CH', 'DE'] };
-		source.graph.providers.openai.dataHandling.processingLocation = 'alps';
+		source.graph.routes['openai-responses'].dataHandling.processingLocation = 'alps';
 		const { locations } = buildCatalog(source);
 		expect(locations.alps!.parentIds).toEqual(['europe']);
 		expect(locations.DE!.parentIds).toEqual(['alps', 'eu']);
@@ -1173,18 +1227,20 @@ describe('catalog source compiler invariants', () => {
 			],
 			[
 				'unlisted processing location',
-				(source: Source) => (source.graph.providers.openai.dataHandling.processingLocation = 'JP'),
+				(source: Source) =>
+					(source.graph.routes['openai-responses'].dataHandling.processingLocation = 'JP'),
 				'dataHandling names a place that locations does not list'
 			],
 			[
 				'none as a processing location',
 				(source: Source) =>
-					(source.graph.providers.openai.dataHandling.processingLocation = 'none'),
+					(source.graph.routes['openai-responses'].dataHandling.processingLocation = 'none'),
 				'dataHandling names a place that locations does not list'
 			],
 			[
 				'unlisted storage location',
-				(source: Source) => (source.graph.providers.openai.dataHandling.storageLocation = 'JP'),
+				(source: Source) =>
+					(source.graph.routes['openai-responses'].dataHandling.storageLocation = 'JP'),
 				'dataHandling names a place that locations does not list'
 			],
 			[
@@ -2032,7 +2088,7 @@ describe('catalog source compiler invariants', () => {
 	test('gives each dated state the records that a catalog of its facts has', () => {
 		const source = sourceFixture();
 		const { authors, deployments, models, providers, routes } = source.graph;
-		const group = { authorId: 'openai', name: 'GPT' };
+		const group = { authorId: 'openai', name: 'GPT', type: 'family' };
 		Object.assign(source.graph, { groups: { gpt: group } });
 		models['gpt-other'] = Object.assign(
 			{ ...models['gpt-test'] },
@@ -2056,11 +2112,14 @@ describe('catalog source compiler invariants', () => {
 			]);
 		during(authors.openai, 10, 28, { notes: ['A note on the author.'] });
 		during(models['gpt-test'], 11, 25, { maxOutputTokens: 100 });
-		during(providers.openai, 12, null, { dataHandling: { retentionDays: 10 } });
+		during(providers.openai, 12, null, { notes: ['A note on the provider.'] });
 		during(deployments['openai-gpt-other'], 13, 22, {
 			pricing: { output_tokens: { per_mill_tokens: '1' } }
 		});
-		during(routes['openai-responses'], 14, 20, { sampling: { seed: false } });
+		during(routes['openai-responses'], 14, 20, {
+			dataHandling: { retentionDays: 10 },
+			sampling: { seed: false }
+		});
 		during(group, 15, 18, { notes: ['A note on the group.'] });
 		const catalog = buildCatalog(source);
 		const { states } = periodStates(source.graph);
@@ -2344,6 +2403,32 @@ describe('catalog source compiler invariants', () => {
 			expect(deployment.routes['openai-responses'].hostedTools).toEqual({});
 		});
 
+		test("states another price for a tool's calls than its route", () => {
+			const fileSearch = (price: string) => ({
+				openai_responses_file_search_calls: { per_1k_calls: price }
+			});
+			const valid = changed((source) => {
+				source.graph.routes['openai-responses'].hostedTools = [
+					openaiWebSearch('10'),
+					{ tool: 'file_search', pricing: fileSearch('2.5'), notes: 'Storage is billed too.' }
+				];
+				addPlainDeployment(source);
+				Object.assign(source.graph.deployments['openai-gpt-test'], {
+					hostedTools: { file_search: { pricing: fileSearch('2.75') } }
+				});
+			});
+			const { deployments, routes } = buildCatalog(valid).graph;
+			const tools = (id: string) => deployments[id].routes['openai-responses'].hostedTools;
+			const others = Object.keys(deployments).filter((id) => id !== 'openai-gpt-test');
+			expect(others.length).toBeGreaterThan(0);
+			expect(tools('openai-gpt-test').file_search.pricing).toEqual(fileSearch('2.75'));
+			for (const id of others) {
+				expect(tools(id).file_search.pricing).toEqual(fileSearch('2.5'));
+				expect(tools('openai-gpt-test').web_search).toEqual(tools(id).web_search);
+			}
+			expect(routes['openai-responses'].hostedTools[1].pricing).toEqual(fileSearch('2.5'));
+		});
+
 		test('lets a request turn off reasoning that the model always uses', () => {
 			const valid = changed((source) => {
 				addPlainDeployment(source);
@@ -2441,6 +2526,61 @@ describe('catalog source compiler invariants', () => {
 						hostedTools: { web_fetch: false }
 					}),
 				'openai-gpt-test.hostedTools.web_fetch does not change what the deployment serves'
+			],
+			[
+				'price of a tool that the route states already',
+				(source: Source) => {
+					const offer = openaiWebSearch('10');
+					source.graph.routes['openai-responses'].hostedTools = [offer];
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: { web_search: { pricing: offer.pricing } }
+					});
+				},
+				'openai-gpt-test.hostedTools.web_search does not change what the deployment serves'
+			],
+			[
+				'price of a tool that the route does not run',
+				(source: Source) =>
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: { web_search: { pricing: openaiWebSearch('10').pricing } }
+					}),
+				'openai-gpt-test.hostedTools.web_search does not change what the deployment serves'
+			],
+			[
+				"price of a tool on another tool's call meter",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'code_interpreter' }];
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: {
+							code_interpreter: {
+								pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
+							}
+						}
+					});
+				},
+				'openai-gpt-test.hostedTools.code_interpreter: code_interpreter has no call meter openai_responses_file_search_calls'
+			],
+			[
+				'price without every call meter of the tool',
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: {
+							web_search: {
+								pricing: { openai_responses_web_search_calls: { per_1k_calls: '11' } }
+							}
+						}
+					});
+				},
+				'openai-gpt-test on openai-responses: web_search needs exactly the meters'
+			],
+			[
+				'tool that nobody knows',
+				(source: Source) =>
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: { crystal_ball: false }
+					}),
+				'openai-gpt-test.hostedTools.crystal_ball: unknown tool'
 			],
 			[
 				'reasoning for a model without it',
@@ -2601,9 +2741,14 @@ describe('catalog source compiler invariants', () => {
 			source.graph.routes['openai-chat-completions'].capabilities.streaming = false;
 			source.graph.routes['openai-chat-completions'].capabilities.toolResultImages = false;
 			source.graph.routes['openai-chat-completions'].inputModalities = ['text'];
-			source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+			const text = 'The time of the container is billed too.';
+			source.graph.routes['openai-responses'].hostedTools = [
+				openaiWebSearch('10'),
+				{ tool: 'code_interpreter', notes: text }
+			];
 			source.graph.deployments['openai-gpt-test'].routeIds.push('openai-chat-completions');
-			const { pricing, routes } = buildCatalog(source).graph.deployments['openai-gpt-test'];
+			const { graph } = buildCatalog(source);
+			const { pricing, routes } = graph.deployments['openai-gpt-test'];
 			expect(routes['openai-chat-completions'].capabilities.streaming).toBe(false);
 			expect(routes['openai-responses'].capabilities.streaming).toBe(true);
 			expect(routes['openai-chat-completions'].inputModalities).toEqual(['text']);
@@ -2616,8 +2761,13 @@ describe('catalog source compiler invariants', () => {
 			]);
 			expect(routes['openai-chat-completions'].hostedTools).toEqual({});
 			expect(routes['openai-responses'].hostedTools).toEqual({
-				web_search: { dataHandling: {}, pricing: openaiWebSearch('10').pricing }
+				web_search: { dataHandling: {}, pricing: openaiWebSearch('10').pricing },
+				code_interpreter: { dataHandling: {}, pricing: {} }
 			});
+			// What a tool costs beyond its calls holds for the whole route, so the route alone says it.
+			expect(graph.routes['openai-responses'].hostedTools[1].notes).toEqual([
+				{ kind: 'route', id: 'openai-responses', text }
+			]);
 		});
 	});
 
@@ -2625,7 +2775,7 @@ describe('catalog source compiler invariants', () => {
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					source.graph.providers.openai.dataHandling.teeVerified = true;
+					source.graph.routes['openai-responses'].dataHandling.teeVerified = true;
 				})
 			)
 		).toThrow('verified TEE handling requires TEE processing');
@@ -2659,8 +2809,8 @@ describe('catalog source compiler invariants', () => {
 		}
 
 		const valid = changed((source) => {
-			source.graph.providers.openai.dataHandling = {
-				...source.graph.providers.openai.dataHandling,
+			source.graph.routes['openai-responses'].dataHandling = {
+				...source.graph.routes['openai-responses'].dataHandling,
 				storageLocation: 'none',
 				retentionDays: 0,
 				zeroDataRetention: true,
@@ -2683,24 +2833,23 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
-	test('validates provider-owned data handling even when a route masks the contradiction', () => {
+	test("validates a route's data handling even when its deployment masks the contradiction", () => {
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					source.graph.providers.openai.dataHandling.zeroDataRetention = true;
-					Object.assign(source.graph.routes['openai-responses'].dataHandling, {
-						storageLocation: 'none',
-						retentionDays: 0
+					source.graph.routes['openai-responses'].dataHandling.zeroDataRetention = true;
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						dataHandling: { storageLocation: 'none', retentionDays: 0 }
 					});
 				})
 			)
-		).toThrow('zero data retention conflicts with data handling');
+		).toThrow('openai-responses: zero data retention conflicts with data handling');
 	});
 
 	test('records unknown training use as null, which zero data retention cannot claim', () => {
 		const unknown = buildCatalog(
 			changed((source) => {
-				source.graph.providers.openai.dataHandling.trainingUse = null;
+				source.graph.routes['openai-responses'].dataHandling.trainingUse = null;
 			})
 		);
 		expect(
@@ -2710,8 +2859,8 @@ describe('catalog source compiler invariants', () => {
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					source.graph.providers.openai.dataHandling = {
-						...source.graph.providers.openai.dataHandling,
+					source.graph.routes['openai-responses'].dataHandling = {
+						...source.graph.routes['openai-responses'].dataHandling,
 						storageLocation: 'none',
 						retentionDays: 0,
 						trainingUse: null,
@@ -2726,7 +2875,7 @@ describe('catalog source compiler invariants', () => {
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					Object.assign(source.graph.providers.openai.dataHandling, {
+					Object.assign(source.graph.routes['openai-responses'].dataHandling, {
 						storageLocation: 'none',
 						retentionDays: 0,
 						trainingUse: true
@@ -2740,15 +2889,17 @@ describe('catalog source compiler invariants', () => {
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					source.graph.routes['openai-responses'].dataHandling = { endToEndEncrypted: true };
+					source.graph.routes['openai-responses'].dataHandling.endToEndEncrypted = true;
 				})
 			)
 		).toThrow('openai-responses: end-to-end encryption requires TEE processing');
 		expect(() =>
 			buildCatalog(
 				changed((source) => {
-					source.graph.providers.openai.dataHandling.tee = true;
-					source.graph.routes['openai-responses'].dataHandling = { endToEndEncrypted: true };
+					Object.assign(source.graph.routes['openai-responses'].dataHandling, {
+						endToEndEncrypted: true,
+						tee: true
+					});
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
 						dataHandling: { tee: false }
 					});
@@ -2757,79 +2908,39 @@ describe('catalog source compiler invariants', () => {
 		).toThrow('openai-gpt-test on openai-responses: end-to-end encryption requires TEE processing');
 	});
 
-	test('takes data handling from the provider, then the route, then the deployment', () => {
-		const route = {
-			endToEndEncrypted: false,
-			processingLocation: 'unknown',
-			storageLocation: 'world',
-			retentionDays: null,
-			trainingUse: null
+	test('takes data handling from the route, then the deployment, and states it on it alone', () => {
+		const source = sourceFixture();
+		const serving = () => {
+			const { graph } = buildCatalog(source);
+			// A provider and a route hold what differs between deployments on no compiled record.
+			expect(graph.providers.openai).not.toHaveProperty('dataHandling');
+			expect(graph.routes['openai-responses']).not.toHaveProperty('dataHandling');
+			return graph.deployments['openai-gpt-test'].routes['openai-responses'].dataHandling;
 		};
-		const source = changed((candidate) => {
-			candidate.graph.routes['openai-responses'].dataHandling = route;
-		});
-		const { graph } = buildCatalog(source);
-		expect(graph.routes['openai-responses'].dataHandling).toEqual({
+		// Each guarantee that source leaves out is false, and each list is empty.
+		const compiled = {
+			...dataHandling,
 			endToEndEncrypted: false,
-			processingLocation: 'unknown',
-			storageLocation: 'world',
-			retentionDays: null,
-			trainingUse: null,
 			zeroDataRetention: false,
 			tee: false,
 			teeVerified: false,
 			isolatedPromptCache: false,
 			sharedWith: [],
 			certifications: []
-		});
-		expect(
-			graph.deployments['openai-gpt-test'].routes['openai-responses'].dataHandling
-		).toMatchObject(route);
-
+		};
+		expect(serving()).toEqual(compiled);
+		const route = {
+			processingLocation: 'unknown',
+			storageLocation: 'world',
+			retentionDays: null,
+			trainingUse: null
+		};
+		source.graph.routes['openai-responses'].dataHandling = route;
+		expect(serving()).toEqual({ ...compiled, ...route });
 		Object.assign(source.graph.deployments['openai-gpt-test'], {
 			dataHandling: { retentionDays: 5 }
 		});
-		expect(
-			buildCatalog(source).graph.deployments['openai-gpt-test'].routes['openai-responses']
-				.dataHandling.retentionDays
-		).toBe(5);
-	});
-
-	test('compiles each guarantee that source leaves out as false', () => {
-		const { graph } = buildCatalog(
-			changed((source) => {
-				const { zeroDataRetention, tee, teeVerified, ...facts } =
-					source.graph.providers.openai.dataHandling;
-				expect([zeroDataRetention, tee, teeVerified]).toEqual([false, false, false]);
-				source.graph.providers.openai.dataHandling = facts as never;
-				delete (source.graph.routes['openai-responses'] as { dataHandling?: unknown }).dataHandling;
-			})
-		);
-		const guarantees = {
-			endToEndEncrypted: false,
-			zeroDataRetention: false,
-			tee: false,
-			teeVerified: false
-		};
-		expect(graph.routes['openai-responses'].dataHandling).toMatchObject(guarantees);
-		expect(
-			graph.deployments['openai-gpt-test'].routes['openai-responses'].dataHandling
-		).toMatchObject(guarantees);
-	});
-
-	test('rejects a route data handling fact that repeats its provider', () => {
-		expect(() =>
-			buildCatalog(
-				changed((source) => {
-					source.graph.routes['openai-responses'].dataHandling = {
-						endToEndEncrypted: false,
-						retentionDays: 30
-					};
-				})
-			)
-		).toThrow(
-			'openai-responses.dataHandling.retentionDays redundantly repeats its inherited value'
-		);
+		expect(serving()).toEqual({ ...compiled, ...route, retentionDays: 5 });
 	});
 
 	describe('selects Chutes upstreams by the kind of route', () => {
@@ -2845,15 +2956,7 @@ describe('catalog source compiler invariants', () => {
 				source.graph.providers.chutes = {
 					name: 'Chutes',
 					stogasManaged: true,
-					companyId: 'chutes',
-					dataHandling: {
-						processingLocation: 'world',
-						storageLocation: 'unknown',
-						retentionDays: null,
-						trainingUse: false,
-						zeroDataRetention: false,
-						teeVerified: false
-					}
+					companyId: 'chutes'
 				} as never;
 				source.graph.routes['chutes-chat-completions-tee'] = {
 					providerId: 'chutes',
@@ -2862,7 +2965,7 @@ describe('catalog source compiler invariants', () => {
 					inputModalities: ['text'],
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
-					dataHandling: { endToEndEncrypted: true, tee: true },
+					dataHandling: { ...dataHandling, endToEndEncrypted: true, tee: true },
 					hostedTools: []
 				};
 				source.graph.routes['chutes-chat-completions'] = {
@@ -2873,7 +2976,7 @@ describe('catalog source compiler invariants', () => {
 					inputModalities: ['text'],
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
-					dataHandling: { endToEndEncrypted: false, trainingUse: null },
+					dataHandling: { ...dataHandling, trainingUse: null },
 					hostedTools: []
 				};
 				source.graph.deployments[id] = {
@@ -3138,6 +3241,33 @@ describe('catalog source compiler invariants', () => {
 				'openai-responses.hostedTools[0]: shell has no call meter openai_responses_file_search_calls'
 			],
 			[
+				"Claude's code interpreter without its versions",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'code_interpreter' }];
+					asAnthropic(source);
+				},
+				'anthropic-messages.hostedTools[0]: list the versions that it runs'
+			],
+			[
+				"a version of Claude's web fetch on its code interpreter",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [
+						{ tool: 'code_interpreter', versions: ['web_fetch_20250910'] }
+					];
+					asAnthropic(source);
+				},
+				'anthropic-messages.hostedTools[0]: list each version of code_interpreter once, oldest first'
+			],
+			[
+				"versions of code interpreter on OpenAI's wire",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [
+						{ tool: 'code_interpreter', versions: ['code_execution_20250825'] }
+					];
+				},
+				"openai-responses.hostedTools[0]: only Claude's tools list versions"
+			],
+			[
 				'hosted tool data handling in an unlisted place',
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [
@@ -3197,8 +3327,8 @@ describe('catalog source compiler invariants', () => {
 				(source: Source) =>
 					Object.assign(source.graph, {
 						groups: {
-							'gpt.test': { authorId: 'openai', name: 'GPT Test' },
-							'gpt-test': { authorId: 'openai', name: 'GPT Test' }
+							'gpt.test': { authorId: 'openai', name: 'GPT Test', type: 'family' },
+							'gpt-test': { authorId: 'openai', name: 'GPT Test', type: 'family' }
 						}
 					}),
 				'gpt-test selects both group:gpt.test and group:gpt-test'
@@ -3259,7 +3389,9 @@ describe('catalog source compiler invariants', () => {
 			[
 				'alias that names a group whose ID does not begin the ID',
 				(source: Source) => {
-					Object.assign(source.graph, { groups: { other: { authorId: 'openai', name: 'Other' } } });
+					Object.assign(source.graph, {
+						groups: { other: { authorId: 'openai', name: 'Other', type: 'family' } }
+					});
 					Object.assign(source.graph.models['gpt-test'], {
 						aliases: ['other'],
 						groupIds: ['other']
@@ -3450,33 +3582,29 @@ describe('catalog source compiler invariants', () => {
 				for (const id of sharedWith)
 					if (id !== 'unknown') source.companies[id] = { name: id, ...company };
 			};
-			// A provider's list holds on its routes and deployments.
-			const provider = hosted(undefined, 'azure-gpt-test', (source) => {
+			// A route's list holds on its deployments.
+			const source = hosted(undefined, 'azure-gpt-test', (source) => {
 				shared(source, ['anthropic']);
-				Object.assign(source.graph.providers.azure.dataHandling, { sharedWith: ['anthropic'] });
+				Object.assign(source.graph.routes['azure-responses'].dataHandling, {
+					sharedWith: ['anthropic']
+				});
 			});
 			const sharedWith = (source: Source, id = 'azure-gpt-test') =>
 				buildCatalog(source).graph.deployments[id].routes['azure-responses'].dataHandling
 					.sharedWith;
-			expect(sharedWith(provider)).toEqual(['anthropic']);
-			// A route's list replaces it, and a deployment's replaces that.
-			shared(provider, ['fireworks']);
-			Object.assign(provider.graph.routes['azure-responses'].dataHandling, {
-				sharedWith: ['fireworks', 'unknown']
-			});
-			expect(() => buildCatalog(provider)).toThrow(
-				'Company anthropic: no record names it, so remove it'
-			);
-			Object.assign(provider.graph.deployments['azure-gpt-test'], {
+			expect(sharedWith(source)).toEqual(['anthropic']);
+			// A deployment's list replaces it, also with an empty one.
+			Object.assign(source.graph.deployments['azure-gpt-test'], {
 				dataHandling: { sharedWith: [] }
 			});
-			expect(() => buildCatalog(provider)).toThrow(
+			expect(() => buildCatalog(source)).toThrow(
 				'Company anthropic: no record names it, so remove it'
 			);
-			Object.assign(provider.graph.deployments['azure-gpt-test'], {
+			shared(source, ['fireworks']);
+			Object.assign(source.graph.deployments['azure-gpt-test'], {
 				dataHandling: { sharedWith: ['anthropic', 'fireworks', 'unknown'] }
 			});
-			expect(sharedWith(provider)).toEqual(['anthropic', 'fireworks', 'unknown']);
+			expect(sharedWith(source)).toEqual(['anthropic', 'fireworks', 'unknown']);
 			// A record that states none has an empty list.
 			expect(sharedWith(hosted(undefined, 'azure-gpt-test'))).toEqual([]);
 		});
@@ -3529,7 +3657,7 @@ describe('catalog source compiler invariants', () => {
 			};
 			const offer = (dataHandling?: object) =>
 				changed((candidate) => {
-					candidate.graph.providers.openai.dataHandling.certifications = [
+					candidate.graph.routes['openai-responses'].dataHandling.certifications = [
 						'soc2-type2',
 						'iso-27001'
 					];
@@ -3551,7 +3679,7 @@ describe('catalog source compiler invariants', () => {
 			).toEqual({ dataHandling: unknown, pricing: {} });
 			// A record without certifications has none for the tool to lose.
 			const bare = offer();
-			bare.graph.providers.openai.dataHandling.certifications = [];
+			bare.graph.routes['openai-responses'].dataHandling.certifications = [];
 			const { certifications: _, ...stated } = unknown;
 			expect(buildCatalog(bare).graph.routes['openai-responses'].hostedTools).toEqual([
 				{ tool: 'mcp', dataHandling: stated }
@@ -3567,10 +3695,11 @@ describe('catalog source compiler invariants', () => {
 					.certifications;
 			const listed = (list: string[], hosting?: string, id = 'azure-gpt-test') =>
 				hosted(hosting, id, (source) => {
-					Object.assign(source.graph.providers.azure.dataHandling, { certifications: list });
+					Object.assign(source.graph.routes['azure-responses'].dataHandling, {
+						certifications: list
+					});
 				});
-			// A record that states none has an empty list, and a provider's list holds on its
-			// deployments.
+			// A record that states none has an empty list, and a route's list holds on its deployments.
 			expect(certifications(hosted(undefined, 'azure-gpt-test'))).toEqual([]);
 			const government = ['soc2-type2', 'fedramp-moderate', 'fedramp-high', 'dod-il2', 'dod-il4'];
 			expect(certifications(listed(government))).toEqual(government);
@@ -3595,11 +3724,27 @@ describe('catalog source compiler invariants', () => {
 				dataHandling: { certifications: ['iso-27001', 'iso-42001'] }
 			});
 			expect(certifications(other, id)).toEqual(['iso-27001', 'iso-42001']);
+			// A deployment of a service that another company runs takes the list of its route, also
+			// where the provider's own systems run it, as Azure's run some of Anthropic's service.
+			const service = listed(['soc2-type2'], undefined, id);
+			service.companies.anthropic = { name: 'Anthropic', ...company };
+			service.graph.routes['azure-responses'].hosting = 'anthropic';
+			service.graph.models['gpt-other'] = {
+				...service.graph.models['gpt-test'],
+				name: 'GPT Other'
+			};
+			service.graph.deployments['azure-gpt-other'] = {
+				...structuredClone(service.graph.deployments[id]),
+				modelId: 'gpt-other',
+				hosting: 'microsoft'
+			};
+			for (const deploymentId of [id, 'azure-gpt-other'])
+				expect(certifications(service, deploymentId), deploymentId).toEqual(['soc2-type2']);
 		});
 
 		test('lets a hosted tool keep part of the certifications that its route lists', () => {
 			const source = changed((candidate) => {
-				Object.assign(candidate.graph.providers.openai.dataHandling, {
+				Object.assign(candidate.graph.routes['openai-responses'].dataHandling, {
 					certifications: ['soc2-type2', 'hipaa-eligible']
 				});
 				candidate.graph.routes['openai-responses'].hostedTools = [
@@ -3776,7 +3921,7 @@ describe('catalog source compiler invariants', () => {
 			const requiring = (accountOptions?: Record<string, boolean>) =>
 				withOptions((source) =>
 					Object.assign(source.graph.models['gpt-test'], {
-						dataHandling: { retentionDays: 30 },
+						minimumRetentionDays: 30,
 						accountOptions
 					})
 				);
@@ -3789,8 +3934,8 @@ describe('catalog source compiler invariants', () => {
 				'gpt-test.accountOptions must say whether zero-data-retention of openai, which keeps content for 0 days, reaches the model, whose developer requires 30'
 			);
 			const { models } = buildCatalog(requiring({ 'zero-data-retention': true })).graph;
-			expect(models['gpt-test'].dataHandling).toEqual({ retentionDays: 30 });
-			expect(models['gpt-other'].dataHandling).toEqual({});
+			expect(models['gpt-test'].minimumRetentionDays).toBe(30);
+			expect(models['gpt-other'].minimumRetentionDays).toBeNull();
 		});
 		test('without one that states a fact which the deployment itself leaves unknown', () => {
 			const unknown = { dataHandling: { retentionDays: null } };
@@ -3801,11 +3946,14 @@ describe('catalog source compiler invariants', () => {
 					)
 				)
 			).toEqual(['data-sharing']);
-			// An option of a provider that states no retention still says what it keeps.
+			// An option on a route that states no retention still says what it keeps.
 			expect(
 				reaching(
 					withOptions((source) =>
-						Object.assign(source.graph.providers.openai.dataHandling, unknown.dataHandling)
+						Object.assign(
+							source.graph.routes['openai-responses'].dataHandling,
+							unknown.dataHandling
+						)
 					)
 				)
 			).toEqual(['zero-data-retention', 'data-sharing']);
@@ -3817,10 +3965,10 @@ describe('catalog source compiler invariants', () => {
 			};
 			// An unknown retention is no shorter one, so a model whose developer requires one answers
 			// nothing.
-			for (const retentionDays of [undefined, 30]) {
+			for (const minimumRetentionDays of [undefined, 30]) {
 				const source = withOptions(({ graph }) => {
 					graph.providers.openai.accountOptions = [contributing];
-					graph.models['gpt-test'].dataHandling = retentionDays && { retentionDays };
+					graph.models['gpt-test'].minimumRetentionDays = minimumRetentionDays;
 				});
 				expect(reaching(source)).toEqual(['data-sharing']);
 				expect(buildCatalog(source).graph.providers.openai.accountOptions).toEqual([
@@ -3928,7 +4076,7 @@ describe('catalog source compiler invariants', () => {
 			};
 			const source = withOptions((source) => {
 				source.graph.providers.openai.accountOptions = [agreement];
-				source.graph.providers.openai.dataHandling.certifications = [
+				source.graph.routes['openai-responses'].dataHandling.certifications = [
 					'soc2-type2',
 					'hipaa-eligible'
 				];
@@ -3970,23 +4118,23 @@ describe('catalog source compiler invariants', () => {
 			const handling = (days: number, mutate: Mutator = () => {}) =>
 				buildCatalog(
 					withOptions((source) => {
-						source.graph.models['gpt-test'].dataHandling = { retentionDays: days };
+						source.graph.models['gpt-test'].minimumRetentionDays = days;
 						source.graph.providers.openai.accountOptions = undefined;
 						mutate(source);
 					})
 				).graph.deployments['openai-gpt-test'].routes['openai-responses'].dataHandling;
 			expect(handling(31).retentionDays).toBe(31);
 			expect(handling(7).retentionDays).toBe(30);
-			// No requirement states a retention that the provider leaves unknown.
+			// No requirement states a retention that the route leaves unknown.
 			expect(
 				handling(31, (source) => {
-					source.graph.providers.openai.dataHandling.retentionDays = null;
+					source.graph.routes['openai-responses'].dataHandling.retentionDays = null;
 				}).retentionDays
 			).toBeNull();
 			// Content that is kept is kept somewhere, which the deployment can name, and ends zero data
 			// retention.
 			const keepsNothing = (source: Source) =>
-				Object.assign(source.graph.providers.openai.dataHandling, {
+				Object.assign(source.graph.routes['openai-responses'].dataHandling, {
 					storageLocation: 'none',
 					retentionDays: 0,
 					zeroDataRetention: true
@@ -4017,7 +4165,7 @@ describe('catalog source compiler invariants', () => {
 			[
 				'deployment that restates the retention that its model requires',
 				(source: Source) => {
-					source.graph.models['gpt-test'].dataHandling = { retentionDays: 31 };
+					source.graph.models['gpt-test'].minimumRetentionDays = 31;
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
 						dataHandling: { retentionDays: 31 }
 					});
@@ -4118,7 +4266,7 @@ describe('catalog source compiler invariants', () => {
 				(source: Source) => {
 					for (const id of ['anthropic', 'microsoft'])
 						source.companies[id] = { name: id, headquarteredCountry: 'US' };
-					Object.assign(source.graph.providers.openai.dataHandling, {
+					Object.assign(source.graph.routes['openai-responses'].dataHandling, {
 						sharedWith: ['anthropic']
 					});
 					source.graph.providers.openai.accountOptions = [
@@ -4176,7 +4324,7 @@ describe('catalog source compiler invariants', () => {
 				'zero data retention on a record that may train on content',
 				(source: Source) => {
 					source.graph.providers.openai.accountOptions = [zeroRetention];
-					source.graph.providers.openai.dataHandling.trainingUse = null as unknown as boolean;
+					source.graph.routes['openai-responses'].dataHandling.trainingUse = null;
 				},
 				'openai.accountOptions.zero-data-retention on openai-gpt-test: zero data retention conflicts with data handling'
 			],

@@ -1,4 +1,5 @@
 groups:
   authorId: meta
   name: 'Muse Spark'
+  type: tier
   parentIds: [muse]

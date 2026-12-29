@@ -35,8 +35,7 @@ models:
   # https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
   # https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
   # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-  dataHandling:
-    retentionDays: 30
+  minimumRetentionDays: 30
   accountOptions:
     agent-platform-claude-opus-5-6-zero-data-retention: true
     agent-platform-legacy-zero-data-retention: false

@@ -1,3 +1,6 @@
+// What the models of a group have in common. The build makes the groups of the last type itself.
+export const modelGroupTypes = ['family', 'generation', 'tier', 'uncensored'];
+
 // Groups describe an author's naming structure, or gather every publisher's weights of one model
 // without its refusals. They never supply execution facts.
 export function orderModelGroups(groups) {

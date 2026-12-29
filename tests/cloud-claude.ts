@@ -1,4 +1,4 @@
-import type { ProviderDeploymentContract } from './provider-onboarding';
+import type { HostedToolContract, ProviderDeploymentContract } from './provider-onboarding';
 
 const efforts = ['low', 'medium', 'high', 'xhigh', 'max'];
 const budget = (maximum: number) => ({ maximum, minimum: 1024 });
@@ -74,8 +74,8 @@ export const claudeMCPOffer = {
 };
 
 /**
- * The code execution that a web search or web fetch lets code call (dynamic filtering). Its
- * container keeps what it processed for up to 30 days.
+ * Code execution in Anthropic's containers, which keep what they processed for up to 30 days and
+ * whose time no reply reports.
  */
 export const claudeCodeExecutionOffer = {
 	dataHandling: {
@@ -84,8 +84,11 @@ export const claudeCodeExecutionOffer = {
 		storageLocation: 'unknown',
 		zeroDataRetention: false
 	},
-	tool: 'code_interpreter'
-} as const;
+	notes:
+		'The time of the container is billed too: $0.05 an hour, with at least 5 minutes for each container, after 1,550 free hours a month for each organization. It is free in a request that also declares web_search_20260209, web_fetch_20260209 or a later version of either.',
+	tool: 'code_interpreter',
+	versions: ['code_execution_20250825', 'code_execution_20260120', 'code_execution_20260521']
+} satisfies HostedToolContract;
 
 // The Claude models that refuse a forced tool choice wherever they run.
 const forcedToolChoiceRefused = new Set<ClaudeModelId>([

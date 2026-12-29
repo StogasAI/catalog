@@ -120,13 +120,11 @@ const certificationIncludes = {
 };
 // Hosted tools in canonical order, and the call meters that each may charge. Content that a tool
 // adds to the context bills as input tokens, so only the searches that also charge for each call
-// have call meters. OpenAI bills the containers that code interpreter and hosted shells run in by
-// session, which no request measures, and image generation by the image model's tokens, whose
-// cached part no reply reports. Anthropic charges nothing for the code execution that a web search
-// or web fetch of February 2026 or later calls. Azure bills each request that its web search sends
-// to Microsoft's Web IQ, which its reply counts, at one price for either web search tool. Google
-// bills each query of its searches and of Grounding with Google Maps, and each request that Gemini
-// grounds with a data store.
+// have call meters. What a provider charges beyond that, such as the time of a container or the
+// tokens of an image model, no reply reports, so the offer's notes say it. Azure bills each request
+// that its web search sends to Microsoft's Web IQ, which its reply counts, at one price for either
+// web search tool. Google bills each query of its searches and of Grounding with Google Maps, and
+// each request that Gemini grounds with a data store.
 const hostedToolIds = [
 	'web_search',
 	'web_fetch',
@@ -701,6 +699,7 @@ function uncensoredGroups({ groups = {}, models }) {
 		made[groupId] = {
 			authorId: null,
 			name: `${groups[name]?.name ?? original.name} Uncensored`,
+			type: 'uncensored',
 			parentIds: [],
 			notes: []
 		};
@@ -868,19 +867,6 @@ function mergeFacts(inherited, stated) {
 	return merged;
 }
 
-function rejectRepeatedFacts(inherited, stated, owner) {
-	// A fact that the parent does not state has nothing to repeat.
-	if (stated === undefined || inherited === undefined) return;
-	if (!isPlainObject(inherited) || !isPlainObject(stated)) {
-		if (same(inherited, stated))
-			throw new Error(`${owner} redundantly repeats its inherited value`);
-		return;
-	}
-	for (const [key, value] of Object.entries(stated)) {
-		rejectRepeatedFacts(inherited[key], value, `${owner}.${key}`);
-	}
-}
-
 /**
  * A record's own note as the list that compiled records hold, where each note names the record
  * that states it. A route record also holds its provider's notes, a group and a model those of
@@ -954,7 +940,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					refusalsRemoved: model.refusalsRemovedFrom !== undefined,
 					refusalsRemovedFrom: model.refusalsRemovedFrom ?? null,
 					inputLimits: model.inputLimits ?? {},
-					dataHandling: model.dataHandling ?? {},
+					minimumRetentionDays: model.minimumRetentionDays ?? null,
 					accountOptions: model.accountOptions ?? {},
 					snapshot: model.snapshot ?? null,
 					succeeds: model.succeeds ?? null,
@@ -976,17 +962,6 @@ function normalizeSourceGraph(sourceGraph, companies) {
 						dataHandling: option.dataHandling ?? {},
 						grants: option.grants ?? []
 					})),
-					// Source states only the guarantees that a provider gives and the companies that it
-					// shares requests with.
-					dataHandling: {
-						zeroDataRetention: false,
-						tee: false,
-						teeVerified: false,
-						isolatedPromptCache: false,
-						sharedWith: [],
-						certifications: [],
-						...provider.dataHandling
-					},
 					notes: ownNotes('provider', id, provider.notes)
 				}
 			])
@@ -996,11 +971,21 @@ function normalizeSourceGraph(sourceGraph, companies) {
 				id,
 				{
 					...route,
-					// Source states document formats only on routes that read some, and end-to-end
-					// encryption only on routes that have it.
+					// Source states document formats only on routes that read some, and of data handling
+					// only the guarantees that hold, the audits and the companies that content is shared
+					// with.
 					documentFormats: route.documentFormats ?? { extensions: [], mediaTypes: [] },
 					inputLimits: route.inputLimits ?? {},
-					dataHandling: { endToEndEncrypted: false, ...route.dataHandling }
+					dataHandling: {
+						zeroDataRetention: false,
+						endToEndEncrypted: false,
+						tee: false,
+						teeVerified: false,
+						isolatedPromptCache: false,
+						sharedWith: [],
+						certifications: [],
+						...route.dataHandling
+					}
 				}
 			])
 		),
@@ -1097,12 +1082,12 @@ function validateDataHandling(owner, value, places, companies) {
 // A record's data handling with the days that the model's developer requires, where the record keeps
 // content for fewer. Content that is kept is kept somewhere, and ends zero data retention. An
 // unknown retention stays unknown.
-function withModelRetention(dataHandling, { retentionDays }) {
-	if (dataHandling.retentionDays === null || !(dataHandling.retentionDays < retentionDays))
-		return dataHandling;
+function withModelRetention(dataHandling, { minimumRetentionDays }) {
+	const { retentionDays } = dataHandling;
+	if (retentionDays === null || retentionDays >= (minimumRetentionDays ?? 0)) return dataHandling;
 	return {
 		...dataHandling,
-		retentionDays,
+		retentionDays: minimumRetentionDays,
 		storageLocation:
 			dataHandling.storageLocation === 'none' ? 'unknown' : dataHandling.storageLocation,
 		zeroDataRetention: false
@@ -1125,8 +1110,8 @@ function withAccountOption(dataHandling, option, hosting) {
 // options meet the requirement, as one that moves the content to the customer's own storage does,
 // and others leave it in force, so the model says which. An unknown retention is no shorter one.
 function isUnderModelRetention(model, option) {
-	const { retentionDays } = option.dataHandling;
-	return retentionDays !== null && retentionDays < model.dataHandling.retentionDays;
+	const { retentionDays = null } = option.dataHandling;
+	return retentionDays !== null && retentionDays < (model.minimumRetentionDays ?? 0);
 }
 
 /**
@@ -1438,10 +1423,7 @@ function servedFacts(graph, model, deployment, hosting) {
 			selectedDataHandling(graph, route.providerId, hosting, deployment),
 			deployment.dataHandling
 		);
-		const dataHandling = mergeFacts(
-			withModelRetention(route.dataHandling, model.dataHandling),
-			own
-		);
+		const dataHandling = mergeFacts(withModelRetention(route.dataHandling, model), own);
 		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's or the
 		// MCP connector's versions after the basic one, so a deployment that another company hosts on
 		// a route that both serve, as Azure does, offers no code execution and runs the first version
@@ -1500,7 +1482,9 @@ function servedFacts(graph, model, deployment, hosting) {
 								offer.tool === 'mcp' ? unknownDestination : offer.dataHandling,
 								dataHandling.certifications
 							),
-							pricing: structuredClone(offer.pricing ?? {})
+							pricing: structuredClone(
+								deployment.hostedTools?.[offer.tool]?.pricing ?? offer.pricing ?? {}
+							)
 						}
 					])
 				),
@@ -1558,21 +1542,33 @@ function servedFacts(graph, model, deployment, hosting) {
 	};
 }
 
+// The price of a hosted tool names only call meters of that tool.
+function validateToolPricing(owner, tool, pricing) {
+	for (const meter of Object.keys(pricing))
+		if (!hostedToolMeters[tool].includes(meter))
+			throw new Error(`${owner}: ${tool} has no call meter ${meter}`);
+}
+
 // A route's hosted tools in canonical order, each tool once, with only its own call meters and
 // places that locations lists. Each deployment of the route runs those that it does not take away.
 function compileHostedTools(routeId, routeInterface, source, places, companies, certifications) {
 	const offers = (source ?? []).map((offer, index) => {
 		const owner = `${routeId}.hostedTools[${index}]`;
 		if (!hostedToolRanks.has(offer.tool)) throw new Error(`${owner}: unknown tool ${offer.tool}`);
-		// Claude's API names a web tool's version in its type and the MCP connector's version in the
+		// Claude's API names a tool's version in its type and the MCP connector's version in the
 		// anthropic-beta header, and its hostings run different versions, so each such offer lists
 		// those that it runs, oldest first.
 		const versionPrefix =
 			routeInterface === 'messages' &&
-			{ web_search: 'web_search_', web_fetch: 'web_fetch_', mcp: 'mcp-client-' }[offer.tool];
+			{
+				web_search: 'web_search_',
+				web_fetch: 'web_fetch_',
+				code_interpreter: 'code_execution_',
+				mcp: 'mcp-client-'
+			}[offer.tool];
 		if (Boolean(versionPrefix) !== Boolean(offer.versions))
 			throw new Error(
-				`${owner}: ${versionPrefix ? 'list the versions that it runs' : 'only a Claude web tool or MCP connector lists versions'}`
+				`${owner}: ${versionPrefix ? 'list the versions that it runs' : "only Claude's tools list versions"}`
 			);
 		if (
 			offer.versions?.some(
@@ -1581,11 +1577,7 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 			)
 		)
 			throw new Error(`${owner}: list each version of ${offer.tool} once, oldest first`);
-		for (const meter of Object.keys(offer.pricing ?? {})) {
-			if (!hostedToolMeters[offer.tool].includes(meter)) {
-				throw new Error(`${owner}: ${offer.tool} has no call meter ${meter}`);
-			}
-		}
+		validateToolPricing(owner, offer.tool, offer.pricing ?? {});
 		if (offer.tool === 'mcp' && offer.dataHandling)
 			throw new Error(`${owner}: mcp states no dataHandling, because the request names its server`);
 		const { processingLocation, storageLocation } = offer.dataHandling ?? {};
@@ -1612,7 +1604,8 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 			dataHandling: toolFacts(
 				offer.tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
 				certifications
-			)
+			),
+			...(offer.notes && { notes: ownNotes('route', routeId, offer.notes) })
 		};
 	});
 	offers.sort((left, right) => hostedToolRanks.get(left.tool) - hostedToolRanks.get(right.tool));
@@ -1663,9 +1656,9 @@ function validateServedFacts(
 		}
 	}
 	for (const [tool, value] of Object.entries(deployment.hostedTools ?? {})) {
-		if (!hostedToolRanks.has(tool) || value !== false) {
-			throw new Error(`${deploymentId}.hostedTools.${tool} may only remove a tool`);
-		}
+		const owner = `${deploymentId}.hostedTools.${tool}`;
+		if (!hostedToolRanks.has(tool)) throw new Error(`${owner}: unknown tool`);
+		if (value !== false) validateToolPricing(owner, tool, value.pricing);
 	}
 	if (deployment.documentFormats) {
 		const owner = deploymentId;
@@ -1776,7 +1769,7 @@ function validateServedFacts(
 				model.accountOptions[option.id] === undefined
 			)
 				throw new Error(
-					`${deployment.modelId}.accountOptions must say whether ${option.id} of ${providerId}, which keeps content for ${option.dataHandling.retentionDays} days, reaches the model, whose developer requires ${model.dataHandling.retentionDays}`
+					`${deployment.modelId}.accountOptions must say whether ${option.id} of ${providerId}, which keeps content for ${option.dataHandling.retentionDays} days, reaches the model, whose developer requires ${model.minimumRetentionDays}`
 				);
 		for (const offer of graph.routes[routeId].hostedTools) {
 			for (const meter of Object.keys(deployment.pricing)) {
@@ -1798,9 +1791,7 @@ function validateServedFacts(
 				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
 			);
 		// Only OpenAI's own Responses API runs hosted shells and image generation. Claude's wire also runs
-		// remote MCP and code, and Gemini's generateContent also runs file search and code. Claude's
-		// code offer is Anthropic's code execution, which the gateway runs only for a web search or
-		// web fetch that lets code call it (dynamic filtering).
+		// remote MCP and code, and Gemini's generateContent also runs file search and code.
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
 		for (const tool of ['file_search', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {
@@ -2255,10 +2246,15 @@ function compileGraph(source, places, companies, before) {
 		// Only a group that the build makes itself has no author, and none stands above it.
 		if (group.authorId === null) continue;
 		requireNode(sourceGraph.authors, group.authorId, id);
+		if ((group.type === 'family') !== (group.parentIds.length === 0))
+			throw new Error(`Group ${id}: a family has no parent, and every other group has one`);
 		for (const parentId of group.parentIds) {
-			if (sourceGraph.groups[parentId].authorId !== group.authorId) {
+			const parent = sourceGraph.groups[parentId];
+			if (parent.authorId !== group.authorId)
 				throw new Error(`Group ${id}: parent ${parentId} belongs to another author`);
-			}
+			// A tier inside a generation holds no whole generation.
+			if (group.type === 'generation' && parent.type === 'tier')
+				throw new Error(`Group ${id}: the parent ${parentId} of a generation is a tier`);
 		}
 	}
 	for (const [id, model] of Object.entries(sourceGraph.models)) {
@@ -2351,13 +2347,7 @@ function compileGraph(source, places, companies, before) {
 						`${routeId}: postQuantumTls is stated for a route that Stogas does not serve`
 					);
 				validateInputLimits(routeId, route.inputLimits);
-				rejectRepeatedFacts(provider.dataHandling, route.dataHandling, `${routeId}.dataHandling`);
-				const dataHandling = mergeFacts(provider.dataHandling, route.dataHandling);
-				for (const field of dataHandlingFields) {
-					if (!(field in dataHandling)) {
-						throw new Error(`${routeId}: dataHandling.${field} is unresolved`);
-					}
-				}
+				const { dataHandling } = route;
 				validateDataHandling(routeId, dataHandling, places, companies);
 				const hostedTools = compileHostedTools(
 					routeId,
@@ -2494,7 +2484,6 @@ function compileGraph(source, places, companies, before) {
 			throw new Error(
 				`${providerId}: accountLocations must list places that locations lists, in order, once each`
 			);
-		validateDataHandling(providerId, provider.dataHandling, places, companies);
 		validateRetirementDate(providerId, provider.retirementDate);
 	}
 
@@ -3032,16 +3021,14 @@ function compileGraph(source, places, companies, before) {
 				throw new Error(
 					`${deploymentId} on ${routeId}: sharedWith names only companies other than the provider's and the hosting`
 				);
-		// An audit covers the company that runs the service, so a deployment that another company runs
-		// cannot take the list of its provider.
-		if (
-			hosting !== providerCompany &&
-			graph.providers[providerId].dataHandling.certifications.length
-		)
+		// An audit covers the company that runs the service, so a deployment that a company other than
+		// its route's runs states its own list. Claude on Azure stays Anthropic's service where Azure's
+		// own systems run it, so the provider's company takes the list of the route.
+		if (hosting !== providerCompany && deployment.dataHandling?.certifications === undefined)
 			for (const routeId of deployment.routeIds)
 				if (
-					sourceGraph.routes[routeId].dataHandling.certifications === undefined &&
-					deployment.dataHandling?.certifications === undefined
+					hosting !== hostings.get(routeId) &&
+					graph.routes[routeId].dataHandling.certifications.length
 				)
 					throw new Error(
 						`${deploymentId} on ${routeId}: state the certifications of ${hosting}, which runs it`
@@ -3139,13 +3126,13 @@ function compileGraph(source, places, companies, before) {
 	}
 
 	// Routes and deployments carry resolved facts, so readers never combine records. A provider's
-	// date, and whether Stogas serves it, are its routes' already.
+	// date, and whether Stogas serves it, are its routes' already, and what a route states on data
+	// handling is on each of its deployments, whose region, hosting and model can change it.
 	const compiled = {
 		...sourceGraph,
 		providers: Object.fromEntries(
 			Object.entries(graph.providers).map(([id, provider]) => {
 				const {
-					dataHandling: _dataDefaults,
 					retirementDate: _routesDate,
 					stogasByok: _routesByok,
 					stogasManaged: _routesManaged,
@@ -3161,7 +3148,9 @@ function compileGraph(source, places, companies, before) {
 				model
 			])
 		),
-		routes: graph.routes,
+		routes: Object.fromEntries(
+			Object.entries(graph.routes).map(([id, { dataHandling: _handling, ...route }]) => [id, route])
+		),
 		deployments
 	};
 	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes'])

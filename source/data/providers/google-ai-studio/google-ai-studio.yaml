@@ -44,13 +44,3 @@ providers:
         storageLocation: unknown
         retentionDays: null
         trainingUse: true
-  # Google's list of audited services names Agent Platform and not this API. Certifications reviewed
-  # 2026-12-16: https://cloud.google.com/security/compliance/services-in-scope
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: null
-    trainingUse: true
-    # Google never serves the cache of one project to another. Reviewed 2026-12-16:
-    # https://aistudio.google.com/docs/caching
-    isolatedPromptCache: true
