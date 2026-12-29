@@ -3,6 +3,7 @@ import { catalog } from './generated-catalog';
 import {
 	anthropicHosted,
 	claudeCapabilities,
+	claudeAdvisorOffer,
 	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeModels,
@@ -456,8 +457,7 @@ const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
 	(model) => !model.startsWith('claude-mythos')
 );
 
-// Only Claude Platform on AWS runs web search, web fetch and the MCP connector, on both of its
-// routes.
+// Only Claude Platform on AWS runs Claude's own tools, on both of its routes.
 const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
@@ -479,13 +479,14 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 	},
 	// Claude Platform on AWS runs the connector's first version alone.
 	{ ...claudeMCPOffer, versions: claudeMCPOffer.versions.slice(0, 1) },
-	claudeCodeExecutionOffer
+	claudeCodeExecutionOffer,
+	claudeAdvisorOffer
 ];
-// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
-// messages route that it covers each keeps the route's certifications but hipaa-eligible.
+// Anthropic's business associate agreement covers neither web fetch, code execution nor the advisor,
+// so on a messages route that it covers each keeps the route's certifications but hipaa-eligible.
 const platformHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
 	platformHostedTools.map((offer) =>
-		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
+		['web_fetch', 'code_interpreter', 'advisor'].includes(offer.tool)
 			? {
 					...offer,
 					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }

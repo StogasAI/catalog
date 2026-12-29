@@ -90,6 +90,13 @@ export const claudeCodeExecutionOffer = {
 	versions: ['code_execution_20250825', 'code_execution_20260120', 'code_execution_20260521']
 } satisfies HostedToolContract;
 
+// Another Claude model answers with the request's own data handling, and stores nothing.
+export const claudeAdvisorOffer = {
+	dataHandling: {},
+	notes: 'The tokens that the advisor reads and writes are billed at the prices of its own model.',
+	tool: 'advisor'
+} satisfies HostedToolContract;
+
 // The Claude models that refuse a forced tool choice wherever they run.
 const forcedToolChoiceRefused = new Set<ClaudeModelId>([
 	'claude-fable-5-2',

@@ -120,8 +120,9 @@ const certificationIncludes = {
 };
 // Hosted tools in canonical order, and the call meters that each may charge. Content that a tool
 // adds to the context bills as input tokens, so only the searches that also charge for each call
-// have call meters. What a provider charges beyond that, such as the time of a container or the
-// tokens of an image model, no reply reports, so the offer's notes say it. Azure bills each request
+// have call meters. The offer's notes say what a provider charges beyond that: the time of a container
+// or the tokens of an image model, which no reply reports, and an advisor's tokens, whose prices stand
+// on the deployment of the advisor's own model. Azure bills each request
 // that its web search sends to Microsoft's Web IQ, which its reply counts, at one price for either
 // web search tool. Google bills each query of its searches and of Grounding with Google Maps, and
 // each request that Gemini grounds with a data store.
@@ -133,6 +134,7 @@ const hostedToolIds = [
 	'code_interpreter',
 	'shell',
 	'image_generation',
+	'advisor',
 	'enterprise_web_search',
 	'google_maps',
 	'vertex_ai_search'
@@ -163,6 +165,7 @@ const hostedToolMeters = {
 	code_interpreter: [],
 	shell: [],
 	image_generation: [],
+	advisor: [],
 	enterprise_web_search: googleEnterpriseSearchMeters,
 	google_maps: googleMapsMeters,
 	vertex_ai_search: googleDataStoreSearchMeters
@@ -1802,6 +1805,9 @@ function validateServedFacts(
 			if (geminiWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Gemini's wire has no ${tool}`);
 			}
+		}
+		if (!anthropicWire && route.hostedTools.advisor) {
+			throw new Error(`${deploymentId} on ${routeId}: only Claude's wire has advisor`);
 		}
 		for (const tool of ['enterprise_web_search', 'google_maps', 'vertex_ai_search']) {
 			if (!geminiWire && route.hostedTools[tool]) {

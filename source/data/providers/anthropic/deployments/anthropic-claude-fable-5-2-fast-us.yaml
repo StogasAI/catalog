@@ -5,6 +5,10 @@ deployments:
     model: claude-fable-5-2
     serviceTier: fast
     inferenceGeo: us
+  # Anthropic does not say at which speed and price an advisor runs beside Fast mode. Reviewed 2026-12-29:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool
+  hostedTools:
+    advisor: false
   pricing:
     input_tokens:
       per_mill_tokens: '17.6'

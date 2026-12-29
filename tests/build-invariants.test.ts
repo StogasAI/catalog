@@ -3229,6 +3229,13 @@ describe('catalog source compiler invariants', () => {
 				"openai-gpt-test on openai-responses: only Gemini's wire has google_maps"
 			],
 			[
+				"an advisor on OpenAI's wire",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'advisor' }];
+				},
+				"openai-gpt-test on openai-responses: only Claude's wire has advisor"
+			],
+			[
 				'a call price on a hosted shell',
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [
