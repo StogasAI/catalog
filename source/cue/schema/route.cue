@@ -19,11 +19,18 @@ package catalog
 	// The model takes tools that a request defers and a tool search that loads them. The provider runs
 	// the search, except for OpenAI's models at Amazon Bedrock and Google Cloud, where the client does.
 	toolSearch: bool
-	// The model writes programs that call the request's tools, and the provider runs them.
+	// The model writes programs that call the request's tools, and the provider runs them: with
+	// OpenAI's programmatic_tool_calling, or in Claude's code execution.
 	programmaticToolCalling: bool
-	implicitPromptCaching:   bool
-	explicitPromptCaching:   bool
-	structuredOutputs:       bool
+	// The model goes on before a call has its output, which a later request brings: for a tool that
+	// OpenAI's async marks, or with Claude's wait tool and the status of a result.
+	asyncTools: bool
+	// The model reads a video in parts with OpenAI's video_read tool, which OpenAI or the client runs.
+	// Few models can, so each one that can states it.
+	videoRead:             bool
+	implicitPromptCaching: bool
+	explicitPromptCaching: bool
+	structuredOutputs:     bool
 	// The model calls the tool that tool_choice requires or names.
 	toolChoice: bool
 	// The model calls no tool and writes no call into its text under tool_choice none, also after
@@ -46,6 +53,7 @@ package catalog
 	customTools?:             false
 	toolSearch?:              false
 	programmaticToolCalling?: false
+	asyncTools?:              false
 	implicitPromptCaching?:   false
 	explicitPromptCaching?:   false
 	structuredOutputs?:       false

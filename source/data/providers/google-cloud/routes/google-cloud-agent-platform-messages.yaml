@@ -15,6 +15,10 @@ capabilities:
   customTools: false
   toolSearch: true
   programmaticToolCalling: false
+  # Reviewed 2026-12-30:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+  asyncTools: true
+  videoRead: false
   implicitPromptCaching: false
   explicitPromptCaching: true
   structuredOutputs: true

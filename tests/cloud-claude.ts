@@ -106,9 +106,26 @@ const forcedToolChoiceRefused = new Set<ClaudeModelId>([
 const retentionRequired = /^claude-(?:fable-|mythos-|opus-5-6$)/;
 export const requiresRetention = (model: ClaudeModelId) => retentionRequired.test(model);
 
+// Anthropic's pages list the async tools from Claude Opus 4.8 on, and programs that call the tools of
+// a request from Claude Opus 4.5 on, but for Claude Haiku 4.5. Reviewed 2026-12-30:
+// https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools and
+// https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+const withoutAsyncTools = new Set<ClaudeModelId>([
+	'claude-opus-4-7',
+	'claude-opus-4-6',
+	'claude-opus-4-5',
+	'claude-sonnet-4-6',
+	'claude-haiku-4-5'
+]);
+
 /** A route's capabilities as a deployment of the model serves them. */
 export function claudeCapabilities(model: ClaudeModelId, capabilities: Record<string, boolean>) {
-	return forcedToolChoiceRefused.has(model) ? { ...capabilities, toolChoice: false } : capabilities;
+	return {
+		...capabilities,
+		...(forcedToolChoiceRefused.has(model) && { toolChoice: false }),
+		...(withoutAsyncTools.has(model) && { asyncTools: false }),
+		...(model === 'claude-haiku-4-5' && { programmaticToolCalling: false })
+	};
 }
 
 /**

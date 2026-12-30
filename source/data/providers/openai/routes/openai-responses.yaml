@@ -20,6 +20,14 @@ capabilities:
   # 2026-12-27:
   # https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling
   programmaticToolCalling: true
+  # OpenAI and Azure take async on the tools of every GPT model from GPT-6 on (captures
+  # openai/async-tools and azure/async-tools). Reviewed 2026-12-30:
+  # https://developers.openai.com/api/docs/guides/async-tool-calling
+  asyncTools: true
+  # GPT-6.3 Astra and its healthcare version alone take the tool, which OpenAI or the client runs
+  # (capture openai/video-read-models). Reviewed 2026-12-30:
+  # https://developers.openai.com/api/docs/guides/tools-video-understanding
+  videoRead: true
   implicitPromptCaching: true
   explicitPromptCaching: true
   structuredOutputs: true

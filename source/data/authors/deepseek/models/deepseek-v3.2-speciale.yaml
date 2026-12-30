@@ -1,0 +1,16 @@
+# The version of DeepSeek V3.2 that DeepSeek trained to reason at length. Its model card says that
+# it takes no tools. The card states no window, so the limits are those that Microsoft states.
+# Reviewed 2026-12-30: https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Speciale
+
+name: DeepSeek V3.2 Speciale
+groupIds: [deepseek-v3]
+contextWindowTokens: 128000
+maxOutputTokens: 128000
+inputModalities: [text]
+outputModalities: [text]
+capabilities:
+  functionCalling: false
+reasoning: required
+openWeights: true
+weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Speciale
+releaseDate: 2025-12-01

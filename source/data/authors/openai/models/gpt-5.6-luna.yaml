@@ -5,6 +5,9 @@ maxInputTokens: 922000
 maxOutputTokens: 128000
 inputModalities: [text, image]
 outputModalities: [text]
+capabilities:
+  # OpenAI and Azure refuse it (captures openai/async-tools and azure/async-tools).
+  asyncTools: false
 reasoning: optional
 reasoningEfforts: [low, medium, high, xhigh, max]
 reasoningEffortsByInterface:

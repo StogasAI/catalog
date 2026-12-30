@@ -58,7 +58,7 @@ deployments:
       output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-eu-west-2:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: anthropic.claude-sonnet-4-6, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: anthropic.claude-sonnet-4-6, inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '1.65' }
       output_tokens: { per_1m_tokens: '8.25' }
@@ -84,7 +84,7 @@ deployments:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-4-6.html
   aws-claude-sonnet-4-6-eu-west-2:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: anthropic.claude-sonnet-4-6, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: anthropic.claude-sonnet-4-6, inferenceGeo: eu-west-2 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-4-6-jp:
     routeIds: [aws-bedrock-runtime-messages]

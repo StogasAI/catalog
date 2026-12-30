@@ -24,11 +24,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-gpt-5.6-sol-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.6-sol, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: openai.gpt-5.6-sol, inferenceGeo: us-east-1 }
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   aws-gpt-5.6-sol-us-east-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.6-sol, inferenceGeo: us-east-2, regions: [us-east-2] }
+    upstream: { model: openai.gpt-5.6-sol, inferenceGeo: us-east-2 }
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

@@ -5,6 +5,9 @@ maxInputTokens: 922000
 maxOutputTokens: 128000
 inputModalities: [text, image, audio]
 outputModalities: [text]
+capabilities:
+  # OpenAI takes it (capture openai/video-read-models).
+  videoRead: true
 reasoning: required
 reasoningEfforts: [low, medium, high, xhigh, max]
 reasoningEffortsByInterface:

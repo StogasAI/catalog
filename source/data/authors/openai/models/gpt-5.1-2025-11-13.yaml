@@ -14,6 +14,8 @@ capabilities:
   # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
   # azure/programmatic-tool-calling-models).
   programmaticToolCalling: false
+  # OpenAI and Azure refuse it (captures openai/async-tools and azure/async-tools).
+  asyncTools: false
   explicitPromptCaching: false
 reasoning: optional
 # Captures openai/older-gpt-efforts and azure/older-gpt-efforts.

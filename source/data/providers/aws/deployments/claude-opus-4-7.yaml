@@ -35,20 +35,14 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-ap-northeast-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-opus-4-7
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: ap-northeast-1 }
     # Bedrock's own minimum for this model. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-ap-southeast-4:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-opus-4-7
-      inferenceGeo: ap-southeast-4
-      regions: [ap-southeast-4]
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: ap-southeast-4 }
     # Bedrock's own minimum for this model. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
@@ -69,14 +63,14 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-eu-north-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-north-1 }
     # Bedrock's own minimum for this model. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-eu-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-west-1 }
     # Bedrock's own minimum for this model. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
@@ -97,7 +91,7 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: us-east-1 }
     # Bedrock's own minimum for this model. Reviewed 2026-12-23:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096

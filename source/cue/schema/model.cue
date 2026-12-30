@@ -16,9 +16,13 @@ package catalog
 	reasonsPastOutputLimit?: true
 	inputModalities:         [#Modality, ...#Modality]
 	outputModalities:        [#Modality, ...#Modality]
-	// Features the model lacks on every route.
-	capabilities?: #UnsupportedCapabilities
-	reasoning:     #Reasoning
+	// The features that the model lacks on every route, and videoRead where it has it, because few
+	// models do.
+	capabilities?: close({
+		#UnsupportedCapabilities...
+		videoRead?: true
+	})
+	reasoning: #Reasoning
 	// Omitted when the model has no effort levels.
 	reasoningEfforts?: [#ReasoningEffort, ...#ReasoningEffort]
 	// The model's shorter effort list on one provider API, such as GPT on Chat

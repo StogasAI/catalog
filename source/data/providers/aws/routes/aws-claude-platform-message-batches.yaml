@@ -18,7 +18,11 @@ capabilities:
   parallelFunctionCalling: true
   customTools: false
   toolSearch: true
-  programmaticToolCalling: false
+  # A batch takes code execution and no async tools. Reviewed 2026-12-30:
+  # https://platform.claude.com/docs/en/build-with-claude/batch-processing
+  programmaticToolCalling: true
+  asyncTools: false
+  videoRead: false
   implicitPromptCaching: false
   explicitPromptCaching: true
   structuredOutputs: true

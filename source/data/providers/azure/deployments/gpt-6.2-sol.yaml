@@ -43,9 +43,11 @@ deployments:
   # https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20'usgovvirginia'
   azure-gpt-6.2-sol-us-gov:
     upstream: { deploymentType: data_zone_standard_us_gov }
-    # As for GPT-5.6 Sol there, nothing shows that these regions take cache settings or run a
-    # model's programs, and Microsoft names no web search, file search or image generation for them.
-    capabilities: { programmaticToolCalling: false, explicitPromptCaching: false }
+    # As for GPT-5.6 Sol there, nothing shows that these regions take cache settings or async tools or
+    # run a model's programs, and Microsoft names no web search, file search or image generation for
+    # them.
+    capabilities:
+      { programmaticToolCalling: false, asyncTools: false, explicitPromptCaching: false }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4] }
     hostedTools:
       web_search: false

@@ -54,6 +54,8 @@ const capabilityNames = [
 	'customTools',
 	'toolSearch',
 	'programmaticToolCalling',
+	'asyncTools',
+	'videoRead',
 	'implicitPromptCaching',
 	'explicitPromptCaching',
 	'structuredOutputs',
@@ -62,6 +64,9 @@ const capabilityNames = [
 	'toolResultImages',
 	'toolResultDocuments'
 ];
+// The capabilities that few models have. A model states the ones that it has, and of every other
+// capability only that it lacks it.
+const rareCapabilities = new Set(['videoRead']);
 const samplingNames = [
 	'temperature',
 	'topP',
@@ -297,6 +302,9 @@ const INFERENCE_GEO_PROCESSING = {
 	'us-gov': 'US'
 };
 
+// The name of an AWS Region ends in its number, as eu-west-2, and no inference geography's does.
+const isAWSRegion = (geo) => /-\d$/.test(geo);
+
 // Where Google processes a request that it takes at a single region: each Claude model's page
 // names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself,
 // which is the cloud region's own place.
@@ -356,8 +364,8 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		selected.processingLocation =
 			providerId === 'google-cloud' && Object.hasOwn(GOOGLE_REGION_PROCESSING, geo)
 				? GOOGLE_REGION_PROCESSING[geo]
-				: upstream.regions?.length === 1
-					? `${providerId}-${geo}`
+				: isAWSRegion(geo)
+					? `aws-${geo}`
 					: INFERENCE_GEO_PROCESSING[geo];
 	// Google offers Flex PayGo as a Pre-GA Offering, to which no data processing terms apply, so
 	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
@@ -1261,7 +1269,8 @@ function narrowestInputLimits(...sources) {
 
 // What a record keeps of the facts that its route states for every model on it: no tool result with
 // images or documents that it cannot take, no limit on content that it cannot take, no parallel
-// calls, custom tools, tool search or programs without functions and no tool choice without a tool.
+// calls, custom tools, tool search, programs or async tools without functions and no tool choice
+// without a tool.
 function withoutUnusable(record, hostedTools) {
 	const images = record.inputModalities.includes('image');
 	const documents = record.documentFormats.mediaTypes.length > 0;
@@ -1277,6 +1286,7 @@ function withoutUnusable(record, hostedTools) {
 			customTools: record.capabilities.customTools && functions,
 			toolSearch: record.capabilities.toolSearch && functions,
 			programmaticToolCalling: record.capabilities.programmaticToolCalling && functions,
+			asyncTools: record.capabilities.asyncTools && functions,
 			toolChoice: record.capabilities.toolChoice && (functions || hostedTools),
 			toolChoiceNone: record.capabilities.toolChoiceNone && (functions || hostedTools),
 			toolResultImages: record.capabilities.toolResultImages && images,
@@ -1386,9 +1396,6 @@ function servedFacts(graph, model, deployment, hosting) {
 		const versions = (offer) =>
 			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
 		const { inferenceGeo, modelFormat } = deployment.upstream;
-		// Azure serves the models of every author on one API, where only those of OpenAI's format take
-		// custom tools (capture openai/custom-tools).
-		const lacks = (name) => name === 'customTools' && modelFormat && modelFormat !== 'OpenAI';
 		const runsTools =
 			deployment.hostedTools !== false &&
 			!(route.providerId === 'openai' && inferenceGeo && !OPENAI_TOOL_REGIONS.has(inferenceGeo));
@@ -1402,6 +1409,17 @@ function servedFacts(graph, model, deployment, hosting) {
 					hosting !== 'anthropic'
 				)
 		);
+		// What the upstream fields and the tools decide about a capability. Azure serves the models of
+		// every author on one API, where only those of OpenAI's format take custom tools (capture
+		// openai/custom-tools). Claude's programs are the code of its code execution. Bedrock's runtime
+		// endpoint has no async tools in GovCloud. Reviewed 2026-12-30:
+		// https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+		const lacks = {
+			customTools: modelFormat && modelFormat !== 'OpenAI',
+			programmaticToolCalling:
+				route.interface === 'messages' && !offers.some(({ tool }) => tool === 'code_interpreter'),
+			asyncTools: routeId === 'aws-bedrock-runtime-messages' && inferenceGeo.startsWith('us-gov')
+		};
 		routes[routeId] = withoutUnusable(
 			{
 				accountOptions: reachingOptions(
@@ -1417,9 +1435,9 @@ function servedFacts(graph, model, deployment, hosting) {
 					capabilityNames.map((name) => [
 						name,
 						route.capabilities[name] &&
-							model.capabilities[name] !== false &&
+							(model.capabilities[name] ?? !rareCapabilities.has(name)) &&
 							deployment.capabilities?.[name] !== false &&
-							!lacks(name)
+							!lacks[name]
 					])
 				),
 				dataHandling: Object.fromEntries(
@@ -2630,8 +2648,10 @@ function compileGraph(source, places, companies, before) {
 			}
 		}
 		for (const [name, value] of Object.entries(model.capabilities)) {
-			if (!capabilityNames.includes(name) || value !== false) {
-				throw new Error(`${modelId}.capabilities.${name} may only remove a capability`);
+			if (!capabilityNames.includes(name) || value !== rareCapabilities.has(name)) {
+				throw new Error(
+					`${modelId}.capabilities.${name} may only ${rareCapabilities.has(name) ? 'add' : 'remove'} a capability`
+				);
 			}
 		}
 		validateSamplingRemovals(modelId, model.sampling);
@@ -2940,12 +2960,26 @@ function compileGraph(source, places, companies, before) {
 			(providerId === 'azure' && deployment.upstream.modelFormat === 'Anthropic');
 		// Bedrock runs a model through an inference profile, whose ID names the geography and then
 		// the model, whose own ID starts with anthropic for Claude, or in the Region of each request,
-		// by the model's own ID, at the prices of the Regions that the deployment lists. Those are
-		// the Regions of one geography that share a price, or one Region, which it then names in
-		// place of the geography. The compiled deployment states the Regions that can call it, but
+		// by the model's own ID. The deployment then names one Region, or a geography and those of its
+		// Regions that share a price. The compiled deployment states the Regions that can call it, but
 		// for the global profile, which every commercial Region can.
 		const { inferenceGeo, model: upstreamModel, regions } = deployment.upstream;
-		if (providerId === 'aws' && hosting === providerCompany && regions === undefined) {
+		const namesRegions = isAWSRegion(inferenceGeo) || regions !== undefined;
+		if (namesRegions) {
+			if (Object.hasOwn(INFERENCE_GEO_PROCESSING, upstreamModel.split('.')[0])) {
+				throw new Error(
+					`${deploymentId}: a deployment that names its Regions names no inference profile`
+				);
+			}
+			if (regions === undefined) upstream.regions = [inferenceGeo];
+			else if (isAWSRegion(inferenceGeo)) {
+				throw new Error(
+					`${deploymentId}: a deployment in several Regions names their geography as its inferenceGeo`
+				);
+			} else if (regions.some((region, index) => index > 0 && regions[index - 1] >= region)) {
+				throw new Error(`${deploymentId}: list each Region once, in order`);
+			}
+		} else if (providerId === 'aws' && hosting === providerCompany) {
 			if (!upstreamModel.startsWith(`${inferenceGeo}.${anthropicWire ? 'anthropic.' : ''}`)) {
 				throw new Error(`${deploymentId}: name the ${inferenceGeo} inference profile of the model`);
 			}
@@ -2954,33 +2988,14 @@ function compileGraph(source, places, companies, before) {
 				if (!upstream.regions)
 					throw new Error(`${deploymentId}: Bedrock has no ${inferenceGeo} inference profiles`);
 			}
-		} else if (regions !== undefined) {
-			if (upstreamModel.startsWith(`${inferenceGeo}.`)) {
-				throw new Error(
-					`${deploymentId}: a deployment that lists Regions names no inference profile`
-				);
-			}
-			if (regions.some((region, index) => index > 0 && regions[index - 1] >= region)) {
-				throw new Error(`${deploymentId}: list each Region once, in order`);
-			}
-			if (regions.length === 1 && regions[0] !== inferenceGeo) {
-				throw new Error(
-					`${deploymentId}: a deployment in ${regions[0]} alone names it as its inferenceGeo`
-				);
-			}
-			if (regions.length > 1 && !INFERENCE_GEO_PROCESSING[inferenceGeo]) {
-				throw new Error(
-					`${deploymentId}: a deployment in several Regions names their geography as its inferenceGeo`
-				);
-			}
 		}
 		for (const routeId of cloud ? deployment.routeIds : []) {
 			if (otherModelRoutes.includes(routeId) === anthropicWire) {
 				throw new Error(`${deploymentId}: only models other than Claude use the ${routeId} route`);
 			}
 			// Bedrock's second endpoint has no inference profiles.
-			if (routeId.startsWith('aws-bedrock-mantle-') && regions === undefined) {
-				throw new Error(`${deploymentId}: list the Regions where ${routeId} runs the model`);
+			if (routeId.startsWith('aws-bedrock-mantle-') && !namesRegions) {
+				throw new Error(`${deploymentId}: name the Regions where ${routeId} runs the model`);
 			}
 			// Meta's Responses API sits under Meta's publisher path, which serves no other author.
 			if (routeId === 'google-cloud-agent-platform-meta-responses' && model.authorId !== 'meta') {

@@ -9,7 +9,7 @@
 deployments:
   aws-claude-mythos-5-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-mythos-5, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: anthropic.claude-mythos-5, inferenceGeo: us-east-1 }
     requiredAccountOptions: [cyber-verification-program]
     dataHandling: { storageLocation: US }
     pricing:

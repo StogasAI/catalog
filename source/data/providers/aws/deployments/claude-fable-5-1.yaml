@@ -52,10 +52,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-fable-5-1-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-fable-5-1
-      inferenceGeo: us-gov-west-1
-      regions: [us-gov-west-1]
+    upstream: { model: anthropic.claude-fable-5-1, inferenceGeo: us-gov-west-1 }
     stogasByok: false
     dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

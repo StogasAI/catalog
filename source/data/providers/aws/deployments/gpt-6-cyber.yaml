@@ -31,6 +31,6 @@ deployments:
     priceMultiplier: '1.1'
   aws-gpt-6-cyber-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-6-cyber, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: openai.gpt-6-cyber, inferenceGeo: us-east-1 }
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

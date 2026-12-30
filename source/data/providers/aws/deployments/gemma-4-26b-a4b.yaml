@@ -27,7 +27,7 @@ shared:
     output_tokens: { per_1m_tokens: '0.4' }
 deployments:
   aws-gemma-4-26b-a4b-eu-central-1:
-    upstream: { inferenceGeo: eu-central-1, regions: [eu-central-1] }
+    upstream: { inferenceGeo: eu-central-1 }
     priceMultiplier: '1.2'
   # The AWS European Sovereign Cloud, a partition of its own with separate accounts and hosts, whose
   # price list is in euros. AWS's ISO certificates for it name Amazon Bedrock, and its SOC 2 report
@@ -36,7 +36,7 @@ deployments:
   # https://docs.aws.eu/bedrock/latest/userguide/model-card-google-gemma-4-26b-a4b.html and
   # https://aws.eu/compliance/
   aws-gemma-4-26b-a4b-eusc-de-east-1:
-    upstream: { inferenceGeo: eusc-de-east-1, regions: [eusc-de-east-1] }
+    upstream: { inferenceGeo: eusc-de-east-1 }
     dataHandling: { certifications: [iso-27001, iso-27017, iso-27018, iso-27701] }
     pricing:
       currency: EUR
@@ -49,7 +49,7 @@ deployments:
   # google.gemma-4-26b-a4b-mantle-output-tokens-standard), reviewed 2026-12-23:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
   aws-gemma-4-26b-a4b-us-gov-west-1:
-    upstream: { inferenceGeo: us-gov-west-1, regions: [us-gov-west-1] }
+    upstream: { inferenceGeo: us-gov-west-1 }
     stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

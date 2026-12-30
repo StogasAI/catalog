@@ -27,6 +27,8 @@ const capabilities = {
 	customTools: false,
 	toolSearch: true,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -187,8 +189,11 @@ const ownRegions: Partial<Record<ClaudeModelId, string[]>> = {
 	'claude-sonnet-5': ['ap-northeast-2', 'ap-southeast-1', 'eu-west-2'],
 	'claude-sonnet-5-5': ['eu-west-2']
 };
-// The profile that a model card names and for which AWS states no price.
-const unpricedProfile = 'aws-claude-haiku-4-5-us-gov';
+// AWS runs Claude Haiku 4.5 in GovCloud and states no price for it there.
+const unpricedClaude = new Set([
+	'aws-claude-haiku-4-5-us-gov',
+	'aws-claude-haiku-4-5-us-gov-west-1'
+]);
 const inOneRegion = (region: string, model: string) => ({
 	inferenceGeo: region,
 	model,
@@ -226,6 +231,7 @@ const mantleRegions: Partial<Record<ClaudeModelId, string[]>> = {
 		'eu-west-1',
 		'us-east-1',
 		'us-east-2',
+		'us-gov-west-1',
 		'us-west-2'
 	],
 	'claude-haiku-5-5': ['us-gov-west-1'],
@@ -297,11 +303,16 @@ function deployment(
 ): ProviderDeploymentContract {
 	return {
 		...claudeModels[model],
-		capabilities: claudeCapabilities(model, capabilities),
+		// Anthropic's page leaves GovCloud out of async tools at bedrock-runtime, whose profile there is
+		// us-gov.
+		capabilities: claudeCapabilities(model, {
+			...capabilities,
+			asyncTools: upstream.inferenceGeo !== 'us-gov'
+		}),
 		dataHandling: { ...providerHandling, ...kept, ...dataHandling },
 		id,
 		modelId: model,
-		pricing: id === unpricedProfile ? null : pricing,
+		pricing: unpricedClaude.has(id) ? null : pricing,
 		retirementDate: null,
 		routeIds: ['aws-bedrock-runtime-messages'],
 		hosting: 'amazon',
@@ -743,6 +754,27 @@ const offersOf = (table: string) =>
 				regions
 			};
 		});
+/**
+ * The Regions where only the second endpoint runs a model and for which AWS states no price: Seoul,
+ * Singapore, Melbourne and Canada, but for the models that some of them lack.
+ */
+const unpricedRegions = (modelId: string) =>
+	['ap-northeast-2', 'ap-southeast-1', 'ap-southeast-4', 'ca-central-1'].slice(
+		0,
+		modelId === 'mistral-large-2512'
+			? 2
+			: [
+						'deepseek-v3.1',
+						'deepseek-v3.2',
+						'glm-4.7',
+						'glm-5',
+						'kimi-k2-thinking',
+						'kimi-k2.5',
+						'qwen3-coder-480b-a35b-instruct'
+				  ].includes(modelId)
+				? 3
+				: 4
+	);
 // A model with a reasoning switch reasons only at high, which the gateway sends to turn reasoning
 // on, and answers without reasoning when a request sets no effort.
 const switched = { modelReasoning: 'optional', reasoningDefault: 'none' } as const;
@@ -762,6 +794,7 @@ for (const expected of [
 		modelId: 'gpt-oss-120b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
+		mantleModel: 'openai.gpt-oss-120b',
 		upstream: 'openai.gpt-oss-120b-1:0',
 		withoutSampling: ['logitBias'],
 		runtime: `
@@ -802,6 +835,7 @@ for (const expected of [
 		maxOutputTokens: 32768,
 		modelContextWindowTokens: 131072,
 		modelId: 'qwen3-32b',
+		mantleModel: 'qwen.qwen3-32b',
 		upstream: 'qwen.qwen3-32b-v1:0',
 		withoutSampling: ['logitBias'],
 		runtime: `
@@ -861,6 +895,7 @@ for (const expected of [
 		modelId: 'gpt-oss-20b',
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
+		mantleModel: 'openai.gpt-oss-20b',
 		upstream: 'openai.gpt-oss-20b-1:0',
 		withoutSampling: ['logitBias'],
 		runtime: `
@@ -1417,6 +1452,7 @@ for (const expected of [
 		maxOutputTokens: 262144,
 		modelId: 'qwen3-coder-30b-a3b-instruct',
 		retirementDate: '2027-03-30',
+		mantleModel: 'qwen.qwen3-coder-30b-a3b-instruct',
 		upstream: 'qwen.qwen3-coder-30b-a3b-v1:0',
 		withoutSampling: ['logitBias'],
 		runtime: `
@@ -1463,7 +1499,13 @@ for (const expected of [
 		mantleModel: undefined,
 		...expected
 	};
-	const inRegion = ({ place, pricing, regions }: ReturnType<typeof offersOf>[number]) => ({
+	const inRegion = ({
+		place,
+		pricing,
+		regions
+	}: Omit<ReturnType<typeof offersOf>[number], 'pricing'> & {
+		pricing: ReturnType<typeof tokens> | null;
+	}) => ({
 		capabilities: inRegionCapabilities,
 		dataHandling: {
 			...providerHandling,
@@ -1484,17 +1526,25 @@ for (const expected of [
 	});
 	const served = offersOf(runtime).map(inRegion);
 	deployments.push(...served);
+	// Without a price in a Region, Stogas does not serve the model there.
+	const unpriced = (region: string) => ({
+		...inRegion({ place: region, pricing: null, regions: [region] }),
+		stogasByok: false as const
+	});
+	if (expected.modelId === 'qwen3-coder-480b-a35b-instruct')
+		deployments.push(unpriced('ap-southeast-2'));
 	// The Regions that run the model only at the second endpoint, some of them by another ID, whose
 	// model card names no structured outputs.
-	for (const offer of mantle ? offersOf(mantle) : []) {
-		const record = inRegion(offer);
+	for (const record of [
+		...(mantle ? offersOf(mantle) : []).map(inRegion),
+		...unpricedRegions(expected.modelId).map(unpriced)
+	])
 		deployments.push({
 			...record,
 			capabilities: { ...record.capabilities, structuredOutputs: false },
 			routeIds: ['aws-bedrock-mantle-chat-completions'],
 			upstream: { ...record.upstream, model: mantleModel }
 		});
-	}
 	// GovCloud's profile of the model, at 20 percent over the US price, which Stogas does not serve.
 	if (govCloudInRegion.has(expected.modelId)) {
 		const [us] = served;
@@ -1502,7 +1552,7 @@ for (const expected of [
 			...us!,
 			dataHandling: { ...us!.dataHandling, certifications: govCloudCertifications },
 			id: `aws-${expected.modelId}-us-gov`,
-			pricing: fifthMore(us!.pricing),
+			pricing: fifthMore(us!.pricing!),
 			stogasByok: false,
 			upstream: { ...throughProfile('us-gov', upstream), serviceTier: 'standard' }
 		});
@@ -1918,6 +1968,7 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 	}
 
 const bedrockMessages: ProviderRouteContract = {
+	capabilities: { asyncTools: true },
 	documentFormats: formats,
 	inputLimits: {
 		requestBytes: 20000000,
@@ -2173,6 +2224,7 @@ describe('AWS onboarding contract', () => {
 					batch: true
 				},
 				{
+					capabilities: { programmaticToolCalling: true, asyncTools: true },
 					// Anthropic deletes inputs and outputs within 30 days.
 					dataHandling: {
 						certifications: [...anthropicCertifications, 'hipaa-eligible'],
@@ -2192,7 +2244,7 @@ describe('AWS onboarding contract', () => {
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
-					capabilities: { streaming: false },
+					capabilities: { programmaticToolCalling: true, streaming: false },
 					// Message Batches results stay available for 29 days.
 					dataHandling: { certifications: anthropicCertifications, retentionDays: 29 },
 					documentFormats: formats,

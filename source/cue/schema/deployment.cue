@@ -59,16 +59,15 @@ package catalog
 // Anthropic's inference geography on Claude Platform on AWS, which models before Claude 4.6 do
 // not take. The build requires it for Bedrock and checks the geographies that Anthropic takes.
 // us-gov is the profile of the AWS GovCloud (US) Regions, a separate AWS partition.
-// regions lists the Regions of a Bedrock deployment that names no inference profile, so that each
-// request stays in the Region that it goes to: each lies in the geography and charges the
-// deployment's prices. A deployment in one Region alone names it in inferenceGeo too. Every
-// deployment on a bedrock-mantle route lists them, because that endpoint has no profile. The build
-// writes the Regions of a deployment that names one.
+// A deployment that names no profile runs each request in the Region that it goes to. In one Region
+// alone, inferenceGeo names that Region. In several, inferenceGeo names their geography, and
+// regions lists those that charge the deployment's prices. The build writes the Regions of every
+// other deployment. bedrock-mantle has no profile.
 // ultrafast is a tier that Bedrock offers for some of OpenAI's models.
 #AWSUpstream: close({
 	model:         #UpstreamId
 	inferenceGeo?: #InferenceGeography | #AWSRegion
-	regions?:      [#AWSRegion, ...#AWSRegion]
+	regions?:      [#AWSRegion, #AWSRegion, ...#AWSRegion]
 	serviceTier?:  "ultrafast"
 })
 
@@ -109,7 +108,7 @@ package catalog
 	serviceTier?:      "flex" | "fast" | "ultrafast"
 	inferenceGeo?:     #InferenceGeography | #GoogleRegion | #AWSRegion
 	completionWindow?: "2h" | "8h"
-	regions?:          [#AWSRegion, ...#AWSRegion]
+	regions?:          [#AWSRegion, #AWSRegion, ...#AWSRegion]
 	reasoningMode?:    "pro"
 	modelFormat?:      #AzureModelFormat
 	modelVersion?:     #AzureModelVersion

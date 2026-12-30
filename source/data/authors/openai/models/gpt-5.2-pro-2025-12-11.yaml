@@ -13,6 +13,8 @@ capabilities:
   toolSearch: false
   # OpenAI refuses it (capture openai/programmatic-tool-calling).
   programmaticToolCalling: false
+  # OpenAI refuses it (capture openai/async-tools).
+  asyncTools: false
   implicitPromptCaching: false
   explicitPromptCaching: false
   structuredOutputs: false

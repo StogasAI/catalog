@@ -30,9 +30,11 @@ capabilities:
   parallelFunctionCalling: true
   customTools: true
   toolSearch: true
-  # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/amazon-bedrock says that it
-  # is not available.
+  # Reviewed 2026-12-30: https://developers.openai.com/api/docs/guides/amazon-bedrock says that
+  # neither programs nor async tools are available.
   programmaticToolCalling: false
+  asyncTools: false
+  videoRead: false
   implicitPromptCaching: true
   explicitPromptCaching: true
   structuredOutputs: true

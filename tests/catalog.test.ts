@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 20, models: 179, providers: 7, routes: 33, deployments: 1539 });
+		).toEqual({ authors: 20, models: 180, providers: 7, routes: 33, deployments: 1666 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,7 +92,7 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(263);
+		expect(Object.keys(selectors)).toHaveLength(265);
 		expect(selectors).toMatchObject({
 			'azure-claude-haiku-4-5-anthropic-hosted': 'claude-haiku-4-5',
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
@@ -1109,28 +1109,89 @@ describe('compiled catalog', () => {
 		expect(deployments['openai-gpt-5.6-terra-fast'].maxInputTokens).toBe(922_000);
 	});
 
-	test('runs programs on the Responses API of OpenAI and Azure alone, from GPT-5.6 on', () => {
-		const runs = new Set([
-			'azure-batch-responses',
-			'azure-responses',
-			'openai-batch-responses',
-			'openai-responses'
-		]);
-		const { deployments, models } = catalog.graph;
-		const first = models['gpt-5.6-luna'].releaseDate;
-		// A model without a date is a version of the one that it was made from.
-		const released = (id: string): string =>
-			models[id].releaseDate ?? models[models[id].baseModelIds[0]!]?.releaseDate ?? '';
-		for (const [id, { modelId, routes, upstream }] of Object.entries(deployments))
+	test.each([
+		['programs', 'programmaticToolCalling', 'gpt-5.6-luna'],
+		['asynchronous tools', 'asyncTools', 'gpt-6-astra']
+	] as const)(
+		'runs %s of models other than Claude on the Responses API of OpenAI and Azure alone, from the release of the first on',
+		(_name, capability, firstModel) => {
+			const runs = new Set([
+				'azure-batch-responses',
+				'azure-responses',
+				'openai-batch-responses',
+				'openai-responses'
+			]);
+			const { deployments, models } = catalog.graph;
+			const first = models[firstModel].releaseDate;
+			// A model without a date is a version of the one that it was made from.
+			const released = (id: string): string =>
+				models[id].releaseDate ?? models[models[id].baseModelIds[0]!]?.releaseDate ?? '';
+			for (const [id, { modelId, routes, upstream }] of Object.entries(deployments)) {
+				if (models[modelId].authorId === 'anthropic') continue;
+				for (const [routeId, { capabilities }] of Object.entries(routes))
+					expect([id, routeId, capabilities[capability]]).toEqual([
+						id,
+						routeId,
+						// Nothing shows that Azure Government runs them.
+						runs.has(routeId) &&
+							released(modelId) >= first &&
+							upstream.deploymentType !== 'data_zone_standard_us_gov'
+					]);
+			}
+		}
+	);
+
+	// https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools and
+	// https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+	test('gives Claude async tools and programs where Anthropic documents them', () => {
+		const { deployments, models, routes: apis } = catalog.graph;
+		const claude = Object.keys(models).filter((id) => models[id].authorId === 'anthropic');
+		const withoutPrograms = ['claude-haiku-4-5', 'claude-opus-4-1', 'claude-sonnet-4-5'];
+		const withoutAsyncTools = [
+			...withoutPrograms,
+			'claude-opus-4-5',
+			'claude-opus-4-6',
+			'claude-opus-4-7',
+			'claude-sonnet-4-6'
+		];
+		expect(claude).toEqual(expect.arrayContaining(withoutAsyncTools));
+		for (const [id, { hosting, modelId, routes, upstream }] of Object.entries(deployments)) {
+			if (!claude.includes(modelId)) continue;
 			for (const [routeId, { capabilities }] of Object.entries(routes))
-				expect([id, routeId, capabilities.programmaticToolCalling]).toEqual([
+				expect([
 					id,
 					routeId,
-					// Nothing shows that Azure Government runs them.
-					runs.has(routeId) &&
-						released(modelId) >= first &&
-						upstream.deploymentType !== 'data_zone_standard_us_gov'
+					capabilities.asyncTools,
+					capabilities.programmaticToolCalling,
+					capabilities.videoRead
+				]).toEqual([
+					id,
+					routeId,
+					!withoutAsyncTools.includes(modelId) &&
+						!apis[routeId].batch &&
+						!(routeId === 'aws-bedrock-runtime-messages' && upstream.inferenceGeo === 'us-gov'),
+					// Only Anthropic runs the code that calls the tools.
+					!withoutPrograms.includes(modelId) && hosting === 'anthropic',
+					false
 				]);
+		}
+	});
+
+	test("reads videos on OpenAI's own Responses API alone, with GPT-6.3 Astra and its versions", () => {
+		const readers = Object.entries(catalog.graph.deployments).flatMap(([id, { routes }]) =>
+			Object.entries(routes).flatMap(([routeId, { capabilities }]) =>
+				capabilities.videoRead ? [`${id} on ${routeId}`] : []
+			)
+		);
+		const expected = Object.entries(catalog.graph.deployments).flatMap(
+			([id, { modelId, routes }]) =>
+				['gpt-6.3-astra', 'gpt-6.3-astra-healthcare', 'gpt-6.3-astra-law'].includes(modelId) &&
+				'openai-responses' in routes
+					? [`${id} on openai-responses`]
+					: []
+		);
+		expect(readers).toEqual(expected);
+		expect(readers.length).toBeGreaterThan(0);
 	});
 
 	test('publishes every GPT-5.6 and GPT-6 Pro service tier as a Responses-only deployment', () => {

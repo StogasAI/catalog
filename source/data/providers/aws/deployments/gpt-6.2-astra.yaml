@@ -45,7 +45,6 @@ deployments:
     upstream:
       model: openai.gpt-6.2-astra
       inferenceGeo: us-east-1
-      regions: [us-east-1]
       serviceTier: ultrafast
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
@@ -60,7 +59,7 @@ deployments:
       output_tokens: { per_1m_tokens: '44', per_1m_tokens_context_gt_272k: '66' }
   aws-gpt-6.2-astra-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-6.2-astra, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: openai.gpt-6.2-astra, inferenceGeo: us-east-1 }
     dataHandling: { storageLocation: US }
     pricing:
       input_tokens: { per_1m_tokens: '8.8', per_1m_tokens_context_gt_272k: '17.6' }

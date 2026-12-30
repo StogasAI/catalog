@@ -9,6 +9,12 @@ capabilities:
   # Anthropic lists the search from Claude Opus 4.5 on. Reviewed 2026-12-27:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool
   toolSearch: false
+  # Reviewed 2026-12-30:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+  programmaticToolCalling: false
+  # Reviewed 2026-12-30:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+  asyncTools: false
 reasoning: optional
 reasoningMaxTokens:
   minimum: 1024

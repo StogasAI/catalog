@@ -8,6 +8,8 @@ outputModalities: [text]
 capabilities:
   # Azure refuses it (capture azure/programmatic-tool-calling-models).
   programmaticToolCalling: false
+  # Azure refuses it (capture azure/async-tools).
+  asyncTools: false
   explicitPromptCaching: false
 reasoning: required
 # Capture azure/older-gpt-efforts.

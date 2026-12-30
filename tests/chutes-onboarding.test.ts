@@ -11,6 +11,8 @@ const capabilities = {
 	customTools: false,
 	toolSearch: false,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: false,
 	streaming: true,

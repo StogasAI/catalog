@@ -21,33 +21,41 @@ shared:
 deployments:
   aws-mistral-large-2512-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
+    upstream: { inferenceGeo: ap-northeast-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.61' }
       output_tokens: { per_1m_tokens: '1.82' }
+  aws-mistral-large-2512-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-mistral-large-2512-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    upstream: { inferenceGeo: ap-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.59' }
       output_tokens: { per_1m_tokens: '1.76' }
+  aws-mistral-large-2512-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-1 }
+    pricing: unknown
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-mistral-large-2512-ap-southeast-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { inferenceGeo: ap-southeast-2, regions: [ap-southeast-2] }
+    upstream: { inferenceGeo: ap-southeast-2 }
     priceMultiplier: '1.03'
   aws-mistral-large-2512-eu-north-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream: { inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    upstream: { inferenceGeo: eu-north-1 }
     priceMultiplier: '1.2'
   aws-mistral-large-2512-eu-west-2:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { inferenceGeo: eu-west-2 }
     priceMultiplier: '1.55'
   aws-mistral-large-2512-sa-east-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    upstream: { inferenceGeo: sa-east-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.61' }
       output_tokens: { per_1m_tokens: '1.82' }

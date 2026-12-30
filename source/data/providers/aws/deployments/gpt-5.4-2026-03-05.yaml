@@ -25,11 +25,11 @@ deployments:
     dataHandling: { storageLocation: US }
   aws-gpt-5.4-2026-03-05-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.4, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: openai.gpt-5.4, inferenceGeo: us-east-1 }
     dataHandling: { storageLocation: US }
   aws-gpt-5.4-2026-03-05-us-east-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.4, inferenceGeo: us-east-2, regions: [us-east-2] }
+    upstream: { model: openai.gpt-5.4, inferenceGeo: us-east-2 }
     dataHandling: { storageLocation: US }
   # Bedrock's inference profile of the AWS GovCloud (US) Regions, a separate AWS partition with its
   # own accounts and hosts, at 35 percent over OpenAI's own prices. From either GovCloud Region it
@@ -58,7 +58,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-gpt-5.4-2026-03-05-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.4, inferenceGeo: us-gov-west-1, regions: [us-gov-west-1] }
+    upstream: { model: openai.gpt-5.4, inferenceGeo: us-gov-west-1 }
     stogasByok: false
     # AWS states no price for a longer request in GovCloud.
     maxInputTokens: 272000
@@ -74,5 +74,5 @@ deployments:
       output_tokens: { per_1m_tokens: '20.25' }
   aws-gpt-5.4-2026-03-05-us-west-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.4, inferenceGeo: us-west-2, regions: [us-west-2] }
+    upstream: { model: openai.gpt-5.4, inferenceGeo: us-west-2 }
     dataHandling: { storageLocation: US }

@@ -1,0 +1,27 @@
+deployments:
+  azure-deepseek-v3.2-v1:
+    routeIds: [azure-chat-completions]
+    upstream:
+      model: DeepSeek-V3.2
+      modelFormat: DeepSeek
+      modelVersion: '1'
+      deploymentType: global_standard
+    # Microsoft lists 128,000 input tokens and 128,000 output tokens, and Azure refuses a larger
+    # output limit (capture azure/deepseek-v3.2). Reviewed 2026-12-30:
+    # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+    retirementDate: 2027-11-02
+    contextWindowTokens: 128000
+    maxOutputTokens: 128000
+    # The model answers without reasoning when a request sets no effort (capture azure/deepseek-v3.2).
+    reasoningDefault: none
+    capabilities:
+      # Microsoft prices no cached input.
+      implicitPromptCaching: false
+      explicitPromptCaching: false
+      # The model calls the tool or writes the call into its text under tool_choice none (capture
+      # azure/deepseek-v3.2).
+      toolChoiceNone: false
+    documentFormats: { mediaTypes: [], extensions: [] }
+    pricing:
+      input_tokens: { per_1m_tokens: '0.58' }
+      output_tokens: { per_1m_tokens: '1.68' }

@@ -27,6 +27,8 @@ const capabilities = {
 	customTools: false,
 	toolSearch: true,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -185,7 +187,7 @@ function deployment(
 ): ProviderDeploymentContract {
 	return {
 		...claudeModels[model],
-		capabilities: claudeCapabilities(model, capabilities),
+		capabilities: claudeCapabilities(model, { ...capabilities, asyncTools: true }),
 		dataHandling: {
 			...providerHandling,
 			...(requiresRetention(model) ? monitored : kept),
@@ -272,6 +274,8 @@ const geminiCapabilities = {
 	customTools: false,
 	toolSearch: false,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -648,6 +652,8 @@ const chatCompletionsCapabilities = {
 	customTools: false,
 	toolSearch: false,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -872,6 +878,8 @@ const museCapabilities = {
 	customTools: false,
 	toolSearch: false,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -949,6 +957,8 @@ const gptCapabilities = {
 	customTools: true,
 	toolSearch: true,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	streaming: true,
 	structuredOutputs: true,
 	toolChoice: true,
@@ -1343,6 +1353,7 @@ describe('Google Cloud onboarding contract', () => {
 			},
 			routes: [
 				{
+					capabilities: { asyncTools: true },
 					documentFormats: formats,
 					inputLimits: {
 						requestBytes: 30000000,
@@ -1358,6 +1369,7 @@ describe('Google Cloud onboarding contract', () => {
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
+					capabilities: { programmaticToolCalling: true, asyncTools: true },
 					// Anthropic stores data in the US and deletes inputs and outputs within 30 days.
 					dataHandling: {
 						certifications: [...anthropicCertifications, 'hipaa-eligible'],
@@ -1378,7 +1390,7 @@ describe('Google Cloud onboarding contract', () => {
 					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
 				},
 				{
-					capabilities: { streaming: false },
+					capabilities: { programmaticToolCalling: true, streaming: false },
 					// Message Batches results stay available for 29 days.
 					dataHandling: {
 						certifications: anthropicCertifications,

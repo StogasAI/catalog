@@ -19,52 +19,50 @@ shared:
 deployments:
   aws-qwen3-coder-480b-a35b-instruct-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: ap-northeast-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.54' }
       output_tokens: { per_1m_tokens: '2.18' }
+  aws-qwen3-coder-480b-a35b-instruct-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-coder-480b-a35b-instruct, inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-qwen3-coder-480b-a35b-instruct-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
-      inferenceGeo: ap-south-1
-      regions: [ap-south-1]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: ap-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.53' }
       output_tokens: { per_1m_tokens: '2.12' }
+  aws-qwen3-coder-480b-a35b-instruct-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-coder-480b-a35b-instruct, inferenceGeo: ap-southeast-1 }
+    pricing: unknown
+  aws-qwen3-coder-480b-a35b-instruct-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: ap-southeast-2 }
+    pricing: unknown
   aws-qwen3-coder-480b-a35b-instruct-ap-southeast-3:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
-      inferenceGeo: ap-southeast-3
-      regions: [ap-southeast-3]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: ap-southeast-3 }
     pricing:
       input_tokens: { per_1m_tokens: '0.47' }
       output_tokens: { per_1m_tokens: '1.87' }
+  aws-qwen3-coder-480b-a35b-instruct-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-coder-480b-a35b-instruct, inferenceGeo: ap-southeast-4 }
+    pricing: unknown
   aws-qwen3-coder-480b-a35b-instruct-eu-north-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
-      inferenceGeo: eu-north-1
-      regions: [eu-north-1]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: eu-north-1 }
   aws-qwen3-coder-480b-a35b-instruct-eu-west-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
-      inferenceGeo: eu-west-2
-      regions: [eu-west-2]
+    upstream: { model: 'qwen.qwen3-coder-480b-a35b-v1:0', inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.7' }
       output_tokens: { per_1m_tokens: '2.79' }
   aws-qwen3-coder-480b-a35b-instruct-sa-east-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream:
-      model: qwen.qwen3-coder-480b-a35b-instruct
-      inferenceGeo: sa-east-1
-      regions: [sa-east-1]
+    upstream: { model: qwen.qwen3-coder-480b-a35b-instruct, inferenceGeo: sa-east-1 }
     priceMultiplier: '1.2'
   aws-qwen3-coder-480b-a35b-instruct-us:
     routeIds: [aws-bedrock-runtime-chat-completions]
@@ -74,7 +72,4 @@ deployments:
       regions: [us-east-2, us-west-2]
   aws-qwen3-coder-480b-a35b-instruct-us-east-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream:
-      model: qwen.qwen3-coder-480b-a35b-instruct
-      inferenceGeo: us-east-1
-      regions: [us-east-1]
+    upstream: { model: qwen.qwen3-coder-480b-a35b-instruct, inferenceGeo: us-east-1 }

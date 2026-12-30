@@ -19,35 +19,42 @@ shared:
 deployments:
   aws-qwen3-vl-235b-a22b-instruct-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: qwen.qwen3-vl-235b-a22b
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: ap-northeast-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.64' }
       output_tokens: { per_1m_tokens: '3.22' }
+  aws-qwen3-vl-235b-a22b-instruct-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-vl-235b-a22b-instruct, inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-qwen3-vl-235b-a22b-instruct-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: ap-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.62' }
       output_tokens: { per_1m_tokens: '3.13' }
+  aws-qwen3-vl-235b-a22b-instruct-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-vl-235b-a22b-instruct, inferenceGeo: ap-southeast-1 }
+    pricing: unknown
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-qwen3-vl-235b-a22b-instruct-ap-southeast-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: qwen.qwen3-vl-235b-a22b
-      inferenceGeo: ap-southeast-2
-      regions: [ap-southeast-2]
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: ap-southeast-2 }
     priceMultiplier: '1.03'
   aws-qwen3-vl-235b-a22b-instruct-ap-southeast-3:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream:
-      model: qwen.qwen3-vl-235b-a22b-instruct
-      inferenceGeo: ap-southeast-3
-      regions: [ap-southeast-3]
+    upstream: { model: qwen.qwen3-vl-235b-a22b-instruct, inferenceGeo: ap-southeast-3 }
     priceMultiplier: '1.2'
+  aws-qwen3-vl-235b-a22b-instruct-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-vl-235b-a22b-instruct, inferenceGeo: ap-southeast-4 }
+    pricing: unknown
+  aws-qwen3-vl-235b-a22b-instruct-ca-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: qwen.qwen3-vl-235b-a22b-instruct, inferenceGeo: ca-central-1 }
+    pricing: unknown
   aws-qwen3-vl-235b-a22b-instruct-eu:
     routeIds: [aws-bedrock-mantle-chat-completions]
     upstream:
@@ -57,25 +64,25 @@ deployments:
     priceMultiplier: '1.2'
   aws-qwen3-vl-235b-a22b-instruct-eu-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-south-1, regions: [eu-south-1] }
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.62' }
       output_tokens: { per_1m_tokens: '3.12' }
   aws-qwen3-vl-235b-a22b-instruct-eu-west-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-west-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.62' }
       output_tokens: { per_1m_tokens: '3.12' }
   aws-qwen3-vl-235b-a22b-instruct-eu-west-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.82' }
       output_tokens: { per_1m_tokens: '4.12' }
   aws-qwen3-vl-235b-a22b-instruct-sa-east-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    upstream: { model: qwen.qwen3-vl-235b-a22b, inferenceGeo: sa-east-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.64' }
       output_tokens: { per_1m_tokens: '3.22' }

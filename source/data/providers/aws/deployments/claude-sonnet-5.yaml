@@ -33,24 +33,15 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-ap-northeast-2:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream:
-      model: anthropic.claude-sonnet-5
-      inferenceGeo: ap-northeast-2
-      regions: [ap-northeast-2]
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: ap-northeast-2 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-ap-southeast-1:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream:
-      model: anthropic.claude-sonnet-5
-      inferenceGeo: ap-southeast-1
-      regions: [ap-southeast-1]
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: ap-southeast-1 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-ap-southeast-4:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-sonnet-5
-      inferenceGeo: ap-southeast-4
-      regions: [ap-southeast-4]
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: ap-southeast-4 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-au:
     routeIds: [aws-bedrock-runtime-messages]
@@ -62,15 +53,15 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-eu-north-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-north-1 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-eu-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-west-1 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-eu-west-2:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: eu-west-2 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-in:
     routeIds: [aws-bedrock-runtime-messages]
@@ -82,7 +73,7 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-sonnet-5-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: us-east-1 }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
   # 2026-11-16:
@@ -97,10 +88,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-sonnet-5-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-sonnet-5
-      inferenceGeo: us-gov-west-1
-      regions: [us-gov-west-1]
+    upstream: { model: anthropic.claude-sonnet-5, inferenceGeo: us-gov-west-1 }
     stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

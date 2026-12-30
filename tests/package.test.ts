@@ -45,4 +45,5 @@ test('the package holds the generated catalog and every module that it exports',
 		)
 	).toEqual([]);
 	expect([...packed].some((path) => path.startsWith('source/data/'))).toBe(false);
-});
+	// npm takes longer than a test's five seconds on a busy machine.
+}, 30_000);

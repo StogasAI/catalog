@@ -33,6 +33,9 @@ capabilities:
   # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/google-cloud does not list
   # it, and says that hosted code execution is not available.
   programmaticToolCalling: false
+  # The guide does not list async tools either.
+  asyncTools: false
+  videoRead: false
   implicitPromptCaching: true
   # Both companies list explicit breakpoints, but Google refused prompt_cache_breakpoint and
   # prompt_cache_options in the live requests behind https://github.com/maximhq/bifrost/pull/10582

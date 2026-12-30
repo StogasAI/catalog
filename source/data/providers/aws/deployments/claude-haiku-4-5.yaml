@@ -24,17 +24,11 @@ deployments:
     priceMultiplier: '0.5'
   aws-claude-haiku-4-5-ap-northeast-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-haiku-4-5
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: ap-northeast-1 }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-ap-southeast-4:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-haiku-4-5
-      inferenceGeo: ap-southeast-4
-      regions: [ap-southeast-4]
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: ap-southeast-4 }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-au:
     routeIds: [aws-bedrock-runtime-messages]
@@ -82,11 +76,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-eu-north-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: eu-north-1 }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-eu-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: eu-west-1 }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-in:
     routeIds: [aws-bedrock-runtime-messages]
@@ -102,11 +96,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-east-1 }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-us-east-2:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-east-2, regions: [us-east-2] }
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-east-2 }
     priceMultiplier: '1.1'
   # Bedrock's inference profile of the AWS GovCloud (US) Regions, for which AWS states no price. AWS's
   # table of audited models names Claude Haiku 4.5 for its US East and US West Regions only. Reviewed
@@ -118,7 +112,12 @@ deployments:
     upstream: { model: 'us-gov.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: us-gov }
     dataHandling: { certifications: [] }
     pricing: unknown
+  aws-claude-haiku-4-5-us-gov-west-1:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-gov-west-1 }
+    dataHandling: { certifications: [] }
+    pricing: unknown
   aws-claude-haiku-4-5-us-west-2:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-west-2, regions: [us-west-2] }
+    upstream: { model: anthropic.claude-haiku-4-5, inferenceGeo: us-west-2 }
     priceMultiplier: '1.1'

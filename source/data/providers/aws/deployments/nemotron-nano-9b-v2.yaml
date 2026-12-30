@@ -23,35 +23,42 @@ shared:
 deployments:
   aws-nemotron-nano-9b-v2-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: nvidia.nemotron-nano-9b-v2
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-northeast-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.07' }
       output_tokens: { per_1m_tokens: '0.28' }
+  aws-nemotron-nano-9b-v2-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-nemotron-nano-9b-v2-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.07' }
       output_tokens: { per_1m_tokens: '0.27' }
+  aws-nemotron-nano-9b-v2-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-southeast-1 }
+    pricing: unknown
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
   aws-nemotron-nano-9b-v2-ap-southeast-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream:
-      model: nvidia.nemotron-nano-9b-v2
-      inferenceGeo: ap-southeast-2
-      regions: [ap-southeast-2]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-southeast-2 }
     priceMultiplier: '1.03'
   aws-nemotron-nano-9b-v2-ap-southeast-3:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream:
-      model: nvidia.nemotron-nano-9b-v2
-      inferenceGeo: ap-southeast-3
-      regions: [ap-southeast-3]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-southeast-3 }
     priceMultiplier: '1.2'
+  aws-nemotron-nano-9b-v2-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ap-southeast-4 }
+    pricing: unknown
+  aws-nemotron-nano-9b-v2-ca-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: ca-central-1 }
+    pricing: unknown
   aws-nemotron-nano-9b-v2-eu:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
@@ -63,24 +70,21 @@ deployments:
       output_tokens: { per_1m_tokens: '0.27' }
   aws-nemotron-nano-9b-v2-eu-central-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream:
-      model: nvidia.nemotron-nano-9b-v2
-      inferenceGeo: eu-central-1
-      regions: [eu-central-1]
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: eu-central-1 }
     priceMultiplier: '1.2'
   aws-nemotron-nano-9b-v2-eu-north-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
-    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: eu-north-1 }
     priceMultiplier: '1.2'
   aws-nemotron-nano-9b-v2-eu-west-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.09' }
       output_tokens: { per_1m_tokens: '0.36' }
   aws-nemotron-nano-9b-v2-sa-east-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    upstream: { model: nvidia.nemotron-nano-9b-v2, inferenceGeo: sa-east-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.07' }
       output_tokens: { per_1m_tokens: '0.28' }

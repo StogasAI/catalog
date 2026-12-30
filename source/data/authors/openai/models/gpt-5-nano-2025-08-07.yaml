@@ -12,6 +12,8 @@ capabilities:
   # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
   # azure/programmatic-tool-calling-models).
   programmaticToolCalling: false
+  # OpenAI and Azure refuse it (captures openai/async-tools and azure/async-tools).
+  asyncTools: false
   explicitPromptCaching: false
 # Microsoft states that minimal works only with the first GPT-5 models. Reviewed 2026-12-27:
 # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning

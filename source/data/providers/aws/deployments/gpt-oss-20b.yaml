@@ -6,7 +6,6 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html
 
 shared:
-  routeIds: [aws-bedrock-runtime-chat-completions]
   # gpt-oss-120b answered in text under a required or named tool and called one tool in a turn
   # (capture aws/chat-completions-in-region-fields), which this model of the same family is taken to
   # do, in GovCloud too, where no account of ours reaches.
@@ -22,65 +21,80 @@ shared:
     output_tokens: { per_1m_tokens: '0.3' }
 deployments:
   aws-gpt-oss-20b-ap-northeast-1:
-    upstream:
-      model: 'openai.gpt-oss-20b-1:0'
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: ap-northeast-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.08' }
       output_tokens: { per_1m_tokens: '0.36' }
+  aws-gpt-oss-20b-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: openai.gpt-oss-20b, inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-gpt-oss-20b-ap-south-1:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: ap-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.08' }
       output_tokens: { per_1m_tokens: '0.35' }
+  aws-gpt-oss-20b-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: openai.gpt-oss-20b, inferenceGeo: ap-southeast-1 }
+    pricing: unknown
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-gpt-oss-20b-ap-southeast-2:
-    upstream:
-      model: 'openai.gpt-oss-20b-1:0'
-      inferenceGeo: ap-southeast-2
-      regions: [ap-southeast-2]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: ap-southeast-2 }
     priceMultiplier: '1.03'
   aws-gpt-oss-20b-ap-southeast-3:
-    upstream:
-      model: 'openai.gpt-oss-20b-1:0'
-      inferenceGeo: ap-southeast-3
-      regions: [ap-southeast-3]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: ap-southeast-3 }
     pricing:
       input_tokens: { per_1m_tokens: '0.07' }
       output_tokens: { per_1m_tokens: '0.31' }
+  aws-gpt-oss-20b-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: openai.gpt-oss-20b, inferenceGeo: ap-southeast-4 }
+    pricing: unknown
+  aws-gpt-oss-20b-ca-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: openai.gpt-oss-20b, inferenceGeo: ca-central-1 }
+    pricing: unknown
   aws-gpt-oss-20b-eu-central-1:
-    upstream:
-      model: 'openai.gpt-oss-20b-1:0'
-      inferenceGeo: eu-central-1
-      regions: [eu-central-1]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-central-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.09' }
       output_tokens: { per_1m_tokens: '0.4' }
   aws-gpt-oss-20b-eu-north-1:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-north-1 }
   aws-gpt-oss-20b-eu-south-1:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-south-1, regions: [eu-south-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-south-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.09' }
       output_tokens: { per_1m_tokens: '0.4' }
   aws-gpt-oss-20b-eu-west-1:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-west-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.08' }
       output_tokens: { per_1m_tokens: '0.35' }
   aws-gpt-oss-20b-eu-west-2:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.11' }
       output_tokens: { per_1m_tokens: '0.47' }
   aws-gpt-oss-20b-sa-east-1:
-    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'openai.gpt-oss-20b-1:0', inferenceGeo: sa-east-1 }
     pricing:
       input_tokens: { per_1m_tokens: '0.08' }
       output_tokens: { per_1m_tokens: '0.36' }
   aws-gpt-oss-20b-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
       model: 'openai.gpt-oss-20b-1:0'
       inferenceGeo: us
@@ -89,6 +103,7 @@ deployments:
   # gpt-oss-20b-input-tokens and gpt-oss-20b-output-tokens), reviewed 2026-12-05:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
   aws-gpt-oss-20b-us-gov:
+    routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { model: 'us-gov.openai.gpt-oss-20b-1:0', inferenceGeo: us-gov }
     stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }

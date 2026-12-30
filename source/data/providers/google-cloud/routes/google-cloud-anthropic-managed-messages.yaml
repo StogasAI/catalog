@@ -22,7 +22,14 @@ capabilities:
   parallelFunctionCalling: true
   customTools: false
   toolSearch: true
-  programmaticToolCalling: false
+  # Claude's programs are the code of its code execution, from code_execution_20260120 on. Reviewed
+  # 2026-12-30:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+  programmaticToolCalling: true
+  # Reviewed 2026-12-30:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+  asyncTools: true
+  videoRead: false
   implicitPromptCaching: false
   explicitPromptCaching: true
   structuredOutputs: true

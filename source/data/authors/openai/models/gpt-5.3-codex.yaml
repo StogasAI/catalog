@@ -9,6 +9,8 @@ capabilities:
   # OpenAI and Azure refuse it (captures openai/programmatic-tool-calling and
   # azure/programmatic-tool-calling-models).
   programmaticToolCalling: false
+  # OpenAI and Azure refuse it (captures openai/async-tools and azure/async-tools).
+  asyncTools: false
   explicitPromptCaching: false
 reasoning: optional
 # OpenAI's page lists no effort none, which the model takes and runs without an effort (captures

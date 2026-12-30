@@ -4,6 +4,9 @@ contextWindowTokens: 1000000
 maxOutputTokens: 128000
 inputModalities: [text, image]
 outputModalities: [text]
+capabilities:
+  # Anthropic refuses them (capture anthropic/async-tools).
+  asyncTools: false
 reasoning: optional
 reasoningEfforts: [low, medium, high, xhigh, max]
 # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting

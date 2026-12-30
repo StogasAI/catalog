@@ -188,9 +188,11 @@ otherTargets.push(
 			modelVersion: '2026-04-23'
 		}
 	})),
-	// Previews that only the global deployment runs.
+	// Models that only the global deployment runs.
 	...(
 		[
+			['deepseek-v3.2', 'DeepSeek-V3.2', 'DeepSeek', '1'],
+			['deepseek-v3.2-speciale', 'DeepSeek-V3.2-Speciale', 'DeepSeek', '1'],
 			['deepseek-v4-flash-0731', 'DeepSeek-V4-Flash-0731', 'DeepSeek', '2026-07-31'],
 			['deepseek-v4-pro-0813', 'DeepSeek-V4-Pro-0813', 'DeepSeek', '2026-08-13'],
 			['deepseek-v4.1-flash-0910', 'DeepSeek-V4.1-Flash', 'DeepSeek', '2026-09-10'],
@@ -760,6 +762,8 @@ describe('Azure provider onboarding contract', () => {
 			'claude-opus-5': '2027-07-08',
 			'claude-sonnet-4-6': '2027-02-10',
 			'claude-sonnet-5': '2027-06-30',
+			'deepseek-v3.2': '2027-11-02',
+			'deepseek-v3.2-speciale': '2027-11-02',
 			'deepseek-v4-flash-0731': '2027-03-06',
 			'deepseek-v4-pro-0813': '2027-03-06',
 			'deepseek-v4.1-flash-0910': '2027-03-06',
@@ -934,8 +938,10 @@ describe('Azure provider onboarding contract', () => {
 				output_tokens: { per_1m_tokens: '0.66' }
 			});
 		}
-		// Nor for Grok 4.20, Mistral Large 3 and Mistral Medium 3.5.
+		// Nor for DeepSeek V3.2, Grok 4.20, Mistral Large 3 and Mistral Medium 3.5.
 		for (const [id, input, output] of [
+			['azure-deepseek-v3.2-speciale-v1', '0.58', '1.68'],
+			['azure-deepseek-v3.2-v1', '0.58', '1.68'],
 			['azure-grok-4.20-non-reasoning-v1', '1.25', '2.5'],
 			['azure-grok-4.20-non-reasoning-v1-us', '1.375', '2.75'],
 			['azure-grok-4.20-reasoning-v1', '1.25', '2.5'],

@@ -29,7 +29,6 @@ deployments:
     upstream:
       model: openai.gpt-6-astra
       inferenceGeo: us-east-1
-      regions: [us-east-1]
       serviceTier: ultrafast
     dataHandling: { storageLocation: US }
     priceMultiplier: '6.6'
@@ -40,11 +39,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-gpt-6-astra-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-6-astra, inferenceGeo: us-east-1, regions: [us-east-1] }
+    upstream: { model: openai.gpt-6-astra, inferenceGeo: us-east-1 }
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   aws-gpt-6-astra-us-west-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-6-astra, inferenceGeo: us-west-2, regions: [us-west-2] }
+    upstream: { model: openai.gpt-6-astra, inferenceGeo: us-west-2 }
     dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

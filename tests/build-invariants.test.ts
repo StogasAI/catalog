@@ -20,6 +20,8 @@ const capabilities = {
 	customTools: false,
 	toolSearch: false,
 	programmaticToolCalling: false,
+	asyncTools: false,
+	videoRead: false,
 	implicitPromptCaching: true,
 	explicitPromptCaching: true,
 	structuredOutputs: true,
@@ -447,8 +449,8 @@ function asAzureClaude(source: Source) {
 }
 
 /**
- * Amazon Bedrock running the fixture's model in the Regions of an inference geography. The model has
- * open weights there, because OpenAI's others use routes of their own.
+ * Amazon Bedrock running the fixture's model in one Region, or in the Regions of an inference
+ * geography. The model has open weights there, because OpenAI's others use routes of their own.
  */
 function asBedrock(
 	source: Source,
@@ -494,7 +496,16 @@ function asBedrock(
 		['IE', 'Ireland', 'eu-west-1'],
 		['IT', 'Italy', 'eu-south-1'],
 		['SE', 'Sweden', 'eu-north-1'],
-		['US', 'United States', 'us-east-1', 'us-east-2', 'us-gov-west-1', 'us-west-1', 'us-west-2']
+		[
+			'US',
+			'United States',
+			'us-east-1',
+			'us-east-2',
+			'us-gov-east-1',
+			'us-gov-west-1',
+			'us-west-1',
+			'us-west-2'
+		]
 	] as const) {
 		source.locations[country] = { name, kind: 'country' };
 		for (const region of inCountry)
@@ -2558,6 +2569,25 @@ describe('catalog source compiler invariants', () => {
 			});
 		});
 
+		test('gives a feature that few models have only to a model that states it', () => {
+			const videoRead = (mutate: Mutator) => {
+				const { routes } = buildCatalog(changed(mutate)).graph.deployments['openai-gpt-test'];
+				return routes['openai-responses'].capabilities.videoRead;
+			};
+			const onRoute: Mutator = ({ graph }) => {
+				graph.routes['openai-responses'].capabilities.videoRead = true;
+			};
+			const onModel: Mutator = ({ graph }) => {
+				Object.assign(graph.models['gpt-test'], { capabilities: { videoRead: true } });
+			};
+			const both: Mutator = (source) => [onRoute, onModel].forEach((mutate) => mutate(source));
+			expect(videoRead(onRoute)).toBe(false);
+			expect(videoRead(onModel)).toBe(false);
+			expect(videoRead(both)).toBe(true);
+			const model = buildCatalog(changed(both)).graph.models['gpt-test'];
+			expect(model.capabilities).toEqual({ videoRead: true });
+		});
+
 		test('narrows input, modalities, reasoning and hosted tools', () => {
 			const valid = changed((source) => {
 				source.graph.models['gpt-test'].outputModalities = ['text', 'image'];
@@ -2941,6 +2971,18 @@ describe('catalog source compiler invariants', () => {
 					});
 				},
 				'openai-gpt-test.capabilities.structuredOutputs may only remove a capability'
+			],
+			[
+				'model that states a feature that most models have',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], { capabilities: { asyncTools: true } }),
+				'gpt-test.capabilities.asyncTools may only remove a capability'
+			],
+			[
+				'model that lacks a feature that few models have',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], { capabilities: { videoRead: false } }),
+				'gpt-test.capabilities.videoRead may only add a capability'
 			],
 			[
 				'new effort',
@@ -4318,6 +4360,29 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
+	test('gives Claude programs only beside the code execution that runs them', () => {
+		const programs = (hostedTools: Array<Record<string, unknown>>) =>
+			buildCatalog(
+				changed((source) => {
+					asAnthropic(source);
+					const route = source.graph.routes['anthropic-messages'];
+					Object.assign(route, { hostedTools });
+					Object.assign(route.capabilities, { programmaticToolCalling: true });
+				})
+			).graph.deployments['anthropic-gpt-test-us'].routes['anthropic-messages'].capabilities
+				.programmaticToolCalling;
+		expect(programs([])).toBe(false);
+		expect(
+			programs([
+				{
+					tool: 'code_interpreter',
+					versions: ['code_execution_20260120'],
+					unreportedCharges: true
+				}
+			])
+		).toBe(true);
+	});
+
 	test('keeps Azure rules structural instead of model-name allowlists', () => {
 		for (const modelFormat of ['OpenAI', 'OpenAI-OSS', 'DeepSeek', 'Meta']) {
 			const source = changed(asAzure);
@@ -5064,16 +5129,44 @@ describe('catalog source compiler invariants', () => {
 		// AWS keeps a request in its Region for a model without an inference profile, so a deployment
 		// in one Region names that place, and one in several Regions the geography that holds them.
 		test.each([
-			['eu-west-3', ['eu-west-3'], 'aws-eu-west-3'],
-			['us-gov-west-1', ['us-gov-west-1'], 'aws-us-gov-west-1'],
-			['eusc-de-east-1', ['eusc-de-east-1'], 'aws-eusc-de-east-1'],
+			['eu-west-3', undefined, 'aws-eu-west-3'],
+			['us-gov-west-1', undefined, 'aws-us-gov-west-1'],
+			['eusc-de-east-1', undefined, 'aws-eusc-de-east-1'],
 			['eu', ['eu-central-1', 'eu-south-1', 'eu-west-1'], 'eu']
 		])('Bedrock in %s without an inference profile', (geo, regions, processingLocation) => {
 			const source = changed((source) => asBedrock(source, geo, regions));
-			expect(handling(source, `aws-gpt-test-${geo}`)).toMatchObject({
-				processingLocation,
-				storageLocation: 'unknown'
+			const deployment = buildCatalog(source).graph.deployments[`aws-gpt-test-${geo}`];
+			expect(deployment).toMatchObject({
+				dataHandling: { processingLocation, storageLocation: 'unknown' },
+				upstream: { inferenceGeo: geo, regions: regions ?? [geo] }
 			});
+		});
+
+		// Anthropic's page leaves GovCloud out of async tools at bedrock-runtime alone.
+		test.each([
+			['us', 'us.anthropic.gpt-test', 'aws-bedrock-runtime-messages', true],
+			['us-gov', 'us-gov.anthropic.gpt-test', 'aws-bedrock-runtime-messages', false],
+			['us-gov-west-1', 'anthropic.gpt-test', 'aws-bedrock-mantle-messages', true]
+		])('Bedrock in %s decides whether Claude takes async tools', (geo, model, routeId, takes) => {
+			const source = changed((source) => {
+				asBedrock(source, geo, undefined, { model, openWeights: false, routeId });
+				source.companies.anthropic = { name: 'Anthropic', headquarteredCountry: 'US' };
+				source.graph.authors.anthropic = { name: 'Anthropic', companyId: 'anthropic' };
+				source.graph.models['gpt-test'].authorId = 'anthropic';
+				const route = source.graph.routes[routeId];
+				Object.assign(route, { interface: 'messages', acceptedInterfaces: ['messages'] });
+				Object.assign(route.capabilities, { asyncTools: true });
+			});
+			const id = `aws-gpt-test-${geo}`;
+			const { asyncTools } =
+				buildCatalog(source).graph.deployments[id].routes[routeId].capabilities;
+			expect(asyncTools).toBe(takes);
+			Object.assign(source.graph.deployments[id], { capabilities: { asyncTools: false } });
+			if (takes) expect(() => buildCatalog(source)).not.toThrow();
+			else
+				expect(() => buildCatalog(source)).toThrow(
+					`${id}.capabilities.asyncTools does not change what the deployment serves`
+				);
 		});
 
 		// OpenAI runs its tools only in the United States and Europe.
@@ -5250,16 +5343,6 @@ describe('catalog source compiler invariants', () => {
 	describe('rejects contradictory Bedrock Regions', () => {
 		testRejections([
 			[
-				'one Region under the name of its geography',
-				(source: Source) => asBedrock(source, 'eu', ['eu-west-1']),
-				'aws-gpt-test-eu: a deployment in eu-west-1 alone names it as its inferenceGeo'
-			],
-			[
-				'one Region under the name of another',
-				(source: Source) => asBedrock(source, 'eu-west-2', ['eu-west-1']),
-				'aws-gpt-test-eu-west-2: a deployment in eu-west-1 alone names it as its inferenceGeo'
-			],
-			[
 				'several Regions under the name of one',
 				(source: Source) => asBedrock(source, 'eu-west-1', ['eu-central-1', 'eu-west-1']),
 				'aws-gpt-test-eu-west-1: a deployment in several Regions names their geography as its inferenceGeo'
@@ -5283,12 +5366,23 @@ describe('catalog source compiler invariants', () => {
 				'an inference profile beside its Regions',
 				(source: Source) =>
 					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1'], { model: 'eu.openai.gpt-test' }),
-				'aws-gpt-test-eu: a deployment that lists Regions names no inference profile'
+				'aws-gpt-test-eu: a deployment that names its Regions names no inference profile'
 			],
 			[
-				'one Region without its list',
-				(source: Source) => asBedrock(source, 'eu-west-2'),
-				'aws-gpt-test-eu-west-2: name the eu-west-2 inference profile of the model'
+				'an inference profile in one Region',
+				(source: Source) =>
+					asBedrock(source, 'eu-west-1', undefined, { model: 'global.openai.gpt-test' }),
+				'aws-gpt-test-eu-west-1: a deployment that names its Regions names no inference profile'
+			],
+			[
+				'a Region that locations does not list alone',
+				(source: Source) => asBedrock(source, 'eu-west-9'),
+				'aws-gpt-test-eu-west-9 on aws-bedrock-runtime-chat-completions: dataHandling names a place that locations does not list'
+			],
+			[
+				'several Regions without their list',
+				(source: Source) => asBedrock(source, 'eu'),
+				'aws-gpt-test-eu: name the eu inference profile of the model'
 			],
 			[
 				'an inference profile of a geography that Bedrock lacks',
@@ -5302,7 +5396,7 @@ describe('catalog source compiler invariants', () => {
 						model: 'eu.openai.gpt-test',
 						routeId: 'aws-bedrock-mantle-chat-completions'
 					}),
-				'aws-gpt-test-eu: list the Regions where aws-bedrock-mantle-chat-completions runs the model'
+				'aws-gpt-test-eu: name the Regions where aws-bedrock-mantle-chat-completions runs the model'
 			]
 		]);
 	});

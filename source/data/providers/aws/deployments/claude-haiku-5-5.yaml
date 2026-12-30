@@ -45,7 +45,7 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-haiku-5-5-eu-west-2:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: anthropic.claude-haiku-5-5, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    upstream: { model: anthropic.claude-haiku-5-5, inferenceGeo: eu-west-2 }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of ap-south-1 (AmazonBedrockFoundationModels, "Standard"),
   # reviewed 2026-12-16; it lists no batch price for the profile:
@@ -75,10 +75,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-haiku-5-5-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-messages]
-    upstream:
-      model: anthropic.claude-haiku-5-5
-      inferenceGeo: us-gov-west-1
-      regions: [us-gov-west-1]
+    upstream: { model: anthropic.claude-haiku-5-5, inferenceGeo: us-gov-west-1 }
     stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

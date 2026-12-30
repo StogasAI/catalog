@@ -11,6 +11,10 @@ capabilities:
   customTools: true
   toolSearch: true
   programmaticToolCalling: true
+  asyncTools: true
+  # Azure refuses the tool for GPT-6.3 Astra, because it is not enabled for the account (capture
+  # azure/video-read-models).
+  videoRead: false
   implicitPromptCaching: true
   explicitPromptCaching: true
   structuredOutputs: true

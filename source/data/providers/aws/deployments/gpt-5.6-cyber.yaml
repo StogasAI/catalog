@@ -25,7 +25,7 @@ deployments:
     priceMultiplier: '1.1'
   aws-gpt-5.6-cyber-us-east-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-east-2, regions: [us-east-2] }
+    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-east-2 }
     dataHandling: { storageLocation: US, certifications: [] }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1
@@ -46,7 +46,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-east-1/index.json
   aws-gpt-5.6-cyber-us-gov-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-gov-east-1, regions: [us-gov-east-1] }
+    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-gov-east-1 }
     stogasByok: false
     dataHandling:
       storageLocation: US

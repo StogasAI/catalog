@@ -6,7 +6,6 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nemotron-super-3-120b.html
 
 shared:
-  routeIds: [aws-bedrock-runtime-chat-completions]
   # Bedrock serves a window of 262,144 tokens, which the prompt and the output share (capture
   # aws/chat-completions-in-region-limits).
   # The model card states a 256K window. No account of ours reaches GovCloud, so the rest is what
@@ -25,46 +24,58 @@ shared:
     output_tokens: { per_1m_tokens: '0.65' }
 deployments:
   aws-nemotron-3-super-ap-northeast-1:
-    upstream:
-      model: nvidia.nemotron-super-3-120b
-      inferenceGeo: ap-northeast-1
-      regions: [ap-northeast-1]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-northeast-1 }
     priceMultiplier: '1.2'
+  aws-nemotron-3-super-ap-northeast-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-northeast-2 }
+    pricing: unknown
   aws-nemotron-3-super-ap-south-1:
-    upstream:
-      model: nvidia.nemotron-super-3-120b
-      inferenceGeo: ap-south-1
-      regions: [ap-south-1]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-south-1 }
     priceMultiplier: '1.2'
+  aws-nemotron-3-super-ap-southeast-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-southeast-1 }
+    pricing: unknown
   aws-nemotron-3-super-ap-southeast-2:
-    upstream:
-      model: nvidia.nemotron-super-3-120b
-      inferenceGeo: ap-southeast-2
-      regions: [ap-southeast-2]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-southeast-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.15' }
       output_tokens: { per_1m_tokens: '0.67' }
   aws-nemotron-3-super-ap-southeast-3:
-    upstream:
-      model: nvidia.nemotron-super-3-120b
-      inferenceGeo: ap-southeast-3
-      regions: [ap-southeast-3]
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-southeast-3 }
     priceMultiplier: '1.2'
+  aws-nemotron-3-super-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ap-southeast-4 }
+    pricing: unknown
+  aws-nemotron-3-super-ca-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: ca-central-1 }
+    pricing: unknown
   aws-nemotron-3-super-eu:
+    routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
       model: nvidia.nemotron-super-3-120b
       inferenceGeo: eu
       regions: [eu-central-1, eu-north-1, eu-south-1, eu-west-1]
     priceMultiplier: '1.2'
   aws-nemotron-3-super-eu-west-2:
-    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: eu-west-2 }
     pricing:
       input_tokens: { per_1m_tokens: '0.23' }
       output_tokens: { per_1m_tokens: '1.01' }
   aws-nemotron-3-super-sa-east-1:
-    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-super-3-120b, inferenceGeo: sa-east-1 }
     priceMultiplier: '1.2'
   aws-nemotron-3-super-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
       model: nvidia.nemotron-super-3-120b
       inferenceGeo: us
@@ -74,6 +85,7 @@ deployments:
   # reviewed 2026-12-05:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
   aws-nemotron-3-super-us-gov:
+    routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { model: us-gov.nvidia.nemotron-super-3-120b, inferenceGeo: us-gov }
     stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }

@@ -11,6 +11,8 @@ outputModalities: [text]
 capabilities:
   # OpenAI refuses it (capture openai/programmatic-tool-calling).
   programmaticToolCalling: false
+  # OpenAI refuses it (capture openai/async-tools).
+  asyncTools: false
   streaming: false
   implicitPromptCaching: false
   explicitPromptCaching: false
