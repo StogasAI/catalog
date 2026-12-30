@@ -493,6 +493,13 @@ exit 1
 			error: 'name'
 		},
 		{
+			name: 'a note on a model',
+			path: 'authors/affine/models/affine-i-9b.yaml',
+			from: '\nreleaseDate:',
+			to: '\nnote: Readers need this sentence.\nreleaseDate:',
+			error: 'note'
+		},
+		{
 			name: 'group of an unknown type',
 			path: groupsFile,
 			from: 'gpt-oss: { name: gpt-oss, type: family }',
@@ -542,11 +549,18 @@ exit 1
 			error: 'output_tokens'
 		},
 		{
+			name: 'a deployment without any price, unless it says that none is published',
+			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
+			from: /    pricing:\n( {6}.*\n)+/,
+			to: '',
+			error: 'pricing'
+		},
+		{
 			name: 'a multiple of prices that the file does not share',
 			path: deploymentsFile,
 			from: /  pricing:\n( {4}.*\n)+/,
 			to: '',
-			error: 'priceMultiplier, and shared states no pricing'
+			error: 'priceMultiplier, and shared states no prices'
 		},
 		{
 			name: 'token rate with an unknown prompt size key',
@@ -680,8 +694,7 @@ exit 1
 		);
 		expectBuildSuccess(await runBuild(root));
 		const { catalog } = readCatalog(join(root, 'generated'));
-		const record = (graph: typeof catalog.graph) =>
-			graph.deployments![id]!.routes['azure-responses'];
+		const record = (graph: typeof catalog.graph) => graph.deployments![id]!;
 		const state = catalog.schedule.find(({ start }) => start === '2026-10-01T00:00:00Z')!;
 		expect(record(catalog.graph).accountOptions).toContain('modified-abuse-monitoring');
 		expect(record(state.graph).accountOptions).not.toContain('modified-abuse-monitoring');

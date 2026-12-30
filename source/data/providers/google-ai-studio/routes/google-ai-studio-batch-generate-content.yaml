@@ -104,15 +104,16 @@ dataHandling:
   trainingUse: true
   isolatedPromptCache: true
 hostedTools:
-  # Google bills each search query of a Gemini 3 or later model, and keeps the prompt, the context
-  # and the output for 30 days, which no project can turn off. Reviewed 2026-12-29:
+  # Google bills each search query of a Gemini 3 or later model. The first 5,000 queries a month are
+  # free, counted over all of these models, and the first 5,000 of Google Maps apart, which these
+  # prices leave out. It keeps the prompt, the context and the output for 30 days, which no project
+  # can turn off. Reviewed 2026-12-29:
   # https://aistudio.google.com/docs/google-search and
   # https://aistudio.google.com/docs/pricing#pricing-for-tools
   - tool: web_search
     pricing:
       google_search_calls:
         per_1k_calls: '14'
-    notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
   # URL context fetches the pages that a prompt names, so their publishers see each request for
   # one, and bills what it read as input tokens.
   - tool: web_fetch
@@ -129,4 +130,3 @@ hostedTools:
     pricing:
       google_maps_calls:
         per_1k_calls: '14'
-    notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'

@@ -11,11 +11,10 @@ shared:
   routeIds: [aws-bedrock-mantle-responses]
   upstream: { model: google.gemma-4-e2b }
   # The model card recommends a high effort, "which enables thinking mode", because the model
-  # otherwise tends to write its reasoning into the answer.
-  notes: 'Without a reasoning effort, Gemma 4 E2B on Amazon Bedrock can write its reasoning into the answer.'
-  # No page states what the model does without an effort. For the models with a reasoning switch
-  # that bedrock-runtime runs in the Region of each request, Bedrock answered without reasoning
-  # (capture aws/chat-completions-in-region-reasoning).
+  # otherwise tends to write its reasoning into the answer. No page states what the model does
+  # without an effort. For the models with a reasoning switch that bedrock-runtime runs in the
+  # Region of each request, Bedrock answered without reasoning (capture
+  # aws/chat-completions-in-region-reasoning).
   reasoningDefault: none
   # The model card lists implicit prompt caching, for which AWS states no price, and one tool call
   # in a turn. It names no structured outputs.

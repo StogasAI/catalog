@@ -35,11 +35,15 @@ package catalog
 	// The author's page for the published weights. Stated exactly when openWeights is true, except for
 	// an unversioned model, because nobody says which of the checkpoints' weights run.
 	weightsUrl?: =~"^https://[^\\s]+$"
-	// The listed model whose refusals this model's publisher removed, by an edit of the weights or by
-	// training, and says so. Omitted otherwise. The build marks the model with refusalsRemoved and
-	// puts it into the group of all publishers' weights without the refusals of that model, which it
-	// makes itself.
-	refusalsRemovedFrom?: #Id
+	// The listed models that these weights were made from, by training them further, editing them or
+	// merging them, as the author states. Omitted for a model that its author trained from the start,
+	// and for one made only from the author's own models that the catalog does not list. A model by
+	// another author is always listed here, so the catalog lists that model too, even where nobody
+	// serves it: the build derives from these links whose weights a model contains.
+	baseModelIds?: [#Id, ...#Id]
+	// The refusals that the original weights were trained with were removed, by an edit of the weights
+	// or by training, here or already in a base model, and the author says so. Omitted otherwise.
+	refusalsRemoved?: true
 	// Sampling parameters that the model refuses on every route.
 	sampling?: #UnsupportedSampling
 	// The shortest prompt, in tokens, that providers cache for this model. Omitted when the author
@@ -66,6 +70,5 @@ package catalog
 	// Omitted when the model owner has not disclosed it. When the owner states several, the one for
 	// the data that gives the model its general knowledge, such as the pretraining cutoff.
 	knowledgeCutoff?: #Date
-	notes?:           #Note
 	periods?:         [#Period, ...#Period]
 })

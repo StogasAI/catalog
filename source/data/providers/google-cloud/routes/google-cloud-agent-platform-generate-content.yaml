@@ -104,8 +104,10 @@ dataHandling:
 # Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
 # for Enterprise, Grounding with Google Maps and grounding with a data store of Agent Search.
 hostedTools:
-  # Google bills each search query of a Gemini 3 or later model and no tokens for the results. It
-  # keeps the queries for up to three days, which no project can turn off, and names no place for
+  # Google bills each search query of a Gemini 3 or later model and no tokens for the results. The
+  # first 5,000 queries a month are free, counted over all of these models together with those of
+  # enterprise_web_search, and the first 5,000 of Google Maps apart, which these prices leave out.
+  # It keeps the queries for up to three days, which no project can turn off, and names no place for
   # them. Reviewed 2026-12-29:
   # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
   # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
@@ -113,7 +115,6 @@ hostedTools:
     pricing:
       google_search_calls:
         per_1k_calls: '14'
-    notes: 'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.'
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown
@@ -143,7 +144,6 @@ hostedTools:
     pricing:
       google_enterprise_web_search_calls:
         per_1k_calls: '14'
-    notes: 'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.'
     dataHandling:
       processingLocation: unknown
   # Grounding with Google Maps. Google keeps the prompt, the context and the output for 30 days,
@@ -154,7 +154,6 @@ hostedTools:
     pricing:
       google_maps_calls:
         per_1k_calls: '14'
-    notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown
@@ -171,6 +170,6 @@ hostedTools:
     pricing:
       google_vertex_ai_search_calls:
         per_1k_calls: '2.5'
-    notes: 'The index of the data store is billed too, by its size.'
+    unreportedCharges: true
     dataHandling:
       processingLocation: unknown

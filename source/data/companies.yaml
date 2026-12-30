@@ -74,6 +74,10 @@ thinking-machines-lab:
   name: Thinking Machines Lab
   websiteUrl: https://thinkingmachines.ai
   headquarteredCountry: US
+xiaomi:
+  name: Xiaomi
+  websiteUrl: https://www.mi.com
+  headquarteredCountry: CN
 z-ai:
   name: Z.ai
   websiteUrl: https://z.ai

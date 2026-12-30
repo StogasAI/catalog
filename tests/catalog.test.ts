@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 19, models: 162, providers: 7, routes: 33, deployments: 1474 });
+		).toEqual({ authors: 20, models: 164, providers: 7, routes: 33, deployments: 1474 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -330,13 +330,12 @@ describe('compiled catalog', () => {
 			'trainingUse',
 			'zeroDataRetention'
 		];
-		for (const { dataHandling } of Object.values(deployments).flatMap((deployment) =>
-			Object.values(deployment.routes)
-		)) {
+		for (const { dataHandling, routes: served } of Object.values(deployments)) {
 			expect(Object.keys(dataHandling).sort()).toEqual(dataHandlingFields);
 			expect(dataHandling.teeVerified && !dataHandling.tee).toBe(false);
+			// Every route of an offer gives it these terms, so no route repeats them.
+			for (const route of Object.values(served)) expect(route).not.toHaveProperty('dataHandling');
 		}
-		expect(deployments['chutes-qwen3.6-27b']).not.toHaveProperty('dataHandling');
 		expect(catalog).not.toHaveProperty('evidence');
 	});
 
@@ -376,32 +375,40 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('gathers the weights without refusals of each model under the name of that model', () => {
-		const { deployments, groups, models } = catalog.graph;
-		const originals = (groupId: string) =>
-			Object.fromEntries(
-				Object.entries(models)
-					.filter(([, { groupIds }]) => groupIds.includes(groupId))
-					.map(([id, { refusalsRemovedFrom }]) => [id, refusalsRemovedFrom])
-			);
+	test('names each model that another one was made from, and whose weights it so contains', () => {
+		const { deployments, models } = catalog.graph;
+		const made = Object.entries(models).filter(([, { baseModelIds }]) => baseModelIds.length);
 		expect(
-			Object.fromEntries(
-				Object.entries(groups)
-					.filter(([, { authorId }]) => authorId === null)
-					.map(([id]) => [id, originals(id)])
-			)
+			Object.fromEntries(made.map(([id, { baseModelIds }]) => [id, baseModelIds.join(', ')]))
 		).toEqual({
-			// Two checkpoints of one model.
-			'deepseek-v4.1-flash-uncensored': {
-				'deepseek-v4.1-flash-1017-uncensored-dealignai': 'deepseek-v4.1-flash-1017',
-				'deepseek-v4.1-flash-1214-uncensored-dealignai': 'deepseek-v4.1-flash-1214'
-			},
-			'gemma-4-31b-uncensored': { 'gemma-4-31b-it-heretic-coder3101': 'gemma-4-31b' },
-			'glm-5.3-flash-uncensored': { 'glm-5.3-flash-uncensored-dealignai': 'glm-5.3-flash' },
-			'qwen3.8-27b-uncensored': { 'qwen3.8-27b-uncensored-orcarouter': 'qwen3.8-27b' }
+			'affine-i-9b': 'mimo-v2.6-distill-qwen-9b, qwen3.5-9b',
+			'deepseek-v4.1-flash-1017-uncensored-dealignai': 'deepseek-v4.1-flash-1017',
+			'deepseek-v4.1-flash-1214-uncensored-dealignai': 'deepseek-v4.1-flash-1214',
+			'gemma-4-31b-it-heretic-coder3101': 'gemma-4-31b',
+			'glm-5.3-flash-uncensored-dealignai': 'glm-5.3-flash',
+			'gpt-oss-safeguard-120b': 'gpt-oss-120b',
+			'gpt-oss-safeguard-20b': 'gpt-oss-20b',
+			'mimo-v2.6-distill-qwen-9b': 'qwen3.5-9b',
+			'qwen3.8-27b-uncensored-orcarouter': 'qwen3.8-27b'
+		});
+		expect(made.filter(([, { refusalsRemoved }]) => refusalsRemoved).map(([id]) => id)).toEqual([
+			'deepseek-v4.1-flash-1017-uncensored-dealignai',
+			'deepseek-v4.1-flash-1214-uncensored-dealignai',
+			'gemma-4-31b-it-heretic-coder3101',
+			'glm-5.3-flash-uncensored-dealignai',
+			'qwen3.8-27b-uncensored-orcarouter'
+		]);
+		// Affine names no country, and a rule about the origin of weights still finds China.
+		expect(models['affine-i-9b']).toMatchObject({
+			originAuthorIds: ['affine', 'alibaba', 'xiaomi'],
+			originCountries: ['CN', 'unknown']
 		});
 		// The original can be a model that no listed provider serves.
-		expect(models['glm-5.3-flash']).toMatchObject({ authorId: 'z-ai', refusalsRemoved: false });
+		expect(models['glm-5.3-flash']).toMatchObject({
+			authorId: 'z-ai',
+			derivedModelIds: ['glm-5.3-flash-uncensored-dealignai'],
+			refusalsRemoved: false
+		});
 		expect(Object.values(deployments).some(({ modelId }) => modelId === 'glm-5.3-flash')).toBe(
 			false
 		);
@@ -437,8 +444,7 @@ describe('compiled catalog', () => {
 			serviceTier: 'fast'
 		});
 		expect(
-			catalog.graph.deployments['anthropic-claude-opus-5-5-fast-us'].routes['anthropic-messages']
-				.dataHandling.processingLocation
+			catalog.graph.deployments['anthropic-claude-opus-5-5-fast-us'].dataHandling.processingLocation
 		).toBe('US');
 	});
 
@@ -572,16 +578,15 @@ describe('compiled catalog', () => {
 			// Anthropic's business associate agreement does not cover code execution.
 			{
 				...claudeCodeExecutionOffer,
-				notes: [{ kind: 'route', id: 'anthropic-messages', text: claudeCodeExecutionOffer.notes }],
 				dataHandling: {
 					...claudeCodeExecutionOffer.dataHandling,
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
 			}
 		]);
-		const servedOpus =
-			catalog.graph.deployments['anthropic-claude-opus-5-us'].routes['anthropic-messages'];
-		expect(servedOpus.dataHandling).toMatchObject({
+		const opus = catalog.graph.deployments['anthropic-claude-opus-5-us'];
+		const servedOpus = opus.routes['anthropic-messages'];
+		expect(opus.dataHandling).toMatchObject({
 			endToEndEncrypted: false,
 			storageLocation: 'unknown',
 			retentionDays: 30,
@@ -621,13 +626,11 @@ describe('compiled catalog', () => {
 				.hostedTools.web_search.versions
 		).toEqual(['web_search_20250305']);
 		// The deployment's own facts stay inference's: US processing.
-		expect(servedOpus.dataHandling.processingLocation).toBe('US');
+		expect(opus.dataHandling.processingLocation).toBe('US');
 		// Anthropic keeps inputs and outputs for 30 days on every model.
-		for (const deployment of Object.values(catalog.graph.deployments)) {
-			const route = deployment.routes['anthropic-messages'];
-			if (route)
-				expect(route.dataHandling).toMatchObject({ storageLocation: 'unknown', retentionDays: 30 });
-		}
+		for (const { routes, dataHandling } of Object.values(catalog.graph.deployments))
+			if (routes['anthropic-messages'])
+				expect(dataHandling).toMatchObject({ storageLocation: 'unknown', retentionDays: 30 });
 	});
 
 	test('names the account options that a deployment requires', () => {
@@ -635,7 +638,8 @@ describe('compiled catalog', () => {
 			modelId: string;
 			requiredAccountOptions: string[];
 			stogasManaged: boolean;
-			routes: Record<string, { accountOptions: string[] }>;
+			accountOptions: string[];
+			routes: Record<string, unknown>;
 		};
 		const required: Record<string, Record<string, string[]>> = {};
 		const all: Record<string, number> = {};
@@ -647,11 +651,10 @@ describe('compiled catalog', () => {
 			all[`${providerId}/${modelId}`] = (all[`${providerId}/${modelId}`] ?? 0) + 1;
 			if (options.length === 0) continue;
 			((required[`${providerId}: ${options.join(' or ')}`] ??= {})[modelId] ??= []).push(id);
-			// Each required option reaches the record, so a credential can hold it there, and Stogas's
-			// own accounts hold none.
+			// Each required option reaches the deployment, so a credential can hold it there, and
+			// Stogas's own accounts hold none.
 			expect(deployment.stogasManaged, id).toBe(false);
-			for (const { accountOptions } of Object.values(routes))
-				expect(accountOptions, id).toEqual(expect.arrayContaining(options));
+			expect(deployment.accountOptions, id).toEqual(expect.arrayContaining(options));
 		}
 		// A model stands for its deployments at the provider when every one of them needs the option.
 		expect(
@@ -778,7 +781,7 @@ describe('compiled catalog', () => {
 		const actual: Record<string, Record<string, unknown>> = {};
 		for (const deployment of Object.values(catalog.graph.deployments)) {
 			if (!models.includes(deployment.modelId)) continue;
-			for (const [routeId, served] of Object.entries(deployment.routes)) {
+			for (const routeId of Object.keys(deployment.routes)) {
 				const route = catalog.graph.routes[routeId]!;
 				if (route.batch) continue;
 				const ending = catalog.graph.providers[route.providerId]!.accountOptions.filter(
@@ -786,8 +789,8 @@ describe('compiled catalog', () => {
 						option.routes.includes(routeId) && option.dataHandling.retentionDays === 0
 				).map((option: { id: string }) => option.id);
 				const facts = [
-					served.dataHandling.retentionDays,
-					served.accountOptions.filter((id: string) => ending.includes(id))
+					deployment.dataHandling.retentionDays,
+					deployment.accountOptions.filter((id: string) => ending.includes(id))
 				];
 				const known = (actual[routeId] ??= {});
 				// Every geography and tier of a model has the same terms.
@@ -831,7 +834,7 @@ describe('compiled catalog', () => {
 		// Only storage of the customer's own ends the 30 days of OpenAI's abuse monitoring logs.
 		for (const modelId of ['gpt-6-cyber', 'gpt-6.2-cyber']) {
 			const { dataHandling, accountOptions } =
-				deployments[`openai-${modelId}` as keyof typeof deployments].routes['openai-responses'];
+				deployments[`openai-${modelId}` as keyof typeof deployments];
 			expect(dataHandling.retentionDays).toBe(30);
 			expect(accountOptions).toContain('private-safety-processing');
 			expect(accountOptions).not.toContain('zero-data-retention');
@@ -845,12 +848,12 @@ describe('compiled catalog', () => {
 		const reached = new Set<string>();
 		const deployments = catalog.graph.deployments as Record<
 			string,
-			{ stogasByok: boolean; routes: Record<string, { accountOptions: string[] }> }
+			{ accountOptions: string[]; stogasByok: boolean; routes: Record<string, unknown> }
 		>;
-		for (const deployment of Object.values(deployments))
-			if (deployment.stogasByok)
-				for (const [routeId, route] of Object.entries(deployment.routes))
-					for (const optionId of route.accountOptions)
+		for (const { accountOptions, routes, stogasByok } of Object.values(deployments))
+			if (stogasByok)
+				for (const routeId of Object.keys(routes))
+					for (const optionId of accountOptions)
 						reached.add(`${catalog.graph.routes[routeId as never].providerId}/${optionId}`);
 		const unserved = Object.entries(catalogRoot.summaries.providers).flatMap(
 			([providerId, provider]) =>
@@ -1255,9 +1258,7 @@ describe('compiled catalog', () => {
 		// 1 first starts, at UTC+14.
 		const option = 'agent-platform-legacy-zero-data-retention';
 		const fable = Object.entries(catalog.graph.deployments)
-			.filter(([, { routes }]) =>
-				Object.values(routes).some(({ accountOptions }) => accountOptions.includes(option))
-			)
+			.filter(([, { accountOptions }]) => accountOptions.includes(option))
 			.map(([id]) => id)
 			.sort();
 		expect(fable).toHaveLength(12);
@@ -1278,16 +1279,13 @@ describe('compiled catalog', () => {
 			['2027-06-30T10:00:00Z', fable]
 		]);
 		// The end of the option takes it from each record and leaves every other fact.
-		for (const id of fable)
-			for (const [routeId, route] of Object.entries(
-				changes['2027-06-30T10:00:00Z']![id]!.routes as Record<string, unknown>
-			)) {
-				const before = catalog.graph.deployments[id]!.routes[routeId]!;
-				expect(route).toEqual({
-					...before,
-					accountOptions: before.accountOptions.filter((held: string) => held !== option)
-				});
-			}
+		for (const id of fable) {
+			const before = catalog.graph.deployments[id]!;
+			expect(changes['2027-06-30T10:00:00Z']![id]).toEqual({
+				...before,
+				accountOptions: before.accountOptions.filter((held: string) => held !== option)
+			});
+		}
 		// A period that ends returns each record to what the base graph holds.
 		for (const [start, ended] of [
 			['2027-01-01T00:00:00Z', sol],

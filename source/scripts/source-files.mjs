@@ -143,8 +143,9 @@ export function sourceGraph(files) {
  * facts that all of them have, and each deployment adds its own, so that no fact ever replaces
  * another. Prices alone can differ: a deployment costs the shared prices, `priceMultiplier` times
  * them, or the `pricing` that it states itself, and a dated price in `shared.periods` belongs to the
- * shared prices, which are those of the standard deployment when it takes them. The same facts have
- * one spelling, so the build refuses every other.
+ * shared prices, which are those of the standard deployment when it takes them. A price that the
+ * provider does not publish is unknown, in place of the list. The same facts have one spelling, so
+ * the build refuses every other.
  */
 function fileDeployments(path, standardId, file) {
 	const { shared = {}, deployments, ...rest } = file;
@@ -248,12 +249,14 @@ function validateCommonFacts(path, entries) {
  */
 function validatePriceLists(path, shared, entries, standardId) {
 	const taking = entries.filter(([, { pricing }]) => pricing === undefined);
+	if (entries.length > 1 && entries.every(([, { pricing }]) => pricing === 'unknown'))
+		throw new Error(`${path}: every deployment states pricing, so state it once in shared`);
 	for (const [id, { priceMultiplier, pricing }] of entries) {
 		if (priceMultiplier === undefined) continue;
 		if (pricing !== undefined)
 			throw new Error(`${path}: ${id} states both pricing and priceMultiplier`);
-		if (shared.pricing === undefined)
-			throw new Error(`${path}: ${id} states priceMultiplier, and shared states no pricing`);
+		if (!isObject(shared.pricing))
+			throw new Error(`${path}: ${id} states priceMultiplier, and shared states no prices`);
 		if (!isPriceMultiplier(priceMultiplier))
 			throw new Error(
 				`${path}: ${id} needs a priceMultiplier above 0 other than 1, as a decimal string with at most four places`

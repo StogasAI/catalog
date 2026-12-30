@@ -1,13 +1,13 @@
 gemini: { name: Gemini, type: family }
 gemini-3: { name: Gemini 3, type: generation, parentIds: [gemini] }
-gemini-3-flash: { name: Gemini 3 Flash, type: tier, parentIds: [gemini-3, gemini-flash] }
+gemini-3-flash: { name: Gemini 3 Flash, type: line, parentIds: [gemini-3, gemini-flash] }
 gemini-3-flash-lite:
   name: Gemini 3 Flash-Lite
-  type: tier
+  type: line
   parentIds: [gemini-3, gemini-flash-lite]
 gemini-4: { name: Gemini 4, type: generation, parentIds: [gemini] }
-gemini-flash: { name: Gemini Flash, type: tier, parentIds: [gemini] }
-gemini-flash-lite: { name: Gemini Flash-Lite, type: tier, parentIds: [gemini] }
+gemini-flash: { name: Gemini Flash, type: line, parentIds: [gemini] }
+gemini-flash-lite: { name: Gemini Flash-Lite, type: line, parentIds: [gemini] }
 gemma: { name: Gemma, type: family }
 gemma-3: { name: Gemma 3, type: generation, parentIds: [gemma] }
 gemma-4: { name: Gemma 4, type: generation, parentIds: [gemma] }

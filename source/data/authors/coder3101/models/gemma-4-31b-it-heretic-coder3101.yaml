@@ -8,5 +8,6 @@ outputModalities: [text]
 reasoning: optional
 openWeights: true
 weightsUrl: https://huggingface.co/coder3101/gemma-4-31B-it-heretic
-refusalsRemovedFrom: gemma-4-31b
+baseModelIds: [gemma-4-31b]
+refusalsRemoved: true
 releaseDate: 2026-04-02

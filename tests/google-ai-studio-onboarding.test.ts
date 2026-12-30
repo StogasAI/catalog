@@ -42,8 +42,6 @@ const freeTier = {
 // job stays until the customer deletes it.
 const paidTier = { retentionDays: 55, storageLocation: 'world', trainingUse: false };
 const paidBatch = { ...paidTier, retentionDays: null };
-const freeQueries =
-	'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.';
 const inputLimits = {
 	urlBytes: 15000000,
 	images: { count: 3600 },
@@ -103,7 +101,6 @@ const route = {
 		{
 			tool: 'web_search',
 			pricing: { google_search_calls: { per_1k_calls: '14' } },
-			notes: freeQueries,
 			dataHandling: {}
 		},
 		{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } },
@@ -112,8 +109,7 @@ const route = {
 		{
 			tool: 'google_maps',
 			dataHandling: {},
-			pricing: { google_maps_calls: { per_1k_calls: '14' } },
-			notes: freeQueries
+			pricing: { google_maps_calls: { per_1k_calls: '14' } }
 		}
 	]
 } satisfies Partial<ProviderRouteContract>;
@@ -328,9 +324,8 @@ describe('Google AI Studio onboarding', () => {
 
 	// Google's Contributor Tier covers the two models that the Free Tier leaves out, and no other.
 	test('reaches each deployment with the one option that changes its data terms', () => {
-		for (const { id, modelId, routeIds } of deployments) {
-			const { routes } = catalog.graph.deployments[id]!;
-			expect([id, routes[routeIds[0]!]!.accountOptions]).toEqual([
+		for (const { id, modelId } of deployments) {
+			expect([id, catalog.graph.deployments[id]!.accountOptions]).toEqual([
 				id,
 				[paidOnly.includes(modelId) ? 'contributor-tier' : 'paid-tier']
 			]);

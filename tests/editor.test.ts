@@ -25,7 +25,7 @@ const summaries = Object.fromEntries(
 );
 
 describe('catalog editor graph', () => {
-	test('draws a group of several publishers beside the author of each of its models', () => {
+	test('links a model without a group to its author', () => {
 		const model = { authorId: 'one', name: 'Model' };
 		const fixture = parseCatalog({
 			schema: 'stogas.catalog.v1',
@@ -33,12 +33,12 @@ describe('catalog editor graph', () => {
 			graph: {
 				authors: { one: { name: 'One' }, two: { name: 'Two' } },
 				groups: {
-					shared: { authorId: null, name: 'Shared', parentIds: [], type: 'family' },
-					own: { authorId: 'one', name: 'Own', parentIds: [], type: 'family' }
+					brand: { authorId: 'one', name: 'Brand', parentIds: [], type: 'family' },
+					version: { authorId: 'one', name: 'Version', parentIds: [], type: 'generation' }
 				},
 				models: {
-					grouped: { ...model, groupIds: ['own', 'shared'] },
-					plain: { ...model, authorId: 'two', groupIds: ['shared'] }
+					grouped: { ...model, groupIds: ['brand', 'version'] },
+					plain: { ...model, authorId: 'two', groupIds: [] }
 				},
 				providers: {},
 				routes: {},
@@ -47,11 +47,11 @@ describe('catalog editor graph', () => {
 		});
 		const flow = buildFlow(fixture.graph);
 		expect(flow.edges.map((edge) => `${edge.source}->${edge.target}`).sort()).toEqual([
-			'author:one->group:own',
+			'author:one->group:brand',
+			'author:one->group:version',
 			'author:two->model:plain',
-			'group:own->model:grouped',
-			'group:shared->model:grouped',
-			'group:shared->model:plain'
+			'group:brand->model:grouped',
+			'group:version->model:grouped'
 		]);
 		// Every path uses edges of the flow, and together they use them all.
 		const { paths } = indexGraphPaths(fixture);
@@ -59,9 +59,9 @@ describe('catalog editor graph', () => {
 			new Set(flow.edges.map((edge) => edge.id))
 		);
 		const lineage = (key: string) => lineageForSelection(fixture, key, {}).map((node) => node.id);
-		expect(lineage('group:shared')).toEqual(['shared']);
-		expect(lineage('model:plain')).toEqual(['two', 'shared', 'plain']);
-		expect(lineage('model:grouped')).toEqual(['one', 'own', 'shared', 'grouped']);
+		expect(lineage('group:brand')).toEqual(['one', 'brand']);
+		expect(lineage('model:plain')).toEqual(['two', 'plain']);
+		expect(lineage('model:grouped')).toEqual(['one', 'brand', 'version', 'grouped']);
 	});
 
 	test('keeps a nested group diamond as real edges and one execution choice', () => {
@@ -73,8 +73,8 @@ describe('catalog editor graph', () => {
 				groups: {
 					root: { authorId: 'author', name: 'Root', parentIds: [], type: 'family' },
 					left: { authorId: 'author', name: 'Left', parentIds: ['root'], type: 'generation' },
-					right: { authorId: 'author', name: 'Right', parentIds: ['root'], type: 'tier' },
-					leaf: { authorId: 'author', name: 'Leaf', parentIds: ['left', 'right'], type: 'tier' }
+					right: { authorId: 'author', name: 'Right', parentIds: ['root'], type: 'line' },
+					leaf: { authorId: 'author', name: 'Leaf', parentIds: ['left', 'right'], type: 'line' }
 				},
 				models: { model: { authorId: 'author', name: 'Model', groupIds: ['leaf'] } },
 				providers: { provider: { name: 'Provider' } },

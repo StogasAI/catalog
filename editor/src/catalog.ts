@@ -116,7 +116,7 @@ export function buildFlow(
 		}
 	}
 	for (const [id, model] of Object.entries(graph.models)) {
-		for (const [type, above] of aboveModel(graph, model)) {
+		for (const [type, above] of aboveModel(model)) {
 			const role = type === 'author' ? 'owns' : 'contains';
 			edges.push(edge(type, above, 'model', id, role, 'right-out', 'left-in'));
 		}
@@ -267,18 +267,15 @@ function modelGroupIds(model: Record<string, unknown>) {
 
 type Above = [type: 'author' | 'group', id: string];
 
-/** A group hangs from its parents, or from its author. One of several publishers has neither. */
-function aboveGroup(group: ModelGroup): Above[] {
-	if (group.parentIds.length) return group.parentIds.map((id) => ['group', id]);
-	return group.authorId === null ? [] : [['author', group.authorId]];
+/** A group hangs from its parents, or from its author. */
+function aboveGroup({ authorId, parentIds }: ModelGroup): Above[] {
+	return parentIds.length ? parentIds.map((id) => ['group', id]) : [['author', authorId]];
 }
 
-/** A model hangs from its groups, and from its author unless a group of that author holds it. */
-function aboveModel(graph: CatalogGraph, model: Record<string, unknown>): Above[] {
-	const authorId = String(model.authorId);
+/** A model hangs from its groups, or from its author. */
+function aboveModel(model: Record<string, unknown>): Above[] {
 	const groups = modelGroupIds(model).map((id): Above => ['group', id]);
-	const grouped = groups.some(([, id]) => graph.groups[id]?.authorId === authorId);
-	return grouped ? groups : [['author', authorId], ...groups];
+	return groups.length ? groups : [['author', String(model.authorId)]];
 }
 
 function groupingPath(graph: CatalogGraph, modelId: string): GraphChain {
@@ -292,7 +289,7 @@ function groupingPath(graph: CatalogGraph, modelId: string): GraphChain {
 		],
 		edgeIds: [
 			...groups.flatMap((id) => groupEdgeIds(graph, id)),
-			...aboveModel(graph, model).map(([type, above]) => graphEdgeId(type, above, 'model', modelId))
+			...aboveModel(model).map(([type, above]) => graphEdgeId(type, above, 'model', modelId))
 		]
 	};
 }
@@ -673,7 +670,7 @@ export function lineageForSelection(
 		if (!group) return [];
 		const { authorId } = group;
 		return [
-			...(authorId === null ? [] : [source('author', authorId, catalog.graph.authors[authorId])]),
+			source('author', authorId, catalog.graph.authors[authorId]),
 			...ancestorGroupIds(catalog.graph.groups, [selected.id]).map((id) =>
 				source('group', id, catalog.graph.groups[id])
 			)

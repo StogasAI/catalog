@@ -1,8 +1,7 @@
-// What the models of a group have in common. The build makes the groups of the last type itself.
-export const modelGroupTypes = ['family', 'generation', 'tier', 'uncensored'];
+// What the models of a group have in common.
+export const modelGroupTypes = ['family', 'generation', 'line'];
 
-// Groups describe an author's naming structure, or gather every publisher's weights of one model
-// without its refusals. They never supply execution facts.
+// Groups describe an author's naming structure. They never supply execution facts.
 export function orderModelGroups(groups) {
 	const remaining = new Map();
 	const children = new Map();

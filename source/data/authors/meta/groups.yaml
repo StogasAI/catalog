@@ -1,4 +1,4 @@
 muse: { name: Muse, type: family }
-muse-ember: { name: Muse Ember, type: tier, parentIds: [muse] }
-muse-glimmer: { name: Muse Glimmer, type: tier, parentIds: [muse] }
-muse-spark: { name: Muse Spark, type: tier, parentIds: [muse] }
+muse-ember: { name: Muse Ember, type: line, parentIds: [muse] }
+muse-glimmer: { name: Muse Glimmer, type: line, parentIds: [muse] }
+muse-spark: { name: Muse Spark, type: line, parentIds: [muse] }

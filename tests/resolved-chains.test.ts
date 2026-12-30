@@ -13,12 +13,6 @@ function chains(graph = catalog.graph) {
 	return [...resolvedCatalogChains(graph)];
 }
 
-/** The notes that a record of this kind states itself, or undefined when it states none. */
-function own(record: { notes?: { kind: string }[] }, kind: string) {
-	const notes = record.notes?.filter((note) => note.kind === kind);
-	return notes?.length ? notes : undefined;
-}
-
 test('compiled chain hashes identify individual executable paths and resolved facts', () => {
 	const resolved = chains();
 	expect(resolved).toHaveLength(
@@ -29,43 +23,39 @@ test('compiled chain hashes identify individual executable paths and resolved fa
 	);
 	expect(new Set(resolved.map((entry) => entry.hash)).size).toBe(resolved.length);
 	for (const entry of resolved) {
-		const facts = catalog.graph.deployments[entry.deploymentId].routes[entry.routeId];
+		const { routes, ...offer } = catalog.graph.deployments[entry.deploymentId];
+		const facts = { ...offer, ...routes[entry.routeId] };
 		const chain = JSON.parse(entry.json);
 		// A chain holds what the deployment serves on its own route and nothing of other routes.
-		expect(chain.deployment.data).toMatchObject(facts);
-		expect(chain.deployment.data.routes).toBeUndefined();
+		expect(chain.deployment.data).toEqual(facts);
 		expect(chain.route.id).toBe(entry.routeId);
 		expect(chain.model.data.groupIds).toBeUndefined();
 		expect(chain.model.data.reasoningEffortsByInterface).toBeUndefined();
 		expect(chain.model.data.successorIds).toBeUndefined();
+		expect(chain.model.data.derivedModelIds).toBeUndefined();
 		// The provider holds only the account options that reach the record.
 		expect(chain.provider.data.accountOptions.map((option: { id: string }) => option.id)).toEqual(
 			facts.accountOptions
 		);
 		// Each fact appears once: what the deployment states, the model and the route leave out. A
-		// route's own retirement date is a fact of the route, apart from the deployment's, and each
-		// node keeps only the notes that it states.
+		// route's own retirement date and its note are the route's, apart from the deployment's.
 		for (const node of [chain.model, chain.route])
 			for (const key of Object.keys(node.data))
-				if (key !== 'notes' && (node !== chain.route || key !== 'retirementDate'))
+				if (node !== chain.route || !['note', 'retirementDate'].includes(key))
 					expect(Object.hasOwn(chain.deployment.data, key)).toBe(false);
-		expect(chain.model.data.notes).toEqual(own(catalog.graph.models[chain.model.id], 'model'));
-		expect(chain.route.data.retirementDate).toBe(
-			catalog.graph.routes[entry.routeId].retirementDate
-		);
-		expect(chain.route.data.notes).toEqual(own(catalog.graph.routes[entry.routeId], 'route'));
-		expect(chain.deployment.data.notes).toEqual(
-			own(catalog.graph.deployments[entry.deploymentId], 'deployment')
-		);
-		// What the deployment doesn't state, the model and the route keep, apart from the notes above.
 		const {
+			derivedModelIds: _derived,
 			groupIds: _groups,
-			notes: _modelNotes,
 			reasoningEffortsByInterface: _efforts,
 			successorIds: _successors,
 			...model
 		} = catalog.graph.models[chain.model.id];
-		const { notes: _routeNotes, ...route } = catalog.graph.routes[entry.routeId];
+		const route = catalog.graph.routes[entry.routeId];
+		expect([chain.route.data.note, chain.route.data.retirementDate]).toEqual([
+			route.note,
+			route.retirementDate
+		]);
+		// What the deployment doesn't state, the model and the route keep.
 		for (const [key, value] of Object.entries(model))
 			if (!Object.hasOwn(chain.deployment.data, key)) expect(chain.model.data[key]).toEqual(value);
 		for (const [key, value] of Object.entries(route))

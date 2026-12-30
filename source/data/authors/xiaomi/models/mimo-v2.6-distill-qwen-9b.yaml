@@ -1,0 +1,15 @@
+# Xiaomi trained Qwen3.5 9B on what its own MiMo models generated. Its card states no limits, and its
+# configuration has 262,144 positions. Listed because Affine-I-9B was made from it. Reviewed
+# 2026-12-30: https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B and
+# https://rits.shanghai.nyu.edu/ai/xiaomi-open-sources-mimo-v2-6-pro-and-flash-plus-its-rl-stack/
+
+name: MiMo-V2.6-Distill-Qwen-9B
+contextWindowTokens: 262144
+maxOutputTokens: 262144
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B
+baseModelIds: [qwen3.5-9b]
+releaseDate: 2026-09-22

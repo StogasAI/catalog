@@ -84,9 +84,9 @@ export const claudeCodeExecutionOffer = {
 		storageLocation: 'unknown',
 		zeroDataRetention: false
 	},
-	notes:
-		'The time of the container is billed too: $0.05 an hour, with at least 5 minutes for each container, after 1,550 free hours a month for each organization. It is free in a request that also declares web_search_20260209, web_fetch_20260209 or a later version of either.',
 	tool: 'code_interpreter',
+	// The time of the container.
+	unreportedCharges: true,
 	versions: ['code_execution_20250825', 'code_execution_20260120', 'code_execution_20260521']
 } satisfies HostedToolContract;
 

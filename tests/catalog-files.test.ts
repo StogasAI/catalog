@@ -667,17 +667,20 @@ describe('retirement', () => {
 				early: {
 					modelId: 'grouped',
 					retirementDate: '2027-01-01',
-					routes: { first: { accountOptions: ['early'] } }
+					accountOptions: ['early'],
+					routes: { first: {} }
 				},
 				late: {
 					modelId: 'grouped',
 					retirementDate: '2027-02-01',
-					routes: { first: { accountOptions: ['early'] }, second: { accountOptions: ['held'] } }
+					accountOptions: ['early', 'held'],
+					routes: { first: {}, second: {} }
 				},
 				lasting: {
 					modelId: 'listed',
 					retirementDate: null,
-					routes: { second: { accountOptions: ['held'] } }
+					accountOptions: ['held'],
+					routes: { second: {} }
 				}
 			}
 		};
@@ -708,11 +711,11 @@ describe('retirement', () => {
 			authors: { author: {} },
 			groups: {},
 			models: { model: { authorId: 'author', groupIds: [] } },
-			// An option retires with the routes that it reaches, and an option of another provider
-			// with the same ID retires on its own.
+			// An option retires with the last deployment that it reaches, and an option of another
+			// provider with the same ID retires on its own.
 			providers: {
-				closing: { accountOptions: [{ id: 'both-routes' }] },
-				lasting: { accountOptions: [{ id: 'old-only' }, { id: 'both-routes' }] }
+				closing: { accountOptions: [{ id: 'shared-id' }] },
+				lasting: { accountOptions: [{ id: 'old-only' }, { id: 'shared-id' }] }
 			},
 			routes: {
 				old: { providerId: 'lasting', retirementDate: '2027-03-01' },
@@ -723,15 +726,20 @@ describe('retirement', () => {
 				both: {
 					modelId: 'model',
 					retirementDate: null,
-					routes: {
-						old: { accountOptions: ['both-routes', 'old-only'] },
-						next: { accountOptions: ['both-routes'] }
-					}
+					accountOptions: ['shared-id'],
+					routes: { old: {}, next: {} }
+				},
+				ended: {
+					modelId: 'model',
+					retirementDate: '2027-03-01',
+					accountOptions: ['old-only', 'shared-id'],
+					routes: { old: {} }
 				},
 				closed: {
 					modelId: 'model',
 					retirementDate: '2027-05-01',
-					routes: { closing: { accountOptions: ['both-routes'] } }
+					accountOptions: ['shared-id'],
+					routes: { closing: {} }
 				}
 			}
 		};
@@ -741,10 +749,10 @@ describe('retirement', () => {
 			models: { model: null },
 			providers: { closing: '2027-05-01', lasting: null },
 			routes: { old: '2027-03-01', next: null, closing: '2027-05-01' },
-			deployments: { both: null, closed: '2027-05-01' },
+			deployments: { both: null, ended: '2027-03-01', closed: '2027-05-01' },
 			options: {
-				closing: { 'both-routes': '2027-05-01' },
-				lasting: { 'old-only': '2027-03-01', 'both-routes': null }
+				closing: { 'shared-id': '2027-05-01' },
+				lasting: { 'old-only': '2027-03-01', 'shared-id': null }
 			}
 		});
 	});

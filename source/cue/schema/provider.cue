@@ -25,7 +25,6 @@ package catalog
 	// serves in neither way.
 	stogasByok?:    true
 	stogasManaged?: true
-	notes?:         #Note
 	periods?:       [#Period, ...#Period]
 })
 

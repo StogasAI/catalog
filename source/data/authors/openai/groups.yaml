@@ -1,37 +1,37 @@
 gpt: { name: GPT, type: family }
 gpt-4o: { name: GPT-4o, type: generation, parentIds: [gpt] }
-gpt-4o-mini: { name: GPT-4o mini, type: tier, parentIds: [gpt-4o, gpt-mini] }
-gpt-4o-search: { name: GPT-4o search, type: tier, parentIds: [gpt-4o, gpt-search] }
+gpt-4o-mini: { name: GPT-4o mini, type: line, parentIds: [gpt-4o, gpt-mini] }
+gpt-4o-search: { name: GPT-4o search, type: line, parentIds: [gpt-4o, gpt-search] }
 gpt-5: { name: GPT-5, type: generation, parentIds: [gpt] }
-gpt-5-codex: { name: GPT-5 Codex, type: tier, parentIds: [gpt-5] }
-gpt-5-cyber: { name: GPT-5 Cyber, type: tier, parentIds: [gpt-5, gpt-cyber] }
-gpt-5-luna: { name: GPT-5 Luna, type: tier, parentIds: [gpt-5, gpt-luna] }
-gpt-5-mini: { name: GPT-5 mini, type: tier, parentIds: [gpt-5, gpt-mini] }
-gpt-5-nano: { name: GPT-5 nano, type: tier, parentIds: [gpt-5, gpt-nano] }
-gpt-5-pro: { name: GPT-5 Pro, type: tier, parentIds: [gpt-5, gpt-pro] }
-gpt-5-sol: { name: GPT-5 Sol, type: tier, parentIds: [gpt-5, gpt-sol] }
-gpt-5-terra: { name: GPT-5 Terra, type: tier, parentIds: [gpt-5, gpt-terra] }
+gpt-5-codex: { name: GPT-5 Codex, type: line, parentIds: [gpt-5] }
+gpt-5-cyber: { name: GPT-5 Cyber, type: line, parentIds: [gpt-5, gpt-cyber] }
+gpt-5-luna: { name: GPT-5 Luna, type: line, parentIds: [gpt-5, gpt-luna] }
+gpt-5-mini: { name: GPT-5 mini, type: line, parentIds: [gpt-5, gpt-mini] }
+gpt-5-nano: { name: GPT-5 nano, type: line, parentIds: [gpt-5, gpt-nano] }
+gpt-5-pro: { name: GPT-5 Pro, type: line, parentIds: [gpt-5, gpt-pro] }
+gpt-5-sol: { name: GPT-5 Sol, type: line, parentIds: [gpt-5, gpt-sol] }
+gpt-5-terra: { name: GPT-5 Terra, type: line, parentIds: [gpt-5, gpt-terra] }
 gpt-5.1: { name: GPT-5.1, type: generation, parentIds: [gpt-5] }
 gpt-5.2: { name: GPT-5.2, type: generation, parentIds: [gpt-5] }
 gpt-5.4: { name: GPT-5.4, type: generation, parentIds: [gpt-5] }
 gpt-5.5: { name: GPT-5.5, type: generation, parentIds: [gpt-5] }
 gpt-5.6: { name: GPT-5.6, type: generation, parentIds: [gpt-5] }
 gpt-6: { name: GPT-6, type: generation, parentIds: [gpt] }
-gpt-6-astra: { name: GPT-6 Astra, type: tier, parentIds: [gpt-6, gpt-astra] }
-gpt-6-sol: { name: GPT-6 Sol, type: tier, parentIds: [gpt-6, gpt-sol] }
-gpt-6-terra: { name: GPT-6 Terra, type: tier, parentIds: [gpt-6, gpt-terra] }
+gpt-6-astra: { name: GPT-6 Astra, type: line, parentIds: [gpt-6, gpt-astra] }
+gpt-6-sol: { name: GPT-6 Sol, type: line, parentIds: [gpt-6, gpt-sol] }
+gpt-6-terra: { name: GPT-6 Terra, type: line, parentIds: [gpt-6, gpt-terra] }
 gpt-6.1: { name: GPT-6.1, type: generation, parentIds: [gpt-6] }
 gpt-6.2: { name: GPT-6.2, type: generation, parentIds: [gpt-6] }
 gpt-6.3: { name: GPT-6.3, type: generation, parentIds: [gpt-6] }
-gpt-astra: { name: GPT Astra, type: tier, parentIds: [gpt] }
-gpt-cyber: { name: GPT Cyber, type: tier, parentIds: [gpt] }
-gpt-luna: { name: GPT Luna, type: tier, parentIds: [gpt] }
-gpt-mini: { name: GPT mini, type: tier, parentIds: [gpt] }
-gpt-nano: { name: GPT nano, type: tier, parentIds: [gpt] }
+gpt-astra: { name: GPT Astra, type: line, parentIds: [gpt] }
+gpt-cyber: { name: GPT Cyber, type: line, parentIds: [gpt] }
+gpt-luna: { name: GPT Luna, type: line, parentIds: [gpt] }
+gpt-mini: { name: GPT mini, type: line, parentIds: [gpt] }
+gpt-nano: { name: GPT nano, type: line, parentIds: [gpt] }
 gpt-oss: { name: gpt-oss, type: family }
 # From GPT-5.6, Pro is a reasoning mode of a model, so this group holds only the earlier models that
 # OpenAI released as Pro models of their own.
-gpt-pro: { name: GPT Pro, type: tier, parentIds: [gpt] }
-gpt-search: { name: GPT search, type: tier, parentIds: [gpt] }
-gpt-sol: { name: GPT Sol, type: tier, parentIds: [gpt] }
-gpt-terra: { name: GPT Terra, type: tier, parentIds: [gpt] }
+gpt-pro: { name: GPT Pro, type: line, parentIds: [gpt] }
+gpt-search: { name: GPT search, type: line, parentIds: [gpt] }
+gpt-sol: { name: GPT Sol, type: line, parentIds: [gpt] }
+gpt-terra: { name: GPT Terra, type: line, parentIds: [gpt] }

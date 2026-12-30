@@ -115,6 +115,6 @@ package catalog
 	// with its own account, although its provider does.
 	stogasByok?:    false
 	stogasManaged?: false
-	notes?:         #Note
+	note?:          #Note
 	periods?:       [#Period, ...#Period]
 })

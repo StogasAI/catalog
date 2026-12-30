@@ -716,13 +716,9 @@ for (const facts of openModels) {
 // SpaceXSI's Grok models, which Google runs as partner models on the same route. Both hold to
 // tool_choice none, take no top_k or repetition_penalty, and charge every token of a request with
 // more than 200,000 input tokens at the higher rates.
-const grokNotes = {
-	'grok-4.20-reasoning':
-		'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 330 input tokens more than each request holds, most of them as cached input.',
-	'grok-4.20-non-reasoning':
-		'Google bills about 330 input tokens more than each request holds, most of them as cached input.'
-};
-for (const [modelId, notes] of Object.entries(grokNotes)) {
+const grokNote =
+	'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit.';
+for (const modelId of ['grok-4.20-reasoning', 'grok-4.20-non-reasoning']) {
 	deployments.push({
 		authorId: 'spacex',
 		capabilities: chatCompletionsCapabilities,
@@ -733,7 +729,7 @@ for (const [modelId, notes] of Object.entries(grokNotes)) {
 		maxOutputTokens: 1000000,
 		modelId,
 		modelReasoning: modelId === 'grok-4.20-reasoning' ? 'required' : 'unsupported',
-		notes,
+		...(modelId === 'grok-4.20-reasoning' && { note: grokNote }),
 		outputModalities: ['text'],
 		pricing: {
 			cached_input_tokens: { per_mill_context_gt_200k: '0.4', per_mill_tokens: '0.2' },
@@ -768,8 +764,7 @@ for (const [version, maxOutputTokens] of [
 			modelId: `grok-${version}`,
 			modelReasoning: 'required',
 			modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
-			notes:
-				'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit. Google bills about 200 input tokens more than each request holds, most of them as cached input.',
+			note: grokNote,
 			outputModalities: ['text'],
 			pricing: {
 				cached_input_tokens: { per_mill_context_gt_200k: '1', per_mill_tokens: '0.5' },
@@ -973,8 +968,6 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		pricing: { google_search_calls: { per_1k_calls: '14' } },
-		notes:
-			'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.',
 		tool: 'web_search'
 	},
 	{
@@ -991,8 +984,6 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { google_enterprise_web_search_calls: { per_1k_calls: '14' } },
-		notes:
-			'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.',
 		tool: 'enterprise_web_search'
 	},
 	{
@@ -1003,15 +994,14 @@ const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		pricing: { google_maps_calls: { per_1k_calls: '14' } },
-		notes:
-			'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.',
 		tool: 'google_maps'
 	},
 	{
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { google_vertex_ai_search_calls: { per_1k_calls: '2.5' } },
-		notes: 'The index of the data store is billed too, by its size.',
-		tool: 'vertex_ai_search'
+		tool: 'vertex_ai_search',
+		// The index of the data store is billed too, by its size.
+		unreportedCharges: true
 	}
 ];
 

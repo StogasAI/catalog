@@ -284,21 +284,22 @@ hostedTools:
   # File search reads vector stores of the customer's own resource (capture azure/file-search).
   # Microsoft bills a call on the meter file-search-tool-calls-glbl, and in a Data Zone on
   # file-search-tool-calls-datazone, whose price each such deployment states. The regions of Asia
-  # Pacific have the first meter alone. Reviewed 2026-12-29:
+  # Pacific have the first meter alone. No reply reports the storage, which costs $0.10 to $0.13 a
+  # day, depending on the region, for each GB after a first one that is free. Reviewed 2026-12-29:
   # https://prices.azure.com/api/retail/prices and
   # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
   - tool: file_search
     pricing:
       openai_responses_file_search_calls:
         per_1k_calls: '2.5'
-    notes: 'The account also pays $0.10 to $0.13 a day, depending on the region, for each GB that its vector stores hold, after a first GB that is free.'
+    unreportedCharges: true
   # Code interpreter runs in a container in the resource's own region, without access to the network,
-  # which Azure deletes after 20 minutes without use. No reply counts its sessions (capture
-  # azure/code-interpreter). Reviewed 2026-12-29:
+  # which Azure deletes after 20 minutes without use. No reply counts its sessions, which cost $0.03
+  # to $0.04 each, depending on the region (capture azure/code-interpreter). Reviewed 2026-12-29:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#code-interpreter
   # and https://azure.microsoft.com/en-us/pricing/details/azure-openai/
   - tool: code_interpreter
-    notes: 'The container is billed too, at $0.03 to $0.04 a session depending on the region, by the minute and for at least 5 minutes.'
+    unreportedCharges: true
   # Image generation runs the customer's own deployment of an image model, whose type decides where it
   # processes (capture azure/image-generation). Microsoft calls the tool a preview, for which its
   # terms make no promise of compliance. No reply counts the cached part of the image model's
@@ -307,7 +308,7 @@ hostedTools:
   # https://azure.microsoft.com/support/legal/preview-supplemental-terms/ and
   # https://prices.azure.com/api/retail/prices
   - tool: image_generation
-    notes: 'The tokens of the image model are billed too: with gpt-image-2 and later models, a million tokens cost $5 of text input, $8 of image input and $30 of image output, and 10% more in a Data Zone deployment.'
+    unreportedCharges: true
     dataHandling:
       processingLocation: unknown
       certifications: []

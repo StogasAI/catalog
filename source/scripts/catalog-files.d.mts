@@ -59,13 +59,6 @@ export type CatalogFile = { sha512: string; size: number };
  */
 export type CatalogPartFile = CatalogFile & { through: string | null } & Serving;
 
-/** A note of a compiled record, with the record that states it. */
-export type CatalogNote = {
-	kind: 'author' | 'group' | 'model' | 'provider' | 'route' | 'deployment';
-	id: string;
-	text: string;
-};
-
 /**
  * How Stogas serves a record: with a customer's own credential, and with its own account, which it
  * bills the customer for.
@@ -99,10 +92,7 @@ export type DeploymentSummary = Summary & { modelId: string; routeIds: string[] 
  * An author, group or provider: its whole record, its retirement date when it has one, and how
  * Stogas serves it.
  */
-export type WholeSummary = Record<string, unknown> & {
-	notes?: CatalogNote[];
-	retirementDate?: string;
-} & Serving;
+export type WholeSummary = Record<string, unknown> & { retirementDate?: string } & Serving;
 
 export type CatalogSummaries = {
 	authors: Record<string, WholeSummary>;

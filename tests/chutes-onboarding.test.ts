@@ -948,8 +948,7 @@ describe('Chutes provider onboarding contract', () => {
 					interface: 'chat_completions',
 					acceptedInterfaces: ['chat_completions', 'responses'],
 					supportsCancellation: true,
-					notes:
-						"Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover."
+					note: "Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover."
 				},
 				{
 					dataHandling: { endToEndEncrypted: false, trainingUse: null, tee: false },

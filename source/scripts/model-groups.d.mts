@@ -1,7 +1,6 @@
-export const modelGroupTypes: readonly ['family', 'generation', 'tier', 'uncensored'];
+export const modelGroupTypes: readonly ['family', 'generation', 'line'];
 export type ModelGroup = {
-	/** null for a group that gathers what several publishers made of one model. */
-	authorId: string | null;
+	authorId: string;
 	name: string;
 	parentIds: string[];
 	/** What the models of the group have in common. */

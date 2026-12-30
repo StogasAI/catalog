@@ -98,11 +98,14 @@ hostedTools:
     versions: [mcp-client-2025-11-20, mcp-client-2026-09-15]
   # Anthropic runs the code in its own containers, which keep what they processed for up to 30
   # days, outside zero data retention and the business associate agreement, and which
-  # inference_geo does not cover. No reply counts the runs or their time. Reviewed 2026-12-29:
+  # inference_geo does not cover. No reply counts the runs or their time, which costs $0.05 an hour,
+  # with at least 5 minutes for each container, after 1,550 free hours a month for each
+  # organization, and nothing in a request that also declares web_search_20260209,
+  # web_fetch_20260209 or a later version of either. Reviewed 2026-12-29:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
   - tool: code_interpreter
     versions: [code_execution_20250825, code_execution_20260120, code_execution_20260521]
-    notes: 'The time of the container is billed too: $0.05 an hour, with at least 5 minutes for each container, after 1,550 free hours a month for each organization. It is free in a request that also declares web_search_20260209, web_fetch_20260209 or a later version of either.'
+    unreportedCharges: true
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown

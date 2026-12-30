@@ -39,6 +39,7 @@
 			"https://github.com/TencentCloud/octop-harness/pull/225"
 		],
 		"thinking-machines-lab": ["https://huggingface.co/thinkingmachines"],
+		"xiaomi": ["https://huggingface.co/XiaomiMiMo"],
 		"z-ai": ["https://huggingface.co/zai-org"]
 	},
 	"providers": {

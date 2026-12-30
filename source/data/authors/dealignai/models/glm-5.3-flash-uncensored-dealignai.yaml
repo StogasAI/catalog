@@ -10,5 +10,6 @@ reasoning: required
 reasoningEfforts: [low, high, max]
 openWeights: true
 weightsUrl: https://huggingface.co/dealignai/GLM-5.3-Flash-UNCENSORED-FP8
-refusalsRemovedFrom: glm-5.3-flash
+baseModelIds: [glm-5.3-flash]
+refusalsRemoved: true
 releaseDate: 2026-08-26

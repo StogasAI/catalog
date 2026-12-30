@@ -62,7 +62,8 @@ package catalog
 // regions lists the Regions of a Bedrock deployment that names no inference profile, so that each
 // request stays in the Region that it goes to: each lies in the geography and charges the
 // deployment's prices. A deployment in one Region alone names it in inferenceGeo too. Every
-// deployment on a bedrock-mantle route lists them, because that endpoint has no profile.
+// deployment on a bedrock-mantle route lists them, because that endpoint has no profile. The build
+// writes the Regions of a deployment that names one.
 // ultrafast is a tier that Bedrock offers for some of OpenAI's models.
 #AWSUpstream: close({
 	model:         #UpstreamId
@@ -143,7 +144,7 @@ package catalog
 	// the same ways.
 	stogasByok?:    false
 	stogasManaged?: false
-	notes?:         #Note
+	note?:          #Note
 	// Where the provider's offer differs from what the deployment inherits from its model and its
 	// routes, it states the fact below, for all of its routes, and the build refuses one that changes
 	// nothing. Limits, modalities, document formats, capabilities, sampling, efforts and hosted tools
@@ -183,6 +184,8 @@ package catalog
 	// Account options of its provider that do not reach this deployment although they cover
 	// its routes.
 	accountOptions?: close({[#Id]: false})
-	pricing:         #DeploymentPricing
-	periods?:        [#Period, ...#Period]
+	// unknown where the provider publishes no price. Stogas serves no such deployment, because it
+	// could not say what a request costs.
+	pricing:  "unknown" | #DeploymentPricing
+	periods?: [#Period, ...#Period]
 })

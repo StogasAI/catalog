@@ -19,7 +19,7 @@ package catalog
 	per_1k_search_context_high_calls:   #USD
 })
 
-// Every deployment states what its input and its output cost, whether or not Stogas serves it.
+// Every price list states what input and output cost.
 // cache_write_input_tokens is a cache write at the deployment's default lifetime,
 // which is 30 minutes in OpenAI's format. Claude prices its writes by lifetime,
 // and OpenAI's format prices its 12-hour writes apart.

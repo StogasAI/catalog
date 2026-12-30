@@ -11,6 +11,7 @@ const nodeKinds = ['authors', 'groups', 'models', 'providers', 'routes', 'deploy
 const structuralFields = new Set([
 	'aliases',
 	'authorId',
+	'baseModelIds',
 	'batch',
 	'companyId',
 	'groupIds',
@@ -21,7 +22,7 @@ const structuralFields = new Set([
 	'periods',
 	'postQuantumTls',
 	'providerId',
-	'refusalsRemovedFrom',
+	'refusalsRemoved',
 	'requiredAccountOptions',
 	'retirementDate',
 	'routeIds',
@@ -108,6 +109,9 @@ function validatePeriods(kind, id, node, periods) {
 			optionNames(set.accountOptions) !== optionNames(node.accountOptions)
 		)
 			throw new Error(`${owner} cannot change which account options the provider has or their IDs`);
+		// Stogas serves no deployment whose price is unknown.
+		if (kind === 'deployments' && set.pricing && [node.pricing, set.pricing].includes('unknown'))
+			throw new Error(`${owner} cannot change whether the price is known`);
 		for (const { path, value } of changes) {
 			const current = path.reduce((from, key) => from?.[key], node);
 			if (current !== undefined && canonicalJson(current) === canonicalJson(value)) {

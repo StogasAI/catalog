@@ -12,7 +12,7 @@ shared:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
   # and https://docs.x.ai/docs/models/grok-4.7
   retirementDate: 2027-10-05
-  notes: "Grok on Azure applies max_tokens and max_completion_tokens to the answer alone and reasons past them, up to the deployment's output limit, so a request can produce more tokens than its limit."
+  note: "Grok on Azure applies max_tokens and max_completion_tokens to the answer alone and reasons past them, up to the deployment's output limit, so a request can produce more tokens than its limit."
   capabilities: { explicitPromptCaching: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:

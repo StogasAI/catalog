@@ -59,7 +59,7 @@ export type ProviderRouteContract = {
 	/** The ways of serving that the route withdraws from what its provider offers. */
 	stogasByok?: false;
 	stogasManaged?: false;
-	notes?: string;
+	note?: string;
 };
 
 export type HostedToolContract = {
@@ -67,8 +67,8 @@ export type HostedToolContract = {
 	pricing?: Record<string, Record<string, string>>;
 	/** The versions of a Claude tool that the route runs, oldest first. */
 	versions?: string[];
-	/** What the provider charges for the tool beyond its pricing. */
-	notes?: string;
+	/** The provider bills for the tool what no reply reports. */
+	unreportedCharges?: true;
 	tool:
 		| 'code_interpreter'
 		| 'enterprise_web_search'
@@ -117,7 +117,7 @@ export type ProviderDeploymentContract = {
 	hosting: string;
 	/** The companies, other than the provider's and the hosting, that receive its requests. */
 	sharedWith?: string[];
-	notes?: string;
+	note?: string;
 	outputModalities: string[];
 	pricing: Record<string, Record<string, string>>;
 	reasoningEfforts?: string[];
@@ -232,10 +232,8 @@ export function assertProviderOnboardingContract(
 	expect(graph.providers[providerId]).toEqual(provider);
 
 	const routes = new Map(contract.routes.map((route) => [route.id, route]));
-	const routeNotes = (route: ProviderRouteContract) =>
-		route.notes === undefined ? [] : [{ kind: 'route', id: route.id, text: route.notes }];
-	// A record without a note leaves the field out, and so does a tool.
-	const noted = (notes: unknown[]) => (notes.length > 0 ? { notes } : {});
+	// A record without a note leaves the field out.
+	const noted = ({ note }: { note?: string }) => (note === undefined ? {} : { note });
 	// How a deployment on the route handles data, unless it states otherwise. No route's record states
 	// it.
 	const routeHandling = (route: ProviderRouteContract) => ({
@@ -292,15 +290,12 @@ export function assertProviderOnboardingContract(
 			batch: route.batch === true,
 			supportsCancellation: route.supportsCancellation === true,
 			postQuantumTls: route.postQuantumTls === true,
-			hostedTools: (route.hostedTools ?? []).map(({ notes, ...offer }) => ({
-				...offer,
-				...noted(notes === undefined ? [] : [{ kind: 'route', id: route.id, text: notes }])
-			})),
+			hostedTools: route.hostedTools ?? [],
 			providerId,
 			endpoint: route.endpoint ?? null,
 			retirementDate: null,
 			...routeServing(route),
-			...noted(routeNotes(route))
+			...noted(route)
 		});
 	}
 
@@ -339,30 +334,29 @@ export function assertProviderOnboardingContract(
 		const source = cloudFast
 			? twicePriced(firstParty({ ...relayed.upstream, serviceTier: 'standard' })[0]!)
 			: sources[0]!;
-		// Route IDs and notes name the provider; everything that the routes serve matches, except the
-		// data handling that the cloud changes, its own request limits and the account options, which
-		// are each provider's own, so only the need for one compares.
+		// Route IDs and notes name the provider; everything else matches, except the data handling that
+		// the cloud changes, its own request limits and the account options, which are each provider's
+		// own, so only the need for one compares.
 		// A hosted tool keeps those certifications of the record that its list names, so each tool's
 		// list compares under the cloud's own. The MCP connector's versions are each platform's own,
 		// which the route's contract pins: Claude Platform on AWS runs the first alone.
-		type Served = {
-			dataHandling: { certifications: string[] };
-			hostedTools: Record<string, { dataHandling: { certifications?: string[] } }>;
-		};
-		const served = (deployment: typeof relayed, dataHandling = {}) => ({
-			...deployment,
-			notes: undefined,
-			requiredAccountOptions: (deployment.requiredAccountOptions as string[]).length > 0,
-			routes: Object.values(deployment.routes).map((route) => {
-				const { dataHandling: own, hostedTools } = route as unknown as Served;
-				const handling = { ...own, ...dataHandling };
-				return {
+		type Offers = Record<string, { dataHandling: { certifications?: string[] } }>;
+		const served = (deployment: typeof relayed, dataHandling = {}) => {
+			const handling = {
+				...(deployment.dataHandling as { certifications: string[] }),
+				...dataHandling
+			};
+			return {
+				...deployment,
+				accountOptions: undefined,
+				dataHandling: handling,
+				note: undefined,
+				requiredAccountOptions: (deployment.requiredAccountOptions as string[]).length > 0,
+				routes: Object.values(deployment.routes).map((route) => ({
 					...route,
-					accountOptions: undefined,
 					inputLimits: undefined,
-					dataHandling: handling,
 					hostedTools: Object.fromEntries(
-						Object.entries(hostedTools).map(([tool, offer]) => {
+						Object.entries((route as { hostedTools: Offers }).hostedTools).map(([tool, offer]) => {
 							const { certifications: covering, ...effect } = offer.dataHandling;
 							const kept =
 								covering && handling.certifications.filter((id) => covering.includes(id));
@@ -380,10 +374,10 @@ export function assertProviderOnboardingContract(
 							];
 						})
 					)
-				};
-			}),
-			upstream: undefined
-		});
+				})),
+				upstream: undefined
+			};
+		};
 		expect(served(relayed)).toEqual(served(source, contract.anthropicHostedDataHandling));
 	}
 
@@ -401,14 +395,7 @@ export function assertProviderOnboardingContract(
 				return [
 					routeId,
 					{
-						// The options that reach a record follow the build's rule, which its own test states.
-						accountOptions: expect.any(Array),
 						capabilities: expected.capabilities,
-						dataHandling: {
-							...routeHandling(route),
-							...expected.dataHandling,
-							...(expected.sharedWith && { sharedWith: expected.sharedWith })
-						},
 						documentFormats: Object.fromEntries(
 							(['extensions', 'mediaTypes'] as const).map((field) => [
 								field,
@@ -443,6 +430,7 @@ export function assertProviderOnboardingContract(
 									{
 										dataHandling: offer.dataHandling,
 										pricing: offer.pricing ?? {},
+										...(offer.unreportedCharges && { unreportedCharges: true }),
 										...(offer.versions && { versions: offer.versions })
 									}
 								])
@@ -457,8 +445,16 @@ export function assertProviderOnboardingContract(
 			})
 		);
 		const deployment = {
+			// The options that reach a deployment follow the build's rule, which its own test states.
+			accountOptions: expect.any(Array),
 			requiredAccountOptions: expected.requiredAccountOptions ?? [],
 			contextWindowTokens: expected.contextWindowTokens,
+			// Each route of a deployment gives it the same terms.
+			dataHandling: {
+				...routeHandling(routes.get(expected.routeIds[0]!)!),
+				...expected.dataHandling,
+				...(expected.sharedWith && { sharedWith: expected.sharedWith })
+			},
 			maxInputTokens: expected.maxInputTokens ?? expected.contextWindowTokens,
 			maxOutputTokens: expected.maxOutputTokens,
 			modelId: expected.modelId,
@@ -492,13 +488,7 @@ export function assertProviderOnboardingContract(
 						expected.routeIds.every((routeId) => routeServing(routes.get(routeId)!)[mode])
 				])
 			),
-			...noted([
-				...expected.routeIds.flatMap((routeId) => routeNotes(routes.get(routeId)!)),
-				...((graph.models[expected.modelId]!.notes as unknown[] | undefined) ?? []),
-				...(expected.notes === undefined
-					? []
-					: [{ kind: 'deployment', id: expected.id, text: expected.notes }])
-			]),
+			...noted(expected),
 			upstream: expected.upstream,
 			weightPrecision: expected.weightPrecision ?? 'unknown'
 		};

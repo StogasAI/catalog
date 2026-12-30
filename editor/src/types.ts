@@ -70,7 +70,7 @@ function parseGroupEntries(value: unknown): Record<string, ModelGroup> {
 		const type = modelGroupTypes.find((known) => known === group.type);
 		if (
 			!type ||
-			(group.authorId !== null && typeof group.authorId !== 'string') ||
+			typeof group.authorId !== 'string' ||
 			typeof group.name !== 'string' ||
 			!Array.isArray(group.parentIds) ||
 			group.parentIds.some((parent) => typeof parent !== 'string')

@@ -621,14 +621,13 @@ describe('Azure provider onboarding contract', () => {
 				expect(deployment.pricing).toEqual({ cached_input_tokens, input_tokens, output_tokens });
 				expect(deployment.retirementDate).toBeNull();
 				expect([deployment.stogasByok, deployment.stogasManaged]).toEqual([false, false]);
-				for (const route of Object.values(deployment.routes)) {
-					expect(route.dataHandling).toMatchObject({
-						certifications: ['fedramp-moderate', 'fedramp-high', 'dod-il2', 'dod-il4'],
-						processingLocation: 'US',
-						storageLocation: 'US'
-					});
+				expect(deployment.dataHandling).toMatchObject({
+					certifications: ['fedramp-moderate', 'fedramp-high', 'dod-il2', 'dod-il4'],
+					processingLocation: 'US',
+					storageLocation: 'US'
+				});
+				for (const route of Object.values(deployment.routes))
 					expect(route.capabilities.explicitPromptCaching).toBe(false);
-				}
 				continue;
 			}
 			const regionHundredths =
@@ -846,8 +845,8 @@ describe('Azure provider onboarding contract', () => {
 			);
 			// Anthropic operates Claude on both hostings under its own retention terms, so it also
 			// receives what Microsoft's systems run.
-			expect(route.dataHandling.retentionDays).toBe(30);
-			expect(route.dataHandling.sharedWith).toEqual(
+			expect(deployment.dataHandling.retentionDays).toBe(30);
+			expect(deployment.dataHandling.sharedWith).toEqual(
 				deployment.hosting === 'anthropic' ? [] : ['anthropic']
 			);
 			// Foundry offers no max effort for Claude Fable and Mythos.
@@ -865,10 +864,9 @@ describe('Azure provider onboarding contract', () => {
 		for (const [, deployment] of azureDeployments()) {
 			const format = deployment.upstream.modelFormat;
 			formats.add(format);
-			for (const route of Object.values(deployment.routes))
-				expect(route.dataHandling.isolatedPromptCache).toBe(
-					format === 'OpenAI' || format === 'Anthropic'
-				);
+			expect(deployment.dataHandling.isolatedPromptCache).toBe(
+				format === 'OpenAI' || format === 'Anthropic'
+			);
 		}
 		expect([...formats]).toEqual(
 			expect.arrayContaining(['Anthropic', 'OpenAI', 'OpenAI-OSS', 'xAI'])
@@ -1017,12 +1015,11 @@ describe('Azure provider onboarding contract', () => {
 		for (const [id, { modelId }] of azureDeployments()) {
 			const model = models![modelId]!;
 			if (model.authorId !== 'openai') continue;
-			for (const { accountOptions, dataHandling } of Object.values(deployments![id]!.routes)) {
-				const reaches = accountOptions.includes('modified-abuse-monitoring');
-				if (reaches) offered.add(modelId);
-				if (model.releaseDate >= '2027-01-15')
-					expect([id, dataHandling.retentionDays, reaches]).toEqual([id, null, false]);
-			}
+			const { accountOptions, dataHandling } = deployments![id]!;
+			const reaches = accountOptions.includes('modified-abuse-monitoring');
+			if (reaches) offered.add(modelId);
+			if (model.releaseDate >= '2027-01-15')
+				expect([id, dataHandling.retentionDays, reaches]).toEqual([id, null, false]);
 		}
 		expect(offered).toContain('gpt-6.2-sol');
 	});
@@ -1042,9 +1039,8 @@ describe('Azure provider onboarding contract', () => {
 			'azure-mistral-medium-3-5-v1-us'
 		]);
 		for (const [id, deployment] of azureDeployments()) {
-			for (const [routeId, { accountOptions, dataHandling: handling }] of Object.entries(
-				deployment.routes
-			)) {
+			const { accountOptions, dataHandling: handling } = deployment;
+			for (const routeId of Object.keys(deployment.routes)) {
 				// Modified abuse monitoring reaches no record under Microsoft's preview terms, which
 				// leave retention unknown, as on Instant, Flex and preview models, and none that
 				// another company runs.

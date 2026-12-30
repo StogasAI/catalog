@@ -13,4 +13,5 @@ reasoning: required
 reasoningEfforts: [low, medium, high]
 openWeights: true
 weightsUrl: https://huggingface.co/openai/gpt-oss-safeguard-120b
+baseModelIds: [gpt-oss-120b]
 releaseDate: 2025-10-29

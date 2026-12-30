@@ -40,8 +40,9 @@ package catalog
 	// mcp: the request names the server, so the build states every fact of it as unknown and
 	// no certification as covering it.
 	dataHandling?: #HostedToolDataHandling
-	// What the provider charges for the tool beyond pricing, which no reply reports.
-	notes?: #Note
+	// The provider bills the account for more than pricing and the tokens of the reply, such as the
+	// time of a container or the storage of files, and no reply says how much.
+	unreportedCharges?: true
 })
 
 #ClaudeToolVersion: =~"^((web_(search|fetch)|code_execution)_[0-9]{8}|mcp-client-[0-9]{4}-[0-9]{2}-[0-9]{2})$"

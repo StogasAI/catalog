@@ -17,7 +17,7 @@ deployments:
     # Microsoft lists a 200,000-token window and 128,000 output tokens. Reviewed 2026-11-19:
     # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
     retirementDate: 2027-08-24
-    notes: "Grok on Azure applies max_tokens and max_completion_tokens to the answer alone and reasons past them, up to the deployment's output limit, so a request can produce more tokens than its limit."
+    note: "Grok on Azure applies max_tokens and max_completion_tokens to the answer alone and reasons past them, up to the deployment's output limit, so a request can produce more tokens than its limit."
     contextWindowTokens: 200000
     capabilities:
       explicitPromptCaching: false

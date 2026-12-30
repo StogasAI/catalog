@@ -280,17 +280,13 @@ export function retirementDates(graph) {
 			ancestorGroupIds(graph.groups, model.groupIds).map((groupId) => [groupId, models[id]])
 		)
 	);
-	// An account option exists for each deployment that it reaches through a route of its provider,
-	// until the deployment or the route retires. IDs hold no slash, so a key names one option.
+	// An account option exists for each deployment that it reaches, until the deployment retires. IDs
+	// hold no slash, so a key names one option.
 	const reach = new Map();
 	for (const [id, deployment] of Object.entries(graph.deployments))
-		for (const [routeId, route] of Object.entries(deployment.routes)) {
-			const { providerId, retirementDate = null } = graph.routes[routeId];
-			for (const optionId of route.accountOptions ?? []) {
-				const key = `${providerId}/${optionId}`;
-				if (!reach.has(key)) reach.set(key, []);
-				reach.get(key).push(earliest(retirementDate, deployments[id]));
-			}
+		for (const key of reachingOptions(graph, deployment)) {
+			if (!reach.has(key)) reach.set(key, []);
+			reach.get(key).push(deployments[id]);
 		}
 	const options = Object.fromEntries(
 		Object.entries(graph.providers).map(([providerId, provider]) => [
@@ -329,17 +325,22 @@ export function stogasServing(graph) {
 	);
 }
 
+/** The account options that reach a deployment, each as `provider/option`. */
+function reachingOptions(graph, { accountOptions = [], routes }) {
+	const [routeId] = Object.keys(routes);
+	return accountOptions.map((optionId) => `${graph.routes[routeId].providerId}/${optionId}`);
+}
+
 /**
  * Each provider's account options that reach no deployment which Stogas serves with a customer's
  * credential, the only kind of credential that holds an option.
  */
 function optionsWithoutByok(graph) {
-	const served = new Set();
-	for (const deployment of Object.values(graph.deployments))
-		if (deployment.stogasByok)
-			for (const [routeId, route] of Object.entries(deployment.routes))
-				for (const optionId of route.accountOptions ?? [])
-					served.add(`${graph.routes[routeId].providerId}/${optionId}`);
+	const served = new Set(
+		Object.values(graph.deployments).flatMap((deployment) =>
+			deployment.stogasByok ? reachingOptions(graph, deployment) : []
+		)
+	);
 	return new Map(
 		Object.entries(graph.providers).map(([providerId, provider]) => [
 			providerId,

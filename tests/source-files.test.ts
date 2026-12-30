@@ -239,16 +239,13 @@ describe('the files of the catalog source', () => {
 		const holding = new Set(
 			(['authors', 'groups', 'models', 'providers', 'routes', 'deployments'] as const).flatMap(
 				(kind) =>
-					Object.entries(graph[kind])
-						// The build makes the groups without an author from the models of several.
-						.filter(([, record]) => (record as Facts).authorId !== null)
-						.map(([id]) => {
-							const path = recordPath(graph, kind, id);
-							const held = readFileSync(join(data, path), 'utf8');
-							if (kind === 'groups' || kind === 'deployments')
-								expect(held).toMatch(new RegExp(`^ *${RegExp.escape(id)}:`, 'm'));
-							return path;
-						})
+					Object.keys(graph[kind]).map((id) => {
+						const path = recordPath(graph, kind, id);
+						const held = readFileSync(join(data, path), 'utf8');
+						if (kind === 'groups' || kind === 'deployments')
+							expect(held).toMatch(new RegExp(`^ *${RegExp.escape(id)}:`, 'm'));
+						return path;
+					})
 			)
 		);
 		expect([...holding, 'companies.yaml', 'locations.yaml'].sort()).toEqual(files.sort());
@@ -412,7 +409,26 @@ describe("the prices of a model's deployments", () => {
 				delete file.shared.pricing;
 				file.deployments['host-one-1'].pricing = price('5', '30');
 			},
-			'host-one-1-flex states priceMultiplier, and shared states no pricing'
+			'host-one-1-flex states priceMultiplier, and shared states no prices'
+		],
+		[
+			'a multiple of a price that nobody knows',
+			(file) => {
+				file.shared.pricing = 'unknown';
+				file.deployments['host-one-1-fast'] = { pricing: price('5', '30') };
+			},
+			'host-one-1-flex states priceMultiplier, and shared states no prices'
+		],
+		[
+			'an unknown price that every deployment states',
+			(file) => {
+				delete file.shared.pricing;
+				for (const deployment of Object.values(file.deployments) as Facts[]) {
+					delete deployment.priceMultiplier;
+					deployment.pricing = 'unknown';
+				}
+			},
+			'every deployment states pricing, so state it once in shared'
 		],
 		...['0', '1', '0.50', 'half', 2, '1.23456'].map(
 			(factor) =>

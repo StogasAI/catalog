@@ -14,6 +14,7 @@ import {
 import { availableParallelism, homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BEDROCK_SOURCE_REGIONS } from './bedrock.mjs';
 import { canonicalJson } from './canonical-json.mjs';
 import { STOGAS_MODES } from './catalog-files.mjs';
 import { earliest, partitionCatalog } from './catalog-parts.mjs';
@@ -123,7 +124,7 @@ const certificationIncludes = {
 // Hosted tools in canonical order, and the call meters that each may charge. Content that a tool
 // adds to the context bills as input tokens, so only the searches that also charge for each call
 // have call meters. What a provider charges beyond that, such as the time of a container or the
-// tokens of an image model, no reply reports, so the offer's notes say it. Azure bills each request
+// tokens of an image model, no reply reports, so the offer says that it does. Azure bills each request
 // that its web search sends to Microsoft's Web IQ, which its reply counts, at one price for either
 // web search tool. Google bills each query of its searches and of Grounding with Google Maps, and
 // each request that Gemini grounds with a data store.
@@ -266,30 +267,6 @@ async function readSourceFiles(cue, paths) {
 // CUE's memory grows with the records that one run reads, about 330 KB for each deployment, so
 // it reads deployments in batches of this many.
 const CUE_DEPLOYMENT_BATCH = 1000;
-
-// The geography of each AWS commercial Region that a Bedrock deployment can list beside others: the
-// Regions whose inference profiles keep inference in their geography, which the gateway also uses
-// only there. Those that add their own country to a profile, such as London, are left out.
-const AWS_REGION_GEOGRAPHY = {
-	'ap-northeast-1': 'jp',
-	'ap-northeast-3': 'jp',
-	'ap-south-1': 'in',
-	'ap-south-2': 'in',
-	'ap-southeast-2': 'au',
-	'ap-southeast-4': 'au',
-	'ca-central-1': 'ca',
-	'ca-west-1': 'ca',
-	'eu-central-1': 'eu',
-	'eu-north-1': 'eu',
-	'eu-south-1': 'eu',
-	'eu-south-2': 'eu',
-	'eu-west-1': 'eu',
-	'eu-west-3': 'eu',
-	'us-east-1': 'us',
-	'us-east-2': 'us',
-	'us-west-1': 'us',
-	'us-west-2': 'us'
-};
 
 // Where each inference geography runs inference: Anthropic's, Bedrock's inference profiles' and
 // Google Cloud's endpoints'.
@@ -589,47 +566,12 @@ function modelIdParts(graph, modelId) {
 const saysRefusalsRemoved = /uncensored|decensored|abliterat|derestricted|heretic/iu;
 
 /**
- * The groups that gather every publisher's weights of one model without its refusals, by the IDs
- * of the models that belong to each. The build makes them from the original that each of those
- * models states, so none can be missing from its group, and from the first model on, so that a
- * request for any publisher's weights keeps its selector as publishers come and go. A size of the
- * original is another model and so has another group, its checkpoints share one, and how a
- * deployment stores the weights changes nothing.
- */
-function uncensoredGroups({ groups = {}, models }) {
-	const made = {};
-	const groupOf = new Map();
-	for (const [id, { refusalsRemovedFrom: originalId }] of Object.entries(models)) {
-		if (originalId === undefined) continue;
-		const original = requireNode(models, originalId, `Model ${id}`);
-		if (original.refusalsRemovedFrom !== undefined)
-			throw new Error(
-				`Model ${id}: name the model that had the refusals, ${original.refusalsRemovedFrom}, because ${originalId} has none`
-			);
-		const { name } = modelIdParts({ models }, originalId);
-		const groupId = `${name}-uncensored`;
-		if (Object.hasOwn(groups, groupId))
-			throw new Error(`Group ${groupId}: remove it, because the build makes this group itself`);
-		made[groupId] = {
-			authorId: null,
-			name: `${groups[name]?.name ?? original.name} Uncensored`,
-			type: 'uncensored',
-			parentIds: [],
-			notes: []
-		};
-		groupOf.set(id, groupId);
-	}
-	return { made, groupOf };
-}
-
-/**
  * A model is one checkpoint. Once its author has given one name to several, each record states its
  * own date in its ID, the name becomes the group that holds them, so that a client that sends it
  * learns what to send instead, and each deployment names the checkpoint in what it calls, because
  * a provider can move a name without a date to another one. Open weights that their author
  * published without a date are the exception: a provider that runs them has no other name for them.
  * An offer that does not say which checkpoint runs stands under the unversioned model of the name.
- * Weights without refusals already have a group, of all publishers.
  */
 function validateCheckpoints(graph) {
 	const named = Map.groupBy(Object.keys(graph.models), (id) => modelIdParts(graph, id).name);
@@ -644,9 +586,7 @@ function validateCheckpoints(graph) {
 				`${name}: add the date of its checkpoint to the ID, because ${ids.find((id) => id !== name)} is another checkpoint of this name`
 			);
 		}
-		const ungrouped = ids.find(
-			(id) => !graph.models[id].refusalsRemoved && !graph.models[id].groupIds.includes(name)
-		);
+		const ungrouped = ids.find((id) => !graph.models[id].groupIds.includes(name));
 		if (ungrouped) {
 			throw new Error(
 				`${ungrouped}: name the group ${name}, which holds every checkpoint of this name`
@@ -770,12 +710,31 @@ function mergeFacts(inherited, stated) {
 }
 
 /**
- * A record's own note as the list that compiled records hold, where each note names the record
- * that states it. A route record also holds its provider's notes, a group and a model those of
- * their author and groups, and a deployment record those of its routes and its model.
+ * Where the weights of a model come from. `baseModelIds` lists every model that they were made from:
+ * those that the source names, then those that these were made from, and so on. The authors and
+ * countries are those of the model and of each of these, so a rule about them also holds for weights
+ * that another author trained further.
  */
-function ownNotes(kind, id, text) {
-	return text === undefined ? [] : [{ kind, id, text }];
+function weightsOrigin(models, authors, modelId) {
+	const from = new Set();
+	const steps = [[modelId, [modelId]]];
+	for (const [id, path] of steps)
+		for (const baseId of models[id].baseModelIds ?? []) {
+			requireNode(models, baseId, `Model ${id}: baseModelIds`);
+			if (path.includes(baseId))
+				throw new Error(`Model ${id}: baseModelIds leads back to ${baseId}, so it forms a loop`);
+			from.add(baseId);
+			steps.push([baseId, [...path, baseId]]);
+		}
+	const authorIds = [modelId, ...from].map((id) => models[id].authorId);
+	const countries = authorIds.map(
+		(authorId) => requireNode(authors, authorId, modelId).headquarteredCountry
+	);
+	return {
+		baseModelIds: [...from],
+		originAuthorIds: [...new Set(authorIds)].sort(),
+		originCountries: [...new Set(countries)].sort()
+	};
 }
 
 function normalizeSourceGraph(sourceGraph, companies) {
@@ -787,14 +746,29 @@ function normalizeSourceGraph(sourceGraph, companies) {
 			throw new Error(`${kind} ${id}: companies does not list ${companyId}`);
 		return companies[companyId].headquarteredCountry;
 	};
-	// The models that name each model in `succeeds`, which no record states.
-	const successors = new Map();
-	for (const [id, { succeeds }] of Object.entries(sourceGraph.models))
-		if (succeeds) successors.set(succeeds, [...(successors.get(succeeds) ?? []), id]);
-	const uncensored = uncensoredGroups(sourceGraph);
-	const groupKeys = new Set(
-		[...Object.keys(sourceGraph.groups ?? {}), ...Object.keys(uncensored.made)].map(selectorKey)
+	const authors = Object.fromEntries(
+		Object.entries(sourceGraph.authors).map(([id, author]) => [
+			id,
+			{
+				...author,
+				headquarteredCountry: headquarteredCountry('author', id, author.companyId),
+				aliases: [...(author.aliases ?? [])]
+			}
+		])
 	);
+	// The models that name each model in `succeeds`, and those whose weights were made from it, which
+	// no record states.
+	const successors = new Map();
+	const derived = new Map();
+	const add = (map, key, id) => map.set(key, [...(map.get(key) ?? []), id]);
+	const origins = new Map();
+	for (const [id, { succeeds }] of Object.entries(sourceGraph.models)) {
+		if (succeeds) add(successors, succeeds, id);
+		const origin = weightsOrigin(sourceGraph.models, authors, id);
+		origins.set(id, origin);
+		for (const baseId of origin.baseModelIds) add(derived, baseId, id);
+	}
+	const groupKeys = new Set(Object.keys(sourceGraph.groups ?? {}).map(selectorKey));
 	// A model's aliases are those that its file lists and the names of its weights. A name of the
 	// weights that is a group's stays the group's, because the author has given it to several models.
 	const modelAliases = (id, model) => [
@@ -804,44 +778,23 @@ function normalizeSourceGraph(sourceGraph, companies) {
 		)
 	];
 	return {
-		groups: {
-			...Object.fromEntries(
-				Object.entries(sourceGraph.groups ?? {}).map(([id, group]) => [
-					id,
-					{
-						...group,
-						parentIds: [...(group.parentIds ?? [])].sort(),
-						notes: ownNotes('group', id, group.notes)
-					}
-				])
-			),
-			...uncensored.made
-		},
-		authors: Object.fromEntries(
-			Object.entries(sourceGraph.authors).map(([id, author]) => [
+		groups: Object.fromEntries(
+			Object.entries(sourceGraph.groups ?? {}).map(([id, group]) => [
 				id,
-				{
-					...author,
-					headquarteredCountry: headquarteredCountry('author', id, author.companyId),
-					aliases: [...(author.aliases ?? [])],
-					notes: ownNotes('author', id, author.notes)
-				}
+				{ ...group, parentIds: [...(group.parentIds ?? [])].sort() }
 			])
 		),
+		authors,
 		models: Object.fromEntries(
 			Object.entries(sourceGraph.models).map(([id, model]) => [
 				id,
 				{
 					...model,
-					groupIds: [
-						...(model.groupIds ?? []),
-						...(uncensored.groupOf.has(id) ? [uncensored.groupOf.get(id)] : [])
-					].sort(),
+					groupIds: [...(model.groupIds ?? [])].sort(),
 					maxInputTokens: model.maxInputTokens ?? model.contextWindowTokens,
 					aliases: modelAliases(id, model),
 					capabilities: model.capabilities ?? {},
 					knowledgeCutoff: model.knowledgeCutoff ?? null,
-					notes: ownNotes('model', id, model.notes),
 					reasoning: model.reasoning,
 					reasoningEfforts: [...(model.reasoningEfforts ?? [])],
 					reasoningEffortsByInterface: model.reasoningEffortsByInterface ?? {},
@@ -850,8 +803,9 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					reasoningDefault: model.reasoningDefault ?? null,
 					sampling: model.sampling ?? {},
 					promptCacheMinimumTokens: model.promptCacheMinimumTokens ?? null,
-					refusalsRemoved: model.refusalsRemovedFrom !== undefined,
-					refusalsRemovedFrom: model.refusalsRemovedFrom ?? null,
+					...origins.get(id),
+					derivedModelIds: [...(derived.get(id) ?? [])].sort(),
+					refusalsRemoved: model.refusalsRemoved === true,
 					inputLimits: model.inputLimits ?? {},
 					minimumRetentionDays: model.minimumRetentionDays ?? null,
 					accountOptions: model.accountOptions ?? {},
@@ -874,8 +828,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 						group: option.group ?? null,
 						dataHandling: option.dataHandling ?? {},
 						grants: option.grants ?? []
-					})),
-					notes: ownNotes('provider', id, provider.notes)
+					}))
 				}
 			])
 		),
@@ -1055,6 +1008,7 @@ function reachingOptions(provider, routeId, model, deployment, hosting, record, 
  * or opens a deployment, and leaves every record that it reaches valid. An option that changes
  * something else on another route has an entry for each. Two options that state one fact of a record
  * share a group, of which an account holds one at most, so no reader has to decide between them.
+ * An option changes the same facts on each route of a deployment, whose terms hold on all of them.
  * Each entry reaches a deployment on each of its routes, but in a dated state, where a period can
  * have ended it.
  */
@@ -1111,18 +1065,22 @@ function validateAccountOptions(graph, deployments, places, companies, dated) {
 			for (const routeId of option.routes) {
 				const records = onRoute
 					.get(routeId)
-					.filter(([, { routes }]) => routes[routeId].accountOptions.includes(option.id));
+					.filter(([, deployment]) => deployment.accountOptions.includes(option.id));
 				if (records.length === 0 && !dated)
 					throw new Error(`${owner}: reaches no deployment on ${routeId}`);
-				for (const [deploymentId, { hosting, routes }] of records) {
-					const record = routes[routeId].dataHandling;
+				for (const [deploymentId, { hosting, routes, dataHandling: record, ...held }] of records) {
 					const where = `${owner} on ${deploymentId}`;
+					const elsewhere = Object.keys(routes).find((other) => !option.routes.includes(other));
+					if (elsewhere)
+						throw new Error(
+							`${where}: another entry of the option covers it on ${elsewhere}, so list both routes in one`
+						);
 					const rival = accountOptions
 						.slice(0, index)
 						.find(
 							(other) =>
 								other.routes.includes(routeId) &&
-								routes[routeId].accountOptions.includes(other.id) &&
+								held.accountOptions.includes(other.id) &&
 								(other.group === null || other.group !== option.group) &&
 								Object.keys(other.dataHandling).some((field) =>
 									Object.hasOwn(option.dataHandling, field)
@@ -1149,8 +1107,8 @@ function validateAccountOptions(graph, deployments, places, companies, dated) {
 				for (const id of option.grants)
 					if (
 						!dated &&
-						!records.some(([, { routes }]) =>
-							routes[routeId].dataHandling.certifications.includes(grantedCertifications[id])
+						!records.some(([, { dataHandling }]) =>
+							dataHandling.certifications.includes(grantedCertifications[id])
 						)
 					)
 						throw new Error(
@@ -1397,7 +1355,8 @@ function servedFacts(graph, model, deployment, hosting) {
 							),
 							pricing: structuredClone(
 								deployment.hostedTools?.[offer.tool]?.pricing ?? offer.pricing ?? {}
-							)
+							),
+							...(offer.unreportedCharges && { unreportedCharges: true })
 						}
 					])
 				),
@@ -1452,6 +1411,34 @@ function servedFacts(graph, model, deployment, hosting) {
 				? model.reasoningMaxTokens
 				: deployment.reasoningMaxTokens,
 		routes
+	};
+}
+
+/**
+ * What a deployment serves, with its terms once: how a request's content is handled, and which
+ * account options change that. One offer has one price and one set of terms, whichever of its APIs a
+ * request uses, so its routes never differ in them.
+ */
+function withTerms(deploymentId, { routes, ...served }) {
+	const [[firstId, { accountOptions, dataHandling }], ...others] = Object.entries(routes);
+	for (const [routeId, route] of others)
+		for (const [field, value] of Object.entries({ accountOptions, dataHandling }))
+			if (!same(route[field], value))
+				throw new Error(
+					`${deploymentId}: ${firstId} and ${routeId} differ in ${field}, so state what holds on both or list one of them`
+				);
+	return {
+		...served,
+		accountOptions,
+		dataHandling,
+		routes: Object.fromEntries(
+			Object.entries(routes).map(
+				([routeId, { accountOptions: _options, dataHandling: _handling, ...route }]) => [
+					routeId,
+					route
+				]
+			)
+		)
 	};
 }
 
@@ -1518,7 +1505,7 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 				offer.tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
 				certifications
 			),
-			...(offer.notes && { notes: ownNotes('route', routeId, offer.notes) })
+			...(offer.unreportedCharges && { unreportedCharges: true })
 		};
 	});
 	offers.sort((left, right) => hostedToolRanks.get(left.tool) - hostedToolRanks.get(right.tool));
@@ -1685,7 +1672,7 @@ function validateServedFacts(
 					`${deployment.modelId}.accountOptions must say whether ${option.id} of ${providerId}, which keeps content for ${option.dataHandling.retentionDays} days, reaches the model, whose developer requires ${model.minimumRetentionDays}`
 				);
 		for (const offer of graph.routes[routeId].hostedTools) {
-			for (const meter of Object.keys(deployment.pricing)) {
+			for (const meter of Object.keys(deployment.pricing ?? {})) {
 				if (offer.pricing?.[meter]) {
 					throw new Error(
 						`${deploymentId}.pricing.${meter} repeats the ${offer.tool} price of route ${routeId}`
@@ -1746,6 +1733,7 @@ function validateServedFacts(
 			}
 		}
 	}
+	if (served.pricing === null) return;
 	// A cached token costs its own price, which the gateway requires of a route that caches, and a
 	// deployment whose routes cache nothing has no cached token to price.
 	const caches = Object.values(served.routes).some(
@@ -2013,11 +2001,8 @@ function requireNamedCompanies(companies, graphs) {
 		for (const { hostedTools } of records('routes'))
 			for (const { dataHandling } of hostedTools)
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);
-		for (const { hosting, routes } of records('deployments')) {
-			named.add(hosting);
-			for (const { dataHandling } of Object.values(routes))
-				for (const company of dataHandling.sharedWith) named.add(company);
-		}
+		for (const { hosting, dataHandling } of records('deployments'))
+			for (const company of [hosting, ...dataHandling.sharedWith]) named.add(company);
 	}
 	for (const id of Object.keys(companies))
 		if (!named.has(id)) throw new Error(`Company ${id}: no record names it, so remove it`);
@@ -2191,8 +2176,6 @@ function compileGraph(source, places, companies, before) {
 	const sourceGraph = normalizeSourceGraph(source, companies);
 	orderModelGroups(sourceGraph.groups);
 	for (const [id, group] of Object.entries(sourceGraph.groups)) {
-		// Only a group that the build makes itself has no author, and none stands above it.
-		if (group.authorId === null) continue;
 		requireNode(sourceGraph.authors, group.authorId, id);
 		if ((group.type === 'family') !== (group.parentIds.length === 0))
 			throw new Error(`Group ${id}: a family has no parent, and every other group has one`);
@@ -2200,9 +2183,9 @@ function compileGraph(source, places, companies, before) {
 			const parent = sourceGraph.groups[parentId];
 			if (parent.authorId !== group.authorId)
 				throw new Error(`Group ${id}: parent ${parentId} belongs to another author`);
-			// A tier inside a generation holds no whole generation.
-			if (group.type === 'generation' && parent.type === 'tier')
-				throw new Error(`Group ${id}: the parent ${parentId} of a generation is a tier`);
+			// A line inside a generation holds no whole generation.
+			if (group.type === 'generation' && parent.type === 'line')
+				throw new Error(`Group ${id}: the parent ${parentId} of a generation is a line`);
 		}
 	}
 	for (const [id, model] of Object.entries(sourceGraph.models)) {
@@ -2210,37 +2193,10 @@ function compileGraph(source, places, companies, before) {
 		if (new Set(model.groupIds).size !== model.groupIds.length) {
 			throw new Error(`Model ${id}: groupIds must be unique`);
 		}
-		for (const groupId of model.groupIds) {
-			const { authorId } = requireNode(sourceGraph.groups, groupId, id);
-			if (authorId === null) {
-				if (!model.refusalsRemoved)
-					throw new Error(
-						`Model ${id}: state refusalsRemovedFrom instead of the group ${groupId}, which holds only models without refusals`
-					);
-			} else if (authorId !== model.authorId) {
+		for (const groupId of model.groupIds)
+			if (requireNode(sourceGraph.groups, groupId, id).authorId !== model.authorId)
 				throw new Error(`Model ${id}: group ${groupId} belongs to another author`);
-			}
-		}
 	}
-	// A group and a model also list the notes of their author and of each group above them, top
-	// down, as a deployment lists its model's, so the page of every record that a note applies to
-	// shows it. A group that two paths reach adds its note once.
-	const inheritedNotes = (authorId, groupIds, own) => [
-		...(authorId === null ? [] : sourceGraph.authors[authorId].notes),
-		...ancestorGroupIds(sourceGraph.groups, groupIds).flatMap((groupId) =>
-			sourceGraph.groups[groupId].notes.filter(
-				(note) => note.kind === 'group' && note.id === groupId
-			)
-		),
-		...own
-	];
-	const groupNotes = Object.values(sourceGraph.groups).map((group) => [
-		group,
-		inheritedNotes(group.authorId, group.parentIds, group.notes)
-	]);
-	for (const [group, notes] of groupNotes) group.notes = notes;
-	for (const model of Object.values(sourceGraph.models))
-		model.notes = inheritedNotes(model.authorId, model.groupIds, model.notes);
 	// Who runs the models of each route unless a deployment names another hosting. A deployment's
 	// record states its hosting, so a route's record does not.
 	const hostings = new Map();
@@ -2334,7 +2290,7 @@ function compileGraph(source, places, companies, before) {
 					hostedTools,
 					retirementDate,
 					...modes,
-					notes: [...provider.notes, ...ownNotes('route', routeId, route.notes)]
+					...ownNote(route)
 				};
 				// A route states its facts for every model on it, so none that no model on it could use.
 				const unusable = unusableFacts(record, hostedTools.length > 0);
@@ -2358,12 +2314,9 @@ function compileGraph(source, places, companies, before) {
 	const modelDeployments = new Map();
 	// What each deployment serves, by ID, before its record takes its final form.
 	const servedDeployments = new Map();
-	// A deployment reads its own source, its model with the notes of the model's author and groups,
-	// and its routes with their provider.
+	// A deployment reads its own source, its model and its routes with their provider.
 	const isUnchanged = (deploymentId, { modelId, routeIds }) =>
 		before !== undefined &&
-		source.authors === before.source.authors &&
-		source.groups === before.source.groups &&
 		[
 			['deployments', deploymentId],
 			['models', modelId],
@@ -2448,22 +2401,33 @@ function compileGraph(source, places, companies, before) {
 	const modelNames = new Map();
 	for (const [modelId, model] of Object.entries(graph.models)) {
 		validateAliasCount(model.aliases, 'model', modelId);
-		// Several publishers remove the refusals of one model and give their weights the same name.
-		// An ID never changes what it names, so it says from the start whose weights it means.
-		if (model.refusalsRemoved) {
-			for (const selector of [modelId, ...model.aliases])
-				if (!selector.endsWith(`-${model.authorId}`))
-					throw new Error(
-						`${modelId}: end ${selector} with -${model.authorId}, because other publishers give their weights without refusals this name`
-					);
-		} else if (
+		if (
+			!model.refusalsRemoved &&
 			[modelId, model.name, ...model.aliases, model.weightsUrl ?? ''].some((name) =>
 				saysRefusalsRemoved.test(name)
 			)
 		)
 			throw new Error(
-				`${modelId}: name the original model in refusalsRemovedFrom, because its names say that its refusals were removed`
+				`${modelId}: state refusalsRemoved, because its names say that its refusals were removed`
 			);
+		if (model.refusalsRemoved && model.baseModelIds.length === 0)
+			throw new Error(`${modelId}: name the model that had the refusals in baseModelIds`);
+		// Several publishers remove the refusals of one model and give their weights the same name.
+		// An ID never changes what it names, so it says from the start whose weights it means.
+		for (const selector of [modelId, ...model.aliases])
+			if (saysRefusalsRemoved.test(selector) && !selector.endsWith(`-${model.authorId}`))
+				throw new Error(
+					`${modelId}: end ${selector} with -${model.authorId}, because other publishers give their weights without refusals this name`
+				);
+		const stated = source.models[modelId].baseModelIds ?? [];
+		for (const [index, baseId] of stated.entries()) {
+			if (stated.indexOf(baseId) !== index)
+				throw new Error(`${modelId}: baseModelIds names ${baseId} twice`);
+			if (graph.models[baseId].releaseDate > model.releaseDate)
+				throw new Error(
+					`${modelId}: ${baseId} was released later, so these weights were not made from it`
+				);
+		}
 		const named = modelNames.get(model.name.toLowerCase());
 		if (named)
 			throw new Error(
@@ -2644,6 +2608,7 @@ function compileGraph(source, places, companies, before) {
 			continue;
 		}
 		const deployment = structuredClone(sourceDeployment);
+		if (deployment.pricing === 'unknown') deployment.pricing = null;
 		const model = requireNode(graph.models, deployment.modelId, deploymentId);
 		const providerId = providerForDeployment(graph, deploymentId, deployment);
 		// A deployment has one route for each provider API. Another route can accept the same client
@@ -2686,31 +2651,23 @@ function compileGraph(source, places, companies, before) {
 			throw new Error(`${deploymentId}: split the batch routes from the others`);
 		}
 		// Stogas serves a deployment in the same ways on every route, so the gateway loads whole
-		// records, and a deployment withdraws only a way that its routes offer.
+		// records, and a deployment withdraws only a way that its routes offer. It serves none whose
+		// price is unknown, because it could not say what a request costs.
 		const modes = Object.fromEntries(
 			STOGAS_MODES.map((mode) => {
 				const offered = new Set(deployment.routeIds.map((routeId) => graph.routes[routeId][mode]));
 				if (offered.size > 1)
 					throw new Error(`${deploymentId}: split the routes that offer ${mode} from the others`);
 				const [routes] = offered;
-				if (deployment[mode] === false && !routes)
+				const possible = routes && deployment.pricing !== null;
+				if (deployment[mode] === false && !possible)
 					throw new Error(`${deploymentId}: ${mode} is false already`);
-				return [mode, routes && deployment[mode] !== false];
+				return [mode, possible && deployment[mode] !== false];
 			})
 		);
 		// Stogas's own accounts hold no option that a provider grants by approval, so Stogas serves
 		// such a deployment only with a customer's credential.
 		if (deployment.requiredAccountOptions) modes.stogasManaged = false;
-		// Routes of one provider repeat its notes, so each note shows once, in route order.
-		const notes = [
-			...new Map(
-				deployment.routeIds
-					.flatMap((routeId) => graph.routes[routeId].notes)
-					.map((note) => [`${note.kind}:${note.id}`, note])
-			).values(),
-			...model.notes,
-			...ownNotes('deployment', deploymentId, deployment.notes)
-		];
 		if (batch[0] && deployment.upstream.serviceTier !== undefined) {
 			throw new Error(`${deploymentId}: a batch deployment names no service tier`);
 		}
@@ -2839,11 +2796,17 @@ function compileGraph(source, places, companies, before) {
 		// the model, whose own ID starts with anthropic for Claude, or in the Region of each request,
 		// by the model's own ID, at the prices of the Regions that the deployment lists. Those are
 		// the Regions of one geography that share a price, or one Region, which it then names in
-		// place of the geography.
+		// place of the geography. The compiled deployment states the Regions that can call it, but
+		// for the global profile, which every commercial Region can.
 		const { inferenceGeo, model: upstreamModel, regions } = deployment.upstream;
 		if (providerId === 'aws' && hosting === providerCompany && regions === undefined) {
 			if (!upstreamModel.startsWith(`${inferenceGeo}.${anthropicWire ? 'anthropic.' : ''}`)) {
 				throw new Error(`${deploymentId}: name the ${inferenceGeo} inference profile of the model`);
+			}
+			if (inferenceGeo !== 'global') {
+				upstream.regions = BEDROCK_SOURCE_REGIONS[inferenceGeo];
+				if (!upstream.regions)
+					throw new Error(`${deploymentId}: Bedrock has no ${inferenceGeo} inference profiles`);
 			}
 		} else if (regions !== undefined) {
 			if (upstreamModel.startsWith(`${inferenceGeo}.`)) {
@@ -2859,12 +2822,9 @@ function compileGraph(source, places, companies, before) {
 					`${deploymentId}: a deployment in ${regions[0]} alone names it as its inferenceGeo`
 				);
 			}
-			const outside =
-				regions.length > 1 &&
-				regions.find((region) => AWS_REGION_GEOGRAPHY[region] !== inferenceGeo);
-			if (outside) {
+			if (regions.length > 1 && !INFERENCE_GEO_PROCESSING[inferenceGeo]) {
 				throw new Error(
-					`${deploymentId}: ${outside} is not a Region of the ${inferenceGeo} geography`
+					`${deploymentId}: a deployment in several Regions names their geography as its inferenceGeo`
 				);
 			}
 		}
@@ -2956,6 +2916,14 @@ function compileGraph(source, places, companies, before) {
 			places,
 			companies
 		);
+		// Each Region that can call a deployment lies where it processes, so no call leaves that place
+		// on its way in. The deployment's routes agree on the place.
+		const { processingLocation } = served.routes[deployment.routeIds[0]].dataHandling;
+		for (const region of upstream.regions ?? [])
+			if (!places.within.get(`aws-${region}`)?.includes(processingLocation))
+				throw new Error(
+					`${deploymentId}: aws-${region}, a Region that can call it, does not lie in ${processingLocation}`
+				);
 		if (
 			deployment.preview &&
 			(providerId !== 'azure' || hosting !== graph.providers.azure.companyId)
@@ -3013,7 +2981,7 @@ function compileGraph(source, places, companies, before) {
 
 		addDeployment(
 			deploymentId,
-			withNotes({
+			{
 				modelId: deployment.modelId,
 				hosting,
 				upstream,
@@ -3022,9 +2990,9 @@ function compileGraph(source, places, companies, before) {
 				weightPrecision: deployment.weightPrecision ?? 'unknown',
 				retirementDate,
 				...modes,
-				notes,
-				...served
-			}),
+				...ownNote(deployment),
+				...withTerms(deploymentId, served)
+			},
 			{ deployment, hosting, served }
 		);
 	}
@@ -3115,17 +3083,13 @@ function compileGraph(source, places, companies, before) {
 		),
 		deployments
 	};
-	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes'])
-		compiled[kind] = Object.fromEntries(
-			Object.entries(compiled[kind]).map(([id, record]) => [id, withNotes(record)])
-		);
 	return { source, graph: compiled, servedDeployments };
 }
 
-// A record states every fact, even an empty one, so that a missing field is an error. Notes are
-// not facts: a record without one leaves the field out.
-function withNotes({ notes, ...facts }) {
-	return notes.length > 0 ? { ...facts, notes } : facts;
+// A record states every fact, even an empty one, so that a missing field is an error. A note is no
+// fact: a route or a deployment without one leaves the field out.
+function ownNote({ note }) {
+	return note === undefined ? {} : { note };
 }
 
 function writeIfChanged(path, content) {

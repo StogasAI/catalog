@@ -194,6 +194,24 @@ const inOneRegion = (region: string, model: string) => ({
 	regions: [region]
 });
 
+// The Regions whose calls each inference profile keeps in its geography, by the source and
+// destination Regions on each model's card. Every commercial Region can call the global profile.
+// https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
+const profileRegions: Partial<Record<string, string[]>> = {
+	au: ['ap-southeast-2', 'ap-southeast-4'],
+	ca: ['ca-central-1', 'ca-west-1'],
+	eu: ['eu-central-1', 'eu-north-1', 'eu-south-1', 'eu-south-2', 'eu-west-1', 'eu-west-3'],
+	in: ['ap-south-1', 'ap-south-2'],
+	jp: ['ap-northeast-1', 'ap-northeast-3'],
+	us: ['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2'],
+	'us-gov': ['us-gov-east-1', 'us-gov-west-1']
+};
+const throughProfile = (geo: string, model: string) => ({
+	inferenceGeo: geo,
+	model: `${geo}.${model}`,
+	...(profileRegions[geo] && { regions: profileRegions[geo] })
+});
+
 // The Regions that run a model by its own ID only at Bedrock's second endpoint, bedrock-mantle,
 // which has no profile. Each costs what the US profile does, and the GovCloud one what the profile
 // of the GovCloud Regions does.
@@ -309,7 +327,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 				...deployment(
 					`aws-${model}`,
 					model,
-					{ inferenceGeo: 'global', model: `global.${profile}` },
+					throughProfile('global', profile),
 					reviewed ? review('world') : {},
 					global
 				),
@@ -320,7 +338,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 				...deployment(
 					`aws-${model}-us`,
 					model,
-					{ inferenceGeo: 'us', model: `us.${profile}` },
+					throughProfile('us', profile),
 					{
 						processingLocation: 'US',
 						...(reviewed ? review('US') : {})
@@ -334,7 +352,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 				...deployment(
 					`aws-${model}-${geo}`,
 					model,
-					{ inferenceGeo: geo, model: `${geo}.${profile}` },
+					throughProfile(geo, profile),
 					{
 						processingLocation: GEOGRAPHY_PLACES[geo],
 						...(reviewed ? review(GEOGRAPHY_PLACES[geo]) : {})
@@ -359,7 +377,7 @@ const deployments: ProviderDeploymentContract[] = Object.values(bedrock).flatMap
 							...deployment(
 								`aws-${model}-us-gov`,
 								model,
-								{ inferenceGeo: 'us-gov', model: `us-gov.${profile}` },
+								throughProfile('us-gov', profile),
 								{
 									certifications: claudeGovCloudCertifications(model),
 									processingLocation: 'US',
@@ -430,7 +448,7 @@ for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]
 			...deployment(
 				`aws-${model}-batch${geo === 'global' ? '' : `-${geo}`}`,
 				model,
-				alone ? inOneRegion(geo, profile) : { inferenceGeo: geo, model: `${geo}.${profile}` },
+				alone ? inOneRegion(geo, profile) : throughProfile(geo, profile),
 				{
 					...(geo === 'us-gov' ? { certifications: claudeGovCloudCertifications(model) } : {}),
 					...(place ? { processingLocation: place } : {}),
@@ -566,7 +584,7 @@ for (const [model, profile, global, geographic] of [
 			retirementDate: null,
 			...(model === 'kimi-k3' && { ...legacy, retirementDate: '2027-01-30' }),
 			routeIds: ['aws-bedrock-runtime-chat-completions'],
-			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' },
+			upstream: { ...throughProfile(geo, profile), serviceTier: 'standard' },
 			// Bedrock refuses top_p other than 0.95 and penalties other than 0 for Kimi, and takes seed
 			// and logit_bias without applying them.
 			withoutSampling: ['topP', 'frequencyPenalty', 'presencePenalty', 'seed', 'logitBias']
@@ -679,7 +697,7 @@ for (const { profile, global, us, ...facts } of [
 			modelReasoning: 'required',
 			outputModalities: ['text'],
 			pricing: geo === 'global' ? global : us,
-			upstream: { inferenceGeo: geo, model: `${geo}.${profile}`, serviceTier: 'standard' }
+			upstream: { ...throughProfile(geo, profile), serviceTier: 'standard' }
 		});
 	}
 }
@@ -1484,7 +1502,7 @@ for (const expected of [
 			id: `aws-${expected.modelId}-us-gov`,
 			pricing: fifthMore(us!.pricing),
 			stogasByok: false,
-			upstream: { inferenceGeo: 'us-gov', model: `us-gov.${upstream}`, serviceTier: 'standard' }
+			upstream: { ...throughProfile('us-gov', upstream), serviceTier: 'standard' }
 		});
 	}
 }
@@ -1547,8 +1565,6 @@ for (const { model, places, ...facts } of [
 		maxOutputTokens: 131072,
 		model: 'google.gemma-4-e2b',
 		modelId: 'gemma-4-e2b',
-		notes:
-			'Without a reasoning effort, Gemma 4 E2B on Amazon Bedrock can write its reasoning into the answer.',
 		places: [
 			['us', tokens('0.04', '0.08')],
 			['eu-central-1', tokens('0.048', '0.096')],
@@ -1856,9 +1872,7 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 			],
 			...(government && { stogasByok: false as const }),
 			upstream: {
-				inferenceGeo: place,
-				model: profile ? `${place}.${upstream}` : upstream,
-				...(!profile && { regions: [place] }),
+				...(profile ? throughProfile(place, upstream) : inOneRegion(place, upstream)),
 				serviceTier
 			}
 		});
