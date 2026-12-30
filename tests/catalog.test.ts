@@ -111,8 +111,7 @@ describe('compiled catalog', () => {
 		});
 	});
 
-	test('keeps each selector to one model, deployment or group in its namespace', () => {
-		// An ID alone names a model or a deployment, and `group:` names a group.
+	test('keeps each name to one model and one group', () => {
 		const selectors = new Set<string>();
 		for (const [modelId, model] of Object.entries(catalog.graph.models)) {
 			for (const selector of [modelId, ...model.aliases]) {
@@ -121,16 +120,11 @@ describe('compiled catalog', () => {
 				selectors.add(key(selector));
 			}
 		}
-		for (const selector of Object.keys(catalog.graph.deployments)) {
-			expect(selectors.has(key(selector))).toBe(false);
-			selectors.add(key(selector));
-		}
 		const groups = new Set(Object.keys(catalog.graph.groups).map(key));
 		expect(groups.size).toBe(Object.keys(catalog.graph.groups).length);
-		expect(catalog.graph.models['claude-haiku-4-5'].aliases).toEqual([
-			'claude-haiku-4-5-20251001',
-			'claude-4.5-haiku'
-		]);
+		expect(catalog.graph.models['claude-haiku-4-5'].aliases).toEqual(['claude-haiku-4-5-20251001']);
+		// Other gateways write Claude models version first, which the ID itself matches.
+		expect(selectors.has(key('claude-4.5-haiku'))).toBe(true);
 		// OpenAI's aliases name the model that its API serves under them, beside the groups.
 		expect(catalog.graph.models['gpt-5.6-sol'].aliases).toEqual(['gpt-5.6']);
 		expect(catalog.graph.models['gpt-5.5-2026-04-23'].aliases).toEqual(['gpt-5.5']);
@@ -498,11 +492,6 @@ describe('compiled catalog', () => {
 		for (const modelId of expectedActiveModels)
 			expect(baseDeploymentsByModel.has(modelId)).toBe(true);
 
-		// Other gateways write Claude models version first, as in claude-4.5-opus.
-		for (const [modelId, model] of Object.entries(catalog.graph.models)) {
-			const [, tier, version] = /^claude-([a-z]+)-([\d-]+)$/u.exec(modelId) ?? [];
-			if (tier) expect(model.aliases).toContain(`claude-${version!.replaceAll('-', '.')}-${tier}`);
-		}
 		expect(catalog.graph.deployments['anthropic-claude-haiku-4-5']).toMatchObject({
 			modelId: 'claude-haiku-4-5',
 			upstream: { model: 'claude-haiku-4-5-20251001' }

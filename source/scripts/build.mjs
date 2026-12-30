@@ -21,7 +21,7 @@ import { CATALOG_PARTS_DIRECTORY, CATALOG_ROOT, catalogFileList } from './releas
 import { WORLD, isLocation, isPlaceId, placeIndex } from './locations.mjs';
 import { ancestorGroupIds, orderModelGroups } from './model-groups.mjs';
 import { periodStates } from './periods.mjs';
-import { selectorKey } from './selectors.mjs';
+import { searchKey, selectorKey } from './selectors.mjs';
 
 const sourceRoot = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const repositoryRoot = join(sourceRoot, '..');
@@ -631,27 +631,24 @@ function same(left, right) {
 }
 
 /**
- * Whether an alias is another name that clients send for the model, compared as requests match
- * IDs. It moves one word of the ID, other than the first, to the other side of the version beside
- * it, as gateways that write Claude models version first send them (`claude-4.5-opus`). It can be
- * the name of the model's weights repository, which the hosts of open weights and the gateways
- * that list them send, as OpenRouter and Vercel send `gemma-4-31b-it`, often without the author's
- * name that begins it or the precision that ends it (`nemotron-3-ultra-550b-a55b` for
- * `NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16`). Where the author's API serves the name as this model,
- * it can also add or remove the snapshot date as the last part (`gpt-5.5`), or be the model's
- * group whose ID begins the model's (`gpt-5.6` for `gpt-5.6-sol`).
+ * Whether an alias is a name that only the API of the model's author makes one of this model: its ID
+ * with the snapshot date added or removed (`gpt-5.5`), or its group whose ID begins its own (`gpt-5.6`
+ * for `gpt-5.6-sol`). No file lists any other name that clients send, because it follows from the ID
+ * (`selectorKey`) or from the weights (`weightsNames`).
  */
-function isModelAlias(modelId, model, alias, authorNames) {
-	const id = selectorKey(modelId);
+function isModelAlias(modelId, { groupIds, snapshot }, alias) {
 	const name = selectorKey(alias);
-	if (versionSwaps(id.split('-')).includes(name)) return true;
-	if (weightsNames(model, authorNames).includes(name)) return true;
-	if (model.snapshot !== null) {
-		for (const date of [model.snapshot, model.snapshot.replaceAll('-', '')])
-			if (name === `${id}-${date}` || id === `${name}-${date}`) return true;
-	}
-	return model.groupIds.some(
-		(groupId) => selectorKey(groupId) === name && id.startsWith(`${name}-`)
+	const dates = snapshot === null ? [] : [snapshot, snapshot.replaceAll('-', '')];
+	return (
+		dates.some(
+			(date) =>
+				name === selectorKey(`${modelId}-${date}`) ||
+				selectorKey(modelId) === selectorKey(`${alias}-${date}`)
+		) ||
+		groupIds.some(
+			(groupId) =>
+				name === selectorKey(groupId) && searchKey(modelId).startsWith(`${searchKey(groupId)}-`)
+		)
 	);
 }
 
@@ -805,39 +802,27 @@ function validateUnversioned(graph, modelId, checkpoints) {
 	}
 }
 
-// The weight formats that end a repository's name, which name how its files store the weights and
-// not another model.
-const weightPrecisions = new Set(['bf16', 'fp16', 'fp8', 'fp4', 'nvfp4', 'mxfp4', 'int8', 'int4']);
+// The weight format that ends a repository's name, which says how its files store the weights and
+// names no other model.
+const weightPrecision = /-(bf16|fp16|fp8|fp4|nvfp4|mxfp4|int8|int4)$/u;
 
-/** The names of a model's weights repository, with and without its author's name and precision. */
-function weightsNames(model, authorNames) {
-	if (!model.weightsUrl) return [];
-	const repository = selectorKey(new URL(model.weightsUrl).pathname.split('/').at(-1));
-	const parts = repository.split('-');
-	const names = [];
-	for (const end of weightPrecisions.has(parts.at(-1)) ? [parts.length, -1] : [parts.length])
-		for (const start of authorNames.has(parts[0]) ? [0, 1] : [0])
-			names.push(parts.slice(start, end).join('-'));
-	return names;
-}
-
-/** The spellings of an ID's parts with one word, other than the first, moved across the version beside it. */
-function versionSwaps(parts) {
-	const version = (part) => /\d/u.test(part);
-	const swaps = [];
-	for (let start = 1; start < parts.length; start++) {
-		if (!version(parts[start]) || version(parts[start - 1])) continue;
-		let end = start;
-		while (end < parts.length && version(parts[end])) end++;
-		const run = parts.slice(start, end);
-		if (start > 1)
-			swaps.push(
-				[...parts.slice(0, start - 1), ...run, parts[start - 1], ...parts.slice(end)].join('-')
-			);
-		if (end < parts.length)
-			swaps.push([...parts.slice(0, start), parts[end], ...run, ...parts.slice(end + 1)].join('-'));
-	}
-	return swaps;
+/**
+ * The names that hosts of open weights, and the gateways that list them, send for a model: its weights
+ * repository's, also without the precision that ends it and without its author's name where the
+ * model's ID leaves that out, as `nemotron-3-ultra-550b-a55b` for
+ * `NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16`. Where the model's ID ends with its author, so do they.
+ */
+function weightsNames(modelId, { authorId, weightsUrl }, authors) {
+	if (!weightsUrl) return [];
+	const repository = new URL(weightsUrl).pathname.split('/').at(-1).toLowerCase();
+	const weights = repository.replace(weightPrecision, '');
+	const author = [authorId, ...(authors[authorId].aliases ?? [])].find(
+		(name) => weights.startsWith(`${name}-`) && !modelId.startsWith(`${name}-`)
+	);
+	const end = modelId.endsWith(`-${authorId}`) ? `-${authorId}` : '';
+	return [
+		...new Set([repository, weights, author ? weights.slice(author.length + 1) : weights])
+	].map((name) => name + end);
 }
 
 function validDate(value) {
@@ -890,6 +875,17 @@ function normalizeSourceGraph(sourceGraph, companies) {
 	for (const [id, { succeeds }] of Object.entries(sourceGraph.models))
 		if (succeeds) successors.set(succeeds, [...(successors.get(succeeds) ?? []), id]);
 	const uncensored = uncensoredGroups(sourceGraph);
+	const groupKeys = new Set(
+		[...Object.keys(sourceGraph.groups ?? {}), ...Object.keys(uncensored.made)].map(selectorKey)
+	);
+	// A model's aliases are those that its file lists and the names of its weights. A name of the
+	// weights that is a group's stays the group's, because the author has given it to several models.
+	const modelAliases = (id, model) => [
+		...(model.aliases ?? []),
+		...weightsNames(id, model, sourceGraph.authors).filter(
+			(name) => selectorKey(name) !== selectorKey(id) && !groupKeys.has(selectorKey(name))
+		)
+	];
 	return {
 		groups: {
 			...Object.fromEntries(
@@ -925,7 +921,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 						...(uncensored.groupOf.has(id) ? [uncensored.groupOf.get(id)] : [])
 					].sort(),
 					maxInputTokens: model.maxInputTokens ?? model.contextWindowTokens,
-					aliases: [...(model.aliases ?? [])],
+					aliases: modelAliases(id, model),
 					capabilities: model.capabilities ?? {},
 					knowledgeCutoff: model.knowledgeCutoff ?? null,
 					notes: ownNotes('model', id, model.notes),
@@ -2398,9 +2394,14 @@ function compileGraph(source, places, companies, before) {
 			})
 		)
 	};
-	// A request that sends `auto` names no model, so no model or deployment takes that name.
-	const selectors = new Map([['auto', 'any model']]);
-	const groupSelectors = new Map();
+	// Every reference states the kind of its record or stands for a model, so each kind has its own
+	// names. A request that sends `auto` names no model, so no model takes that name.
+	const selectors = {
+		model: new Map([['auto', 'any model']]),
+		deployment: new Map(),
+		group: new Map(),
+		route: new Map()
+	};
 	const deployments = {};
 	const modelDeployments = new Map();
 	// What each deployment serves, by ID, before its record takes its final form.
@@ -2458,15 +2459,14 @@ function compileGraph(source, places, companies, before) {
 		}
 	}
 
-	// An ID alone names a model, by its ID or an alias, or a deployment, and `group:` names a
-	// group, so each of the two namespaces holds one owner for each spelling that a request matches.
-	function addSelector(namespace, selector, kind, id) {
+	// Among the records of a kind, each name finds one, however a request spells it.
+	function addSelector(kind, selector, id) {
 		if (selector.trim() !== selector || selector.includes('/')) {
 			throw new Error(`${kind} ${id}: selector ${selector} is not canonical`);
 		}
-		const owner = namespace.get(selectorKey(selector));
+		const owner = selectors[kind].get(selectorKey(selector));
 		if (owner) throw new Error(`${selector} selects both ${owner} and ${kind}:${id}`);
-		namespace.set(selectorKey(selector), `${kind}:${id}`);
+		selectors[kind].set(selectorKey(selector), `${kind}:${id}`);
 	}
 
 	validateQualifierAliases(graph.authors, 'author');
@@ -2487,13 +2487,11 @@ function compileGraph(source, places, companies, before) {
 		validateRetirementDate(providerId, provider.retirementDate);
 	}
 
-	const authorNames = (model) =>
-		new Set([model.authorId, ...(graph.authors[model.authorId].aliases ?? [])].map(selectorKey));
 	const repositories = Map.groupBy(
 		Object.entries(graph.models).flatMap(([modelId, model]) =>
-			weightsNames(model, authorNames(model)).map((name) => ({ name, modelId }))
+			weightsNames(modelId, model, graph.authors).map((name) => ({ name, modelId }))
 		),
-		({ name }) => name
+		({ name }) => selectorKey(name)
 	);
 	const modelNames = new Map();
 	for (const [modelId, model] of Object.entries(graph.models)) {
@@ -2638,16 +2636,18 @@ function compileGraph(source, places, companies, before) {
 		) {
 			throw new Error(`${modelId}: invalid manual reasoning token bounds`);
 		}
-		addSelector(selectors, modelId, 'model', modelId);
-		for (const alias of model.aliases) {
+		addSelector('model', modelId, modelId);
+		const listed = source.models[modelId].aliases ?? [];
+		const fromWeights = new Set(model.aliases.slice(listed.length).map(selectorKey));
+		for (const alias of listed) {
 			if (selectorKey(alias) === selectorKey(modelId)) {
 				throw new Error(
-					`${modelId}: alias ${alias} only respells the ID, which requests match with case ignored and dots and underscores read as hyphens`
+					`${modelId}: remove alias ${alias}, because a request finds the ID in any case, with its words in any order and with dots, underscores or hyphens`
 				);
 			}
-			if (!isModelAlias(modelId, model, alias, authorNames(model))) {
+			if (fromWeights.has(selectorKey(alias))) {
 				throw new Error(
-					`${modelId}: alias ${alias} must move one word of the ID across its version, name its weights repository, add or remove its snapshot date, or name its group whose ID begins the ID`
+					`${modelId}: remove alias ${alias}, because the build adds the names of the weights repository itself`
 				);
 			}
 			// Clients send the name of a repository for the weights in it.
@@ -2659,21 +2659,24 @@ function compileGraph(source, places, companies, before) {
 					`${modelId}: alias ${alias} names the weights repository of ${other.modelId}`
 				);
 			}
-			addSelector(selectors, alias, 'model', modelId);
+			if (!isModelAlias(modelId, model, alias)) {
+				throw new Error(
+					`${modelId}: alias ${alias} must add or remove the snapshot date of the ID, or name the group whose ID begins the ID`
+				);
+			}
 		}
+		for (const alias of model.aliases) addSelector('model', alias, modelId);
 	}
 	validateCheckpoints(graph);
 	for (const groupId of Object.keys(graph.groups)) {
-		addSelector(groupSelectors, groupId, 'group', groupId);
+		addSelector('group', groupId, groupId);
 	}
-	// Policies and `route:` selectors match a route ID as requests match model IDs.
-	const routeSelectors = new Map();
 	for (const routeId of Object.keys(graph.routes)) {
-		addSelector(routeSelectors, routeId, 'route', routeId);
+		addSelector('route', routeId, routeId);
 	}
 
 	const addDeployment = (deploymentId, record, served) => {
-		addSelector(selectors, deploymentId, 'deployment', deploymentId);
+		addSelector('deployment', deploymentId, deploymentId);
 		deployments[deploymentId] = record;
 		servedDeployments.set(deploymentId, served);
 		if (!modelDeployments.has(record.modelId)) modelDeployments.set(record.modelId, []);

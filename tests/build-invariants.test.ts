@@ -823,7 +823,7 @@ describe('catalog source compiler invariants', () => {
 		expect(deployment.notes).toEqual([author, gpt, gpt5, model]);
 	});
 
-	test('accepts aliases that move a word across the version, add or remove the snapshot date, or name a group', () => {
+	test('accepts aliases that add or remove the snapshot date, or name a group', () => {
 		const source = sourceFixture();
 		const { models } = source.graph;
 		Object.assign(source.graph, {
@@ -833,7 +833,7 @@ describe('catalog source compiler invariants', () => {
 		models['gpt-opus-4-5'] = {
 			...models['gpt-test'],
 			name: 'GPT Opus 4.5',
-			aliases: ['gpt-4.5-opus', 'gpt-opus-4-5-20260102'],
+			aliases: ['gpt-opus-4-5-20260102'],
 			groupIds: [],
 			snapshot: '2026-01-02'
 		};
@@ -846,7 +846,7 @@ describe('catalog source compiler invariants', () => {
 		};
 		const built = buildCatalog(source).graph;
 		expect(built.models['gpt-test'].aliases).toEqual(['gpt']);
-		expect(built.models['gpt-opus-4-5'].aliases).toEqual(['gpt-4.5-opus', 'gpt-opus-4-5-20260102']);
+		expect(built.models['gpt-opus-4-5'].aliases).toEqual(['gpt-opus-4-5-20260102']);
 		expect(built.models['gpt-snap-2026-01-03'].aliases).toEqual(['gpt-snap']);
 		// The model that the author's API serves under a group's ID shares it as an alias.
 		expect(Object.keys(built.groups)).toEqual(['gpt']);
@@ -894,35 +894,81 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
-	test("accepts the name of a model's weights repository, with or without its author and precision", () => {
-		const names = [
+	test('gives a model the names of its weights repository', () => {
+		const aliases = (repository: string, id = 'gpt-test', change?: Mutator) =>
+			buildCatalog(
+				changed((source) => {
+					const models: Record<string, object> = source.graph.models;
+					if (id !== 'gpt-test') models[id] = { ...models['gpt-test'], name: id };
+					Object.assign(models[id]!, {
+						openWeights: true,
+						weightsUrl: `https://weights.example/openai/${repository}`
+					});
+					change?.(source);
+				})
+			).graph.models[id].aliases;
+		// The whole name, then without the precision, then without the author, whom the ID leaves out.
+		expect(aliases('OpenAI-GPT-Test-120B-BF16')).toEqual([
 			'openai-gpt-test-120b-bf16',
-			'gpt-test-120b-bf16',
 			'openai-gpt-test-120b',
 			'gpt-test-120b'
-		];
-		const built = buildCatalog(
-			changed((source) =>
+		]);
+		expect(aliases('GPT-Test-120B.v2-NVFP4')).toEqual([
+			'gpt-test-120b.v2-nvfp4',
+			'gpt-test-120b.v2'
+		]);
+		expect(aliases('GPT-Test-9B-it')).toEqual(['gpt-test-9b-it']);
+		// An author's name goes in each form that clients send.
+		expect(
+			aliases('Open-AI-Test-9B', 'gpt-test', (source) =>
+				Object.assign(source.graph.authors.openai, { aliases: ['open-ai'] })
+			)
+		).toEqual(['open-ai-test-9b', 'test-9b']);
+		// A request finds the ID in any spelling, and an author's name that the ID holds is part of it.
+		expect(aliases('Test_GPT')).toEqual([]);
+		expect(aliases('OpenAI-Nine-9B', 'openai-nine')).toEqual(['openai-nine-9b']);
+		// The names of an ID that ends with its author do too, because other authors have them as well.
+		expect(
+			aliases('GPT-Test-Uncensored-FP8', 'gpt-test-uncensored-openai', (source) => {
+				Object.assign(source.graph.models['gpt-test'], { openWeights: true });
+				Object.assign(source.graph.models, {
+					'gpt-test-uncensored-openai': {
+						...(source.graph.models as Record<string, object>)['gpt-test-uncensored-openai'],
+						refusalsRemovedFrom: 'gpt-test'
+					}
+				});
 				Object.assign(source.graph.models['gpt-test'], {
-					openWeights: true,
-					weightsUrl: 'https://huggingface.co/openai/OpenAI-GPT-Test-120B-BF16',
-					aliases: names
+					weightsUrl: 'https://weights.example/openai/GPT-Test'
+				});
+			})
+		).toEqual(['gpt-test-uncensored-fp8-openai']);
+		// They stand beside the aliases that the file lists.
+		expect(
+			aliases('GPT-Test-9B', 'gpt-test', (source) =>
+				Object.assign(source.graph.models['gpt-test'], {
+					aliases: ['gpt-test-2026-01-02'],
+					snapshot: '2026-01-02'
 				})
 			)
+		).toEqual(['gpt-test-2026-01-02', 'gpt-test-9b']);
+		// A name that the author has given to several checkpoints stays the group's.
+		const { graph } = buildCatalog(
+			changed((source) => callsWeights(source, 'GPT-Test', 'openai/gpt-test-maas'))
+		);
+		expect(graph.models['gpt-test-0102'].aliases).toEqual([]);
+	});
+
+	test('lets a model and a deployment share an ID, because a reference states its kind', () => {
+		const { deployments, models } = buildCatalog(
+			changed((source) => {
+				source.graph.models['openai-gpt-test'] = {
+					...structuredClone(source.graph.models['gpt-test']),
+					name: 'GPT Other'
+				};
+			})
 		).graph;
-		expect(built.models['gpt-test'].aliases).toEqual(names);
-		// A word that the repository's name lacks names another model.
-		expect(() =>
-			buildCatalog(
-				changed((source) =>
-					Object.assign(source.graph.models['gpt-test'], {
-						openWeights: true,
-						weightsUrl: 'https://huggingface.co/openai/GPT-Test-120B-BF16',
-						aliases: ['gpt-test-120b-instruct']
-					})
-				)
-			)
-		).toThrow('gpt-test: alias gpt-test-120b-instruct must move one word');
+		expect(Object.keys(models)).toContain('openai-gpt-test');
+		expect(Object.keys(deployments)).toContain('openai-gpt-test');
 	});
 
 	test('is deterministic across source map insertion order', () => {
@@ -3293,24 +3339,37 @@ describe('catalog source compiler invariants', () => {
 				'upstream selector does not match provider openai'
 			],
 			[
-				'model/deployment selector collision',
+				'two models whose IDs differ only in punctuation',
 				(source: Source) => {
-					source.graph.models['openai-gpt-test'] = {
+					source.graph.models['gpt.test'] = {
 						...structuredClone(source.graph.models['gpt-test']),
 						name: 'GPT Other'
 					};
 				},
-				'openai-gpt-test selects both model:openai-gpt-test and deployment:openai-gpt-test'
+				'gpt.test selects both model:gpt-test and model:gpt.test'
 			],
 			[
-				'model selector collision under request matching',
+				'two models whose IDs differ only in the order of their words',
 				(source: Source) => {
-					source.graph.models['openai.gpt.test'] = {
+					source.graph.models['test-gpt'] = {
 						...structuredClone(source.graph.models['gpt-test']),
 						name: 'GPT Other'
 					};
 				},
-				'openai-gpt-test selects both model:openai.gpt.test and deployment:openai-gpt-test'
+				'test-gpt selects both model:gpt-test and model:test-gpt'
+			],
+			[
+				'two models whose weights repositories have one name',
+				(source: Source) => {
+					const models: Record<string, object> = source.graph.models;
+					const weights = {
+						openWeights: true,
+						weightsUrl: 'https://weights.example/openai/GPT-Test-9B'
+					};
+					Object.assign(models['gpt-test']!, weights);
+					models['gpt-other'] = { ...models['gpt-test'], name: 'GPT Other' };
+				},
+				'gpt-test-9b selects both model:gpt-test and model:gpt-other'
 			],
 			[
 				'model with the name of a request that names no model',
@@ -3344,29 +3403,50 @@ describe('catalog source compiler invariants', () => {
 			],
 			[
 				'alias that only respells the ID',
-				(source: Source) => (source.graph.models['gpt-test'].aliases = ['gpt.test']),
-				'gpt-test: alias gpt.test only respells the ID'
+				(source: Source) => (source.graph.models['gpt-test'].aliases = ['GPT.test']),
+				'gpt-test: remove alias GPT.test, because a request finds the ID in any case, with its words in any order'
 			],
 			[
-				'alias that names another model',
-				(source: Source) => (source.graph.models['gpt-test'].aliases = ['gpt-latest']),
-				'gpt-test: alias gpt-latest must move one word of the ID across its version, name its weights repository, add or remove its snapshot date, or name its group whose ID begins the ID'
-			],
-			[
-				'alias that moves the first word',
+				'alias that only reorders the words of the ID',
 				(source: Source) => (source.graph.models['gpt-test'].aliases = ['test-gpt']),
-				'gpt-test: alias test-gpt must move one word'
+				'gpt-test: remove alias test-gpt, because a request finds the ID in any case, with its words in any order'
 			],
 			[
-				'alias that moves a word across another word',
+				'alias with the version of the ID in another place',
 				(source: Source) => {
 					source.graph.models['gpt-test-4-5'] = {
 						...source.graph.models['gpt-test'],
 						name: 'GPT Test 4.5',
-						aliases: ['test-gpt-4-5']
+						aliases: ['gpt-4.5-test']
 					};
 				},
-				'gpt-test-4-5: alias test-gpt-4-5 must move one word'
+				'gpt-test-4-5: remove alias gpt-4.5-test, because a request finds the ID'
+			],
+			[
+				'alias that the weights repository gives',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						openWeights: true,
+						weightsUrl: 'https://weights.example/openai/GPT-Test-9B-FP8',
+						aliases: ['gpt-test-9b']
+					}),
+				'gpt-test: remove alias gpt-test-9b, because the build adds the names of the weights repository itself'
+			],
+			[
+				'alias that names another model',
+				(source: Source) => (source.graph.models['gpt-test'].aliases = ['gpt-latest']),
+				'gpt-test: alias gpt-latest must add or remove the snapshot date of the ID, or name the group whose ID begins the ID'
+			],
+			[
+				'alias with the numbers of the ID in another order',
+				(source: Source) => {
+					source.graph.models['gpt-test-4-5'] = {
+						...source.graph.models['gpt-test'],
+						name: 'GPT Test 4.5',
+						aliases: ['gpt-test-5-4']
+					};
+				},
+				'gpt-test-4-5: alias gpt-test-5-4 must add or remove the snapshot date of the ID, or name the group whose ID begins the ID'
 			],
 			[
 				'snapshot alias with another date',
@@ -3375,7 +3455,7 @@ describe('catalog source compiler invariants', () => {
 						aliases: ['gpt-test-2026-01-03'],
 						snapshot: '2026-01-02'
 					}),
-				'gpt-test: alias gpt-test-2026-01-03 must move one word'
+				'gpt-test: alias gpt-test-2026-01-03 must add or remove the snapshot date'
 			],
 			[
 				'snapshot alias in a short date form',
@@ -3384,7 +3464,7 @@ describe('catalog source compiler invariants', () => {
 						aliases: ['gpt-test-0102'],
 						snapshot: '2026-01-02'
 					}),
-				'gpt-test: alias gpt-test-0102 must move one word'
+				'gpt-test: alias gpt-test-0102 must add or remove the snapshot date'
 			],
 			[
 				'alias that names a group whose ID does not begin the ID',
@@ -3397,7 +3477,7 @@ describe('catalog source compiler invariants', () => {
 						groupIds: ['other']
 					});
 				},
-				'gpt-test: alias other must move one word'
+				'gpt-test: alias other must add or remove the snapshot date'
 			],
 			[
 				'noncanonical qualifier',

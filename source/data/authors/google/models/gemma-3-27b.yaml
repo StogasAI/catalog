@@ -6,7 +6,6 @@
 models:
   authorId: google
   name: Gemma 3 27B
-  aliases: [gemma-3-27b-it]
   groupIds: [gemma-3]
   contextWindowTokens: 131072
   maxOutputTokens: 131072

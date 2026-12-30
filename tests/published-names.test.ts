@@ -29,16 +29,44 @@ describe('published names', () => {
 	test('a rename keeps the earlier ID and its aliases as aliases', () => {
 		const renamed = (aliases: string[]) => catalog({ models: { 'gpt-5.6-solar': { aliases } } });
 		expect(names(catalog(), renamed(['gpt-5.6-sol', 'gpt-5.6']))).toEqual([]);
-		// A policy's expression compares an ID as written, so another spelling is another name.
-		expect(names(catalog(), renamed(['GPT-5_6-Sol', 'gpt-5-6']))).toEqual([
-			'model gpt-5.6-sol',
-			'model gpt-5.6'
-		]);
-		expect(names(catalog(), catalog({ routes: { openai_responses: {} } }))).toEqual([
-			'route openai-responses'
-		]);
+		// An alias keeps finding its record in any spelling.
+		expect(names(catalog(), renamed(['sol-gpt-5.6', 'GPT-5_6']))).toEqual([]);
 		expect(names(catalog(), renamed(['gpt-5.6']))).toEqual(['model gpt-5.6-sol']);
 		expect(names(catalog(), renamed(['gpt-5.6-sol']))).toEqual(['model gpt-5.6']);
+	});
+
+	test('an alias that only repeats another name of its record can go', () => {
+		const before = catalog({
+			models: { 'claude-opus-4-5': { aliases: ['claude-4.5-opus', 'claude-opus-4-5-20251101'] } }
+		});
+		const after = (aliases: string[]) => catalog({ models: { 'claude-opus-4-5': { aliases } } });
+		expect(names(before, after(['claude-opus-4-5-20251101']))).toEqual([]);
+		expect(names(before, after(['claude-4.5-opus']))).toEqual(['model claude-opus-4-5-20251101']);
+	});
+
+	test('an ID keeps its spelling', () => {
+		expect(
+			droppedNames(
+				catalog(),
+				catalog({
+					models: { 'gpt-sol-5.6': { aliases: ['gpt-5.6'] } },
+					routes: { openai_responses: {} }
+				})
+			)
+		).toEqual([
+			{
+				kind: 'route',
+				name: 'openai-responses',
+				problem:
+					'this route is now openai_responses. An ID keeps its spelling, because the logs of requests hold it.'
+			},
+			{
+				kind: 'model',
+				name: 'gpt-5.6-sol',
+				problem:
+					'this model is now gpt-sol-5.6. An ID keeps its spelling, because the logs of requests hold it.'
+			}
+		]);
 	});
 
 	test('an alias stays with its record', () => {

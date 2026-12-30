@@ -1,5 +1,7 @@
 // Finds the names that a catalog takes away from the release before it. Policies, credentials,
 // saved filters and clients hold catalog names as text, so a published name keeps naming its record.
+import { selectorKey } from './selectors.mjs';
+
 const recordKinds = [
 	['author', 'authors'],
 	['provider', 'providers'],
@@ -14,9 +16,10 @@ const recordKinds = [
 const parentFields = ['authorId', 'providerId', 'modelId'];
 
 /**
- * Lists each name of the previous catalog that the current catalog no longer gives to the same
- * record. A record's names are its ID and aliases, compared as written: a policy holds an ID
- * exactly, so an ID that changes only its case or punctuation is another name.
+ * Lists each name of the previous catalog that no longer finds the same record in the current one.
+ * A record's names are its ID and aliases, which find it in any spelling that requests and policies
+ * match (`selectorKey`), so an alias that only repeats another name can go. An ID also keeps its
+ * spelling, because the logs of requests hold it.
  */
 export function droppedNames(previous, current) {
 	const dropped = [];
@@ -25,10 +28,10 @@ export function droppedNames(previous, current) {
 		const before = previous.summaries[collection];
 		const owners = new Map();
 		for (const [id, record] of Object.entries(current.summaries[collection])) {
-			for (const name of [id, ...(record.aliases ?? [])]) owners.set(name, id);
+			for (const name of [id, ...(record.aliases ?? [])]) owners.set(selectorKey(name), id);
 		}
 		for (const [id, record] of Object.entries(before)) {
-			const owner = owners.get(id);
+			const owner = owners.get(selectorKey(id));
 			if (kind === 'provider' && owner) providers.set(id, owner);
 			if (!owner) {
 				dropped.push({
@@ -37,6 +40,12 @@ export function droppedNames(previous, current) {
 					problem: record.aliases
 						? `no ${kind} has this name. Keep it as an alias of the ${kind} that replaces it, or keep the ${kind} with its retirement date.`
 						: `no ${kind} has this ID. A ${kind} keeps its ID, and one that goes away stays with its retirement date.`
+				});
+			} else if (owner !== id && selectorKey(owner) === selectorKey(id)) {
+				dropped.push({
+					kind,
+					name: id,
+					problem: `this ${kind} is now ${owner}. An ID keeps its spelling, because the logs of requests hold it.`
 				});
 			} else if (owner !== id && Object.hasOwn(before, owner)) {
 				dropped.push({
@@ -57,7 +66,7 @@ export function droppedNames(previous, current) {
 				}
 			}
 			for (const alias of record.aliases ?? []) {
-				const aliasOwner = owners.get(alias);
+				const aliasOwner = owners.get(selectorKey(alias));
 				if (!aliasOwner) {
 					dropped.push({ kind, name: alias, problem: `no ${kind} has this alias of ${id}.` });
 				} else if (owner && aliasOwner !== owner) {
