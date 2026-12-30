@@ -815,22 +815,24 @@ function mergeFacts(inherited, stated) {
  * Where the weights of a model come from. `baseModelIds` lists every model that they were made from:
  * those that the source names, then those that these were made from, and so on. The authors and
  * countries are those of the model and of each of these, so a rule about them also holds for weights
- * that another author trained further.
+ * that another author trained further. A model that the author used and does not name is `unknown` in
+ * all three.
  */
 function weightsOrigin(models, authors, modelId) {
 	const from = new Set();
 	const steps = [[modelId, [modelId]]];
 	for (const [id, path] of steps)
 		for (const baseId of models[id].baseModelIds ?? []) {
+			from.add(baseId);
+			if (baseId === 'unknown') continue;
 			requireNode(models, baseId, `Model ${id}: baseModelIds`);
 			if (path.includes(baseId))
 				throw new Error(`Model ${id}: baseModelIds leads back to ${baseId}, so it forms a loop`);
-			from.add(baseId);
 			steps.push([baseId, [...path, baseId]]);
 		}
-	const authorIds = [modelId, ...from].map((id) => models[id].authorId);
-	const countries = authorIds.map(
-		(authorId) => requireNode(authors, authorId, modelId).headquarteredCountry
+	const authorIds = [modelId, ...from].map((id) => (id === 'unknown' ? id : models[id].authorId));
+	const countries = authorIds.map((id) =>
+		id === 'unknown' ? id : requireNode(authors, id, modelId).headquarteredCountry
 	);
 	return {
 		baseModelIds: [...from],
@@ -2619,7 +2621,9 @@ function compileGraph(source, places, companies, before) {
 				`${modelId}: state refusalsRemoved, because its names say that its refusals were removed`
 			);
 		if (model.refusalsRemoved && model.baseModelIds.length === 0)
-			throw new Error(`${modelId}: name the model that had the refusals in baseModelIds`);
+			throw new Error(
+				`${modelId}: name the model that had the refusals in baseModelIds, or unknown if its author does not`
+			);
 		// Several publishers remove the refusals of one model and give their weights the same name.
 		// An ID never changes what it names, so it says from the start whose weights it means.
 		for (const selector of [modelId, ...model.aliases])
@@ -2631,7 +2635,7 @@ function compileGraph(source, places, companies, before) {
 		for (const [index, baseId] of stated.entries()) {
 			if (stated.indexOf(baseId) !== index)
 				throw new Error(`${modelId}: baseModelIds names ${baseId} twice`);
-			if (after(graph.models[baseId].releaseDate, model.releaseDate))
+			if (baseId !== 'unknown' && after(graph.models[baseId].releaseDate, model.releaseDate))
 				throw new Error(
 					`${modelId}: ${baseId} was released later, so these weights were not made from it`
 				);

@@ -46,8 +46,9 @@ package catalog
 	// its own. Omitted for a model that its author trained from the start, and for one made only from
 	// the author's own models that the catalog does not list. A model by another author is always
 	// listed here, so the catalog lists that model too, even where nobody serves it: the build
-	// derives from these links whose weights a model contains.
-	baseModelIds?: [#Id, ...#Id]
+	// derives from these links whose weights a model contains. unknown stands for a model that the
+	// author says it used and does not name.
+	baseModelIds?: [#Id | "unknown", ...#Id | "unknown"]
 	// The refusals that the original weights were trained with were removed, by an edit of the weights
 	// or by training, here or already in a base model, and the author says so. Omitted otherwise.
 	refusalsRemoved?: true

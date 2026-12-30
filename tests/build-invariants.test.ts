@@ -737,6 +737,37 @@ describe('catalog source compiler invariants', () => {
 			});
 		});
 
+		test('and says so where an author does not name the model that it used', () => {
+			const models = built(
+				line((source) => {
+					madeFrom(source, 'undisclosed', 'anthropic', 'unknown');
+					madeFrom(source, 'merged', 'openai', 'original', 'undisclosed');
+					withoutRefusals(source, 'gpt-test-uncensored-anthropic', { authorId: 'anthropic' });
+					modelsOf(source)['gpt-test-uncensored-anthropic'].baseModelIds = ['unknown'];
+				})
+			);
+			const origins = ['anthropic', 'unknown'];
+			expect(links(models.undisclosed)).toEqual([
+				['unknown'],
+				['merged'],
+				origins,
+				['US', 'unknown']
+			]);
+			expect(links(models['gpt-test-uncensored-anthropic'])).toEqual([
+				['unknown'],
+				[],
+				origins,
+				['US', 'unknown']
+			]);
+			// What a base does not name stays unknown in everything that is made from it.
+			expect(links(models.merged)).toEqual([
+				['original', 'undisclosed', 'unknown'],
+				[],
+				['anthropic', 'deepseek', 'openai', 'unknown'],
+				['CN', 'US', 'unknown']
+			]);
+		});
+
 		const rejections: [string, (models: Models) => unknown, string][] = [
 			[
 				'a base that the catalog does not list',
@@ -766,7 +797,7 @@ describe('catalog source compiler invariants', () => {
 			[
 				'removed refusals without the model that had them',
 				(models) => (models.original.refusalsRemoved = true),
-				'original: name the model that had the refusals in baseModelIds'
+				'original: name the model that had the refusals in baseModelIds, or unknown if its author does not'
 			],
 			...(
 				[
