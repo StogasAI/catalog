@@ -1,0 +1,42 @@
+shared:
+  upstream: { model: gpt-6.3-astra }
+  pricing:
+    input_tokens: { per_mill_tokens: '8', per_mill_context_gt_272k: '16' }
+    cached_input_tokens: { per_mill_tokens: '0.4', per_mill_context_gt_272k: '0.8' }
+    cache_write_input_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '20' }
+    cache_write_12h_input_tokens: { per_mill_tokens: '20', per_mill_context_gt_272k: '40' }
+    output_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '60' }
+deployments:
+  openai-gpt-6.3-astra:
+    routeIds: [openai-chat-completions, openai-responses]
+  openai-gpt-6.3-astra-background-2h:
+    routeIds: [openai-responses]
+    upstream: { completionWindow: '2h' }
+    stogasByok: false
+    capabilities: { streaming: false }
+    accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
+    priceMultiplier: '0.7'
+  openai-gpt-6.3-astra-background-8h:
+    routeIds: [openai-responses]
+    upstream: { completionWindow: '8h' }
+    stogasByok: false
+    capabilities: { streaming: false }
+    accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
+    priceMultiplier: '0.6'
+  openai-gpt-6.3-astra-batch:
+    routeIds: [openai-batch-chat-completions, openai-batch-responses]
+    priceMultiplier: '0.5'
+  openai-gpt-6.3-astra-eu:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { inferenceGeo: eu }
+    stogasByok: false
+    priceMultiplier: '1.1'
+  openai-gpt-6.3-astra-fast:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { serviceTier: fast }
+    priceMultiplier: '2'
+  openai-gpt-6.3-astra-us:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { inferenceGeo: us }
+    stogasByok: false
+    priceMultiplier: '1.1'

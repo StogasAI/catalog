@@ -1,5 +1,0 @@
-groups:
-  authorId: openai
-  name: 'GPT-6 Sol'
-  type: tier
-  parentIds: [gpt-6, gpt-sol]

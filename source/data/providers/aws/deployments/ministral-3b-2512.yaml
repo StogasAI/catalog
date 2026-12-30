@@ -1,0 +1,65 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-04 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits and features from Bedrock's model list and the model card, reviewed
+# 2026-12-04 to 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html
+
+shared:
+  upstream: { model: mistral.ministral-3-3b-instruct }
+  requiredAccountOptions: [legacy-model-access]
+  # Its model card made it legacy on October 25, 2026. Reviewed 2026-12-10:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-ministral-3b.html
+  retirementDate: 2027-04-25
+  # The model card states a 128K window, half of the model's own.
+  contextWindowTokens: 131072
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.1' }
+    output_tokens: { per_mill_tokens: '0.1' }
+deployments:
+  aws-ministral-3b-2512-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    priceMultiplier: '1.2'
+  # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
+  # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+  aws-ministral-3b-2512-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-2, regions: [ap-southeast-2] }
+    priceMultiplier: '1.03'
+  aws-ministral-3b-2512-ap-southeast-3:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-3, regions: [ap-southeast-3] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-eu:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: eu, regions: [eu-south-1, eu-west-1] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-eu-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-central-1, regions: [eu-central-1] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-eu-north-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    priceMultiplier: '1.6'
+  aws-ministral-3b-2512-sa-east-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    priceMultiplier: '1.2'
+  aws-ministral-3b-2512-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }

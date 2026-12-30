@@ -1,0 +1,47 @@
+# Vertex AI lists no SKUs for this model, so its prices come from the partner model pricing page,
+# reviewed 2026-11-03: https://cloud.google.com/model-garden/partner-models/pricing
+# Google keeps prompts and responses for up to 30 days to monitor abuse, under its Advanced AI
+# Safety Addendum, which each project accepts once in Model Garden. As Anthropic requires, the
+# project also shares them with Anthropic to monitor abuse, for each model location it enables.
+# Anthropic names no place where it keeps its copy, so the storage location is unknown. Retention
+# and sharing reviewed 2026-12-16:
+# https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+
+shared:
+  upstream: { model: claude-fable-5 }
+  pricing:
+    input_tokens: { per_mill_tokens: '10' }
+    cached_input_tokens: { per_mill_tokens: '1' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '12.5' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '20' }
+    output_tokens: { per_mill_tokens: '50' }
+deployments:
+  google-cloud-claude-fable-5:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: global }
+    dataHandling: { sharedWith: [anthropic] }
+  google-cloud-claude-fable-5-anthropic-hosted:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: global }
+  google-cloud-claude-fable-5-anthropic-hosted-batch:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  google-cloud-claude-fable-5-anthropic-hosted-batch-us:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  google-cloud-claude-fable-5-anthropic-hosted-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'
+  google-cloud-claude-fable-5-eu:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: eu }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '1.1'
+  google-cloud-claude-fable-5-us:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: us }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '1.1'

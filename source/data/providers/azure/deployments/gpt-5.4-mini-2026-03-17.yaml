@@ -1,0 +1,61 @@
+shared:
+  upstream: { model: gpt-5.4-mini, modelFormat: OpenAI, modelVersion: '2026-03-17' }
+  retirementDate: 2027-09-21
+  pricing:
+    input_tokens: { per_mill_tokens: '0.75' }
+    cached_input_tokens: { per_mill_tokens: '0.075' }
+    output_tokens: { per_mill_tokens: '4.5' }
+deployments:
+  azure-gpt-5.4-mini-2026-03-17:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.4-mini-2026-03-17-apac:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_apac }
+    promptCacheMinimumTokens: 1024
+    priceMultiplier: '1.2'
+  azure-gpt-5.4-mini-2026-03-17-batch:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: global_batch }
+    priceMultiplier: '0.5'
+  azure-gpt-5.4-mini-2026-03-17-batch-us:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: data_zone_batch_us }
+    priceMultiplier: '0.55'
+  azure-gpt-5.4-mini-2026-03-17-eu:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_eu }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'
+  azure-gpt-5.4-mini-2026-03-17-fast:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    priceMultiplier: '2'
+  azure-gpt-5.4-mini-2026-03-17-fast-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '2.2'
+  azure-gpt-5.4-mini-2026-03-17-instant:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: instant }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.4-mini-2026-03-17-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'

@@ -1,5 +1,0 @@
-groups:
-  authorId: openai
-  name: 'GPT-4o'
-  type: generation
-  parentIds: [gpt]

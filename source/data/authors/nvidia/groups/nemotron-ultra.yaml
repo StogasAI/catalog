@@ -1,5 +1,0 @@
-groups:
-  authorId: nvidia
-  name: 'Nemotron Ultra'
-  type: tier
-  parentIds: [nemotron]

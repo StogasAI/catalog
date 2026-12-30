@@ -1,0 +1,69 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, limits, features and tiers from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-astra.html
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '48', per_mill_context_gt_272k: '96' }
+    cached_input_tokens: { per_mill_tokens: '2.4', per_mill_context_gt_272k: '4.8' }
+    cache_write_input_tokens: { per_mill_tokens: '60', per_mill_context_gt_272k: '120' }
+    output_tokens: { per_mill_tokens: '240', per_mill_context_gt_272k: '360' }
+  # No page of AWS names the hour of the change, so the record takes that of OpenAI's own API,
+  # midnight Pacific time. Reviewed 2026-11-18: https://developers.openai.com/api/docs/pricing
+  periods:
+    - name: Ultrafast launch price
+      start: 2026-11-18T00:00:00Z
+      end: 2027-03-01T08:00:00Z
+      set:
+        pricing:
+          input_tokens: { per_mill_tokens: '24', per_mill_context_gt_272k: '48' }
+          cached_input_tokens: { per_mill_tokens: '1.2', per_mill_context_gt_272k: '2.4' }
+          cache_write_input_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '60' }
+          output_tokens: { per_mill_tokens: '120', per_mill_context_gt_272k: '180' }
+deployments:
+  aws-gpt-6.2-astra:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-6.2-astra, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+    pricing:
+      input_tokens: { per_mill_tokens: '8', per_mill_context_gt_272k: '16' }
+      cached_input_tokens: { per_mill_tokens: '0.4', per_mill_context_gt_272k: '0.8' }
+      cache_write_input_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '20' }
+      output_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '60' }
+  aws-gpt-6.2-astra-ultrafast:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-6.2-astra, inferenceGeo: global, serviceTier: ultrafast }
+    dataHandling: { storageLocation: world }
+  aws-gpt-6.2-astra-ultrafast-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-6.2-astra, inferenceGeo: us, serviceTier: ultrafast }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  aws-gpt-6.2-astra-ultrafast-us-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream:
+      model: openai.gpt-6.2-astra
+      inferenceGeo: us-east-1
+      regions: [us-east-1]
+      serviceTier: ultrafast
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  aws-gpt-6.2-astra-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-6.2-astra, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    pricing:
+      input_tokens: { per_mill_tokens: '8.8', per_mill_context_gt_272k: '17.6' }
+      cached_input_tokens: { per_mill_tokens: '0.44', per_mill_context_gt_272k: '0.88' }
+      cache_write_input_tokens: { per_mill_tokens: '11', per_mill_context_gt_272k: '22' }
+      output_tokens: { per_mill_tokens: '44', per_mill_context_gt_272k: '66' }
+  aws-gpt-6.2-astra-us-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream: { model: openai.gpt-6.2-astra, inferenceGeo: us-east-1, regions: [us-east-1] }
+    dataHandling: { storageLocation: US }
+    pricing:
+      input_tokens: { per_mill_tokens: '8.8', per_mill_context_gt_272k: '17.6' }
+      cached_input_tokens: { per_mill_tokens: '0.44', per_mill_context_gt_272k: '0.88' }
+      cache_write_input_tokens: { per_mill_tokens: '11', per_mill_context_gt_272k: '22' }
+      output_tokens: { per_mill_tokens: '44', per_mill_context_gt_272k: '66' }

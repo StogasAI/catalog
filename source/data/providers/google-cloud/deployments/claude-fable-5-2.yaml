@@ -1,0 +1,74 @@
+# Google keeps prompts and responses for up to 30 days to monitor abuse, under its Advanced AI
+# Safety Addendum, which each project accepts once in Model Garden. As Anthropic requires, the
+# project also shares them with Anthropic to monitor abuse, for each model location it enables.
+# Anthropic names no place where it keeps its copy, so the storage location is unknown. Retention
+# and sharing reviewed 2026-12-16:
+# https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+# Prices from Vertex AI's SKUs (service C7E2-9256-1C43). Reviewed 2026-11-10:
+# https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#global-multi-region-and-regional-endpoints
+# and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fable-5-2
+# Prices from Vertex AI's SKUs (service C7E2-9256-1C43): fast mode costs twice the standard rate of
+# every kind of token. Reviewed 2026-12-13:
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/fast-mode
+
+shared:
+  upstream: { model: claude-fable-5-2 }
+  pricing:
+    input_tokens: { per_mill_tokens: '8' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '10' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '16' }
+    output_tokens: { per_mill_tokens: '40' }
+deployments:
+  google-cloud-claude-fable-5-2:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: global }
+    dataHandling: { sharedWith: [anthropic] }
+  google-cloud-claude-fable-5-2-anthropic-hosted:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: global }
+  google-cloud-claude-fable-5-2-anthropic-hosted-batch:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  google-cloud-claude-fable-5-2-anthropic-hosted-batch-us:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  google-cloud-claude-fable-5-2-anthropic-hosted-fast:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { serviceTier: fast, inferenceGeo: global }
+    priceMultiplier: '2'
+  google-cloud-claude-fable-5-2-anthropic-hosted-fast-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { serviceTier: fast, inferenceGeo: us }
+    priceMultiplier: '2.2'
+  google-cloud-claude-fable-5-2-anthropic-hosted-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'
+  google-cloud-claude-fable-5-2-eu:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: eu }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '1.1'
+  google-cloud-claude-fable-5-2-fast:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { serviceTier: fast, inferenceGeo: global }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '2'
+  google-cloud-claude-fable-5-2-fast-eu:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { serviceTier: fast, inferenceGeo: eu }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '2.2'
+  google-cloud-claude-fable-5-2-fast-us:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { serviceTier: fast, inferenceGeo: us }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '2.2'
+  google-cloud-claude-fable-5-2-us:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: us }
+    dataHandling: { sharedWith: [anthropic] }
+    priceMultiplier: '1.1'

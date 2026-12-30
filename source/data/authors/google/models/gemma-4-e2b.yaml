@@ -2,17 +2,16 @@
 # until a prompt turns it on. It states no output limit, so the record takes the window. Reviewed
 # 2026-12-23: https://ai.google.dev/gemma/docs/core/model_card_4 and
 # https://huggingface.co/google/gemma-4-E2B-it
-models:
-  authorId: google
-  name: Gemma 4 E2B
-  groupIds: [gemma-4]
-  contextWindowTokens: 131072
-  maxOutputTokens: 131072
-  inputModalities: [text, image, audio, video]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  weightsUrl: https://huggingface.co/google/gemma-4-E2B-it
-  releaseDate: 2026-04-02
-  # Google discloses the same January 2025 pre-training cutoff for the Gemma 4 family.
-  knowledgeCutoff: 2025-01-01
+
+name: Gemma 4 E2B
+groupIds: [gemma-4]
+contextWindowTokens: 131072
+maxOutputTokens: 131072
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/google/gemma-4-E2B-it
+releaseDate: 2026-04-02
+# Google discloses the same January 2025 pre-training cutoff for the Gemma 4 family.
+knowledgeCutoff: 2025-01-01

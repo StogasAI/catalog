@@ -2,94 +2,93 @@
 # https://{host}/v1/projects/{project}/locations/{location}/publishers/anthropic/models/{model}:rawPredict.
 # It has no URL sources, Files API, code execution, web fetch, advisor or fallbacks. Reviewed
 # 2026-10-31: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed
-routes:
-  providerId: google-cloud
-  interface: messages
-  acceptedInterfaces: [chat_completions, responses, messages]
-  postQuantumTls: true
-  inputModalities: [text, image]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: true
-    programmaticToolCalling: false
-    implicitPromptCaching: false
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: true
-  # The sampling fields of the Messages API, which both of its Claude products take. Reviewed
-  # 2026-11-15: https://platform.claude.com/docs/en/api/messages/create
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: false
-    presencePenalty: false
-    repetitionPenalty: false
-    seed: false
-    logitBias: false
-  # Anthropic states the image limit here as 10 MB of base64 text.
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
-  # https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
-  # https://platform.claude.com/docs/en/build-with-claude/pdf-support
-  inputLimits:
-    requestBytes: 30000000
-    images:
-      count: 600
-      bytes: 7500000
-      pixels: 8000
-    documents:
-      pages: 600
-  documentFormats:
-    extensions: [.csv, .md, .pdf, .txt]
-    mediaTypes: [application/pdf, text/plain]
-  # Google keeps no prompt or response of most Claude models, without any enrollment. It logs those
-  # of the Fable models and Claude Opus 5.6, whose developer requires it, and those of a model on
-  # which a project turned the Cyber Verification Program on. Claude caches a prompt only when a
-  # request asks for it, in memory. Reviewed 2026-12-22:
-  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
-  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/prompt-caching
-  # The other facts below are sourced in google-cloud-agent-platform-generate-content.
-  dataHandling:
-    processingLocation: world
-    storageLocation: none
-    retentionDays: 0
-    trainingUse: false
-    zeroDataRetention: true
-    isolatedPromptCache: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-  # Google sends web search queries to Brave, whose own terms govern them, outside Google's residency,
-  # encryption and compliance commitments. It runs only where the organization policy
-  # constraints/vertexai.allowedPartnerModelFeatures allows publishers/anthropic:web_search. Reviewed
-  # 2026-12-02: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
-  # and https://cloud.google.com/model-garden/partner-models/pricing
-  hostedTools:
-    # Google documents only the basic version. Reviewed 2026-12-04:
-    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
-    - tool: web_search
-      versions: [web_search_20250305]
-      pricing:
-        anthropic_web_search_calls:
-          per_1k_calls: '10'
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: null
-        trainingUse: null
-        zeroDataRetention: false
-        sharedWith: [brave]
-        certifications: []
+
+interface: messages
+acceptedInterfaces: [chat_completions, responses, messages]
+postQuantumTls: true
+inputModalities: [text, image]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: true
+  programmaticToolCalling: false
+  implicitPromptCaching: false
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: true
+# The sampling fields of the Messages API, which both of its Claude products take. Reviewed
+# 2026-11-15: https://platform.claude.com/docs/en/api/messages/create
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: false
+  presencePenalty: false
+  repetitionPenalty: false
+  seed: false
+  logitBias: false
+# Anthropic states the image limit here as 10 MB of base64 text.
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
+# https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
+# https://platform.claude.com/docs/en/build-with-claude/pdf-support
+inputLimits:
+  requestBytes: 30000000
+  images:
+    count: 600
+    bytes: 7500000
+    pixels: 8000
+  documents:
+    pages: 600
+documentFormats:
+  extensions: [.csv, .md, .pdf, .txt]
+  mediaTypes: [application/pdf, text/plain]
+# Google keeps no prompt or response of most Claude models, without any enrollment. It logs those
+# of the Fable models and Claude Opus 5.6, whose developer requires it, and those of a model on
+# which a project turned the Cyber Verification Program on. Claude caches a prompt only when a
+# request asks for it, in memory. Reviewed 2026-12-22:
+# https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/prompt-caching
+# The other facts below are sourced in google-cloud-agent-platform-generate-content.
+dataHandling:
+  processingLocation: world
+  storageLocation: none
+  retentionDays: 0
+  trainingUse: false
+  zeroDataRetention: true
+  isolatedPromptCache: true
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+# Google sends web search queries to Brave, whose own terms govern them, outside Google's residency,
+# encryption and compliance commitments. It runs only where the organization policy
+# constraints/vertexai.allowedPartnerModelFeatures allows publishers/anthropic:web_search. Reviewed
+# 2026-12-02: https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
+# and https://cloud.google.com/model-garden/partner-models/pricing
+hostedTools:
+  # Google documents only the basic version. Reviewed 2026-12-04:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
+  - tool: web_search
+    versions: [web_search_20250305]
+    pricing:
+      anthropic_web_search_calls:
+        per_1k_calls: '10'
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: null
+      trainingUse: null
+      zeroDataRetention: false
+      sharedWith: [brave]
+      certifications: []

@@ -37,6 +37,30 @@ test('graph selection and resizing work with a keyboard; both themes reflow', as
 	}
 });
 
+test('a file of several deployments opens at the selected one', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/');
+	const picker = page.getByRole('combobox', { name: 'Node on this page' });
+	const editor = page.getByRole('textbox', { name: 'Raw catalog source' });
+	const showsLineOf = (id: string) =>
+		editor.evaluate((element, line) => {
+			const { value, scrollTop, clientHeight } = element as HTMLTextAreaElement;
+			const { lineHeight, paddingTop } = getComputedStyle(element);
+			const height = Number.parseFloat(lineHeight);
+			const top = Number.parseFloat(paddingTop) + value.split('\n').indexOf(line) * height;
+			return top >= scrollTop && top + height <= scrollTop + clientHeight;
+		}, `  ${id}:`);
+	// The last deployment of the file and then its first, so that the source scrolls down and back up.
+	for (const id of ['azure-gpt-5.6-sol-us-gov', 'azure-gpt-5.6-sol']) {
+		await page.getByRole('searchbox', { name: 'Search catalog' }).fill(id);
+		await picker.selectOption(`deployment:${id}`);
+		await expect(page.locator('.source-path')).toHaveText(
+			'providers/azure/deployments/gpt-5.6-sol.yaml'
+		);
+		await expect.poll(() => showsLineOf(id)).toBe(true);
+	}
+});
+
 test.describe('touch editing', () => {
 	test.use({ hasTouch: true, viewport: { width: 320, height: 844 } });
 

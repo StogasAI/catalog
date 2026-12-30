@@ -3,22 +3,21 @@
 # default, and takes the request body of 1.0, without frequency_penalty or presence_penalty.
 # Reviewed 2026-12-10: https://dev.meta.ai/docs/muse-ember and https://dev.meta.ai/docs/reasoning.
 # Released 2026-12-07: https://dev.meta.ai/resources/blog/build-with-muse-ember-1-1
-models:
-  authorId: meta
-  name: Muse Ember 1.1
-  groupIds: [muse-ember]
-  contextWindowTokens: 1048576
-  # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
-  # context window (capture google-cloud/responses-limits).
-  maxOutputTokens: 1048576
-  inputModalities: [text, image, audio, video]
-  outputModalities: [text]
-  reasoning: required
-  reasoningEfforts: [minimal, low, medium, high, xhigh, max]
-  reasoningDefault: max
-  sampling:
-    frequencyPenalty: false
-    presencePenalty: false
-  openWeights: false
-  releaseDate: 2026-12-07
-  succeeds: muse-ember-1.0
+
+name: Muse Ember 1.1
+groupIds: [muse-ember]
+contextWindowTokens: 1048576
+# Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
+# context window (capture google-cloud/responses-limits).
+maxOutputTokens: 1048576
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+reasoning: required
+reasoningEfforts: [minimal, low, medium, high, xhigh, max]
+reasoningDefault: max
+sampling:
+  frequencyPenalty: false
+  presencePenalty: false
+openWeights: false
+releaseDate: 2026-12-07
+succeeds: muse-ember-1.0

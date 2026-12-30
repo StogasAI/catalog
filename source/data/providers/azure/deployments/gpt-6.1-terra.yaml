@@ -1,0 +1,62 @@
+shared:
+  upstream: { model: gpt-6.1-terra, modelFormat: OpenAI, modelVersion: '2026-10-26' }
+  retirementDate: 2027-10-26
+  pricing:
+    input_tokens: { per_mill_tokens: '1', per_mill_context_gt_272k: '2' }
+    cached_input_tokens: { per_mill_tokens: '0.05', per_mill_context_gt_272k: '0.1' }
+    cache_write_input_tokens: { per_mill_tokens: '1.25', per_mill_context_gt_272k: '2.5' }
+    cache_write_12h_input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
+    output_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '7.5' }
+deployments:
+  azure-gpt-6.1-terra:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard }
+  azure-gpt-6.1-terra-apac:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_apac }
+    priceMultiplier: '1.2'
+  azure-gpt-6.1-terra-eu:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_eu }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.2'
+  azure-gpt-6.1-terra-instant:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: instant }
+  azure-gpt-6.1-terra-pro:
+    routeIds: [azure-responses]
+    upstream: { deploymentType: global_standard, reasoningMode: pro }
+  azure-gpt-6.1-terra-pro-apac:
+    routeIds: [azure-responses]
+    upstream: { deploymentType: data_zone_standard_apac, reasoningMode: pro }
+    priceMultiplier: '1.2'
+  azure-gpt-6.1-terra-pro-eu:
+    routeIds: [azure-responses]
+    upstream: { deploymentType: data_zone_standard_eu, reasoningMode: pro }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.2'
+  azure-gpt-6.1-terra-pro-instant:
+    routeIds: [azure-responses]
+    upstream: { deploymentType: instant, reasoningMode: pro }
+  azure-gpt-6.1-terra-pro-us:
+    routeIds: [azure-responses]
+    upstream: { deploymentType: data_zone_standard_us, reasoningMode: pro }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'
+  azure-gpt-6.1-terra-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'

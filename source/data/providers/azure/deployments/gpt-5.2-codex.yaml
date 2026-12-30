@@ -1,0 +1,17 @@
+shared:
+  routeIds: [azure-responses]
+  upstream: { model: gpt-5.2-codex, modelFormat: OpenAI, modelVersion: '2026-01-14' }
+  retirementDate: 2027-07-13
+  promptCacheMinimumTokens: 1024
+  # Azure refuses these tools for the Codex models before GPT-5.3 (capture
+  # azure/hosted-tool-models).
+  hostedTools: { file_search: false, code_interpreter: false, image_generation: false }
+  pricing:
+    input_tokens: { per_mill_tokens: '1.75' }
+    cached_input_tokens: { per_mill_tokens: '0.175' }
+    output_tokens: { per_mill_tokens: '14' }
+deployments:
+  azure-gpt-5.2-codex:
+    upstream: { deploymentType: global_standard }
+  azure-gpt-5.2-codex-instant:
+    upstream: { deploymentType: instant }

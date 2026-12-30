@@ -1,17 +1,15 @@
-models:
-  authorId: openai
-  name: gpt-oss-120b
-  groupIds: [gpt-oss]
-  contextWindowTokens: 131072
-  maxOutputTokens: 131072
-  inputModalities: [text]
-  outputModalities: [text]
-  capabilities:
-    customTools: false
-  reasoning: required
-  reasoningEfforts: [low, medium, high]
-  # Reviewed 2026-11-15: https://huggingface.co/openai/gpt-oss-120b
-  openWeights: true
-  weightsUrl: https://huggingface.co/openai/gpt-oss-120b
-  releaseDate: 2025-08-05
-  knowledgeCutoff: 2024-06-01
+name: gpt-oss-120b
+groupIds: [gpt-oss]
+contextWindowTokens: 131072
+maxOutputTokens: 131072
+inputModalities: [text]
+outputModalities: [text]
+capabilities:
+  customTools: false
+reasoning: required
+reasoningEfforts: [low, medium, high]
+# Reviewed 2026-11-15: https://huggingface.co/openai/gpt-oss-120b
+openWeights: true
+weightsUrl: https://huggingface.co/openai/gpt-oss-120b
+releaseDate: 2025-08-05
+knowledgeCutoff: 2024-06-01

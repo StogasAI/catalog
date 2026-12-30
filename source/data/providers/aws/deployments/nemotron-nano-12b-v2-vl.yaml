@@ -1,0 +1,109 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Profile IDs, Regions, API support, limits and features from Bedrock's model list and the model
+# card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nvidia-nemotron-nano-12b-v2-vl-bf16.html
+
+shared:
+  requiredAccountOptions: [legacy-model-access]
+  # Its model card made it legacy on September 30, 2026. Reviewed 2026-12-23:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-nvidia-nvidia-nemotron-nano-12b-v2-vl-bf16.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+  retirementDate: 2027-03-30
+  # No page states how Bedrock turns this model's reasoning on. For the three models with a
+  # reasoning switch that it runs the same way, it answered without reasoning when a request set no
+  # effort (capture aws/chat-completions-in-region-reasoning).
+  reasoningDefault: none
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.2' }
+    output_tokens: { per_mill_tokens: '0.6' }
+deployments:
+  aws-nemotron-nano-12b-v2-vl-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: ap-northeast-1
+      regions: [ap-northeast-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.24' }
+      output_tokens: { per_mill_tokens: '0.73' }
+  aws-nemotron-nano-12b-v2-vl-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: ap-south-1
+      regions: [ap-south-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.24' }
+      output_tokens: { per_mill_tokens: '0.71' }
+  # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
+  # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+  aws-nemotron-nano-12b-v2-vl-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: ap-southeast-2
+      regions: [ap-southeast-2]
+    priceMultiplier: '1.03'
+  aws-nemotron-nano-12b-v2-vl-ap-southeast-3:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: ap-southeast-3
+      regions: [ap-southeast-3]
+    priceMultiplier: '1.2'
+  aws-nemotron-nano-12b-v2-vl-eu:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: eu
+      regions: [eu-south-1, eu-west-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.23' }
+      output_tokens: { per_mill_tokens: '0.7' }
+  aws-nemotron-nano-12b-v2-vl-eu-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: eu-central-1
+      regions: [eu-central-1]
+    priceMultiplier: '1.2'
+  aws-nemotron-nano-12b-v2-vl-eu-north-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: eu-north-1
+      regions: [eu-north-1]
+    priceMultiplier: '1.2'
+  aws-nemotron-nano-12b-v2-vl-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-12b-v2, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    priceMultiplier: '1.55'
+  aws-nemotron-nano-12b-v2-vl-sa-east-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: nvidia.nemotron-nano-12b-v2, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.24' }
+      output_tokens: { per_mill_tokens: '0.73' }
+  aws-nemotron-nano-12b-v2-vl-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: nvidia.nemotron-nano-12b-v2
+      inferenceGeo: us
+      regions: [us-east-1, us-east-2, us-west-2]
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 (AmazonBedrock,
+  # Nemotron-Nano-12B-V2-VL-BF16-input-tokens and Nemotron-Nano-12B-V2-VL-BF16-output-tokens),
+  # reviewed 2026-12-23:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
+  aws-nemotron-nano-12b-v2-vl-us-gov:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: us-gov.nvidia.nemotron-nano-12b-v2, inferenceGeo: us-gov }
+    stogasByok: false
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
+    priceMultiplier: '1.2'

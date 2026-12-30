@@ -1,0 +1,19 @@
+deployments:
+  azure-kimi-k2.6:
+    routeIds: [azure-chat-completions]
+    upstream:
+      model: Kimi-K2.6
+      modelFormat: MoonshotAI
+      modelVersion: '2026-04-20'
+      deploymentType: global_standard
+    # ARM lists the model as a preview.
+    preview: true
+    retirementDate: 2027-04-16
+    # The model reasons when a request sets no effort (capture azure/preview-models-reasoning).
+    reasoningDefault: enabled
+    capabilities: { explicitPromptCaching: false }
+    documentFormats: { mediaTypes: [], extensions: [] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.95' }
+      cached_input_tokens: { per_mill_tokens: '0.16' }
+      output_tokens: { per_mill_tokens: '4' }

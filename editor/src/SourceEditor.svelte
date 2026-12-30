@@ -1,18 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { requestJson } from './api';
-	import type { SourcePayload } from './types';
+	import type { Sources } from './types';
 
 	let {
 		sources,
-		paths,
+		path: activePath,
+		recordId,
 		loadError
 	}: {
-		sources: SourcePayload | null;
-		paths: string[];
+		sources: Sources | null;
+		/** The file that holds the selected record, or an empty text without a selection. */
+		path: string;
+		recordId: string;
 		loadError: string;
 	} = $props();
-	let activePath = $state('');
+	let textarea = $state<HTMLTextAreaElement>();
 	let saving = $state(false);
 	const drafts = new SvelteMap<string, string>();
 	const saved = new SvelteMap<string, string>();
@@ -22,12 +26,18 @@
 	const dirty = $derived(draft !== original);
 	const result = $derived(results.get(activePath));
 
+	// A file of several records opens at the selected one, with the comments above it.
 	$effect(() => {
-		if (!paths.includes(activePath)) activePath = paths[0] ?? '';
+		if (!textarea || !recordId) return;
+		const lines = untrack(() => draft).split('\n');
+		let line = lines.findIndex((text) => text.trimStart().startsWith(`${recordId}:`));
+		while (line > 0 && lines[line - 1].trimStart().startsWith('#')) line--;
+		textarea.scrollTop =
+			Math.max(line, 0) * Number.parseFloat(getComputedStyle(textarea).lineHeight);
 	});
 
 	function sourceContent(path: string) {
-		return saved.get(path) ?? sources?.files.find((file) => file.path === path)?.content ?? '';
+		return saved.get(path) ?? sources?.get(path) ?? '';
 	}
 
 	function edit(content: string) {
@@ -84,13 +94,13 @@
 		<p class="status error" role="alert">{loadError}</p>
 	{:else if !sources}
 		<p class="status" role="status">Loading source files…</p>
+	{:else if activePath && !sources.has(activePath)}
+		<p class="empty">
+			The source no longer has this file. Build the catalog and reload the page to update the graph.
+		</p>
 	{:else if activePath}
-		{#if paths.length > 1}
-			<select bind:value={activePath} aria-label="Raw source file">
-				{#each paths as path (path)}<option value={path}>{path}</option>{/each}
-			</select>
-		{/if}
 		<textarea
+			bind:this={textarea}
 			value={draft}
 			oninput={(event) => edit(event.currentTarget.value)}
 			spellcheck="false"

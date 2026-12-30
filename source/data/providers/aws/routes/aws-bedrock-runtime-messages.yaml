@@ -3,83 +3,82 @@
 # names. It has no URL sources, Files API, server-side tools, task budgets or fallbacks.
 # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html
 # and https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
-routes:
-  providerId: aws
-  interface: messages
-  acceptedInterfaces: [chat_completions, responses, messages]
-  inputModalities: [text, image]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: true
-    programmaticToolCalling: false
-    implicitPromptCaching: false
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: true
-  # The sampling fields of the Messages API, which both of its Claude products take. Reviewed
-  # 2026-11-15: https://platform.claude.com/docs/en/api/messages/create
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: false
-    presencePenalty: false
-    repetitionPenalty: false
-    seed: false
-    logitBias: false
-  # Bedrock states the image limit as 5 MB of base64 text.
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
-  # https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
-  # https://platform.claude.com/docs/en/build-with-claude/pdf-support
-  inputLimits:
-    requestBytes: 20000000
-    images:
-      count: 600
-      bytes: 3750000
-      pixels: 8000
-    documents:
-      pages: 600
-  documentFormats:
-    extensions: [.csv, .md, .pdf, .txt]
-    mediaTypes: [application/pdf, text/plain]
-  # AWS trains no model on the content of Bedrock's requests. Reviewed 2026-11-18:
-  # https://aws.amazon.com/bedrock/faqs/
-  # AWS names Amazon Bedrock in the scope of each audit below and as a HIPAA eligible service. Its
-  # FedRAMP and DoD authorizations name Regions, so only the deployments of those Regions list them.
-  # Certifications reviewed 2026-11-17: https://aws.amazon.com/compliance/services-in-scope/,
-  # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/ and
-  # https://aws.amazon.com/bedrock/security-compliance/
-  # Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
-  # the account's mode only decides which models answer. Bedrock keeps nothing of a request to a
-  # model whose allowed_modes include none. Every Claude model allows none but Fable, Mythos and
-  # Opus 5.6, whose deployments state what AWS keeps. Bedrock may still store an image that its scan
-  # flags as apparent child sexual abuse material, to confirm and report it.
-  # Reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-  # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
-  dataHandling:
-    processingLocation: world
-    storageLocation: none
-    retentionDays: 0
-    trainingUse: false
-    zeroDataRetention: true
-    # Claude's prompt caches stay apart between organizations on Amazon Bedrock, and also between
-    # workspaces on Claude Platform on AWS. Reviewed 2026-11-19:
-    # https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-    isolatedPromptCache: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-      - hipaa-eligible
+
+interface: messages
+acceptedInterfaces: [chat_completions, responses, messages]
+inputModalities: [text, image]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: true
+  programmaticToolCalling: false
+  implicitPromptCaching: false
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: true
+# The sampling fields of the Messages API, which both of its Claude products take. Reviewed
+# 2026-11-15: https://platform.claude.com/docs/en/api/messages/create
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: false
+  presencePenalty: false
+  repetitionPenalty: false
+  seed: false
+  logitBias: false
+# Bedrock states the image limit as 5 MB of base64 text.
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
+# https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
+# https://platform.claude.com/docs/en/build-with-claude/pdf-support
+inputLimits:
+  requestBytes: 20000000
+  images:
+    count: 600
+    bytes: 3750000
+    pixels: 8000
+  documents:
+    pages: 600
+documentFormats:
+  extensions: [.csv, .md, .pdf, .txt]
+  mediaTypes: [application/pdf, text/plain]
+# AWS trains no model on the content of Bedrock's requests. Reviewed 2026-11-18:
+# https://aws.amazon.com/bedrock/faqs/
+# AWS names Amazon Bedrock in the scope of each audit below and as a HIPAA eligible service. Its
+# FedRAMP and DoD authorizations name Regions, so only the deployments of those Regions list them.
+# Certifications reviewed 2026-11-17: https://aws.amazon.com/compliance/services-in-scope/,
+# https://aws.amazon.com/compliance/hipaa-eligible-services-reference/ and
+# https://aws.amazon.com/bedrock/security-compliance/
+# Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
+# the account's mode only decides which models answer. Bedrock keeps nothing of a request to a
+# model whose allowed_modes include none. Every Claude model allows none but Fable, Mythos and
+# Opus 5.6, whose deployments state what AWS keeps. Bedrock may still store an image that its scan
+# flags as apparent child sexual abuse material, to confirm and report it.
+# Reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+dataHandling:
+  processingLocation: world
+  storageLocation: none
+  retentionDays: 0
+  trainingUse: false
+  zeroDataRetention: true
+  # Claude's prompt caches stay apart between organizations on Amazon Bedrock, and also between
+  # workspaces on Claude Platform on AWS. Reviewed 2026-11-19:
+  # https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+  isolatedPromptCache: true
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+    - hipaa-eligible

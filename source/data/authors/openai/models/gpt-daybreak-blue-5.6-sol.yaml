@@ -5,19 +5,18 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html,
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-daybreak-blue-56-sol.html
 # and https://developers.openai.com/api/docs/guides/daybreak
-models:
-  authorId: openai
-  name: 'Daybreak Blue: GPT-5.6 Sol'
-  groupIds: [gpt-5.6]
-  contextWindowTokens: 1050000
-  maxInputTokens: 922000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  reasoningEfforts: [low, medium, high, xhigh, max]
-  reasoningDefault: medium
-  openWeights: false
-  promptCacheMinimumTokens: 1024
-  releaseDate: 2026-08-12
-  knowledgeCutoff: 2026-02-16
+
+name: 'Daybreak Blue: GPT-5.6 Sol'
+groupIds: [gpt-5.6]
+contextWindowTokens: 1050000
+maxInputTokens: 922000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+reasoningEfforts: [low, medium, high, xhigh, max]
+reasoningDefault: medium
+openWeights: false
+promptCacheMinimumTokens: 1024
+releaseDate: 2026-08-12
+knowledgeCutoff: 2026-02-16

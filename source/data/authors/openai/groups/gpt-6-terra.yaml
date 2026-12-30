@@ -1,5 +1,0 @@
-groups:
-  authorId: openai
-  name: 'GPT-6 Terra'
-  type: tier
-  parentIds: [gpt-6, gpt-terra]

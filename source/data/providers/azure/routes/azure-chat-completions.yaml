@@ -1,64 +1,66 @@
-routes:
-  providerId: azure
-  interface: chat_completions
-  acceptedInterfaces: [chat_completions, responses]
-  inputModalities: [text, image, audio]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    # Azure's GPT models take custom tools on Chat Completions and Responses (capture
-    # openai/custom-tools). Its models of other developers state none.
-    customTools: true
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: false
-    toolResultDocuments: false
-  # The sampling fields of Azure's Chat Completions API, which are OpenAI's. Reviewed 2026-11-15:
-  # https://learn.microsoft.com/en-us/azure/ai-foundry/openai/reference
-  sampling:
-    temperature: true
-    topP: true
-    topK: false
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: true
-    logitBias: true
-  # Reviewed 2026-11-15: https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/gpt-with-vision
-  # and, for audio files, 2026-12-10: https://learn.microsoft.com/en-us/azure/foundry/openai/audio-completions-quickstart
-  inputLimits:
-    images:
-      count: 10
-      bytes: 20000000
-    audio:
-      bytes: 20000000
-  # Azure's GPT models read a PDF in a file part, as OpenAI's do on Chat Completions, although
-  # Microsoft's documentation does not list it (capture azure/chat-completions-files). Its models of
-  # other developers state none.
-  documentFormats:
-    extensions: [.pdf]
-    mediaTypes: [application/pdf]
-  # The facts below are sourced in azure-responses.
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: 0
-    trainingUse: false
-    isolatedPromptCache: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-      - hipaa-eligible
+# Microsoft documents only this API for most models of other authors, and the gateway serves
+# Responses requests to them through it too. No request has shown that one of them reads a file
+# here, so their deployments state no document formats.
+
+interface: chat_completions
+acceptedInterfaces: [chat_completions, responses]
+inputModalities: [text, image, audio]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  # Azure's GPT models take custom tools on Chat Completions and Responses (capture
+  # openai/custom-tools). Its models of other developers state none.
+  customTools: true
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: false
+  toolResultDocuments: false
+# The sampling fields of Azure's Chat Completions API, which are OpenAI's. Reviewed 2026-11-15:
+# https://learn.microsoft.com/en-us/azure/ai-foundry/openai/reference
+sampling:
+  temperature: true
+  topP: true
+  topK: false
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: true
+  logitBias: true
+# Reviewed 2026-11-15: https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/gpt-with-vision
+# and, for audio files, 2026-12-10: https://learn.microsoft.com/en-us/azure/foundry/openai/audio-completions-quickstart
+inputLimits:
+  images:
+    count: 10
+    bytes: 20000000
+  audio:
+    bytes: 20000000
+# Azure's GPT models read a PDF in a file part, as OpenAI's do on Chat Completions, although
+# Microsoft's documentation does not list it (capture azure/chat-completions-files). Its models of
+# other developers state none.
+documentFormats:
+  extensions: [.pdf]
+  mediaTypes: [application/pdf]
+# The facts below are sourced in azure-responses.
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: 0
+  trainingUse: false
+  isolatedPromptCache: true
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+    - hipaa-eligible

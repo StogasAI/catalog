@@ -7,80 +7,85 @@
 # Reviewed 2026-11-20: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html,
 # https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html and
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html
-routes:
-  providerId: aws
-  interface: chat_completions
-  acceptedInterfaces: [chat_completions, responses]
-  inputModalities: [text, image]
-  # A tool message carries an image that the model reads, and Bedrock refuses a file there
-  # (capture aws/chat-completions-files). An explicit cache mark is OpenAI's
-  # prompt_cache_breakpoint (capture aws/chat-completions-prompt-caching). Under tool_choice none,
-  # the models of the Region of each request call the tool or write the call into their text, and
-  # Kimi answered in text all ten times it was asked, short of the thirty answers that show a
-  # model held to none (capture aws/chat-completions-tool-choice-none).
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: false
-    toolResultImages: true
-    toolResultDocuments: false
-  # The API checks the type of temperature, top_p, top_k, both penalties and seed, and each model
-  # its values, and it ignores repetition_penalty. It applies logit_bias for some models of the
-  # Region of each request, refuses it for others and answers 200 for Kimi without applying it
-  # (captures aws/chat-completions-request-fields and aws/chat-completions-in-region-fields).
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: true
-    logitBias: true
-  # Bedrock reads a file's type from the extension of its name and lists these types in its
-  # refusal of any other (capture aws/chat-completions-files).
-  documentFormats:
-    extensions: [.csv, .docx, .html, .md, .pdf, .pptx, .txt, .xlsx]
-    mediaTypes:
-      - application/pdf
-      - application/vnd.openxmlformats-officedocument.presentationml.presentation
-      - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
-      - text/csv
-      - text/html
-      - text/markdown
-      - text/plain
-  # Bedrock keeps nothing of a request to these models. AWS keeps traffic for abuse detection only
-  # for some Claude models and for OpenAI's models other than gpt-oss and gpt-oss-safeguard, and may
-  # store an image that its scan flags as apparent child sexual abuse material, to confirm and
-  # report it.
-  # Reviewed 2026-12-14: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-  # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
-  # AWS says nothing about keeping the prompt caches of these models apart between accounts.
-  # Reviewed 2026-11-20: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
-  # The other facts below are sourced in aws-bedrock-runtime-messages.
-  dataHandling:
-    processingLocation: world
-    storageLocation: none
-    retentionDays: 0
-    trainingUse: false
-    zeroDataRetention: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-      - hipaa-eligible
+# Most of these models run only in the Region of each request, and no page says how Bedrock runs
+# them. It cached no prompt and left every document out of the prompt for the five that we asked,
+# refused logit_bias for three of them, and refused an image in a tool message for the one that
+# reads images, so the deployments of all of them state that (captures
+# aws/chat-completions-in-region-caching, aws/chat-completions-in-region-files and
+# aws/chat-completions-in-region-fields).
+
+interface: chat_completions
+acceptedInterfaces: [chat_completions, responses]
+inputModalities: [text, image]
+# A tool message carries an image that the model reads, and Bedrock refuses a file there
+# (capture aws/chat-completions-files). An explicit cache mark is OpenAI's
+# prompt_cache_breakpoint (capture aws/chat-completions-prompt-caching). Under tool_choice none,
+# the models of the Region of each request call the tool or write the call into their text, and
+# Kimi answered in text all ten times it was asked, short of the thirty answers that show a
+# model held to none (capture aws/chat-completions-tool-choice-none).
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: false
+  toolResultImages: true
+  toolResultDocuments: false
+# The API checks the type of temperature, top_p, top_k, both penalties and seed, and each model
+# its values, and it ignores repetition_penalty. It applies logit_bias for some models of the
+# Region of each request, refuses it for others and answers 200 for Kimi without applying it
+# (captures aws/chat-completions-request-fields and aws/chat-completions-in-region-fields).
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: true
+  logitBias: true
+# Bedrock reads a file's type from the extension of its name and lists these types in its
+# refusal of any other (capture aws/chat-completions-files).
+documentFormats:
+  extensions: [.csv, .docx, .html, .md, .pdf, .pptx, .txt, .xlsx]
+  mediaTypes:
+    - application/pdf
+    - application/vnd.openxmlformats-officedocument.presentationml.presentation
+    - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    - text/csv
+    - text/html
+    - text/markdown
+    - text/plain
+# Bedrock keeps nothing of a request to these models. AWS keeps traffic for abuse detection only
+# for some Claude models and for OpenAI's models other than gpt-oss and gpt-oss-safeguard, and may
+# store an image that its scan flags as apparent child sexual abuse material, to confirm and
+# report it.
+# Reviewed 2026-12-14: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+# and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
+# AWS says nothing about keeping the prompt caches of these models apart between accounts.
+# Reviewed 2026-11-20: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+# The other facts below are sourced in aws-bedrock-runtime-messages.
+dataHandling:
+  processingLocation: world
+  storageLocation: none
+  retentionDays: 0
+  trainingUse: false
+  zeroDataRetention: true
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+    - hipaa-eligible

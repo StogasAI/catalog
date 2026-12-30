@@ -1,0 +1,73 @@
+shared:
+  upstream: { model: gpt-5.1, modelFormat: OpenAI, modelVersion: '2025-11-13' }
+  retirementDate: 2027-07-13
+  pricing:
+    input_tokens: { per_mill_tokens: '1.25' }
+    cached_input_tokens: { per_mill_tokens: '0.125' }
+    output_tokens: { per_mill_tokens: '10' }
+deployments:
+  azure-gpt-5.1-2025-11-13:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.1-2025-11-13-batch:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: global_batch }
+    priceMultiplier: '0.5'
+  azure-gpt-5.1-2025-11-13-batch-us:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: data_zone_batch_us }
+    priceMultiplier: '0.55'
+  azure-gpt-5.1-2025-11-13-eu:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_eu }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'
+  azure-gpt-5.1-2025-11-13-fast:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    priceMultiplier: '2'
+  azure-gpt-5.1-2025-11-13-fast-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '2.2'
+  azure-gpt-5.1-2025-11-13-instant:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: instant }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.1-2025-11-13-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'
+  # Prices from the Azure Retail Prices API for usgovvirginia and usgovarizona ("Dz"), reviewed
+  # 2026-12-24:
+  # https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20'usgovvirginia'
+  # Microsoft retires models in Azure Government on dates of its own. Reviewed 2026-12-24:
+  # https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule-gov
+  azure-gpt-5.1-2025-11-13-us-gov:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us_gov }
+    stogasByok: false
+    promptCacheMinimumTokens: 1024
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4] }
+    # Microsoft lists web search and image generation among the tools that Azure Government does not
+    # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
+    # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
+    # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
+    hostedTools: { web_search: false, file_search: false, image_generation: false }
+    priceMultiplier: '1.375'

@@ -1,0 +1,24 @@
+shared:
+  upstream: { model: claude-opus-4-6 }
+  pricing:
+    input_tokens: { per_mill_tokens: '5' }
+    cached_input_tokens: { per_mill_tokens: '0.5' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '6.25' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '10' }
+    output_tokens: { per_mill_tokens: '25' }
+deployments:
+  aws-claude-opus-4-6-anthropic-hosted:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { inferenceGeo: global }
+  aws-claude-opus-4-6-anthropic-hosted-batch:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  aws-claude-opus-4-6-anthropic-hosted-batch-us:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  aws-claude-opus-4-6-anthropic-hosted-us:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

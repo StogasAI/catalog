@@ -1,14 +1,12 @@
-models:
-  authorId: nvidia
-  name: Nemotron 3 Super
-  groupIds: [nemotron-3, nemotron-super]
-  contextWindowTokens: 1048576
-  maxOutputTokens: 262144
-  inputModalities: [text]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  weightsUrl: https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16
-  releaseDate: 2026-03-11
-  # The model card's pre-training cutoff; post-training data runs to February 2026.
-  knowledgeCutoff: 2025-06-01
+name: Nemotron 3 Super
+groupIds: [nemotron-3, nemotron-super]
+contextWindowTokens: 1048576
+maxOutputTokens: 262144
+inputModalities: [text]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16
+releaseDate: 2026-03-11
+# The model card's pre-training cutoff; post-training data runs to February 2026.
+knowledgeCutoff: 2025-06-01

@@ -311,6 +311,23 @@ function addPlainDeployment(source: Source) {
 	};
 }
 
+/**
+ * Three deployments of the model at the provider, of which those in `without` serve no structured
+ * outputs because their route has none.
+ */
+function threeDeployments(source: Source, without: string[] = []) {
+	addSecondOpenAIRoute(source);
+	source.graph.routes['openai-chat-completions'].capabilities.structuredOutputs = false;
+	addPlainDeployment(source);
+	const { deployments } = source.graph;
+	deployments['openai-gpt-test-flex'] = {
+		...structuredClone(deployments['openai-gpt-test']),
+		upstream: { model: 'gpt-test', serviceTier: 'flex' }
+	};
+	for (const id of without) deployments[id].routeIds = ['openai-chat-completions'];
+	return deployments as Record<string, object>;
+}
+
 /** The fixture's provider under another ID, as the offering of another company. */
 function asProvider(source: Source, providerId: string, companyId: string, name: string) {
 	source.companies[companyId] = { name, headquarteredCountry: 'US' };
@@ -2531,7 +2548,81 @@ describe('catalog source compiler invariants', () => {
 			);
 		});
 
+		test('one of its siblings serves already is shared, or stated by the others when one differs', () => {
+			const structuredOutputs = (stating: string[], without: string[]) => {
+				const { deployments } = buildCatalog(
+					changed((source) => {
+						const files = threeDeployments(source, without);
+						for (const id of stating)
+							Object.assign(files[id]!, { capabilities: { structuredOutputs: false } });
+					})
+				).graph;
+				return Object.fromEntries(
+					Object.entries(deployments).map(([id, { routes }]) => [
+						id,
+						(Object.values(routes) as Array<{ capabilities: typeof capabilities }>)[0]!.capabilities
+							.structuredOutputs
+					])
+				);
+			};
+			const every = ['openai-gpt-test', 'openai-gpt-test-flex', 'openai-gpt-test-us'];
+			expect(structuredOutputs(every, ['openai-gpt-test-us'])).toEqual({
+				'openai-gpt-test': false,
+				'openai-gpt-test-flex': false,
+				'openai-gpt-test-us': false
+			});
+			expect(structuredOutputs(['openai-gpt-test-flex', 'openai-gpt-test-us'], [])).toMatchObject({
+				'openai-gpt-test': true,
+				'openai-gpt-test-us': false
+			});
+			// One statement repeats nothing, whatever its siblings serve.
+			expect(
+				structuredOutputs(['openai-gpt-test'], ['openai-gpt-test-flex', 'openai-gpt-test-us'])
+			).toMatchObject({ 'openai-gpt-test': false, 'openai-gpt-test-us': false });
+		});
+
 		testRejections([
+			[
+				'shared fact that changes no deployment',
+				(source: Source) => {
+					const ids = ['openai-gpt-test', 'openai-gpt-test-flex', 'openai-gpt-test-us'];
+					for (const deployment of Object.values(threeDeployments(source, ids)))
+						Object.assign(deployment, { capabilities: { structuredOutputs: false } });
+				},
+				'providers/openai/deployments/gpt-test.yaml: shared.capabilities.structuredOutputs does not change what a deployment serves'
+			],
+			[
+				'fact of two deployments that holds for all',
+				(source: Source) => {
+					const deployments = threeDeployments(source, ['openai-gpt-test-us']);
+					for (const id of ['openai-gpt-test', 'openai-gpt-test-flex'])
+						Object.assign(deployments[id]!, { capabilities: { structuredOutputs: false } });
+				},
+				'providers/openai/deployments/gpt-test.yaml: capabilities.structuredOutputs of openai-gpt-test and openai-gpt-test-flex holds for every deployment, so state it once in shared'
+			],
+			[
+				'fact that changes one of the two deployments that state it',
+				(source: Source) => {
+					const deployments = threeDeployments(source, ['openai-gpt-test-us']);
+					for (const id of ['openai-gpt-test', 'openai-gpt-test-us'])
+						Object.assign(deployments[id]!, { capabilities: { structuredOutputs: false } });
+				},
+				'openai-gpt-test-us.capabilities.structuredOutputs does not change what the deployment serves'
+			],
+			[
+				'fact that changes nothing from a date on',
+				(source: Source) => {
+					Object.assign(source.graph.deployments['openai-gpt-test'], { maxOutputTokens: 150 });
+					addPlainDeployment(source);
+					Object.assign(source.graph.deployments['openai-gpt-test-us'], {
+						maxOutputTokens: undefined
+					});
+					setPeriods(source.graph.models['gpt-test'], [
+						{ name: 'Shorter', start: '2026-05-01T00:00:00Z', set: { maxOutputTokens: 150 } }
+					]);
+				},
+				'openai-gpt-test.maxOutputTokens does not change what the deployment serves'
+			],
 			[
 				'redundant context',
 				(source: Source) =>

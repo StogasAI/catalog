@@ -1,0 +1,40 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-11-10 to 2026-12-24:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, access and retention from the model card, reviewed 2026-11-10 to 2026-12-24:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-mythos-5-2.html,
+# https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html and
+# https://aws.amazon.com/govcloud-us/newsletter/newsletter-issue-04/
+# Bedrock serves Mythos only to accounts that Anthropic's verification programs approve and whose
+# data retention mode is aws_review or provider_data_share. Under both, AWS keeps prompts and
+# completions inside AWS for up to 30 days and may review them; AWS calls provider_data_share legacy
+# and shares nothing with model providers under it today.
+
+shared:
+  routeIds: [aws-bedrock-runtime-messages]
+  requiredAccountOptions: [cyber-verification-program]
+  pricing:
+    input_tokens: { per_mill_tokens: '8' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '10' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '16' }
+    output_tokens: { per_mill_tokens: '40' }
+deployments:
+  aws-claude-mythos-5-2:
+    upstream: { model: global.anthropic.claude-mythos-5-2, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-claude-mythos-5-2-eu:
+    upstream: { model: eu.anthropic.claude-mythos-5-2, inferenceGeo: eu }
+    dataHandling: { storageLocation: eu }
+    priceMultiplier: '1.1'
+  aws-claude-mythos-5-2-us:
+    upstream: { model: us.anthropic.claude-mythos-5-2, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
+  # 2026-11-16:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-mythos-5-2-us-gov:
+    upstream: { model: us-gov.anthropic.claude-mythos-5-2, inferenceGeo: us-gov }
+    stogasByok: false
+    dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
+    priceMultiplier: '1.2'

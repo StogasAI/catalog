@@ -1,0 +1,39 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-03 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits, caching, efforts and features from Bedrock's model list and the
+# model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-6.html
+
+shared:
+  # Without an effort Grok 4.6 reasons at low on Bedrock, by its model card.
+  reasoningDefault: low
+  pricing:
+    input_tokens: { per_mill_tokens: '2' }
+    cached_input_tokens: { per_mill_tokens: '0.5' }
+    output_tokens: { per_mill_tokens: '6' }
+deployments:
+  aws-grok-4.6:
+    routeIds: [aws-bedrock-runtime-responses]
+    upstream: { model: global.xai.grok-4.6, inferenceGeo: global }
+    # On this endpoint AWS marks structured outputs unsupported for Grok 4.6.
+    capabilities: { structuredOutputs: false }
+  aws-grok-4.6-us:
+    routeIds: [aws-bedrock-runtime-responses]
+    upstream: { model: us.xai.grok-4.6, inferenceGeo: us }
+    # On this endpoint AWS marks structured outputs unsupported for Grok 4.6.
+    capabilities: { structuredOutputs: false }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-east-1 (AmazonBedrock,
+  # xai.grok-4.6-mantle-input-tokens-standard, xai.grok-4.6-mantle-cache-read-tokens-standard and
+  # xai.grok-4.6-mantle-output-tokens-standard), reviewed 2026-12-23:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-east-1/index.json
+  aws-grok-4.6-us-gov-east-1:
+    routeIds: [aws-bedrock-mantle-responses]
+    upstream: { model: xai.grok-4.6, inferenceGeo: us-gov-east-1, regions: [us-gov-east-1] }
+    stogasByok: false
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
+    priceMultiplier: '1.32'
+  aws-grok-4.6-us-west-2:
+    routeIds: [aws-bedrock-mantle-responses]
+    upstream: { model: xai.grok-4.6, inferenceGeo: us-west-2, regions: [us-west-2] }
+    priceMultiplier: '1.1'

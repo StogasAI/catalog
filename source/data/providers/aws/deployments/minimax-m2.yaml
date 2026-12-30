@@ -1,0 +1,72 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits and features from Bedrock's model list and the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2.html
+
+shared:
+  upstream: { model: minimax.minimax-m2 }
+  requiredAccountOptions: [legacy-model-access]
+  # Its model card made it legacy on September 30, 2026. Reviewed 2026-12-23:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2.html and
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+  retirementDate: 2027-03-30
+  # The model card states a 1M window, more than the 196,608 positions of the weights.
+  capabilities: { implicitPromptCaching: false, explicitPromptCaching: false }
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.3' }
+    output_tokens: { per_mill_tokens: '1.2' }
+deployments:
+  aws-minimax-m2-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.36' }
+      output_tokens: { per_mill_tokens: '1.45' }
+  aws-minimax-m2-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.35' }
+      output_tokens: { per_mill_tokens: '1.41' }
+  # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
+  # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+  aws-minimax-m2-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-2, regions: [ap-southeast-2] }
+    priceMultiplier: '1.03'
+  aws-minimax-m2-ap-southeast-3:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-3, regions: [ap-southeast-3] }
+    priceMultiplier: '1.2'
+  aws-minimax-m2-eu:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: eu, regions: [eu-south-1, eu-west-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.35' }
+      output_tokens: { per_mill_tokens: '1.41' }
+  aws-minimax-m2-eu-central-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-central-1, regions: [eu-central-1] }
+    priceMultiplier: '1.2'
+  aws-minimax-m2-eu-north-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    priceMultiplier: '1.2'
+  aws-minimax-m2-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.47' }
+      output_tokens: { per_mill_tokens: '1.86' }
+  aws-minimax-m2-sa-east-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.36' }
+      output_tokens: { per_mill_tokens: '1.45' }
+  aws-minimax-m2-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }

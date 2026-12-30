@@ -4,21 +4,20 @@
 # https://dev.meta.ai/docs/muse-ember, https://dev.meta.ai/docs/reasoning and
 # https://dev.meta.ai/docs/protocols/responses. Released 2026-11-09:
 # https://research.meta.ai/blog/muse-ember
-models:
-  authorId: meta
-  name: Muse Ember 1.0
-  groupIds: [muse-ember]
-  contextWindowTokens: 1048576
-  # Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
-  # context window (capture google-cloud/responses-limits).
-  maxOutputTokens: 1048576
-  inputModalities: [text, image, audio, video]
-  outputModalities: [text]
-  reasoning: required
-  reasoningEfforts: [minimal, low, medium, high, xhigh, max]
-  reasoningDefault: max
-  sampling:
-    frequencyPenalty: false
-    presencePenalty: false
-  openWeights: false
-  releaseDate: 2026-11-09
+
+name: Muse Ember 1.0
+groupIds: [muse-ember]
+contextWindowTokens: 1048576
+# Google takes a max_output_tokens above the 524,288 tokens of Meta's own API, up to the
+# context window (capture google-cloud/responses-limits).
+maxOutputTokens: 1048576
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+reasoning: required
+reasoningEfforts: [minimal, low, medium, high, xhigh, max]
+reasoningDefault: max
+sampling:
+  frequencyPenalty: false
+  presencePenalty: false
+openWeights: false
+releaseDate: 2026-11-09

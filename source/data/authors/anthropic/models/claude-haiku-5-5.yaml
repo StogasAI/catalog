@@ -1,25 +1,23 @@
-models:
-  authorId: anthropic
-  name: Claude Haiku 5.5
-  groupIds: [claude-haiku-5]
-  contextWindowTokens: 1000000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  reasoningEfforts: [low, medium, high, xhigh, max]
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
-  # and https://platform.claude.com/docs/en/build-with-claude/effort
-  reasoningDefault: medium
-  openWeights: false
-  # Any value but the default returns 400. Reviewed 2026-11-15:
-  # https://platform.claude.com/docs/en/build-with-claude/thinking
-  sampling:
-    temperature: false
-    topP: false
-    topK: false
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-  promptCacheMinimumTokens: 512
-  releaseDate: 2026-10-07
-  succeeds: claude-haiku-4-5
-  knowledgeCutoff: 2026-06-01
+name: Claude Haiku 5.5
+groupIds: [claude-haiku-5]
+contextWindowTokens: 1000000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+reasoningEfforts: [low, medium, high, xhigh, max]
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
+# and https://platform.claude.com/docs/en/build-with-claude/effort
+reasoningDefault: medium
+openWeights: false
+# Any value but the default returns 400. Reviewed 2026-11-15:
+# https://platform.claude.com/docs/en/build-with-claude/thinking
+sampling:
+  temperature: false
+  topP: false
+  topK: false
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+promptCacheMinimumTokens: 512
+releaseDate: 2026-10-07
+succeeds: claude-haiku-4-5
+knowledgeCutoff: 2026-06-01

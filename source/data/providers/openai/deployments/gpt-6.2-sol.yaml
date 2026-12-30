@@ -1,0 +1,59 @@
+shared:
+  upstream: { model: gpt-6.2-sol }
+  pricing:
+    input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
+    cached_input_tokens: { per_mill_tokens: '0.1', per_mill_context_gt_272k: '0.2' }
+    cache_write_input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
+    cache_write_12h_input_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '10' }
+    output_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '15' }
+deployments:
+  openai-gpt-6.2-sol:
+    routeIds: [openai-chat-completions, openai-responses]
+  openai-gpt-6.2-sol-background-2h:
+    routeIds: [openai-responses]
+    upstream: { completionWindow: '2h' }
+    stogasByok: false
+    capabilities: { streaming: false }
+    accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
+    priceMultiplier: '0.7'
+  openai-gpt-6.2-sol-background-8h:
+    routeIds: [openai-responses]
+    upstream: { completionWindow: '8h' }
+    stogasByok: false
+    capabilities: { streaming: false }
+    accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
+    priceMultiplier: '0.6'
+  openai-gpt-6.2-sol-batch:
+    routeIds: [openai-batch-chat-completions, openai-batch-responses]
+    priceMultiplier: '0.5'
+  openai-gpt-6.2-sol-eu:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { inferenceGeo: eu }
+    stogasByok: false
+    priceMultiplier: '1.1'
+  openai-gpt-6.2-sol-fast:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { serviceTier: fast }
+    priceMultiplier: '2'
+  openai-gpt-6.2-sol-ultrafast:
+    routeIds: [openai-responses]
+    upstream: { serviceTier: ultrafast }
+    priceMultiplier: '6'
+    # OpenAI charges 3 times the Standard rate through February 28, 2027 and 6 times from March 1,
+    # 2027, Pacific time. Reviewed 2026-11-18: https://developers.openai.com/api/docs/pricing
+    periods:
+      - name: Ultrafast launch price
+        start: 2026-11-18T00:00:00Z
+        end: 2027-03-01T08:00:00Z
+        set:
+          pricing:
+            input_tokens: { per_mill_tokens: '6', per_mill_context_gt_272k: '12' }
+            cached_input_tokens: { per_mill_tokens: '0.3', per_mill_context_gt_272k: '0.6' }
+            cache_write_input_tokens: { per_mill_tokens: '7.5', per_mill_context_gt_272k: '15' }
+            cache_write_12h_input_tokens: { per_mill_tokens: '15', per_mill_context_gt_272k: '30' }
+            output_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '45' }
+  openai-gpt-6.2-sol-us:
+    routeIds: [openai-chat-completions, openai-responses]
+    upstream: { inferenceGeo: us }
+    stogasByok: false
+    priceMultiplier: '1.1'

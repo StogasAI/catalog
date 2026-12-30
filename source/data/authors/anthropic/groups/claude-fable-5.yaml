@@ -1,5 +1,0 @@
-groups:
-  authorId: anthropic
-  name: 'Claude Fable 5'
-  type: tier
-  parentIds: [claude-fable, claude-5]

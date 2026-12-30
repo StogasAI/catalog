@@ -1,5 +1,0 @@
-groups:
-  authorId: openai
-  name: 'GPT mini'
-  type: tier
-  parentIds: [gpt]

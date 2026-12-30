@@ -1,6 +1,6 @@
 # Catalog format
 
-The rules that the YAML records in `source/data/` and the compiled files in `generated/` follow. The schema in `source/cue/` enforces them.
+The rules that the YAML files in `source/data/` and the compiled files in `generated/` follow. The schema in `source/cue/` and the build enforce them.
 
 ## Records
 
@@ -56,6 +56,42 @@ Each fact stands on the kind of record that it is a fact about:
 - A route's `hostedTools` lists the tools that it runs at the provider when a request lists them, each with its call prices and the data handling facts that its own processing worsens. A deployment lists `false` for a tool that it does not run, and a `pricing` for one whose calls cost another price there. Its `notes` say in one sentence what the provider charges for the tool beyond its calls and never reports in a reply, such as the time of a container. Compiled deployments leave the notes to their routes.
 - A web search, web fetch or `code_interpreter` on a `messages` route lists `versions`, the dated tool types that it runs oldest first, because Claude's API names a version in the tool's type and its hostings run different ones. The first is the basic version, which an unversioned name gets. An `mcp` offer on a `messages` route lists the versions of Claude's MCP connector in the same way, as the `anthropic-beta` values that name them. Only Anthropic runs the later versions and code execution, so a deployment that another company hosts on a route that both serve runs the first version of the web tools and no code execution.
 - `source/data/locations.yaml` lists places as a graph. Each place has a kind, `world`, `continent`, `region`, `union`, `country`, `subdivision` or `cloud_region`. A continent, region or union lists every country that it covers, and the build derives the places that directly contain each place from those lists. A cloud region is one provider's data center region, such as `google-cloud-asia-southeast1`: its ID is the provider's ID and then the provider's code for the region, its source names the `provider` and the country that it lies `in`, and the catalog publishes `provider` and that country as its one parent. A record names a place for data handling, as a company's headquarters, or in a provider's `accountLocations`, where an account's resources can keep data. The file lists every country and every cloud region that a provider's region lists name, because an access policy can name any of them, and a subdivision only while a data handling or account location names it. A deployment names the smallest place that its provider commits to, so it names a cloud region only where the provider commits to the region itself.
+
+## Source files
+
+`source/data/` has one file for each author, model, provider and route, one for all groups of an author, and one for all deployments of a model at a provider. The path of a file states the ID of its record, its author or provider, and the model of its deployments, so the file states only facts:
+
+```text
+authors/anthropic/author.yaml
+authors/anthropic/groups.yaml
+authors/anthropic/models/claude-opus-5-6.yaml
+providers/aws/provider.yaml
+providers/aws/routes/aws-bedrock-runtime-messages.yaml
+providers/aws/deployments/claude-opus-5-6.yaml
+companies.yaml
+locations.yaml
+```
+
+The file of a model's deployments states under `shared` what holds for all of them, and under each deployment's ID what it adds:
+
+```yaml
+shared:
+  upstream: { model: gpt-5.6-sol }
+  pricing:
+    input_tokens: { per_mill_tokens: '5' }
+    output_tokens: { per_mill_tokens: '30' }
+deployments:
+  openai-gpt-5.6-sol:
+    routeIds: [openai-chat-completions, openai-responses]
+  openai-gpt-5.6-sol-batch:
+    routeIds: [openai-batch-chat-completions, openai-batch-responses]
+    priceMultiplier: '0.5'
+```
+
+- A shared fact holds for every deployment in the file, and none replaces it. A deployment can add to a shared map, such as an `inferenceGeo` to `upstream`.
+- Prices alone can differ. A deployment costs the shared `pricing`, `priceMultiplier` times each of its prices, or the whole `pricing` that it states itself. A dated price in `shared.periods` changes the shared prices, so a deployment with a `priceMultiplier` costs that many times the dated price.
+- The same facts have one spelling, and the build refuses every other: a fact that each deployment states and `shared` does not, a price list that is a multiple of the shared one, a shared price list that fewer than two deployments cost, or a stated fact that changes nothing.
+- Compiled records state every fact and price in full, so no reader of the catalog needs these rules.
 
 ## Files
 

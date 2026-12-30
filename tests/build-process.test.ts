@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import {
 	chmodSync,
@@ -19,10 +19,11 @@ import { catalogFiles } from '../source/scripts/catalog-files.mjs';
 import { readGeneratedChains } from '../source/scripts/generated-catalog.mjs';
 import { readCatalog } from './generated-catalog';
 
-// These cases launch real compilers; use the same bound as each build process, and a case that
-// runs many builds adds up their bounds.
+// These cases launch real compilers, a few at a time, and each case waits for its turn within its
+// bound. A build that hangs ends at a bound of its own.
 const BUILD_TIMEOUT_MS = 60_000;
-setDefaultTimeout(BUILD_TIMEOUT_MS);
+const BUILDS_AT_ONCE = 4;
+setDefaultTimeout(5 * BUILD_TIMEOUT_MS);
 
 const catalogRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Builds running in this checkout keep `.tmp-` paths in these folders; copy only catalog inputs.
@@ -32,9 +33,8 @@ const copyInputs = {
 };
 const temporaryParents = new Set<string>();
 
-afterEach(() => {
+afterAll(() => {
 	for (const path of temporaryParents) rmSync(path, { force: true, recursive: true });
-	temporaryParents.clear();
 });
 
 function catalogCopy() {
@@ -47,26 +47,44 @@ function catalogCopy() {
 	return root;
 }
 
-function runBuild(root: string, args: string[] = [], environment: Record<string, string> = {}) {
+let running = 0;
+const waiting: Array<() => void> = [];
+
+async function runBuild(
+	root: string,
+	args: string[] = [],
+	environment: Record<string, string> = {}
+) {
 	const env = Object.fromEntries(
 		Object.entries(process.env).filter((entry): entry is [string, string] => Boolean(entry[1]))
 	);
 	delete env.CUE_BIN;
-	const result = Bun.spawnSync({
-		cmd: ['node', 'source/scripts/build.mjs', ...args],
-		cwd: root,
-		env: { ...env, ...environment },
-		stderr: 'pipe',
-		stdout: 'pipe',
-		timeout: BUILD_TIMEOUT_MS
-	});
-	return {
-		exitCode: result.exitCode,
-		output: `${result.stdout.toString()}${result.stderr.toString()}`
-	};
+	// A build that ends hands its place to the next.
+	if (running < BUILDS_AT_ONCE) running++;
+	else await new Promise<void>((resolve) => waiting.push(resolve));
+	try {
+		const build = Bun.spawn({
+			cmd: ['node', 'source/scripts/build.mjs', ...args],
+			cwd: root,
+			env: { ...env, ...environment },
+			stderr: 'pipe',
+			stdout: 'pipe',
+			timeout: BUILD_TIMEOUT_MS
+		});
+		const [stdout, stderr, exitCode] = await Promise.all([
+			build.stdout.text(),
+			build.stderr.text(),
+			build.exited
+		]);
+		return { exitCode, output: `${stdout}${stderr}` };
+	} finally {
+		const next = waiting.shift();
+		if (next) next();
+		else running--;
+	}
 }
 
-function expectBuildSuccess(result: ReturnType<typeof runBuild>) {
+function expectBuildSuccess(result: Awaited<ReturnType<typeof runBuild>>) {
 	if (result.exitCode !== 0) throw new Error(result.output);
 }
 
@@ -101,15 +119,17 @@ function installedNodePath() {
 	return path;
 }
 
-function replaceSource(root: string, path: string, from: string, to: string) {
-	const absolutePath = join(root, path);
+/** Replaces a text in a file below source/data/. */
+function replaceSource(root: string, path: string, from: string | RegExp, to: string) {
+	const absolutePath = join(root, 'source/data', path);
 	const source = readFileSync(absolutePath, 'utf8');
-	if (!source.includes(from)) throw new Error(`${path} does not contain the expected fixture text`);
-	writeFileSync(absolutePath, source.replace(from, to));
+	const changed = source.replace(from, () => to);
+	if (changed === source) throw new Error(`${path} does not contain the expected fixture text`);
+	writeFileSync(absolutePath, changed);
 }
 
-describe('catalog build process boundaries', () => {
-	test('rejects an invalid node filename before generating YAML', () => {
+describe.concurrent('catalog build process boundaries', () => {
+	test('rejects an invalid file name before reading a file', async () => {
 		const root = catalogCopy();
 		for (const id of [
 			'Uppercase',
@@ -120,9 +140,9 @@ describe('catalog build process boundaries', () => {
 			'trailing\n',
 			'a'.repeat(129)
 		]) {
-			const path = join(root, `source/data/${id}.yaml`);
-			writeFileSync(path, 'models:\n  unknown: true\n');
-			const result = runBuild(root, ['--validate-only']);
+			const path = join(root, `source/data/authors/openai/models/${id}.yaml`);
+			writeFileSync(path, 'unknown: true\n');
+			const result = await runBuild(root, ['--validate-only']);
 			expect(result.exitCode).not.toBe(0);
 			expect(result.output).toContain(`invalid node ID ${JSON.stringify(id)}`);
 			expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
@@ -130,84 +150,152 @@ describe('catalog build process boundaries', () => {
 		}
 	});
 
-	test('names both files when another author gives a model an ID that the catalog holds', () => {
+	test('names both files when another author gives a model an ID that the catalog holds', async () => {
 		const root = catalogCopy();
-		const authors = 'data/authors';
-		const held = `${authors}/openai/models/gpt-5.6-sol.yaml`;
-		const added = `${authors}/z-ai/models/gpt-5.6-sol.yaml`;
-		cpSync(join(root, 'source', held), join(root, 'source', added));
-		const result = runBuild(root, ['--validate-only']);
+		const held = 'authors/openai/models/gpt-5.6-sol.yaml';
+		const added = 'authors/z-ai/models/gpt-5.6-sol.yaml';
+		cpSync(join(root, 'source/data', held), join(root, 'source/data', added));
+		const result = await runBuild(root, ['--validate-only']);
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain(
-			`${added}: ${held} has this ID. End the ID of the one that is new with its author's ID, because an ID never changes what it names`
+			`${added}: ${held} has the ID gpt-5.6-sol. End the ID of the one that is new with its author's ID, because an ID never changes what it names`
 		);
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
-	for (const kind of ['authors', 'groups', 'models', 'providers', 'routes', 'deployments']) {
-		test(`rejects invalid ${kind} labels through CUE without filename-derived IDs`, () => {
+	const deploymentsFile = 'providers/openai/deployments/gpt-5.6-sol.yaml';
+	const groupsFile = 'authors/openai/groups.yaml';
+	for (const { name, path, content, error } of [
+		{
+			name: 'a file where the catalog has none',
+			path: 'authors/openai/models.yaml',
+			content: () => 'gpt: {}\n',
+			error: 'authors/openai/models.yaml: the catalog has no source file at this path'
+		},
+		{
+			name: 'a file with the other suffix of YAML',
+			path: 'authors/openai/models/gpt-new.yml',
+			content: () => 'name: GPT New\n',
+			error: 'authors/openai/models/gpt-new.yml: the catalog has no source file at this path'
+		},
+		{
+			name: 'an empty file',
+			path: 'authors/openai/models/gpt-new.yaml',
+			content: () => '',
+			error: 'gpt-new.yaml'
+		},
+		{
+			name: 'a file of comments alone',
+			path: 'authors/openai/models/gpt-new.yaml',
+			content: () => '# Not reviewed yet.\n',
+			error: 'authors/openai/models/gpt-new.yaml: the file states no facts'
+		},
+		{
+			name: 'two YAML documents in a file',
+			path: groupsFile,
+			content: (source: string) => `${source}---\ngpt-new: { name: GPT New, type: family }\n`,
+			error: `data/${groupsFile} must hold one YAML document`
+		},
+		{
+			name: 'a key that a file states twice',
+			path: groupsFile,
+			content: (source: string) => `${source}gpt-oss: { name: gpt-oss again, type: family }\n`,
+			error: 'conflicting values'
+		},
+		{
+			name: 'text that is no YAML',
+			path: groupsFile,
+			content: (source: string) => `${source}gpt-new: { name: GPT New\n`,
+			error: groupsFile
+		},
+		{
+			name: 'an invalid ID among the records of a file',
+			path: groupsFile,
+			content: (source: string) => `${source}'GPT New': { name: GPT New, type: family }\n`,
+			error: `${groupsFile}: invalid node ID "GPT New"`
+		},
+		{
+			name: 'a deployment that replaces a shared fact',
+			path: deploymentsFile,
+			content: (source: string) =>
+				source.replace('  openai-gpt-5.6-sol:\n', '$&    upstream: { model: gpt-5.6 }\n'),
+			error: `${deploymentsFile}: openai-gpt-5.6-sol states upstream.model, which shared already states`
+		},
+		{
+			name: 'a shared fact that changes none of the deployments',
+			path: deploymentsFile,
+			content: (source: string) => source.replace('shared:\n', '$&  sampling: { topK: false }\n'),
+			error: `${deploymentsFile}: shared.sampling.topK does not change what a deployment serves`
+		}
+	]) {
+		test(`rejects ${name}`, async () => {
 			const root = catalogCopy();
-			writeFileSync(
-				join(root, 'source/data/invalid-collection.yaml'),
-				JSON.stringify({
-					[kind]: Object.fromEntries(
-						['Uppercase', 'has space', 'line\nbreak', '__proto__'].map((id) => [
-							id,
-							{ unknown: true }
-						])
-					)
-				})
-			);
-			const result = runBuild(root, ['--validate-only']);
+			const file = join(root, 'source/data', path);
+			const before = existsSync(file) ? readFileSync(file, 'utf8') : null;
+			const after = content(before ?? '');
+			expect(after).not.toBe(before);
+			writeFileSync(file, after);
+			const result = await runBuild(root, ['--validate-only']);
 			expect(result.exitCode).not.toBe(0);
-			expect(result.output).toContain('field not allowed');
-			expect(result.output).toContain(kind);
+			expect(result.output).toContain(error);
+			expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 		});
 	}
 
-	test('quotes valid file-owned IDs that YAML could otherwise interpret as scalars or syntax', () => {
+	test('keeps IDs that YAML could otherwise read as other values', async () => {
 		const root = catalogCopy();
-		for (const id of ['null', 'true', '123', '1e3']) {
+		const ids = ['null', 'true', '123', '1e3', 'no'];
+		for (const id of ids) {
+			mkdirSync(join(root, `source/data/authors/${id}`));
 			writeFileSync(
-				join(root, `source/data/${id}.yaml`),
-				'authors:\n  name: Quoted identifier\n  websiteUrl: https://example.com\n  companyId: openai\n'
+				join(root, `source/data/authors/${id}/author.yaml`),
+				'name: Plain identifier\nwebsiteUrl: https://example.com\ncompanyId: openai\n'
 			);
 		}
-		expectBuildSuccess(runBuild(root, ['--validate-only']));
+		writeFileSync(
+			join(root, 'source/data/authors/null/groups.yaml'),
+			ids.map((id) => `${id}: { name: Group ${id}, type: family }\n`).join('')
+		);
+		expectBuildSuccess(await runBuild(root));
+		const { graph } = readCatalog(join(root, 'generated')).catalog;
+		for (const id of ids) {
+			expect(graph.authors![id]!.name).toBe('Plain identifier');
+			expect(graph.groups![id]).toMatchObject({ authorId: 'null', name: `Group ${id}` });
+		}
 	});
 
-	test('validates, checks and cleans without changing the generated artifacts', () => {
+	test('validates, checks and cleans without changing the generated artifacts', async () => {
 		const root = catalogCopy();
 		const catalog = readFileSync(join(root, 'generated/catalog.json'), 'utf8');
 
-		expectBuildSuccess(runBuild(root, ['--validate-only']));
+		expectBuildSuccess(await runBuild(root, ['--validate-only']));
 		expect(readFileSync(join(root, 'generated/catalog.json'), 'utf8')).toBe(catalog);
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 
-		expectBuildSuccess(runBuild(root, ['--check']));
+		expectBuildSuccess(await runBuild(root, ['--check']));
 		rmSync(join(root, 'generated'), { recursive: true });
-		expectBuildSuccess(runBuild(root));
+		expectBuildSuccess(await runBuild(root));
 		expect(readFileSync(join(root, 'generated/catalog.json'), 'utf8')).toBe(catalog);
 		expect(readCatalog(join(root, 'generated')).catalog).toEqual(
 			readCatalog(join(catalogRoot, 'generated')).catalog
 		);
 		mkdirSync(join(root, 'source/.tmp-catalog-build'));
-		expectBuildSuccess(runBuild(root, ['--clean']));
+		expectBuildSuccess(await runBuild(root, ['--clean']));
 		expect(readFileSync(join(root, 'generated/catalog.json'), 'utf8')).toBe(catalog);
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
-	test('rejects a stale artifact and removes temporary compiler input', () => {
+	test('rejects a stale artifact and removes temporary compiler input', async () => {
 		const root = catalogCopy();
 		writeFileSync(join(root, 'generated/catalog.json'), '{}\n');
-		const result = runBuild(root, ['--check']);
+		const result = await runBuild(root, ['--check']);
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain('Generated catalog artifacts are stale');
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
 	for (const kind of ['file', 'symlink'] as const) {
-		test(`rejects a generated ${kind} before compilation`, () => {
+		test(`rejects a generated ${kind} before compilation`, async () => {
 			const root = catalogCopy();
 			rmSync(join(root, 'generated'), { recursive: true });
 			if (kind === 'file') {
@@ -215,31 +303,31 @@ describe('catalog build process boundaries', () => {
 			} else {
 				symlinkSync(join(root, 'source'), join(root, 'generated'), 'dir');
 			}
-			const result = runBuild(root, ['--validate-only']);
+			const result = await runBuild(root, ['--validate-only']);
 			expect(result.exitCode).not.toBe(0);
 			expect(result.output).toContain('generated must be a regular directory');
 		});
 	}
 
-	test('rejects a configured CUE binary with the wrong version and cleans temporary input', () => {
+	test('rejects a configured CUE binary with the wrong version and cleans temporary input', async () => {
 		const root = catalogCopy();
-		const result = runBuild(root, ['--validate-only'], { CUE_BIN: '/bin/true' });
+		const result = await runBuild(root, ['--validate-only'], { CUE_BIN: '/bin/true' });
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain('CUE_BIN must select CUE v0.18.1');
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
-	test('accepts a configured CUE binary only at the pinned version', () => {
+	test('accepts a configured CUE binary only at the pinned version', async () => {
 		const root = catalogCopy();
-		expectBuildSuccess(runBuild(root, ['--validate-only']));
+		expectBuildSuccess(await runBuild(root, ['--validate-only']));
 		const cue = pinnedCuePath();
 		expect(cue).toBeTruthy();
-		expectBuildSuccess(runBuild(root, ['--validate-only'], { CUE_BIN: cue }));
+		expectBuildSuccess(await runBuild(root, ['--validate-only'], { CUE_BIN: cue }));
 	});
 
-	test('ignores a stale cached CUE binary when a pinned system binary exists', () => {
+	test('ignores a stale cached CUE binary when a pinned system binary exists', async () => {
 		const root = catalogCopy();
-		expectBuildSuccess(runBuild(root, ['--validate-only']));
+		expectBuildSuccess(await runBuild(root, ['--validate-only']));
 		const pinnedCue = pinnedCuePath();
 		expect(pinnedCue).toBeTruthy();
 
@@ -254,14 +342,14 @@ describe('catalog build process boundaries', () => {
 		symlinkSync(installedNodePath(), join(pathBin, 'node'));
 
 		expectBuildSuccess(
-			runBuild(root, ['--validate-only'], {
+			await runBuild(root, ['--validate-only'], {
 				PATH: pathBin,
 				STOGAS_CATALOG_TOOL_CACHE_DIR: cache
 			})
 		);
 	});
 
-	test('rejects a Go installation that does not produce the pinned CUE version', () => {
+	test('rejects a Go installation that does not produce the pinned CUE version', async () => {
 		const root = catalogCopy();
 		const tools = join(dirname(root), 'wrong-installed-cue-tools');
 		const cache = join(tools, 'cache');
@@ -284,7 +372,7 @@ exit 1
 `
 		);
 
-		const result = runBuild(root, ['--validate-only'], {
+		const result = await runBuild(root, ['--validate-only'], {
 			PATH: pathBin,
 			STOGAS_CATALOG_TOOL_CACHE_DIR: cache
 		});
@@ -293,9 +381,9 @@ exit 1
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
-	test('uses a successful pinned CUE installation from Go', () => {
+	test('uses a successful pinned CUE installation from Go', async () => {
 		const root = catalogCopy();
-		expectBuildSuccess(runBuild(root, ['--validate-only']));
+		expectBuildSuccess(await runBuild(root, ['--validate-only']));
 		const pinnedCue = pinnedCuePath();
 		expect(pinnedCue).toBeTruthy();
 
@@ -319,7 +407,7 @@ exit 1
 `
 		);
 
-		const result = runBuild(root, ['--validate-only'], {
+		const result = await runBuild(root, ['--validate-only'], {
 			PATH: pathBin,
 			REAL_CUE: pinnedCue,
 			STOGAS_CATALOG_TOOL_CACHE_DIR: cache
@@ -329,7 +417,7 @@ exit 1
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
-	test('fails cleanly when neither CUE nor Go is available', () => {
+	test('fails cleanly when neither CUE nor Go is available', async () => {
 		const root = catalogCopy();
 		const tools = join(dirname(root), 'missing-cue-tools');
 		const cache = join(tools, 'cache');
@@ -337,7 +425,7 @@ exit 1
 		mkdirSync(pathBin, { recursive: true });
 		symlinkSync(installedNodePath(), join(pathBin, 'node'));
 
-		const result = runBuild(root, ['--validate-only'], {
+		const result = await runBuild(root, ['--validate-only'], {
 			PATH: pathBin,
 			STOGAS_CATALOG_TOOL_CACHE_DIR: cache
 		});
@@ -346,152 +434,154 @@ exit 1
 		expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 	});
 
+	const standard = '  openai-gpt-5.6-sol:\n';
 	for (const fixture of [
 		...['Unknown', 'openai'].map((format) => ({
 			name: `noncanonical Azure model format ${JSON.stringify(format)}`,
-			path: 'source/data/providers/azure/deployments/azure-gpt-5.6-sol.yaml',
-			from: '    modelFormat: OpenAI',
-			to: `    modelFormat: ${JSON.stringify(format)}`,
+			path: 'providers/azure/deployments/gpt-5.6-sol.yaml',
+			from: 'modelFormat: OpenAI',
+			to: `modelFormat: ${JSON.stringify(format)}`,
 			error: 'modelFormat'
 		})),
 		{
 			name: 'unknown document format property',
-			path: 'source/data/providers/openai/routes/openai-chat-completions.yaml',
-			from: '  documentFormats:',
-			to: '  documentFormats:\n    unknown: true',
+			path: 'providers/openai/routes/openai-chat-completions.yaml',
+			from: '\ndocumentFormats:',
+			to: '\ndocumentFormats:\n  unknown: true',
 			error: 'unknown'
 		},
 		{
 			name: 'provider-owned document formats',
-			path: 'source/data/providers/openai/openai.yaml',
-			from: '  name: OpenAI',
-			to: '  name: OpenAI\n  documentFormats: {extensions: [], mediaTypes: []}',
+			path: 'providers/openai/provider.yaml',
+			from: '\nname: OpenAI',
+			to: '\nname: OpenAI\ndocumentFormats: { extensions: [], mediaTypes: [] }',
 			error: 'documentFormats'
 		},
 		{
 			name: 'Azure upstream fields on an OpenAI deployment',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: '    model: gpt-5.6-sol\n',
-			to: '    model: gpt-5.6-sol\n    modelFormat: OpenAI\n',
+			path: deploymentsFile,
+			from: '{ model: gpt-5.6-sol }',
+			to: '{ model: gpt-5.6-sol, modelFormat: OpenAI }',
 			error: 'modelFormat'
 		},
 		{
 			name: "a route of another provider than the deployment's directory",
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
+			path: deploymentsFile,
 			from: 'routeIds: [openai-chat-completions, openai-responses]',
 			to: 'routeIds: [openai-chat-completions, anthropic-messages]',
 			error: 'route anthropic-messages belongs to anthropic, not openai'
 		},
 		{
 			name: 'deployment that adds a document format',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: '  pricing:\n',
-			to: "  documentFormats: {extensions: ['.zzz'], mediaTypes: ['application/x-zzz']}\n  pricing:\n",
+			path: deploymentsFile,
+			from: standard,
+			to: `${standard}    documentFormats: { extensions: ['.zzz'], mediaTypes: ['application/x-zzz'] }\n`,
 			error: 'may only remove a format'
 		},
 		{
 			name: 'deployment that adds a capability',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: '  pricing:\n',
-			to: '  capabilities: {streaming: true}\n  pricing:\n',
+			path: deploymentsFile,
+			from: standard,
+			to: `${standard}    capabilities: { streaming: true }\n`,
 			error: 'streaming'
 		},
 		{
 			name: 'empty group name',
-			path: 'source/data/authors/openai/groups/gpt-oss.yaml',
-			from: "  name: 'gpt-oss'",
-			to: "  name: ''",
+			path: groupsFile,
+			from: 'gpt-oss: { name: gpt-oss,',
+			to: "gpt-oss: { name: '',",
 			error: 'name'
 		},
 		{
 			name: 'group of an unknown type',
-			path: 'source/data/authors/openai/groups/gpt-oss.yaml',
-			from: '  type: family\n',
-			to: '  type: series\n',
+			path: groupsFile,
+			from: 'gpt-oss: { name: gpt-oss, type: family }',
+			to: 'gpt-oss: { name: gpt-oss, type: series }',
 			error: 'type'
 		},
 		{
 			name: 'group execution facts',
-			path: 'source/data/authors/openai/groups/gpt-oss.yaml',
-			from: '  authorId: openai',
-			to: '  authorId: openai\n  dataHandling: {zeroDataRetention: true}',
+			path: groupsFile,
+			from: 'gpt-oss: {',
+			to: 'gpt-oss: { dataHandling: { zeroDataRetention: true },',
 			error: 'dataHandling'
 		},
 		{
 			name: 'legacy provider moderation field',
-			path: 'source/data/providers/anthropic/anthropic.yaml',
-			from: '\n  companyId:',
-			to: '\n  moderated: true\n  companyId:',
+			path: 'providers/anthropic/provider.yaml',
+			from: '\ncompanyId:',
+			to: '\nmoderated: true\ncompanyId:',
 			error: 'moderated'
 		},
 		{
 			name: 'legacy route moderation field',
-			path: 'source/data/providers/openai/routes/openai-responses.yaml',
-			from: '  hostedTools:',
-			to: '  moderated: true\n  hostedTools:',
+			path: 'providers/openai/routes/openai-responses.yaml',
+			from: '\nhostedTools:',
+			to: '\nmoderated: true\nhostedTools:',
 			error: 'moderated'
 		},
 		{
 			name: 'token rate without a short prompt price',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: "    input_tokens:\n      per_mill_tokens: '5'\n",
-			to: '    input_tokens:\n',
+			path: deploymentsFile,
+			from: "input_tokens: { per_mill_tokens: '5', ",
+			to: 'input_tokens: { ',
 			error: 'per_mill_tokens'
 		},
 		{
 			name: 'a deployment without the price of its input',
-			path: 'source/data/providers/chutes/deployments/chutes-deepseek-v4-pro-unversioned-unknown-hosted.yaml',
-			from: "    input_tokens:\n      per_mill_tokens: '1.6'\n",
+			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
+			from: "      input_tokens: { per_mill_tokens: '1.6' }\n",
 			to: '',
 			error: 'input_tokens'
 		},
 		{
 			name: 'a deployment without the price of its output',
-			path: 'source/data/providers/chutes/deployments/chutes-deepseek-v4-pro-unversioned-unknown-hosted.yaml',
-			from: "    output_tokens:\n      per_mill_tokens: '3.2'\n",
+			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
+			from: "      output_tokens: { per_mill_tokens: '3.2' }\n",
 			to: '',
 			error: 'output_tokens'
 		},
 		{
+			name: 'a multiple of prices that the file does not share',
+			path: deploymentsFile,
+			from: /  pricing:\n( {4}.*\n)+/,
+			to: '',
+			error: 'priceMultiplier, and shared states no pricing'
+		},
+		{
 			name: 'token rate with an unknown prompt size key',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: "      per_mill_context_gt_272k: '10'",
-			to: "      per_mill_context_lte_272k: '10'",
+			path: deploymentsFile,
+			from: "per_mill_context_gt_272k: '10'",
+			to: "per_mill_context_lte_272k: '10'",
 			error: 'per_mill_context_lte_272k'
 		},
 		{
 			name: 'legacy deployment moderation field',
-			path: 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml',
-			from: '  pricing:\n',
-			to: '  moderated: true\n  pricing:\n',
+			path: deploymentsFile,
+			from: standard,
+			to: `${standard}    moderated: true\n`,
 			error: 'moderated'
 		}
-	] as const) {
-		test(`rejects ${fixture.name} through the closed CUE schema`, () => {
+	]) {
+		test(`rejects ${fixture.name} through the closed CUE schema`, async () => {
 			const root = catalogCopy();
 			replaceSource(root, fixture.path, fixture.from, fixture.to);
-			const result = runBuild(root, ['--validate-only']);
+			const result = await runBuild(root, ['--validate-only']);
 			expect(result.exitCode).not.toBe(0);
 			expect(result.output).toContain(fixture.error);
 			expect(existsSync(join(root, 'source/.tmp-catalog-build'))).toBe(false);
 		});
 	}
 
-	// Before every period of the real catalog, so that each state here differs by this one alone.
-	const datedPrice = (price: string, name = 'October input discount') =>
-		[
-			'  periods:',
-			`    - name: '${name}'`,
-			'      start: 2026-10-01T00:00:00Z',
-			'      end: 2026-11-01T00:00:00Z',
-			'      set:',
-			`        pricing: {input_tokens: {per_mill_tokens: '${price}'}}`,
-			'  pricing:\n'
-		].join('\n');
+	/** A period of the standard deployment, before every period of the real catalog, so that each state here differs by this one alone. */
+	const withPeriod = (deployment: string, set: string, name = 'October input discount') =>
+		`${deployment}    periods:\n      - { name: '${name}', start: 2026-10-01T00:00:00Z, end: 2026-11-01T00:00:00Z, set: ${set} }\n`;
+	const datedPrice = (price: string, name?: string) =>
+		withPeriod(standard, `{ pricing: { input_tokens: { per_mill_tokens: '${price}' } } }`, name);
 
 	test(
 		'rewrites only the part of a changed record and removes every file of no part',
-		() => {
+		async () => {
 			const root = catalogCopy();
 			const generated = join(root, 'generated');
 			const partsPath = join(generated, 'catalog.parts');
@@ -502,10 +592,11 @@ exit 1
 					.map(({ sha512 }) => `${sha512}.json`)
 					.sort()
 			);
-			const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
-			replaceSource(root, path, '  pricing:\n', datedPrice('2'));
-			expect(runBuild(root, ['--check']).output).toContain('Generated catalog artifacts are stale');
-			expectBuildSuccess(runBuild(root));
+			replaceSource(root, deploymentsFile, standard, datedPrice('2'));
+			expect((await runBuild(root, ['--check'])).output).toContain(
+				'Generated catalog artifacts are stale'
+			);
+			expectBuildSuccess(await runBuild(root));
 			const after = partNames();
 			// The part that holds the record, and the chain hashes that its price is in.
 			expect(after.filter((name) => !before.includes(name))).toHaveLength(2);
@@ -515,14 +606,16 @@ exit 1
 				expect(createHash('sha512').update(bytes).digest('hex')).toBe(sha512);
 				expect(bytes.byteLength).toBe(size);
 			}
-			expectBuildSuccess(runBuild(root, ['--check']));
+			expectBuildSuccess(await runBuild(root, ['--check']));
 
 			const partPath = join(partsPath, after[0]!);
 			const part = readFileSync(partPath, 'utf8');
 			writeFileSync(partPath, part.replace('"schema"', '"schema" '));
-			expect(runBuild(root, ['--check']).output).toContain('Generated catalog artifacts are stale');
+			expect((await runBuild(root, ['--check'])).output).toContain(
+				'Generated catalog artifacts are stale'
+			);
 			writeFileSync(partPath, part);
-			expectBuildSuccess(runBuild(root, ['--check']));
+			expectBuildSuccess(await runBuild(root, ['--check']));
 			// Files of no part, and those of an older format, fail the check, and a build removes them.
 			for (const stray of [
 				join(partsPath, `${'0'.repeat(64)}.json`),
@@ -531,23 +624,22 @@ exit 1
 			]) {
 				mkdirSync(dirname(stray), { recursive: true });
 				writeFileSync(stray, '{}');
-				expect(runBuild(root, ['--check']).output).toContain(
+				expect((await runBuild(root, ['--check'])).output).toContain(
 					'Generated catalog artifacts are stale'
 				);
 			}
-			expectBuildSuccess(runBuild(root));
+			expectBuildSuccess(await runBuild(root));
 			expect(readdirSync(generated).sort()).toEqual(['catalog.json', 'catalog.parts']);
 			expect(partNames()).toEqual(after);
-			expectBuildSuccess(runBuild(root, ['--check']));
+			expectBuildSuccess(await runBuild(root, ['--check']));
 		},
 		10 * BUILD_TIMEOUT_MS
 	);
 
-	test('compiles a dated period from source into the schedule', () => {
+	test('compiles a dated period from source into the schedule', async () => {
 		const root = catalogCopy();
-		const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
-		replaceSource(root, path, '  pricing:\n', datedPrice('2'));
-		expectBuildSuccess(runBuild(root));
+		replaceSource(root, deploymentsFile, standard, datedPrice('2'));
+		expectBuildSuccess(await runBuild(root));
 		const { root: catalogFile, catalog } = readCatalog(join(root, 'generated'));
 		const id = 'openai-gpt-5.6-sol';
 		const starts = ['2026-10-01T00:00:00Z', '2026-11-01T00:00:00Z'];
@@ -573,24 +665,20 @@ exit 1
 		});
 	});
 
-	test('compiles a dated period that withdraws an account option', () => {
+	test('compiles a dated period that withdraws an account option', async () => {
 		const root = catalogCopy();
 		const id = 'azure-gpt-5.6-terra';
 		replaceSource(
 			root,
-			`source/data/providers/azure/deployments/${id}.yaml`,
-			'  pricing:\n',
-			[
-				'  periods:',
-				"    - name: 'Option withdrawn'",
-				'      start: 2026-10-01T00:00:00Z',
-				'      end: 2026-11-01T00:00:00Z',
-				'      set:',
-				'        accountOptions: {modified-abuse-monitoring: false}',
-				'  pricing:\n'
-			].join('\n')
+			'providers/azure/deployments/gpt-5.6-terra.yaml',
+			`  ${id}:\n`,
+			withPeriod(
+				`  ${id}:\n`,
+				'{ accountOptions: { modified-abuse-monitoring: false } }',
+				'Option withdrawn'
+			)
 		);
-		expectBuildSuccess(runBuild(root));
+		expectBuildSuccess(await runBuild(root));
 		const { catalog } = readCatalog(join(root, 'generated'));
 		const record = (graph: typeof catalog.graph) =>
 			graph.deployments![id]!.routes['azure-responses'];
@@ -602,20 +690,18 @@ exit 1
 		expect(changed[id]!['azure-responses']).not.toBe(chains.graph[id]!['azure-responses']);
 	});
 
-	test('rejects a dated period without a name', () => {
+	test('rejects a dated period without a name', async () => {
 		const root = catalogCopy();
-		const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
-		replaceSource(root, path, '  pricing:\n', datedPrice('2', ''));
-		const result = runBuild(root, ['--validate-only']);
+		replaceSource(root, deploymentsFile, standard, datedPrice('2', ''));
+		const result = await runBuild(root, ['--validate-only']);
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain('name');
 	});
 
-	test('rejects a dated state that the closed CUE schema rejects', () => {
+	test('rejects a dated state that the closed CUE schema rejects', async () => {
 		const root = catalogCopy();
-		const path = 'source/data/providers/openai/deployments/openai-gpt-5.6-sol.yaml';
-		replaceSource(root, path, '  pricing:\n', datedPrice('free'));
-		const result = runBuild(root, ['--validate-only']);
+		replaceSource(root, deploymentsFile, standard, datedPrice('free'));
+		const result = await runBuild(root, ['--validate-only']);
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain('The catalog state from 2026-10-01T00:00:00Z is invalid');
 		expect(result.output).toContain('per_mill_tokens');

@@ -2,15 +2,14 @@
 # reasoning: high, which is the default, or none. It states no output ceiling, so the record holds
 # the longest one that a provider serves, which Tencent's own API serves too. Reviewed 2026-12-27:
 # https://huggingface.co/tencent/Hy4.1-flash and https://openrouter.ai/tencent/hy4.1-flash
-models:
-  authorId: tencent
-  name: Hy4.1 Flash
-  groupIds: [hy]
-  contextWindowTokens: 1048576
-  maxOutputTokens: 65536
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  weightsUrl: https://huggingface.co/tencent/Hy4.1-flash
-  releaseDate: 2026-12-24
+
+name: Hy4.1 Flash
+groupIds: [hy]
+contextWindowTokens: 1048576
+maxOutputTokens: 65536
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/tencent/Hy4.1-flash
+releaseDate: 2026-12-24

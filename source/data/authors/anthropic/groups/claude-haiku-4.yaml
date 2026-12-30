@@ -1,5 +1,0 @@
-groups:
-  authorId: anthropic
-  name: 'Claude Haiku 4'
-  type: tier
-  parentIds: [claude-haiku, claude-4]

@@ -1,0 +1,34 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, limits and features from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-2-cyber.html
+# Daybreak on Bedrock is a preview, and AWS's audits and its business associate agreement cover only
+# what is generally available. Reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/
+# Only an account that OpenAI approved for Daybreak Red and for this model sees it. It answers only
+# under the data retention mode aws_review or in Private Safety Processing. Reviewed 2026-12-28:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html
+
+shared:
+  requiredAccountOptions: [gpt-6.2-cyber-access]
+  dataHandling: { certifications: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '80' }
+    cached_input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
+    cache_write_input_tokens: { per_mill_tokens: '50', per_mill_context_gt_272k: '100' }
+    output_tokens: { per_mill_tokens: '200', per_mill_context_gt_272k: '300' }
+deployments:
+  aws-gpt-6.2-cyber:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-6.2-cyber, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-gpt-6.2-cyber-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-6.2-cyber, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  aws-gpt-6.2-cyber-us-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream: { model: openai.gpt-6.2-cyber, inferenceGeo: us-east-1, regions: [us-east-1] }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'

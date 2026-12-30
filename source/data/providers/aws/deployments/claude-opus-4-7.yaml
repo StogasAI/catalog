@@ -1,0 +1,104 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-11-03 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Regions, API support, limits and retention from Bedrock's model list and the model card, reviewed
+# 2026-11-03 to 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-4-7.html
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '5' }
+    cached_input_tokens: { per_mill_tokens: '0.5' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '6.25' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '10' }
+    output_tokens: { per_mill_tokens: '25' }
+deployments:
+  aws-claude-opus-4-7:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: global.anthropic.claude-opus-4-7, inferenceGeo: global }
+    # Bedrock's own minimum for this model. Reviewed 2026-11-15:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+  aws-claude-opus-4-7-anthropic-hosted:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-opus-4-7, inferenceGeo: global }
+  aws-claude-opus-4-7-anthropic-hosted-batch:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-opus-4-7, inferenceGeo: global }
+    priceMultiplier: '0.5'
+  aws-claude-opus-4-7-anthropic-hosted-batch-us:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-opus-4-7, inferenceGeo: us }
+    priceMultiplier: '0.55'
+  aws-claude-opus-4-7-anthropic-hosted-us:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-opus-4-7, inferenceGeo: us }
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-ap-northeast-1:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream:
+      model: anthropic.claude-opus-4-7
+      inferenceGeo: ap-northeast-1
+      regions: [ap-northeast-1]
+    # Bedrock's own minimum for this model. Reviewed 2026-12-23:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-ap-southeast-4:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream:
+      model: anthropic.claude-opus-4-7
+      inferenceGeo: ap-southeast-4
+      regions: [ap-southeast-4]
+    # Bedrock's own minimum for this model. Reviewed 2026-12-23:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-au:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: au.anthropic.claude-opus-4-7, inferenceGeo: au }
+    # Bedrock's own minimum for this model. Reviewed 2026-11-15:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-eu:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: eu.anthropic.claude-opus-4-7, inferenceGeo: eu }
+    # Bedrock's own minimum for this model. Reviewed 2026-11-15:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-eu-north-1:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    # Bedrock's own minimum for this model. Reviewed 2026-12-23:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-eu-west-1:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    # Bedrock's own minimum for this model. Reviewed 2026-12-23:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-jp:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: jp.anthropic.claude-opus-4-7, inferenceGeo: jp }
+    # Bedrock's own minimum for this model. Reviewed 2026-11-15:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-us:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us.anthropic.claude-opus-4-7, inferenceGeo: us }
+    # Bedrock's own minimum for this model. Reviewed 2026-11-15:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'
+  aws-claude-opus-4-7-us-east-1:
+    routeIds: [aws-bedrock-mantle-messages]
+    upstream: { model: anthropic.claude-opus-4-7, inferenceGeo: us-east-1, regions: [us-east-1] }
+    # Bedrock's own minimum for this model. Reviewed 2026-12-23:
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+    promptCacheMinimumTokens: 4096
+    priceMultiplier: '1.1'

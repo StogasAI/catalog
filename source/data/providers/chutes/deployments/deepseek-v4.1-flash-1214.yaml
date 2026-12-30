@@ -1,0 +1,30 @@
+deployments:
+  chutes-deepseek-v4.1-flash-1214:
+    routeIds: [chutes-chat-completions-tee]
+    upstream:
+      model: deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE
+      chuteId: '567d2b06-2bd7-5df8-9d45-a4164743116c'
+      gpuCount: 8
+    weightPrecision: fp8
+    pricing:
+      input_tokens: { per_mill_tokens: '0.65' }
+      cached_input_tokens: { per_mill_tokens: '0.0065' }
+      output_tokens: { per_mill_tokens: '3.35' }
+  chutes-deepseek-v4.1-flash-1214-unknown-hosted:
+    routeIds: [chutes-chat-completions]
+    upstream:
+      model: deepseek-ai/DeepSeek-V4.1-Flash-1214
+      chuteId: b79857a9-836d-5783-ae47-e092275373db
+    contextWindowTokens: 1000000
+    # No request has shown that an effort changes how long the model reasons on this chute.
+    reasoningEfforts: []
+    sampling:
+      topK: false
+      frequencyPenalty: false
+      presencePenalty: false
+      repetitionPenalty: false
+      seed: false
+    pricing:
+      input_tokens: { per_mill_tokens: '0.2' }
+      cached_input_tokens: { per_mill_tokens: '0.005' }
+      output_tokens: { per_mill_tokens: '0.8' }

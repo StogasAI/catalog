@@ -1,5 +1,0 @@
-groups:
-  authorId: nvidia
-  name: 'Nemotron 3 Nano'
-  type: tier
-  parentIds: [nemotron-3, nemotron-nano]

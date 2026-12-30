@@ -1,32 +1,30 @@
-models:
-  authorId: anthropic
-  name: Claude Sonnet 5.5
-  groupIds: [claude-sonnet-5]
-  contextWindowTokens: 1000000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  # A forced tool choice, any or a named tool, returns 400.
-  # Reviewed 2026-11-12: https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use
-  capabilities:
-    toolChoice: false
-  # It turns off by the thinking type between_tools, under which the model only writes short updates
-  # between its tool calls. Reviewed 2026-12-22:
-  # https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off
-  reasoning: optional
-  reasoningEfforts: [low, medium, high, xhigh, max]
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
-  # and https://platform.claude.com/docs/en/build-with-claude/effort
-  reasoningDefault: high
-  openWeights: false
-  # Any value but the default returns 400. Reviewed 2026-11-15:
-  # https://platform.claude.com/docs/en/build-with-claude/thinking
-  sampling:
-    temperature: false
-    topP: false
-    topK: false
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-  promptCacheMinimumTokens: 512
-  releaseDate: 2026-09-28
-  succeeds: claude-sonnet-5
-  knowledgeCutoff: 2026-06-01
+name: Claude Sonnet 5.5
+groupIds: [claude-sonnet-5]
+contextWindowTokens: 1000000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+# A forced tool choice, any or a named tool, returns 400.
+# Reviewed 2026-11-12: https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use
+capabilities:
+  toolChoice: false
+# It turns off by the thinking type between_tools, under which the model only writes short updates
+# between its tool calls. Reviewed 2026-12-22:
+# https://platform.claude.com/docs/en/build-with-claude/thinking/turn-off
+reasoning: optional
+reasoningEfforts: [low, medium, high, xhigh, max]
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
+# and https://platform.claude.com/docs/en/build-with-claude/effort
+reasoningDefault: high
+openWeights: false
+# Any value but the default returns 400. Reviewed 2026-11-15:
+# https://platform.claude.com/docs/en/build-with-claude/thinking
+sampling:
+  temperature: false
+  topP: false
+  topK: false
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+promptCacheMinimumTokens: 512
+releaseDate: 2026-09-28
+succeeds: claude-sonnet-5
+knowledgeCutoff: 2026-06-01

@@ -1,5 +1,0 @@
-groups:
-  authorId: spacex
-  name: 'Grok 4.20'
-  type: generation
-  parentIds: [grok-4]

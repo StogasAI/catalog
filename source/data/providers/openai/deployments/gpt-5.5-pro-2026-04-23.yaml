@@ -1,0 +1,44 @@
+shared:
+  upstream: { model: gpt-5.5-pro-2026-04-23 }
+  # OpenAI's pricing page lists no long context price for this tier. Its Batch guide gives batch
+  # half the synchronous price, and its flex guide prices flex at Batch rates, which gives 30 and
+  # 135 for prompts over 272,000 tokens. Reviewed 2026-11-16:
+  # https://developers.openai.com/api/docs/pricing,
+  # https://developers.openai.com/api/docs/guides/batch and
+  # https://developers.openai.com/api/docs/guides/flex-processing
+  pricing:
+    input_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '60' }
+    output_tokens: { per_mill_tokens: '180', per_mill_context_gt_272k: '270' }
+deployments:
+  openai-gpt-5.5-pro-2026-04-23:
+    routeIds: [openai-responses]
+  openai-gpt-5.5-pro-2026-04-23-ae:
+    routeIds: [openai-responses]
+    upstream: { inferenceGeo: ae }
+    requiredAccountOptions: [uae-data-residency]
+    stogasByok: false
+    hostedTools:
+      web_search: false
+      mcp: false
+      file_search: false
+      code_interpreter: false
+      shell: false
+      image_generation: false
+    priceMultiplier: '1.1'
+  openai-gpt-5.5-pro-2026-04-23-batch:
+    routeIds: [openai-batch-responses]
+    priceMultiplier: '0.5'
+  openai-gpt-5.5-pro-2026-04-23-eu:
+    routeIds: [openai-responses]
+    upstream: { inferenceGeo: eu }
+    stogasByok: false
+    priceMultiplier: '1.1'
+  openai-gpt-5.5-pro-2026-04-23-flex:
+    routeIds: [openai-responses]
+    upstream: { serviceTier: flex }
+    priceMultiplier: '0.5'
+  openai-gpt-5.5-pro-2026-04-23-us:
+    routeIds: [openai-responses]
+    upstream: { inferenceGeo: us }
+    stogasByok: false
+    priceMultiplier: '1.1'

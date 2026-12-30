@@ -1,11 +1,9 @@
-models:
-  authorId: deepseek
-  name: DeepSeek V4 Pro (unversioned)
-  groupIds: [deepseek-v4-pro]
-  contextWindowTokens: 1000000
-  maxOutputTokens: 393216
-  inputModalities: [text]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  releaseDate: 2026-04-24
+name: DeepSeek V4 Pro (unversioned)
+groupIds: [deepseek-v4-pro]
+contextWindowTokens: 1000000
+maxOutputTokens: 393216
+inputModalities: [text]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+releaseDate: 2026-04-24

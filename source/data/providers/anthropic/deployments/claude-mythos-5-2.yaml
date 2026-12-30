@@ -1,0 +1,33 @@
+shared:
+  upstream: { model: claude-mythos-5-2 }
+  requiredAccountOptions: [cyber-verification-program, life-sciences-verification-program]
+  pricing:
+    input_tokens: { per_mill_tokens: '8' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '10' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '16' }
+    output_tokens: { per_mill_tokens: '40' }
+deployments:
+  anthropic-claude-mythos-5-2:
+    routeIds: [anthropic-messages]
+    upstream: { inferenceGeo: global }
+  anthropic-claude-mythos-5-2-batch:
+    routeIds: [anthropic-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  anthropic-claude-mythos-5-2-batch-us:
+    routeIds: [anthropic-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  anthropic-claude-mythos-5-2-fast:
+    routeIds: [anthropic-messages]
+    upstream: { serviceTier: fast, inferenceGeo: global }
+    priceMultiplier: '2'
+  anthropic-claude-mythos-5-2-fast-us:
+    routeIds: [anthropic-messages]
+    upstream: { serviceTier: fast, inferenceGeo: us }
+    priceMultiplier: '2.2'
+  anthropic-claude-mythos-5-2-us:
+    routeIds: [anthropic-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

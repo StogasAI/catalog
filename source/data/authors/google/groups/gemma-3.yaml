@@ -1,5 +1,0 @@
-groups:
-  authorId: google
-  name: 'Gemma 3'
-  type: generation
-  parentIds: [gemma]

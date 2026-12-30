@@ -1,0 +1,82 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, API support, limits and retention from the model card, reviewed 2026-11-16
+# to 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-6.html
+# and https://aws.amazon.com/govcloud-us/newsletter/newsletter-issue-04/
+# AWS's table of Bedrock models does not name this model in its FedRAMP and DoD authorizations, and
+# AWS's other audits name the service without naming the GovCloud Regions, so the record lists none.
+# Certifications reviewed 2026-12-22:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '2' }
+    cached_input_tokens: { per_mill_tokens: '0.1' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '2.5' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '4' }
+    output_tokens: { per_mill_tokens: '10' }
+deployments:
+  aws-claude-sonnet-5-6:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: global.anthropic.claude-sonnet-5-6, inferenceGeo: global }
+  aws-claude-sonnet-5-6-anthropic-hosted:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-sonnet-5-6, inferenceGeo: global }
+  aws-claude-sonnet-5-6-anthropic-hosted-batch:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-sonnet-5-6, inferenceGeo: global }
+    priceMultiplier: '0.5'
+  aws-claude-sonnet-5-6-anthropic-hosted-batch-us:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-sonnet-5-6, inferenceGeo: us }
+    priceMultiplier: '0.55'
+  aws-claude-sonnet-5-6-anthropic-hosted-us:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-sonnet-5-6, inferenceGeo: us }
+    priceMultiplier: '1.1'
+  aws-claude-sonnet-5-6-batch:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: global.anthropic.claude-sonnet-5-6, inferenceGeo: global }
+    pricing:
+      input_tokens: { per_mill_tokens: '1' }
+      output_tokens: { per_mill_tokens: '5' }
+  aws-claude-sonnet-5-6-batch-in:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: in.anthropic.claude-sonnet-5-6, inferenceGeo: in }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.1' }
+      output_tokens: { per_mill_tokens: '5.5' }
+  aws-claude-sonnet-5-6-batch-us:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: us.anthropic.claude-sonnet-5-6, inferenceGeo: us }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.1' }
+      output_tokens: { per_mill_tokens: '5.5' }
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Batch"), reviewed
+  # 2026-12-22:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-sonnet-5-6-batch-us-gov:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: us-gov.anthropic.claude-sonnet-5-6, inferenceGeo: us-gov }
+    dataHandling: { certifications: [] }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.2' }
+      output_tokens: { per_mill_tokens: '6' }
+  aws-claude-sonnet-5-6-in:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: in.anthropic.claude-sonnet-5-6, inferenceGeo: in }
+    priceMultiplier: '1.1'
+  aws-claude-sonnet-5-6-us:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us.anthropic.claude-sonnet-5-6, inferenceGeo: us }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
+  # 2026-12-22:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-sonnet-5-6-us-gov:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us-gov.anthropic.claude-sonnet-5-6, inferenceGeo: us-gov }
+    stogasByok: false
+    dataHandling: { certifications: [] }
+    priceMultiplier: '1.2'

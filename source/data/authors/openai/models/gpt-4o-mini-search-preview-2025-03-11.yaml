@@ -1,18 +1,16 @@
-models:
-  authorId: openai
-  name: GPT-4o mini search preview
-  aliases: [gpt-4o-mini-search-preview]
-  groupIds: [gpt-4o-mini, gpt-4o-search]
-  contextWindowTokens: 128000
-  maxOutputTokens: 16384
-  inputModalities: [text]
-  outputModalities: [text]
-  capabilities:
-    functionCalling: false
-    implicitPromptCaching: false
-    explicitPromptCaching: false
-  reasoning: unsupported
-  openWeights: false
-  snapshot: 2025-03-11
-  releaseDate: 2025-03-11
-  knowledgeCutoff: 2023-10-01
+name: GPT-4o mini search preview
+aliases: [gpt-4o-mini-search-preview]
+groupIds: [gpt-4o-mini, gpt-4o-search]
+contextWindowTokens: 128000
+maxOutputTokens: 16384
+inputModalities: [text]
+outputModalities: [text]
+capabilities:
+  functionCalling: false
+  implicitPromptCaching: false
+  explicitPromptCaching: false
+reasoning: unsupported
+openWeights: false
+snapshot: 2025-03-11
+releaseDate: 2025-03-11
+knowledgeCutoff: 2023-10-01

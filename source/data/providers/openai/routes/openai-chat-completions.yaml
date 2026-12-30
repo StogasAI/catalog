@@ -1,62 +1,60 @@
-routes:
-  providerId: openai
-  endpoint: https://api.openai.com/v1/chat/completions
-  interface: chat_completions
-  # A Responses request reaches the models that OpenAI serves on Chat Completions alone, the
-  # search models, through this route. Every other model takes it on its Responses route.
-  acceptedInterfaces: [chat_completions, responses]
-  postQuantumTls: true
-  # OpenAI's Chat Completions API takes audio only for its audio models, which the catalog does not
-  # list, and refuses it for a model that reads audio on the Responses API (capture
-  # openai/audio-understanding), so the route carries none.
-  inputModalities: [text, image]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    # OpenAI documents custom tools for Responses
-    # (https://developers.openai.com/api/docs/guides/function-calling), and Chat Completions takes
-    # them too and answers with custom calls (capture openai/custom-tools).
-    customTools: true
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: false
-    toolResultDocuments: false
-  # The sampling fields of OpenAI's Chat Completions API. Reviewed 2026-11-15:
-  # https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
-  sampling:
-    temperature: true
-    topP: true
-    topK: false
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: true
-    logitBias: true
-  # Reviewed 2026-11-15: https://developers.openai.com/api/docs/guides/images-vision and
-  # https://developers.openai.com/api/docs/guides/file-inputs
-  inputLimits:
-    images:
-      count: 1500
-      totalBytes: 512000000
-    documents:
-      bytes: 50000000
-      totalBytes: 50000000
-  # Native document formats reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/file-inputs
-  documentFormats:
-    extensions: [.pdf]
-    mediaTypes: [application/pdf]
-  # The facts below are sourced in openai-responses.
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: 30
-    trainingUse: false
-    isolatedPromptCache: true
-    certifications: [soc2-type2, iso-27001, iso-27017, iso-27018, iso-27701]
+endpoint: https://api.openai.com/v1/chat/completions
+interface: chat_completions
+# A Responses request reaches the models that OpenAI serves on Chat Completions alone, the
+# search models, through this route. Every other model takes it on its Responses route.
+acceptedInterfaces: [chat_completions, responses]
+postQuantumTls: true
+# OpenAI's Chat Completions API takes audio only for its audio models, which the catalog does not
+# list, and refuses it for a model that reads audio on the Responses API (capture
+# openai/audio-understanding), so the route carries none.
+inputModalities: [text, image]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  # OpenAI documents custom tools for Responses
+  # (https://developers.openai.com/api/docs/guides/function-calling), and Chat Completions takes
+  # them too and answers with custom calls (capture openai/custom-tools).
+  customTools: true
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: false
+  toolResultDocuments: false
+# The sampling fields of OpenAI's Chat Completions API. Reviewed 2026-11-15:
+# https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+sampling:
+  temperature: true
+  topP: true
+  topK: false
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: true
+  logitBias: true
+# Reviewed 2026-11-15: https://developers.openai.com/api/docs/guides/images-vision and
+# https://developers.openai.com/api/docs/guides/file-inputs
+inputLimits:
+  images:
+    count: 1500
+    totalBytes: 512000000
+  documents:
+    bytes: 50000000
+    totalBytes: 50000000
+# Native document formats reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/file-inputs
+documentFormats:
+  extensions: [.pdf]
+  mediaTypes: [application/pdf]
+# The facts below are sourced in openai-responses.
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: 30
+  trainingUse: false
+  isolatedPromptCache: true
+  certifications: [soc2-type2, iso-27001, iso-27017, iso-27018, iso-27701]

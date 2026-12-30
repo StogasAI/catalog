@@ -1,0 +1,6 @@
+nemotron: { name: Nemotron, type: family }
+nemotron-3: { name: Nemotron 3, type: generation, parentIds: [nemotron] }
+nemotron-3-nano: { name: Nemotron 3 Nano, type: tier, parentIds: [nemotron-3, nemotron-nano] }
+nemotron-nano: { name: Nemotron Nano, type: tier, parentIds: [nemotron] }
+nemotron-super: { name: Nemotron Super, type: tier, parentIds: [nemotron] }
+nemotron-ultra: { name: Nemotron Ultra, type: tier, parentIds: [nemotron] }

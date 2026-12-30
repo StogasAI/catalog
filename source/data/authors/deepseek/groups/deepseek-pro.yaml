@@ -1,5 +1,0 @@
-groups:
-  authorId: deepseek
-  name: 'DeepSeek Pro'
-  type: tier
-  parentIds: [deepseek]

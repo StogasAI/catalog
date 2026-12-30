@@ -1,0 +1,56 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-11-20 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions and API support from Bedrock's model list and the model card, reviewed 2026-11-20 to
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-mistral-ai-mistral-large-3.html
+
+shared:
+  upstream: { model: mistral.mistral-large-3-675b-instruct }
+  # Bedrock refuses an image in a tool message and logit_bias, caches no prompt and leaves every
+  # document out of the prompt (captures aws/chat-completions-in-region-files,
+  # aws/chat-completions-in-region-fields and aws/chat-completions-in-region-caching).
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolResultImages: false
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.5' }
+    output_tokens: { per_mill_tokens: '1.5' }
+deployments:
+  aws-mistral-large-2512-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.61' }
+      output_tokens: { per_mill_tokens: '1.82' }
+  aws-mistral-large-2512-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.59' }
+      output_tokens: { per_mill_tokens: '1.76' }
+  # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
+  # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
+  aws-mistral-large-2512-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: ap-southeast-2, regions: [ap-southeast-2] }
+    priceMultiplier: '1.03'
+  aws-mistral-large-2512-eu-north-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-north-1, regions: [eu-north-1] }
+    priceMultiplier: '1.2'
+  aws-mistral-large-2512-eu-west-2:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    priceMultiplier: '1.55'
+  aws-mistral-large-2512-sa-east-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.61' }
+      output_tokens: { per_mill_tokens: '1.82' }
+  aws-mistral-large-2512-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }

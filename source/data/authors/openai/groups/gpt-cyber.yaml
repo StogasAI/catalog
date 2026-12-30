@@ -1,5 +1,0 @@
-groups:
-  authorId: openai
-  name: 'GPT Cyber'
-  type: tier
-  parentIds: [gpt]

@@ -1,0 +1,34 @@
+shared:
+  routeIds: [azure-chat-completions, azure-responses]
+  upstream: { model: gpt-5.2, modelFormat: OpenAI, modelVersion: '2025-12-11' }
+  retirementDate: 2027-06-08
+  promptCacheMinimumTokens: 1024
+  pricing:
+    input_tokens: { per_mill_tokens: '1.75' }
+    cached_input_tokens: { per_mill_tokens: '0.175' }
+    output_tokens: { per_mill_tokens: '14' }
+deployments:
+  azure-gpt-5.2-2025-12-11:
+    upstream: { deploymentType: global_standard }
+  azure-gpt-5.2-2025-12-11-apac:
+    upstream: { deploymentType: data_zone_standard_apac }
+    priceMultiplier: '1.2'
+  azure-gpt-5.2-2025-12-11-fast:
+    upstream: { deploymentType: global_standard, serviceTier: fast }
+    priceMultiplier: '2'
+  azure-gpt-5.2-2025-12-11-fast-us:
+    upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '2.2'
+  azure-gpt-5.2-2025-12-11-instant:
+    upstream: { deploymentType: instant }
+  azure-gpt-5.2-2025-12-11-us:
+    upstream: { deploymentType: data_zone_standard_us }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'

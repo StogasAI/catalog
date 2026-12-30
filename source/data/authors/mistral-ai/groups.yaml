@@ -1,0 +1,9 @@
+devstral: { name: Devstral, type: tier, parentIds: [mistral] }
+ministral: { name: Ministral, type: tier, parentIds: [mistral] }
+mistral: { name: Mistral, type: family }
+mistral-3: { name: Mistral 3, type: generation, parentIds: [mistral] }
+mistral-4: { name: Mistral 4, type: generation, parentIds: [mistral] }
+mistral-large: { name: Mistral Large, type: tier, parentIds: [mistral] }
+mistral-medium: { name: Mistral Medium, type: tier, parentIds: [mistral] }
+mistral-medium-3: { name: Mistral Medium 3, type: tier, parentIds: [mistral-medium, mistral-3] }
+mistral-nemo: { name: Mistral NeMo, type: tier, parentIds: [mistral] }

@@ -6,13 +6,13 @@ The models, providers, deployments, prices, and data handling facts that the Sto
 
 ## Repository
 
-| Path              | Contents                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `source/data/`    | One YAML record for each author, group, model, provider, route, and deployment, and the lists of companies and locations |
-| `source/cue/`     | The schema that every record passes                                                                                      |
-| `source/scripts/` | The compiler and the release tools                                                                                       |
-| `generated/`      | The compiled catalog, committed so that you can review every change                                                      |
-| `editor/`         | A local editor for the records                                                                                           |
+| Path              | Contents                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `source/data/`    | The YAML files that people edit, by author and by provider. One file holds every deployment of a model at a provider |
+| `source/cue/`     | The schema that every record passes                                                                                  |
+| `source/scripts/` | The compiler and the release tools                                                                                   |
+| `generated/`      | The compiled catalog, committed so that you can review every change                                                  |
+| `editor/`         | A local editor for the records                                                                                       |
 
 ## Read the catalog
 

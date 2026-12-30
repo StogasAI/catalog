@@ -1,0 +1,111 @@
+# Azure caches prompts of 1,024 tokens or more on every OpenAI model. Reviewed 2026-12-24:
+# https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/prompt-caching
+# Anthropic operates Claude on Azure's systems as an independent data processor, so the deployments
+# of Claude that Azure hosts share data with Anthropic. Reviewed 2026-11-16:
+# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+# Azure Government is a separate cloud with its own accounts and hosts. Its Data Zone Standard
+# deployments run in its two regions, US Gov Arizona and US Gov Virginia, at 25 percent over the
+# price of the commercial US Data Zone, and its models retire on dates of their own. Reviewed
+# 2026-12-24:
+# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-gov
+# and https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirements-gov
+# Microsoft names Azure OpenAI in its FedRAMP High and DoD Impact Level 2 and 4 authorizations for
+# Azure Government. Impact Level 5 needs the customer's own isolation settings, and Microsoft's
+# other audits name the service without naming this cloud. Reviewed 2026-11-28:
+# https://learn.microsoft.com/en-us/azure/azure-government/compliance/azure-services-in-fedramp-auditscope
+
+name: Azure
+websiteUrl: https://azure.microsoft.com
+stogasByok: true
+companyId: microsoft
+# Microsoft approves a subscription for modified abuse monitoring, and then stores no prompt or
+# completion for human review. It covers the models that Azure sells, runs and made available
+# before January 15, 2027. Microsoft has not described how it keeps the content of later models,
+# so each of their deployments states retentionDays: null, which also keeps the option off its
+# record. Reviewed 2026-12-16:
+# https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+# Microsoft's product terms include its business associate agreement for every customer that
+# HIPAA covers. Claude in Foundry needs Anthropic's agreement and the HIPAA configuration that
+# Anthropic enables on the subscription, and Claude that Azure hosts needs Microsoft's agreement
+# too, which a customer with Anthropic's agreement has by those terms. Anthropic enables Legacy
+# ZDR for a subscription on request, on both hostings, as on its own API (Anthropic's provider file), and
+# confirms apart from it that the subscription may use Claude Opus 5.6 under it. No arrangement
+# of a Claude Console organization or another subscription carries over.
+# Reviewed 2026-12-22: https://aka.ms/AzureCompliance,
+# https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech and
+# https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling
+accountOptions:
+  - id: modified-abuse-monitoring
+    name: Modified abuse monitoring
+    routes: [azure-chat-completions, azure-responses]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+  - id: business-associate-agreement
+    name: Business associate agreement
+    routes:
+      - azure-batch-chat-completions
+      - azure-batch-responses
+      - azure-chat-completions
+      - azure-responses
+    grants: [hipaa]
+  - id: zero-data-retention
+    name: Anthropic legacy zero data retention
+    group: data-retention
+    routes: [azure-anthropic-messages]
+    dataHandling:
+      retentionDays: 0
+  - id: claude-opus-5-6-zero-data-retention
+    name: Anthropic legacy zero data retention with Claude Opus 5.6
+    group: data-retention
+    routes: [azure-anthropic-messages]
+    dataHandling:
+      retentionDays: 0
+  - id: anthropic-business-associate-agreement
+    name: Anthropic business associate agreement
+    routes: [azure-anthropic-messages]
+    grants: [hipaa]
+  # A subscription can deploy Mythos only once Anthropic's Cyber Verification Program approved
+  # it, so an account's own deployment of the model shows that it holds this option. Reviewed
+  # 2026-12-03: https://support.claude.com/en/articles/14604842
+  - id: cyber-verification-program
+    name: Anthropic Cyber Verification Program
+    routes: [azure-anthropic-messages]
+# A resource keeps data at rest in its Azure geography, so a credential's binding narrows storage
+# to the geography of its resource. These are the geographies that offer Foundry models.
+accountLocations:
+  - AE
+  - AT
+  - AU
+  - BE
+  - BR
+  - CA
+  - CH
+  - CL
+  - DE
+  - DK
+  - ES
+  - FI
+  - FR
+  - GB
+  - ID
+  - IL
+  - IN
+  - IT
+  - JP
+  - KR
+  - MX
+  - MY
+  - NO
+  - NZ
+  - PL
+  - QA
+  - SA
+  - SE
+  - SG
+  - TW
+  - US
+  - ZA
+  - apac
+  - europe

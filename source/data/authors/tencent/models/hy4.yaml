@@ -1,15 +1,13 @@
-models:
-  authorId: tencent
-  name: Hy4
-  groupIds: [hy]
-  # Tencent Cloud TokenHub, which Tencent runs: 1,024,000 tokens in all, 960,000 input and 64,000 output.
-  contextWindowTokens: 1024000
-  maxInputTokens: 960000
-  maxOutputTokens: 64000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  # Tencent publishes the weights of Hy4-preview only. Reviewed 2026-11-15:
-  # https://huggingface.co/tencent
-  openWeights: false
-  releaseDate: 2026-11-04
+name: Hy4
+groupIds: [hy]
+# Tencent Cloud TokenHub, which Tencent runs: 1,024,000 tokens in all, 960,000 input and 64,000 output.
+contextWindowTokens: 1024000
+maxInputTokens: 960000
+maxOutputTokens: 64000
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+# Tencent publishes the weights of Hy4-preview only. Reviewed 2026-11-15:
+# https://huggingface.co/tencent
+openWeights: false
+releaseDate: 2026-11-04

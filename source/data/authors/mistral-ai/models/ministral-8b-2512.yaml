@@ -3,15 +3,14 @@
 # 2025. No output ceiling is stated, so the output limit is the 131,072-token window that its one
 # deployment serves. Reviewed 2026-12-04: https://docs.mistral.ai/models/ministral-3-8b-25-12 and
 # https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
-models:
-  authorId: mistral-ai
-  name: Ministral 3 8B
-  groupIds: [ministral, mistral-3]
-  contextWindowTokens: 262144
-  maxOutputTokens: 131072
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: unsupported
-  openWeights: true
-  weightsUrl: https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
-  releaseDate: 2025-12-02
+
+name: Ministral 3 8B
+groupIds: [ministral, mistral-3]
+contextWindowTokens: 262144
+maxOutputTokens: 131072
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: unsupported
+openWeights: true
+weightsUrl: https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
+releaseDate: 2025-12-02

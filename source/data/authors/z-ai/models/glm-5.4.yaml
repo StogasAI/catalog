@@ -2,18 +2,17 @@
 # always reasons, with the efforts low, high and max. Z.ai released it in its API on November 23,
 # 2026, and published its weights on December 23, 2026. Reviewed 2026-12-23:
 # https://docs.z.ai/guides/llm/glm-5.4 and https://docs.z.ai/guides/capabilities/thinking
-models:
-  authorId: z-ai
-  name: GLM-5.4
-  groupIds: [glm-5]
-  contextWindowTokens: 1048576
-  maxOutputTokens: 131072
-  inputModalities: [text, image, video]
-  outputModalities: [text]
-  reasoning: required
-  reasoningEfforts: [low, high, max]
-  reasoningDefault: max
-  openWeights: true
-  weightsUrl: https://huggingface.co/zai-org/GLM-5.4
-  releaseDate: 2026-11-23
-  succeeds: glm-5.3
+
+name: GLM-5.4
+groupIds: [glm-5]
+contextWindowTokens: 1048576
+maxOutputTokens: 131072
+inputModalities: [text, image, video]
+outputModalities: [text]
+reasoning: required
+reasoningEfforts: [low, high, max]
+reasoningDefault: max
+openWeights: true
+weightsUrl: https://huggingface.co/zai-org/GLM-5.4
+releaseDate: 2026-11-23
+succeeds: glm-5.3

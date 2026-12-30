@@ -1,0 +1,73 @@
+# Prices from the Cloud Billing Catalog (Agent Platform, Gemini 4 Hydrogen), reviewed 2026-11-20 to
+# 2026-12-03: https://cloud.google.com/skus and https://cloud.google.com/model-garden/pricing
+
+shared:
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream: { model: gemini-4-hydrogen }
+  pricing:
+    input_tokens: { per_mill_tokens: '1.5' }
+    cached_input_tokens: { per_mill_tokens: '0.075' }
+    output_tokens: { per_mill_tokens: '7.5' }
+  # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
+  # Reviewed 2026-12-14:
+  # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+  periods:
+    - name: Paid cache writes
+      start: 2027-01-12T08:00:00Z
+      set:
+        pricing:
+          cache_write_input_tokens: { per_mill_tokens: '1.875' }
+deployments:
+  google-cloud-gemini-4-hydrogen:
+    upstream: { inferenceGeo: global }
+  google-cloud-gemini-4-hydrogen-eu:
+    upstream: { inferenceGeo: eu }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.65' }
+      cached_input_tokens: { per_mill_tokens: '0.082' }
+      output_tokens: { per_mill_tokens: '8.25' }
+    periods:
+      - name: Paid cache writes
+        start: 2027-01-12T08:00:00Z
+        set:
+          pricing:
+            cache_write_input_tokens: { per_mill_tokens: '2.0625' }
+  google-cloud-gemini-4-hydrogen-fast:
+    upstream: { inferenceGeo: global, serviceTier: fast }
+    priceMultiplier: '1.8'
+  google-cloud-gemini-4-hydrogen-fast-eu:
+    upstream: { inferenceGeo: eu, serviceTier: fast }
+    pricing:
+      input_tokens: { per_mill_tokens: '2.97' }
+      cached_input_tokens: { per_mill_tokens: '0.148' }
+      output_tokens: { per_mill_tokens: '14.85' }
+    periods:
+      - name: Paid cache writes
+        start: 2027-01-12T08:00:00Z
+        set:
+          pricing:
+            cache_write_input_tokens: { per_mill_tokens: '3.7125' }
+  google-cloud-gemini-4-hydrogen-fast-us:
+    upstream: { inferenceGeo: us, serviceTier: fast }
+    pricing:
+      input_tokens: { per_mill_tokens: '2.97' }
+      cached_input_tokens: { per_mill_tokens: '0.148' }
+      output_tokens: { per_mill_tokens: '14.85' }
+    periods:
+      - name: Paid cache writes
+        start: 2027-01-12T08:00:00Z
+        set:
+          pricing:
+            cache_write_input_tokens: { per_mill_tokens: '3.7125' }
+  google-cloud-gemini-4-hydrogen-us:
+    upstream: { inferenceGeo: us }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.65' }
+      cached_input_tokens: { per_mill_tokens: '0.082' }
+      output_tokens: { per_mill_tokens: '8.25' }
+    periods:
+      - name: Paid cache writes
+        start: 2027-01-12T08:00:00Z
+        set:
+          pricing:
+            cache_write_input_tokens: { per_mill_tokens: '2.0625' }

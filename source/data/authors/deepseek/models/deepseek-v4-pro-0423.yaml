@@ -1,19 +1,17 @@
-models:
-  authorId: deepseek
-  name: DeepSeek V4 Pro 0423
-  groupIds: [deepseek-v4-pro]
-  contextWindowTokens: 1048576
-  # DeepSeek's own API caps output at 384K (393,216), and Microsoft lists 384,000. Reviewed
-  # 2026-11-09: https://api-docs.deepseek.com/quick_start/pricing
-  maxOutputTokens: 384000
-  inputModalities: [text]
-  outputModalities: [text]
-  capabilities:
-    customTools: false
-  # The model card names three modes: no thinking, high and max. Reviewed 2026-12-27:
-  # https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
-  reasoning: optional
-  reasoningEfforts: [high, max]
-  openWeights: true
-  weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
-  releaseDate: 2026-04-24
+name: DeepSeek V4 Pro 0423
+groupIds: [deepseek-v4-pro]
+contextWindowTokens: 1048576
+# DeepSeek's own API caps output at 384K (393,216), and Microsoft lists 384,000. Reviewed
+# 2026-11-09: https://api-docs.deepseek.com/quick_start/pricing
+maxOutputTokens: 384000
+inputModalities: [text]
+outputModalities: [text]
+capabilities:
+  customTools: false
+# The model card names three modes: no thinking, high and max. Reviewed 2026-12-27:
+# https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+reasoning: optional
+reasoningEfforts: [high, max]
+openWeights: true
+weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro
+releaseDate: 2026-04-24

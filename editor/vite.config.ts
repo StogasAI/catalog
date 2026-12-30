@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from 'vite';
 const editorRoot = dirname(fileURLToPath(import.meta.url));
 const catalogRoot = resolve(editorRoot, '../source');
 const dataRoot = join(catalogRoot, 'data');
-const yamlPattern = /\.(ya?ml)$/;
+const sourcePattern = /\.yaml$/;
 const EDITOR_PORT = 5177;
 const MAX_BUILD_OUTPUT_BYTES = 1024 * 1024;
 const MAX_SOURCE_BODY_BYTES = 2 * 1024 * 1024;
@@ -81,7 +81,7 @@ function catalogApi(base: string): Plugin {
 					typeof path !== 'string' ||
 					!path ||
 					typeof content !== 'string' ||
-					!yamlPattern.test(path)
+					!sourcePattern.test(path)
 				) {
 					sendJson(res, { error: 'Expected YAML path and content' }, 400);
 					return;
@@ -126,18 +126,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Every source file, by its path below source/data/. */
 function readSources() {
-	const files = walk(dataRoot)
-		.filter((path) => yamlPattern.test(path))
-		.map((path) => ({
-			path: relative(catalogRoot, path),
-			content: readFileSync(path, 'utf8')
-		}));
-	const nodeSources: Record<string, string[]> = {};
-	for (const file of files) {
-		indexNodeSources(file.path, file.content, nodeSources);
-	}
-	return { files, nodeSources };
+	return {
+		files: walk(dataRoot)
+			.filter((path) => sourcePattern.test(path))
+			.map((path) => ({ path: relative(dataRoot, path), content: readFileSync(path, 'utf8') }))
+	};
 }
 
 function walk(dir: string): string[] {
@@ -148,7 +143,7 @@ function walk(dir: string): string[] {
 			if (stat.isSymbolicLink()) throw new Error('Catalog data must not contain symbolic links');
 			if (stat.isDirectory()) return walk(path);
 			if (!stat.isFile()) throw new Error('Catalog data must contain only regular files');
-			if (yamlPattern.test(path) && stat.size > MAX_SOURCE_FILE_BYTES) {
+			if (sourcePattern.test(path) && stat.size > MAX_SOURCE_FILE_BYTES) {
 				throw new Error(`Catalog source exceeds ${MAX_SOURCE_FILE_BYTES} bytes`);
 			}
 			return [path];
@@ -156,68 +151,9 @@ function walk(dir: string): string[] {
 		.sort();
 }
 
-function indexNodeSources(path: string, content: string, nodeSources: Record<string, string[]>) {
-	const fileOwned = fileOwnedNodeSource(path);
-	if (fileOwned) {
-		pushSource(nodeSources, `${fileOwned.type}:${fileOwned.id}`, path);
-		return;
-	}
-	if (path === 'data/locations.yaml') {
-		for (const match of content.matchAll(/^ {4}([a-z0-9][a-z0-9._:-]*):$/gm)) {
-			pushSource(nodeSources, `location:${match[1]}`, path);
-		}
-		return;
-	}
-	const sectionTypes: Record<string, string> = {
-		authors: 'author',
-		groups: 'group',
-		deployments: 'deployment',
-		models: 'model',
-		providers: 'provider',
-		routes: 'route'
-	};
-	let section = '';
-	for (const line of content.split('\n')) {
-		const top = /^([a-z]+):$/.exec(line);
-		if (top) section = top[1];
-		const node = /^ {2}([a-z0-9][a-z0-9._:-]*):$/.exec(line);
-		if (node && sectionTypes[section])
-			pushSource(nodeSources, `${sectionTypes[section]}:${node[1]}`, path);
-	}
-}
-
-function fileOwnedNodeSource(path: string) {
-	if (!yamlPattern.test(path)) return null;
-	const content = readFileSync(join(catalogRoot, path), 'utf8')
-		.replace(/^\uFEFF/, '')
-		.replace(/^---[ \t]*(?:\r?\n|$)/, '');
-	const match = /^(authors|deployments|groups|models|providers|routes):\s*$/m.exec(content);
-	if (!match) return null;
-	const type = singularNodeType(match[1]);
-	return { type, id: basename(path).replace(/\.ya?ml$/, '') };
-}
-
-function singularNodeType(type: string) {
-	const types: Record<string, string> = {
-		authors: 'author',
-		groups: 'group',
-		deployments: 'deployment',
-		models: 'model',
-		providers: 'provider',
-		routes: 'route'
-	};
-	return types[type];
-}
-
-function pushSource(nodeSources: Record<string, string[]>, key: string, path: string) {
-	const paths = nodeSources[key] ?? [];
-	paths.push(path);
-	nodeSources[key] = paths;
-}
-
 function safeCatalogPath(path: string) {
 	try {
-		const absolute = resolve(catalogRoot, path);
+		const absolute = resolve(dataRoot, path);
 		const pathFromRoot = relative(dataRoot, absolute);
 		if (
 			!pathFromRoot ||

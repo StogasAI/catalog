@@ -1,0 +1,66 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits and features from Bedrock's model list and the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-1.html
+
+shared:
+  requiredAccountOptions: [legacy-model-access]
+  # Its model card made it legacy on September 30, 2026. Reviewed 2026-12-23:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-1.html and
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+  retirementDate: 2027-03-30
+  # No page states how Bedrock turns this model's reasoning on. For the three models with a
+  # reasoning switch that it runs the same way, it answered without reasoning when a request set no
+  # effort (capture aws/chat-completions-in-region-reasoning).
+  reasoningDefault: none
+  capabilities: { implicitPromptCaching: false, explicitPromptCaching: false }
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.58' }
+    output_tokens: { per_mill_tokens: '1.68' }
+deployments:
+  aws-deepseek-v3.1-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.701666' }
+      output_tokens: { per_mill_tokens: '2.032411' }
+  aws-deepseek-v3.1-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.682424' }
+      output_tokens: { per_mill_tokens: '1.976678' }
+  # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
+  # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
+  aws-deepseek-v3.1-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: ap-southeast-2, regions: [ap-southeast-2] }
+    priceMultiplier: '1.03'
+  aws-deepseek-v3.1-ap-southeast-3:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: ap-southeast-3, regions: [ap-southeast-3] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.6' }
+      output_tokens: { per_mill_tokens: '1.74' }
+  aws-deepseek-v3.1-eu-north-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: eu-north-1, regions: [eu-north-1] }
+  aws-deepseek-v3.1-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.899985' }
+      output_tokens: { per_mill_tokens: '2.606853' }
+  aws-deepseek-v3.1-sa-east-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: deepseek.v3.1, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    priceMultiplier: '1.2'
+  aws-deepseek-v3.1-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: 'deepseek.v3-v1:0', inferenceGeo: us, regions: [us-east-2, us-west-2] }
+  aws-deepseek-v3.1-us-east-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream: { model: deepseek.v3.1, inferenceGeo: us-east-1, regions: [us-east-1] }

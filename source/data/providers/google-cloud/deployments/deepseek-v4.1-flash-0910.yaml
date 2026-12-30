@@ -1,0 +1,32 @@
+# Google's ID and page name no date. Its page of the next release calls that one an update to this
+# model, and each later release got an ID of its own, so this ID stays with the release that
+# DeepSeek published as DeepSeek-V4.1-Flash on September 10, 2026. A preview at the global endpoint
+# only. Reviewed 2026-12-27:
+# https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash
+# https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash-1017
+# Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service DeepSeek V4.1-Flash Input
+# Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-12-27:
+# https://cloud.google.com/skus
+
+deployments:
+  google-cloud-deepseek-v4.1-flash-0910:
+    routeIds: [google-cloud-agent-platform-chat-completions]
+    upstream: { model: deepseek-ai/deepseek-v4.1-flash-maas, inferenceGeo: global }
+    capabilities:
+      # The model calls the tool under tool_choice none. This capture shows every fact below too:
+      # google-cloud/chat-completions-deepseek-september.
+      toolChoiceNone: false
+    # Google's server for the model takes a max_tokens up to the context window, above the 393,216
+    # tokens of DeepSeek's own API, and writes that much to a request that sets none.
+    maxOutputTokens: 1048576
+    # The model answers without reasoning when a request sets no effort.
+    reasoningDefault: none
+    # Google documents a minimum of 4,096 tokens, but caches the prompt in blocks of 256 tokens from
+    # the first block on.
+    promptCacheMinimumTokens: 256
+    # Google takes every penalty without applying it to the model.
+    sampling: { frequencyPenalty: false, presencePenalty: false, repetitionPenalty: false }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.3' }
+      cached_input_tokens: { per_mill_tokens: '0.03' }
+      output_tokens: { per_mill_tokens: '1.2' }

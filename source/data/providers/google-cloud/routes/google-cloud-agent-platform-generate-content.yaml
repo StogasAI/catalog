@@ -5,173 +5,172 @@
 # An explicit context cache is a resource that a request names, which the gateway never creates.
 # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-flash-lite
 # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-routes:
-  providerId: google-cloud
-  interface: generate_content
-  acceptedInterfaces: [chat_completions, responses]
-  postQuantumTls: true
-  # Gemini reads video only from a URL, which Google fetches. Gemini reads what a URL holds whatever
-  # media type the request names (capture google-cloud/generate-content-files), so the gateway sends
-  # a URL only to a deployment that takes audio and video, which the catalog's one input price must
-  # hold for.
-  inputModalities: [text, image, audio, video]
-  # A tool result can hold the images and files that a user message can (capture
-  # google-cloud/generate-content-function-media). Every Gemini model calls a function at mode NONE
-  # after an earlier call (capture google-cloud/generate-content-tool-choice-none).
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: false
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: false
-    toolResultImages: true
-    toolResultDocuments: true
-  # The fields of generateContent's generationConfig. Each model states the ones that it refuses or
-  # ignores, and Google makes only a best effort at the same reply for one seed
-  # (capture google-cloud/generate-content-request-fields).
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: true
-    logitBias: false
-  # Every Gemini model page states the same limits. A request holds at most 500 MiB compressed, and
-  # an inline part at most 256 MB, while Google fetches at most 15 MiB from a public URL. Images and
-  # PDFs share the 3,000 parts of a request, and each file holds at most 3,000 pages. A request
-  # holds at most 1,000 audio files of about 8.4 hours together, and 10 videos of about 45 minutes
-  # with audio or an hour without. Reviewed 2026-12-10:
-  # https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash
-  inputLimits:
-    requestBytes: 524288000
-    urlBytes: 15728640
-    images:
-      count: 3000
-      bytes: 256000000
-    documents:
-      count: 3000
-      bytes: 256000000
-    audio:
-      count: 1000
-      bytes: 256000000
-      seconds: 30240
-    video:
-      count: 10
-      bytes: 256000000
-      seconds: 2700
-  documentFormats:
-    extensions: [.pdf, .txt]
-    mediaTypes: [application/pdf, text/plain]
-  # Request-response logging writes to a BigQuery table of the project, which is the customer's own
-  # storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
-  # Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says
-  # that these certifications still apply when a partner model runs as a managed API. Its HIPAA
-  # page names no partner model, and its FedRAMP High boundary covers United States regions only.
-  # Certifications reviewed 2026-11-17: https://cloud.google.com/security/compliance/services-in-scope
-  # and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
-  # Google may keep the prompts of a Gemini model other than its Frontier Models for up to 90 days to
-  # monitor abuse, and caches inputs for up to 24 hours until the project turns caching off. It names
-  # no place for the cache, and the global endpoint has no region.
-  # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+
+interface: generate_content
+acceptedInterfaces: [chat_completions, responses]
+postQuantumTls: true
+# Gemini reads video only from a URL, which Google fetches. Gemini reads what a URL holds whatever
+# media type the request names (capture google-cloud/generate-content-files), so the gateway sends
+# a URL only to a deployment that takes audio and video, which the catalog's one input price must
+# hold for.
+inputModalities: [text, image, audio, video]
+# A tool result can hold the images and files that a user message can (capture
+# google-cloud/generate-content-function-media). Every Gemini model calls a function at mode NONE
+# after an earlier call (capture google-cloud/generate-content-tool-choice-none).
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: false
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: false
+  toolResultImages: true
+  toolResultDocuments: true
+# The fields of generateContent's generationConfig. Each model states the ones that it refuses or
+# ignores, and Google makes only a best effort at the same reply for one seed
+# (capture google-cloud/generate-content-request-fields).
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: true
+  logitBias: false
+# Every Gemini model page states the same limits. A request holds at most 500 MiB compressed, and
+# an inline part at most 256 MB, while Google fetches at most 15 MiB from a public URL. Images and
+# PDFs share the 3,000 parts of a request, and each file holds at most 3,000 pages. A request
+# holds at most 1,000 audio files of about 8.4 hours together, and 10 videos of about 45 minutes
+# with audio or an hour without. Reviewed 2026-12-10:
+# https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-flash
+inputLimits:
+  requestBytes: 524288000
+  urlBytes: 15728640
+  images:
+    count: 3000
+    bytes: 256000000
+  documents:
+    count: 3000
+    bytes: 256000000
+  audio:
+    count: 1000
+    bytes: 256000000
+    seconds: 30240
+  video:
+    count: 10
+    bytes: 256000000
+    seconds: 2700
+documentFormats:
+  extensions: [.pdf, .txt]
+  mediaTypes: [application/pdf, text/plain]
+# Request-response logging writes to a BigQuery table of the project, which is the customer's own
+# storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
+# Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says
+# that these certifications still apply when a partner model runs as a managed API. Its HIPAA
+# page names no partner model, and its FedRAMP High boundary covers United States regions only.
+# Certifications reviewed 2026-11-17: https://cloud.google.com/security/compliance/services-in-scope
+# and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
+# Google may keep the prompts of a Gemini model other than its Frontier Models for up to 90 days to
+# monitor abuse, and caches inputs for up to 24 hours until the project turns caching off. It names
+# no place for the cache, and the global endpoint has no region.
+# Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+# and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: 90
+  trainingUse: false
+  # Organizations never share Claude's prompt caches, on Google Cloud too, and Google never serves
+  # Gemini's cache of one project to another. Reviewed 2026-11-19:
+  # https://platform.claude.com/docs/en/build-with-claude/prompt-caching and 2026-11-20:
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  isolatedPromptCache: true
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+# Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
+# for Enterprise, Grounding with Google Maps and grounding with a data store of Agent Search.
+hostedTools:
+  # Google bills each search query of a Gemini 3 or later model and no tokens for the results. It
+  # keeps the queries for up to three days, which no project can turn off, and names no place for
+  # them. Reviewed 2026-12-29:
+  # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
   # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: 90
-    trainingUse: false
-    # Organizations never share Claude's prompt caches, on Google Cloud too, and Google never serves
-    # Gemini's cache of one project to another. Reviewed 2026-11-19:
-    # https://platform.claude.com/docs/en/build-with-claude/prompt-caching and 2026-11-20:
-    # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-    isolatedPromptCache: true
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-  # Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding
-  # for Enterprise, Grounding with Google Maps and grounding with a data store of Agent Search.
-  hostedTools:
-    # Google bills each search query of a Gemini 3 or later model and no tokens for the results. It
-    # keeps the queries for up to three days, which no project can turn off, and names no place for
-    # them. Reviewed 2026-12-29:
-    # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-    # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-    - tool: web_search
-      pricing:
-        google_search_calls:
-          per_1k_calls: '14'
-      notes: 'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.'
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: 3
-        zeroDataRetention: false
-    # Google fetches the URLs that a prompt names and bills what it read as input tokens. Its zero
-    # data retention page names neither URL context nor code execution.
-    - tool: web_fetch
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: null
-        zeroDataRetention: false
-        sharedWith: [unknown]
-    # Gemini runs Python in Google's sandbox, without network access, and bills the code and its
-    # result as tokens.
-    - tool: code_interpreter
-      dataHandling:
-        retentionDays: null
-        zeroDataRetention: false
-    # Web Grounding for Enterprise searches a web index that Google keeps for regulated customers.
-    # Google bills each search query as it bills Google Search, stores no customer data for it, and
-    # names no place for the search.
-    # Reviewed 2026-11-30: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/web-grounding-enterprise
-    # and https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-    - tool: enterprise_web_search
-      pricing:
-        google_enterprise_web_search_calls:
-          per_1k_calls: '14'
-      notes: 'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.'
-      dataHandling:
-        processingLocation: unknown
-    # Grounding with Google Maps. Google keeps the prompt, the context and the output for 30 days,
-    # which no project can turn off, and names no place for them. It bills each Maps query.
-    # Reviewed 2026-11-30: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps
-    # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-    - tool: google_maps
-      pricing:
-        google_maps_calls:
-          per_1k_calls: '14'
-      notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: 30
-        zeroDataRetention: false
-    # Grounding with Agent Search reads a data store or a search app in the customer's own project,
-    # which the request names. Google bills each request that it grounds at $2.50 for 1,000 and no
-    # tokens for what it retrieved (capture google-cloud/generate-content-data-store), and bills
-    # the data store's index to the project by size, which no request measures. The search runs
-    # where the data store is, which the request's deployment does not state.
-    # Reviewed 2026-12-10: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-vertex-ai-search
-    # and https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
-    - tool: vertex_ai_search
-      pricing:
-        google_vertex_ai_search_calls:
-          per_1k_calls: '2.5'
-      notes: 'The index of the data store is billed too, by its size.'
-      dataHandling:
-        processingLocation: unknown
+  - tool: web_search
+    pricing:
+      google_search_calls:
+        per_1k_calls: '14'
+    notes: 'The first 5,000 queries a month are free, counted together with those of enterprise_web_search and over Gemini 3 and every later model.'
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: 3
+      zeroDataRetention: false
+  # Google fetches the URLs that a prompt names and bills what it read as input tokens. Its zero
+  # data retention page names neither URL context nor code execution.
+  - tool: web_fetch
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: null
+      zeroDataRetention: false
+      sharedWith: [unknown]
+  # Gemini runs Python in Google's sandbox, without network access, and bills the code and its
+  # result as tokens.
+  - tool: code_interpreter
+    dataHandling:
+      retentionDays: null
+      zeroDataRetention: false
+  # Web Grounding for Enterprise searches a web index that Google keeps for regulated customers.
+  # Google bills each search query as it bills Google Search, stores no customer data for it, and
+  # names no place for the search.
+  # Reviewed 2026-11-30: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/web-grounding-enterprise
+  # and https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+  - tool: enterprise_web_search
+    pricing:
+      google_enterprise_web_search_calls:
+        per_1k_calls: '14'
+    notes: 'The first 5,000 queries a month are free, counted together with those of web_search and over Gemini 3 and every later model.'
+    dataHandling:
+      processingLocation: unknown
+  # Grounding with Google Maps. Google keeps the prompt, the context and the output for 30 days,
+  # which no project can turn off, and names no place for them. It bills each Maps query.
+  # Reviewed 2026-11-30: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-maps
+  # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  - tool: google_maps
+    pricing:
+      google_maps_calls:
+        per_1k_calls: '14'
+    notes: 'The first 5,000 queries a month are free, counted over Gemini 3 and every later model together.'
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: 30
+      zeroDataRetention: false
+  # Grounding with Agent Search reads a data store or a search app in the customer's own project,
+  # which the request names. Google bills each request that it grounds at $2.50 for 1,000 and no
+  # tokens for what it retrieved (capture google-cloud/generate-content-data-store), and bills
+  # the data store's index to the project by size, which no request measures. The search runs
+  # where the data store is, which the request's deployment does not state.
+  # Reviewed 2026-12-10: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-vertex-ai-search
+  # and https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+  - tool: vertex_ai_search
+    pricing:
+      google_vertex_ai_search_calls:
+        per_1k_calls: '2.5'
+    notes: 'The index of the data store is billed too, by its size.'
+    dataHandling:
+      processingLocation: unknown

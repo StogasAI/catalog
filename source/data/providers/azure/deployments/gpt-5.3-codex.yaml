@@ -1,0 +1,24 @@
+shared:
+  routeIds: [azure-responses]
+  upstream: { model: gpt-5.3-codex, modelFormat: OpenAI, modelVersion: '2026-02-24' }
+  retirementDate: 2027-08-24
+  promptCacheMinimumTokens: 1024
+  pricing:
+    input_tokens: { per_mill_tokens: '1.75' }
+    cached_input_tokens: { per_mill_tokens: '0.175' }
+    output_tokens: { per_mill_tokens: '14' }
+deployments:
+  azure-gpt-5.3-codex:
+    upstream: { deploymentType: global_standard }
+  azure-gpt-5.3-codex-apac:
+    upstream: { deploymentType: data_zone_standard_apac }
+    priceMultiplier: '1.2'
+  azure-gpt-5.3-codex-instant:
+    upstream: { deploymentType: instant }
+  azure-gpt-5.3-codex-us:
+    upstream: { deploymentType: data_zone_standard_us }
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'

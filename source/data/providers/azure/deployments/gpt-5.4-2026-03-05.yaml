@@ -1,0 +1,77 @@
+# Microsoft publishes Priority meters for GPT-5.4 prompts up to 272,000 tokens only.
+
+shared:
+  upstream: { model: gpt-5.4, modelFormat: OpenAI, modelVersion: '2026-03-05' }
+  retirementDate: 2027-09-02
+  pricing:
+    input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
+    cached_input_tokens: { per_mill_tokens: '0.25', per_mill_context_gt_272k: '0.5' }
+    output_tokens: { per_mill_tokens: '15', per_mill_context_gt_272k: '22.5' }
+deployments:
+  azure-gpt-5.4-2026-03-05:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.4-2026-03-05-apac:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_apac }
+    promptCacheMinimumTokens: 1024
+    priceMultiplier: '1.2'
+  azure-gpt-5.4-2026-03-05-batch:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: global_batch }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.25', per_mill_context_gt_272k: '2.5' }
+      cached_input_tokens: { per_mill_tokens: '0.13', per_mill_context_gt_272k: '0.25' }
+      output_tokens: { per_mill_tokens: '7.5', per_mill_context_gt_272k: '11.25' }
+  azure-gpt-5.4-2026-03-05-batch-us:
+    routeIds: [azure-batch-chat-completions, azure-batch-responses]
+    upstream: { deploymentType: data_zone_batch_us }
+    pricing:
+      input_tokens: { per_mill_tokens: '1.375', per_mill_context_gt_272k: '2.75' }
+      cached_input_tokens: { per_mill_tokens: '0.143', per_mill_context_gt_272k: '0.275' }
+      output_tokens: { per_mill_tokens: '8.25', per_mill_context_gt_272k: '12.375' }
+  azure-gpt-5.4-2026-03-05-eu:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_eu }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'
+  azure-gpt-5.4-2026-03-05-fast:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: global_standard, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    contextWindowTokens: 272000
+    pricing:
+      input_tokens: { per_mill_tokens: '5' }
+      cached_input_tokens: { per_mill_tokens: '0.5' }
+      output_tokens: { per_mill_tokens: '30' }
+  azure-gpt-5.4-2026-03-05-fast-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
+    promptCacheMinimumTokens: 1024
+    contextWindowTokens: 272000
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    pricing:
+      input_tokens: { per_mill_tokens: '5.5' }
+      cached_input_tokens: { per_mill_tokens: '0.55' }
+      output_tokens: { per_mill_tokens: '33' }
+  azure-gpt-5.4-2026-03-05-instant:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: instant }
+    promptCacheMinimumTokens: 1024
+  azure-gpt-5.4-2026-03-05-us:
+    routeIds: [azure-chat-completions, azure-responses]
+    upstream: { deploymentType: data_zone_standard_us }
+    promptCacheMinimumTokens: 1024
+    hostedTools:
+      file_search:
+        pricing:
+          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
+    priceMultiplier: '1.1'

@@ -1,5 +1,0 @@
-groups:
-  authorId: alibaba
-  name: 'Qwen3.8'
-  type: generation
-  parentIds: [qwen3]

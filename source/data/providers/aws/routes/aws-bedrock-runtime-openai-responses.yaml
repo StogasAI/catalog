@@ -13,62 +13,61 @@
 # https://docs.aws.amazon.com/bedrock/latest/userguide/inference-responses-api.html,
 # https://docs.aws.amazon.com/bedrock/latest/userguide/web-search.html
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-1-sol.html
-routes:
-  providerId: aws
-  interface: responses
-  acceptedInterfaces: [chat_completions, responses]
-  # Bedrock takes text and images for every model that reads images, GPT-6.3 Astra included, which
-  # reads audio on OpenAI's own API. AWS names input_file as the way to send a document and no
-  # format, and a PDF is the one that each of OpenAI's models reads.
-  inputModalities: [text, image]
-  documentFormats:
-    extensions: [.pdf]
-    mediaTypes: [application/pdf]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: true
-    toolSearch: true
-    # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/amazon-bedrock says that it
-    # is not available.
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: false
-  # The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
-  sampling:
-    temperature: true
-    topP: true
-    topK: false
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: false
-    logitBias: false
-  # Bedrock keeps nothing but what its classifiers flag, for up to 30 days, which it reviews by
-  # machine and does not share with OpenAI. An account in OpenAI ZDR has nothing kept. Neither
-  # company says anything about keeping prompt caches apart between accounts. Reviewed 2026-12-23:
-  # https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html and
-  # https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
-  # The other facts below are sourced in aws-bedrock-runtime-messages.
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: 0
-    trainingUse: false
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
-      - hipaa-eligible
+
+interface: responses
+acceptedInterfaces: [chat_completions, responses]
+# Bedrock takes text and images for every model that reads images, GPT-6.3 Astra included, which
+# reads audio on OpenAI's own API. AWS names input_file as the way to send a document and no
+# format, and a PDF is the one that each of OpenAI's models reads.
+inputModalities: [text, image]
+documentFormats:
+  extensions: [.pdf]
+  mediaTypes: [application/pdf]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: true
+  toolSearch: true
+  # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/amazon-bedrock says that it
+  # is not available.
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: false
+# The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
+sampling:
+  temperature: true
+  topP: true
+  topK: false
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: false
+  logitBias: false
+# Bedrock keeps nothing but what its classifiers flag, for up to 30 days, which it reviews by
+# machine and does not share with OpenAI. An account in OpenAI ZDR has nothing kept. Neither
+# company says anything about keeping prompt caches apart between accounts. Reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html and
+# https://docs.aws.amazon.com/bedrock/latest/userguide/openai-zdr.html
+# The other facts below are sourced in aws-bedrock-runtime-messages.
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: 0
+  trainingUse: false
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2
+    - hipaa-eligible

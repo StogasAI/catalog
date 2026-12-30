@@ -501,6 +501,7 @@ button.node-card {
 .source-card textarea {
 	min-height: 20rem;
 	resize: vertical;
+	white-space: pre;
 	width: 100%;
 }
 @media (hover: hover) and (pointer: fine) {

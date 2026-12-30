@@ -1,5 +1,0 @@
-groups:
-  authorId: anthropic
-  name: 'Claude 4'
-  type: generation
-  parentIds: [claude]

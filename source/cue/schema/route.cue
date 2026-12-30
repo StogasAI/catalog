@@ -21,10 +21,10 @@ package catalog
 	toolSearch: bool
 	// The model writes programs that call the request's tools, and the provider runs them.
 	programmaticToolCalling: bool
-	implicitPromptCaching: bool
-	explicitPromptCaching: bool
-	structuredOutputs:     bool
-	systemMessages:        bool
+	implicitPromptCaching:   bool
+	explicitPromptCaching:   bool
+	structuredOutputs:       bool
+	systemMessages:          bool
 	// The model calls the tool that tool_choice requires or names.
 	toolChoice: bool
 	// The model calls no tool and writes no call into its text under tool_choice none, also after

@@ -1,113 +1,111 @@
-routes:
-  providerId: anthropic
-  endpoint: https://api.anthropic.com/v1/messages
-  interface: messages
-  acceptedInterfaces: [chat_completions, responses, messages]
-  postQuantumTls: true
-  inputModalities: [text, image]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: true
-    programmaticToolCalling: false
-    implicitPromptCaching: false
-    explicitPromptCaching: true
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: true
-  # The sampling fields of the Messages API. Reviewed 2026-11-15:
-  # https://platform.claude.com/docs/en/api/messages/create
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: false
-    presencePenalty: false
-    repetitionPenalty: false
-    seed: false
-    logitBias: false
-  # Anthropic states the image limit as 10 MB of base64 text.
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
-  # https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
-  # https://platform.claude.com/docs/en/build-with-claude/pdf-support
-  inputLimits:
-    requestBytes: 128000000
-    images:
-      count: 600
-      bytes: 7500000
-      pixels: 8000
-    documents:
-      pages: 600
-  # Native document formats reviewed 2026-12-18: https://platform.claude.com/docs/en/build-with-claude/files
-  documentFormats:
-    extensions: [.csv, .md, .pdf, .txt]
-    mediaTypes: [application/pdf, text/plain]
-  # Anthropic deletes API inputs and outputs within 30 days, names no place where it stores them,
-  # and keeps content that its safety systems flag for up to 2 years. Its API retention page also
-  # says that content is not retained by default, so 30 days is the most that either page allows.
-  # Reviewed 2026-11-09: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data
-  # and https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-  # Anthropic lists the audits of its commercial products, which name the Anthropic API, and signs a
-  # business associate agreement for the API. Certifications reviewed 2026-11-17:
-  # https://support.claude.com/en/articles/10015870 and
-  # https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: 30
-    trainingUse: false
-    # Organizations never share prompt caches, and the Claude API also keeps them apart between
-    # workspaces. Reviewed 2026-11-19: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-    isolatedPromptCache: true
-    certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
-  # Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing
-  # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-  # and https://platform.claude.com/docs/en/manage-claude/data-residency. inference_geo covers model inference
-  # only, so a search or a fetch can run anywhere. Website publishers can keep the URLs that web fetch requests.
-  hostedTools:
-    # Anthropic runs every version of its web tools. Reviewed 2026-12-04:
-    # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool and
-    # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
-    - tool: web_search
-      versions: [web_search_20250305, web_search_20260209, web_search_20260318]
-      pricing:
-        anthropic_web_search_calls:
-          per_1k_calls: '10'
-      dataHandling:
-        processingLocation: unknown
-    - tool: web_fetch
-      versions: [web_fetch_20250910, web_fetch_20260209, web_fetch_20260309, web_fetch_20260318]
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: null
-        zeroDataRetention: false
-        sharedWith: [unknown]
-        # Anthropic's business associate agreement does not cover web fetch. Reviewed 2026-11-22:
-        # https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
-        certifications: [soc2-type2, iso-27001, iso-42001]
-    # Every current Claude model runs the MCP connector. Reviewed 2026-12-02:
+endpoint: https://api.anthropic.com/v1/messages
+interface: messages
+acceptedInterfaces: [chat_completions, responses, messages]
+postQuantumTls: true
+inputModalities: [text, image]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: true
+  programmaticToolCalling: false
+  implicitPromptCaching: false
+  explicitPromptCaching: true
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: true
+# The sampling fields of the Messages API. Reviewed 2026-11-15:
+# https://platform.claude.com/docs/en/api/messages/create
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: false
+  presencePenalty: false
+  repetitionPenalty: false
+  seed: false
+  logitBias: false
+# Anthropic states the image limit as 10 MB of base64 text.
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/api/overview#request-size-limits,
+# https://platform.claude.com/docs/en/build-with-claude/vision#request-limits and
+# https://platform.claude.com/docs/en/build-with-claude/pdf-support
+inputLimits:
+  requestBytes: 128000000
+  images:
+    count: 600
+    bytes: 7500000
+    pixels: 8000
+  documents:
+    pages: 600
+# Native document formats reviewed 2026-12-18: https://platform.claude.com/docs/en/build-with-claude/files
+documentFormats:
+  extensions: [.csv, .md, .pdf, .txt]
+  mediaTypes: [application/pdf, text/plain]
+# Anthropic deletes API inputs and outputs within 30 days, names no place where it stores them,
+# and keeps content that its safety systems flag for up to 2 years. Its API retention page also
+# says that content is not retained by default, so 30 days is the most that either page allows.
+# Reviewed 2026-11-09: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data
+# and https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+# Anthropic lists the audits of its commercial products, which name the Anthropic API, and signs a
+# business associate agreement for the API. Certifications reviewed 2026-11-17:
+# https://support.claude.com/en/articles/10015870 and
+# https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: 30
+  trainingUse: false
+  # Organizations never share prompt caches, and the Claude API also keeps them apart between
+  # workspaces. Reviewed 2026-11-19: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+  isolatedPromptCache: true
+  certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
+# Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing
+# Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+# and https://platform.claude.com/docs/en/manage-claude/data-residency. inference_geo covers model inference
+# only, so a search or a fetch can run anywhere. Website publishers can keep the URLs that web fetch requests.
+hostedTools:
+  # Anthropic runs every version of its web tools. Reviewed 2026-12-04:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool and
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
+  - tool: web_search
+    versions: [web_search_20250305, web_search_20260209, web_search_20260318]
+    pricing:
+      anthropic_web_search_calls:
+        per_1k_calls: '10'
+    dataHandling:
+      processingLocation: unknown
+  - tool: web_fetch
+    versions: [web_fetch_20250910, web_fetch_20260209, web_fetch_20260309, web_fetch_20260318]
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: null
+      zeroDataRetention: false
+      sharedWith: [unknown]
+      # Anthropic's business associate agreement does not cover web fetch. Reviewed 2026-11-22:
+      # https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
+      certifications: [soc2-type2, iso-27001, iso-42001]
+  # Every current Claude model runs the MCP connector. Reviewed 2026-12-02:
+  # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
+  - tool: mcp
+    # From mcp-client-2026-09-15 a reply starts with the tools that each server lists, a request
+    # takes them back, and a toolset can pin them. Reviewed 2026-12-08:
     # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
-    - tool: mcp
-      # From mcp-client-2026-09-15 a reply starts with the tools that each server lists, a request
-      # takes them back, and a toolset can pin them. Reviewed 2026-12-08:
-      # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
-      versions: [mcp-client-2025-11-20, mcp-client-2026-09-15]
-    # Anthropic runs the code in its own containers, which keep what they processed for up to 30
-    # days, outside zero data retention and the business associate agreement, and which
-    # inference_geo does not cover. No reply counts the runs or their time. Reviewed 2026-12-29:
-    # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
-    - tool: code_interpreter
-      versions: [code_execution_20250825, code_execution_20260120, code_execution_20260521]
-      notes: 'The time of the container is billed too: $0.05 an hour, with at least 5 minutes for each container, after 1,550 free hours a month for each organization. It is free in a request that also declares web_search_20260209, web_fetch_20260209 or a later version of either.'
-      dataHandling:
-        processingLocation: unknown
-        storageLocation: unknown
-        retentionDays: 30
-        zeroDataRetention: false
-        certifications: [soc2-type2, iso-27001, iso-42001]
+    versions: [mcp-client-2025-11-20, mcp-client-2026-09-15]
+  # Anthropic runs the code in its own containers, which keep what they processed for up to 30
+  # days, outside zero data retention and the business associate agreement, and which
+  # inference_geo does not cover. No reply counts the runs or their time. Reviewed 2026-12-29:
+  # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
+  - tool: code_interpreter
+    versions: [code_execution_20250825, code_execution_20260120, code_execution_20260521]
+    notes: 'The time of the container is billed too: $0.05 an hour, with at least 5 minutes for each container, after 1,550 free hours a month for each organization. It is free in a request that also declares web_search_20260209, web_fetch_20260209 or a later version of either.'
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: 30
+      zeroDataRetention: false
+      certifications: [soc2-type2, iso-27001, iso-42001]

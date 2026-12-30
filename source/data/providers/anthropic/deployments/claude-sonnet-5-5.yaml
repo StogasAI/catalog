@@ -1,0 +1,24 @@
+shared:
+  upstream: { model: claude-sonnet-5-5 }
+  pricing:
+    input_tokens: { per_mill_tokens: '2' }
+    cached_input_tokens: { per_mill_tokens: '0.1' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '2.5' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '4' }
+    output_tokens: { per_mill_tokens: '10' }
+deployments:
+  anthropic-claude-sonnet-5-5:
+    routeIds: [anthropic-messages]
+    upstream: { inferenceGeo: global }
+  anthropic-claude-sonnet-5-5-batch:
+    routeIds: [anthropic-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  anthropic-claude-sonnet-5-5-batch-us:
+    routeIds: [anthropic-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  anthropic-claude-sonnet-5-5-us:
+    routeIds: [anthropic-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

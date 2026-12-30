@@ -1,11 +1,9 @@
-models:
-  authorId: deepseek
-  name: DeepSeek V4.1 Flash (unversioned)
-  groupIds: [deepseek-v4.1-flash]
-  contextWindowTokens: 1000000
-  maxOutputTokens: 393216
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  releaseDate: 2026-09-10
+name: DeepSeek V4.1 Flash (unversioned)
+groupIds: [deepseek-v4.1-flash]
+contextWindowTokens: 1000000
+maxOutputTokens: 393216
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+releaseDate: 2026-09-10

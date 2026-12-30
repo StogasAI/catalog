@@ -11,67 +11,66 @@
 # Reviewed 2026-12-24: https://docs.cloud.google.com/gemini/platform/models/partner-models/openai,
 # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai/responses
 # and https://developers.openai.com/api/docs/guides/google-cloud
-routes:
-  providerId: google-cloud
-  interface: responses
-  acceptedInterfaces: [chat_completions, responses]
-  postQuantumTls: true
-  # Google takes text and images for every model, GPT-6.3 Astra included, which reads audio on
-  # OpenAI's own API. Images arrive inline, and a PDF gives the model its text.
-  inputModalities: [text, image]
-  documentFormats:
-    extensions: [.pdf]
-    mediaTypes: [application/pdf]
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    # Reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/google-cloud lists custom
-    # tools with free input or regex grammars, and Lark grammars are not listed.
-    customTools: true
-    toolSearch: true
-    # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/google-cloud does not list
-    # it, and says that hosted code execution is not available.
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    # Both companies list explicit breakpoints, but Google refused prompt_cache_breakpoint and
-    # prompt_cache_options in the live requests behind https://github.com/maximhq/bifrost/pull/10582
-    # of December 2026. A refused mark fails the whole request, and implicit caching needs none.
-    explicitPromptCaching: false
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: false
-  # The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
-  sampling:
-    temperature: true
-    topP: true
-    topK: false
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: false
-    seed: false
-    logitBias: false
-  # Google logs the prompts and responses of these models for up to 30 days in storage that it
-  # owns in the United States, to monitor abuse, and no person reads them. A project that OpenAI
-  # approved for zero data retention has none logged. Neither company says anything about keeping
-  # prompt caches apart between projects.
-  # Reviewed 2026-12-14: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
-  # and https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
-  # The other facts below are sourced in google-cloud-agent-platform-generate-content.
-  dataHandling:
-    processingLocation: world
-    storageLocation: US
-    retentionDays: 30
-    trainingUse: false
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
+
+interface: responses
+acceptedInterfaces: [chat_completions, responses]
+postQuantumTls: true
+# Google takes text and images for every model, GPT-6.3 Astra included, which reads audio on
+# OpenAI's own API. Images arrive inline, and a PDF gives the model its text.
+inputModalities: [text, image]
+documentFormats:
+  extensions: [.pdf]
+  mediaTypes: [application/pdf]
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  # Reviewed 2026-12-18: https://developers.openai.com/api/docs/guides/google-cloud lists custom
+  # tools with free input or regex grammars, and Lark grammars are not listed.
+  customTools: true
+  toolSearch: true
+  # Reviewed 2026-12-28: https://developers.openai.com/api/docs/guides/google-cloud does not list
+  # it, and says that hosted code execution is not available.
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  # Both companies list explicit breakpoints, but Google refused prompt_cache_breakpoint and
+  # prompt_cache_options in the live requests behind https://github.com/maximhq/bifrost/pull/10582
+  # of December 2026. A refused mark fails the whole request, and implicit caching needs none.
+  explicitPromptCaching: false
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: false
+# The sampling fields of OpenAI's Responses API, as on OpenAI's own route.
+sampling:
+  temperature: true
+  topP: true
+  topK: false
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: false
+  seed: false
+  logitBias: false
+# Google logs the prompts and responses of these models for up to 30 days in storage that it
+# owns in the United States, to monitor abuse, and no person reads them. A project that OpenAI
+# approved for zero data retention has none logged. Neither company says anything about keeping
+# prompt caches apart between projects.
+# Reviewed 2026-12-14: https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+# and https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+# The other facts below are sourced in google-cloud-agent-platform-generate-content.
+dataHandling:
+  processingLocation: world
+  storageLocation: US
+  retentionDays: 30
+  trainingUse: false
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2

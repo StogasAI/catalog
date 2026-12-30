@@ -1,18 +1,16 @@
-models:
-  authorId: openai
-  name: GPT-5 Search API
-  aliases: [gpt-5-search-api]
-  groupIds: [gpt-5, gpt-search]
-  contextWindowTokens: 200000
-  # OpenAI's API refuses a request for more than 100,000 completion tokens. Probed 2026-11-09.
-  maxOutputTokens: 100000
-  inputModalities: [text]
-  outputModalities: [text]
-  capabilities:
-    functionCalling: false
-    explicitPromptCaching: false
-  reasoning: unsupported
-  openWeights: false
-  snapshot: 2025-10-14
-  releaseDate: 2025-10-14
-  succeeds: gpt-4o-search-preview-2025-03-11
+name: GPT-5 Search API
+aliases: [gpt-5-search-api]
+groupIds: [gpt-5, gpt-search]
+contextWindowTokens: 200000
+# OpenAI's API refuses a request for more than 100,000 completion tokens. Probed 2026-11-09.
+maxOutputTokens: 100000
+inputModalities: [text]
+outputModalities: [text]
+capabilities:
+  functionCalling: false
+  explicitPromptCaching: false
+reasoning: unsupported
+openWeights: false
+snapshot: 2025-10-14
+releaseDate: 2025-10-14
+succeeds: gpt-4o-search-preview-2025-03-11

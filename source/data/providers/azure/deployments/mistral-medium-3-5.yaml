@@ -1,0 +1,38 @@
+shared:
+  routeIds: [azure-chat-completions]
+  upstream: { model: mistral-medium-3-5, modelFormat: Mistral AI, modelVersion: '1' }
+  # ARM lists the model as a preview.
+  preview: true
+  # Microsoft lists 128,000 input tokens and 128,000 output tokens. Reviewed 2026-11-19:
+  # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+  retirementDate: 2027-10-01
+  maxInputTokens: 128000
+  # The model answers without reasoning when a request sets no effort, and Azure refuses every
+  # effort but none and high (captures azure/other-model-formats-sampling and
+  # azure/mistral-content-parts).
+  reasoningDefault: none
+  # Mistral Medium 3.5 calls tools, although Microsoft lists no tool calling, and answers in text
+  # under tool_choice required (probed 2026-11-19, capture azure/other-model-formats-tool-choice).
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolChoice: false
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # azure/other-model-formats-tool-choice-none).
+    toolChoiceNone: false
+  # Azure refuses logit_bias for Mistral's models (probed 2026-11-19, capture
+  # azure/other-model-formats-sampling).
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '1.5' }
+    output_tokens: { per_mill_tokens: '7.5' }
+deployments:
+  azure-mistral-medium-3-5-v1:
+    upstream: { deploymentType: global_standard }
+  azure-mistral-medium-3-5-v1-eu:
+    upstream: { deploymentType: data_zone_standard_eu }
+    priceMultiplier: '1.1'
+  azure-mistral-medium-3-5-v1-us:
+    upstream: { deploymentType: data_zone_standard_us }
+    priceMultiplier: '1.1'

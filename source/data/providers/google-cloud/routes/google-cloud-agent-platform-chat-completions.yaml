@@ -11,63 +11,62 @@
 # https://docs.cloud.google.com/gemini/platform/resources/locations#genai-open-models
 # and https://docs.cloud.google.com/gemini/platform/models/deprecations/open-models,
 # and 2026-12-02: https://docs.cloud.google.com/gemini/platform/models/partner-models/grok
-routes:
-  providerId: google-cloud
-  interface: chat_completions
-  acceptedInterfaces: [chat_completions, responses]
-  postQuantumTls: true
-  inputModalities: [text, image]
-  # Google caches a repeated prompt by itself for the models that it names, and a tool message
-  # carries an image that the model reads (captures google-cloud/chat-completions-caching and
-  # google-cloud/chat-completions-files). Each open model states that it ignores tool_choice none.
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: true
-    customTools: false
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: false
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: true
-    toolResultImages: true
-    toolResultDocuments: false
-  # Every model takes a seed without applying it (capture google-cloud/chat-completions-fields).
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: true
-    seed: false
-    logitBias: true
-  # Google states how long it keeps the data of its own models, of Claude and of OpenAI's models. It
-  # says that its rules define no zero retention for other partner models, so theirs is unknown.
-  # Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
-  # Google says nothing about keeping the prompt caches of open models apart between projects.
-  # Google's terms for preview models apply no data processing terms unless its documentation says
-  # otherwise, and its documentation says that the certifications of generative AI on Agent
-  # Platform still apply when an open model runs as a managed API, and that Google trains on no
-  # managed model's data, preview models' included.
-  # Reviewed 2026-11-22: https://docs.cloud.google.com/gemini/platform/models/maas/use-open-models,
-  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
-  # and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
-  # The other facts below are sourced in google-cloud-agent-platform-generate-content.
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: null
-    trainingUse: false
-    certifications:
-      - soc2-type2
-      - iso-27001
-      - iso-27017
-      - iso-27018
-      - iso-27701
-      - iso-42001
-      - pci-dss
-      - csa-star-level-2
+
+interface: chat_completions
+acceptedInterfaces: [chat_completions, responses]
+postQuantumTls: true
+inputModalities: [text, image]
+# Google caches a repeated prompt by itself for the models that it names, and a tool message
+# carries an image that the model reads (captures google-cloud/chat-completions-caching and
+# google-cloud/chat-completions-files). Each open model states that it ignores tool_choice none.
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: true
+  customTools: false
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: false
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: true
+  toolResultImages: true
+  toolResultDocuments: false
+# Every model takes a seed without applying it (capture google-cloud/chat-completions-fields).
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: true
+  seed: false
+  logitBias: true
+# Google states how long it keeps the data of its own models, of Claude and of OpenAI's models. It
+# says that its rules define no zero retention for other partner models, so theirs is unknown.
+# Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
+# Google says nothing about keeping the prompt caches of open models apart between projects.
+# Google's terms for preview models apply no data processing terms unless its documentation says
+# otherwise, and its documentation says that the certifications of generative AI on Agent
+# Platform still apply when an open model runs as a managed API, and that Google trains on no
+# managed model's data, preview models' included.
+# Reviewed 2026-11-22: https://docs.cloud.google.com/gemini/platform/models/maas/use-open-models,
+# https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+# and https://cloud.google.com/terms/service-terms (Pre-GA Offerings Terms)
+# The other facts below are sourced in google-cloud-agent-platform-generate-content.
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: null
+  trainingUse: false
+  certifications:
+    - soc2-type2
+    - iso-27001
+    - iso-27017
+    - iso-27018
+    - iso-27701
+    - iso-42001
+    - pci-dss
+    - csa-star-level-2

@@ -1,0 +1,33 @@
+shared:
+  upstream: { model: claude-mythos-5-2 }
+  requiredAccountOptions: [cyber-verification-program]
+  pricing:
+    input_tokens: { per_mill_tokens: '8' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '10' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '16' }
+    output_tokens: { per_mill_tokens: '40' }
+deployments:
+  google-cloud-claude-mythos-5-2-anthropic-hosted:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: global }
+  google-cloud-claude-mythos-5-2-anthropic-hosted-batch:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  google-cloud-claude-mythos-5-2-anthropic-hosted-batch-us:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  google-cloud-claude-mythos-5-2-anthropic-hosted-fast:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { serviceTier: fast, inferenceGeo: global }
+    priceMultiplier: '2'
+  google-cloud-claude-mythos-5-2-anthropic-hosted-fast-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { serviceTier: fast, inferenceGeo: us }
+    priceMultiplier: '2.2'
+  google-cloud-claude-mythos-5-2-anthropic-hosted-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

@@ -1,0 +1,82 @@
+# OpenAI's data residency endpoints, {region}.api.openai.com, store and run requests in the region
+# that `inferenceGeo` names. OpenAI publishes no prices for them, only the rule that they cost 10%
+# more for models released on or after March 5, 2026. Its guide lists processing for its hosted
+# tools in the US and the EU alone, so a deployment in another region runs none of them. Reviewed
+# 2026-12-24:
+# https://developers.openai.com/api/docs/guides/data-residency and
+# https://developers.openai.com/api/docs/pricing
+# `completionWindow` makes a background request on the Responses API
+# (background_options.completion_window), which OpenAI aims to finish within that time. It runs at
+# Standard and does not stream, and OpenAI stores the response for retrieval, also for a project
+# with Zero Data Retention, for a time that it does not state. It publishes no price table for them,
+# only the rule that every token price is 30% below Standard for 2 hours and 40% below for 8.
+# Reviewed 2026-12-13: https://developers.openai.com/api/docs/guides/background,
+# https://developers.openai.com/api/docs/guides/your-data and
+# https://developers.openai.com/api/docs/pricing
+
+name: OpenAI
+websiteUrl: https://openai.com/api/
+stogasByok: true
+companyId: openai
+# OpenAI approves an organization or a project for zero data retention or for modified abuse
+# monitoring. Each keeps customer content out of the abuse monitoring logs, which OpenAI
+# otherwise holds for up to 30 days. The gateway never asks OpenAI to store a response, so on
+# Chat Completions and Responses neither leaves content stored. Batches keep their files under
+# both. With Private Safety Processing on top of either, OpenAI keeps no copy and writes the
+# interactions that its classifiers refer to the customer's own storage, the only one of the three
+# that ends the 30 days of GPT-6 Cyber and GPT-6.2 Cyber. A project that shares its data lets
+# OpenAI train on it. OpenAI's API reports none of these. Reviewed 2026-12-22:
+# https://developers.openai.com/api/docs/guides/your-data and
+# https://developers.openai.com/api/docs/guides/private-safety-processing
+accountOptions:
+  - id: zero-data-retention
+    name: Zero data retention
+    group: data-retention
+    routes: [openai-chat-completions, openai-responses]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+  - id: modified-abuse-monitoring
+    name: Modified abuse monitoring
+    group: data-retention
+    routes: [openai-chat-completions, openai-responses]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+  - id: private-safety-processing
+    name: Private Safety Processing
+    group: data-retention
+    routes: [openai-chat-completions, openai-responses]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+  - id: data-sharing
+    name: Data sharing
+    routes:
+      - openai-batch-chat-completions
+      - openai-batch-responses
+      - openai-chat-completions
+      - openai-responses
+    dataHandling:
+      trainingUse: true
+  # OpenAI's Daybreak program approves an organization for a tier, and an owner then enables it
+  # for projects. Daybreak Red opens GPT-5.6 Cyber and GPT-6 Cyber on the Responses API, and
+  # GPT-6.2 Cyber needs a separate approval that OpenAI gives only to Daybreak Red organizations.
+  # Daybreak Blue opens no model. Reviewed 2026-12-22:
+  # https://help.openai.com/en/articles/20001258-openai-daybreak-trusted-access and
+  # https://developers.openai.com/api/docs/guides/daybreak
+  - id: daybreak-red
+    name: Daybreak Red
+    routes: [openai-responses]
+  - id: gpt-6.2-cyber-access
+    name: GPT-6.2 Cyber access
+    routes: [openai-responses]
+  # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
+  # beyond the eligibility that every region needs. Reviewed 2026-12-04:
+  # https://developers.openai.com/api/docs/guides/data-residency
+  - id: uae-data-residency
+    name: United Arab Emirates data residency
+    routes: [openai-chat-completions, openai-responses]

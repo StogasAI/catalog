@@ -1,0 +1,34 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, limits and features from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-daybreak-blue-6-luna.html
+# Daybreak on Bedrock is a preview, and AWS's audits and its business associate agreement cover only
+# what is generally available. Reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/
+
+shared:
+  requiredAccountOptions: [daybreak-blue, daybreak-red]
+  dataHandling: { certifications: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.1', per_mill_context_gt_272k: '0.2' }
+    cached_input_tokens: { per_mill_tokens: '0.01', per_mill_context_gt_272k: '0.02' }
+    cache_write_input_tokens: { per_mill_tokens: '0.125', per_mill_context_gt_272k: '0.25' }
+    output_tokens: { per_mill_tokens: '0.5', per_mill_context_gt_272k: '0.75' }
+deployments:
+  aws-gpt-daybreak-blue-6-luna:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-daybreak-blue-6-luna, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-gpt-daybreak-blue-6-luna-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-daybreak-blue-6-luna, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  aws-gpt-daybreak-blue-6-luna-us-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream:
+      model: openai.gpt-daybreak-blue-6-luna
+      inferenceGeo: us-east-1
+      regions: [us-east-1]
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'

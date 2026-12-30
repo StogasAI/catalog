@@ -1,0 +1,15 @@
+deployments:
+  chutes-gpt-oss-120b:
+    routeIds: [chutes-chat-completions-tee]
+    upstream:
+      model: openai/gpt-oss-120b-TEE
+      chuteId: '8f3bb827-b9e6-5487-88bc-ee8f0c6f5810'
+      gpuCount: 1
+    weightPrecision: mxfp4
+    maxOutputTokens: 65536
+    # No request has shown that an effort changes how long gpt-oss-120b reasons on Chutes.
+    reasoningEfforts: []
+    pricing:
+      input_tokens: { per_mill_tokens: '0.12' }
+      cached_input_tokens: { per_mill_tokens: '0.042' }
+      output_tokens: { per_mill_tokens: '0.5' }

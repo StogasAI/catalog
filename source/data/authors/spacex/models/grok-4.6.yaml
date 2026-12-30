@@ -4,22 +4,21 @@
 # frequency_penalty and logit_bias, as Azure did for Grok 4.7 (capture
 # azure/other-model-formats-sampling). Reviewed 2026-11-19: https://docs.x.ai/docs/models/4.6 and
 # https://x.ai/news/grok-4-6
-models:
-  authorId: spacex
-  name: Grok 4.6
-  groupIds: [grok-4]
-  contextWindowTokens: 500000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  capabilities:
-    customTools: false
-  reasoning: required
-  reasoningEfforts: [low, medium, high, xhigh]
-  reasoningDefault: high
-  sampling:
-    frequencyPenalty: false
-    presencePenalty: false
-    logitBias: false
-  openWeights: false
-  releaseDate: 2026-08-12
+
+name: Grok 4.6
+groupIds: [grok-4]
+contextWindowTokens: 500000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+capabilities:
+  customTools: false
+reasoning: required
+reasoningEfforts: [low, medium, high, xhigh]
+reasoningDefault: high
+sampling:
+  frequencyPenalty: false
+  presencePenalty: false
+  logitBias: false
+openWeights: false
+releaseDate: 2026-08-12

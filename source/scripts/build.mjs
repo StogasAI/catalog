@@ -12,7 +12,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { availableParallelism, homedir } from 'node:os';
-import { basename, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalJson } from './canonical-json.mjs';
 import { STOGAS_MODES } from './catalog-files.mjs';
@@ -22,8 +22,10 @@ import { WORLD, isLocation, isPlaceId, placeIndex } from './locations.mjs';
 import { ancestorGroupIds, orderModelGroups } from './model-groups.mjs';
 import { periodStates } from './periods.mjs';
 import { searchKey, selectorKey } from './selectors.mjs';
+import { deploymentsPath, sourceFile, sourceGraph, validateNodeId } from './source-files.mjs';
 
 const sourceRoot = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+const dataRoot = join(sourceRoot, 'data');
 const repositoryRoot = join(sourceRoot, '..');
 const generatedRoot = join(repositoryRoot, 'generated');
 const rootPath = join(generatedRoot, CATALOG_ROOT);
@@ -199,7 +201,6 @@ const maxAliasesPerNode = 8;
 function chutesSelectorKeys(endToEndEncrypted) {
 	return endToEndEncrypted ? ['chuteId', 'gpuCount', 'model'] : ['chuteId', 'model'];
 }
-const nodeIdPattern = /^[a-z0-9][a-z0-9._-]{0,127}$/;
 const sourceFileSizeLimit = 1024 * 1024;
 const processOutputLimit = 128 * 1024 * 1024;
 let tempBuildDir = null;
@@ -240,49 +241,26 @@ function rel(path) {
 	return relative(sourceRoot, path);
 }
 
-function fileOwnedNodeSource(path) {
-	if (!/\.ya?ml$/.test(path)) return null;
-	const content = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
-	const body = content.replace(/^---[ \t]*(?:\r?\n|$)/, '');
-	const match = /^(authors|deployments|groups|models|providers|routes):\s*$/m.exec(body);
-	if (!match) return null;
-	const id = basename(path).replace(/\.ya?ml$/, '');
-	validateNodeId(id, rel(path));
-	if (match[1] !== 'deployments') return { type: match[1], id };
-	// The provider directory names the deployment's provider, which CUE checks its upstream
-	// against.
-	const provider = /(?:^|\/)providers\/([^/]+)\/deployments\/[^/]+$/.exec(rel(path))?.[1];
-	if (!provider) throw new Error(`${rel(path)}: deployments live in providers/<id>/deployments`);
-	return { type: match[1], id, provider };
-}
-
-function validateNodeId(id, owner) {
-	// unknown is the value of a fact that no source states, so no node takes it as its ID.
-	if (!nodeIdPattern.test(id) || id === 'unknown') {
-		throw new Error(`${owner}: invalid node ID ${JSON.stringify(id)}`);
-	}
-}
-
-function fileOwnedNodeBody(path, source) {
-	const content = readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
-	const body = content.replace(/^---[ \t]*(?:\r?\n|$)/, '').trimEnd();
-	const lines = body.split(/\r?\n/);
-	const firstContentIndex = lines.findIndex((line) => line.trim() && !line.trim().startsWith('#'));
-	if (firstContentIndex === -1 || lines[firstContentIndex].trim() !== `${source.type}:`) {
-		throw new Error(`${rel(path)} must start with its ${source.type} container`);
-	}
-	const nested = lines.slice(firstContentIndex + 1);
-	for (const line of nested) {
-		if (line.trim() && !line.startsWith('  ')) {
-			throw new Error(`${rel(path)} has content outside its ${source.type} container`);
-		}
-	}
-	const nodeBody = nested.map((line) => (line.startsWith('  ') ? line.slice(2) : line)).join('\n');
-	const firstNodeLine = nodeBody.split(/\r?\n/).find((line) => line.trim());
-	if (firstNodeLine?.trim() === `${source.id}:`) {
-		throw new Error(`${rel(path)} must not repeat its path-owned node ID`);
-	}
-	return nodeBody;
+/** The facts of each source file by its path below source/data/. CUE reads the YAML. */
+async function readSourceFiles(cue, paths) {
+	const files = JSON.parse(
+		await run([
+			...cue,
+			'export',
+			...paths,
+			'--with-context',
+			'--path=filename',
+			'--path="\\(index)"',
+			'--out=json'
+		])
+	);
+	return new Map(
+		paths.map((path) => {
+			const documents = Object.values(files[path] ?? {});
+			if (documents.length !== 1) throw new Error(`${rel(path)} must hold one YAML document`);
+			return [relative(dataRoot, path), documents[0]];
+		})
+	);
 }
 
 // CUE's memory grows with the records that one run reads, about 330 KB for each deployment, so
@@ -435,55 +413,19 @@ function azureBatchType(deploymentType) {
 }
 
 /**
- * The file-owned records as YAML for CUE: the first file holds every record but deployments, and
- * each further file holds a batch of deployments under their providers.
+ * The records as the parts that CUE checks apart: every record but the deployments, and batches of
+ * deployments under their providers, since no constraint relates two deployments.
  */
-function writeFileOwnedNodeSources(sources) {
-	const grouped = new Map();
-	for (const source of sources) {
-		const entries = grouped.get(source.type) ?? [];
-		if (entries.some((entry) => entry.id === source.id)) {
-			throw new Error(`${source.type}.${source.id} is owned by more than one source file`);
-		}
-		entries.push(source);
-		grouped.set(source.type, entries);
+function checkedParts({ graph: { deployments, ...graph }, ...lists }, deploymentProviders) {
+	const ids = Object.keys(deployments);
+	const parts = [{ ...lists, ...graph }];
+	for (let start = 0; start < ids.length; start += CUE_DEPLOYMENT_BATCH) {
+		const deploymentsByProvider = {};
+		for (const id of ids.slice(start, start + CUE_DEPLOYMENT_BATCH))
+			(deploymentsByProvider[deploymentProviders.get(id)] ??= {})[id] = deployments[id];
+		parts.push({ deploymentsByProvider });
 	}
-	const nodes = (entries, indent) =>
-		entries
-			.sort((left, right) => left.id.localeCompare(right.id))
-			.flatMap((source) => [
-				`${indent}${JSON.stringify(source.id)}:`,
-				...fileOwnedNodeBody(source.path, source)
-					.split(/\r?\n/)
-					.map((line) => (line.trim() ? `${indent}  ${line}` : line))
-			]);
-	const files = [];
-	const write = (lines) => {
-		const path = join(ensureTempBuildDir(), `file-owned-nodes-${files.length}.yaml`);
-		writeFileSync(path, `${lines.join('\n').trimEnd()}\n`);
-		files.push(path);
-	};
-	write(
-		[...grouped.entries()]
-			.filter(([type]) => type !== 'deployments')
-			.sort(([left], [right]) => left.localeCompare(right))
-			.flatMap(([type, entries]) => [`${type}:`, ...nodes(entries, '  ')])
-	);
-	// Batches split providers, since no CUE constraint relates two deployments.
-	const deployments = (grouped.get('deployments') ?? []).sort(
-		(left, right) => left.provider.localeCompare(right.provider) || left.id.localeCompare(right.id)
-	);
-	for (let start = 0; start < deployments.length; start += CUE_DEPLOYMENT_BATCH)
-		write([
-			'deploymentsByProvider:',
-			...[
-				...Map.groupBy(
-					deployments.slice(start, start + CUE_DEPLOYMENT_BATCH),
-					(source) => source.provider
-				)
-			].flatMap(([provider, owned]) => [`  ${JSON.stringify(provider)}:`, ...nodes(owned, '    ')])
-		]);
-	return files;
+	return parts;
 }
 
 /** Runs the tasks, at most `limit` at a time, and returns their results in order. */
@@ -498,31 +440,6 @@ async function runLimited(tasks, limit) {
 	};
 	await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
 	return results;
-}
-
-/**
- * The exported source with its deployments in one map, and the provider whose directory holds
- * each deployment. Each deployment's routes must belong to that provider.
- */
-function withDeployments(exported) {
-	const { deploymentsByProvider = {}, ...graph } = exported.graph;
-	const deploymentProviders = new Map();
-	const deployments = [];
-	for (const [providerId, owned] of Object.entries(deploymentsByProvider))
-		for (const [id, deployment] of Object.entries(owned)) {
-			for (const routeId of deployment.routeIds) {
-				const owner = graph.routes[routeId]?.providerId;
-				if (owner && owner !== providerId)
-					throw new Error(`${id}: route ${routeId} belongs to ${owner}, not ${providerId}`);
-			}
-			deployments.push([id, deployment]);
-			deploymentProviders.set(id, providerId);
-		}
-	// In the order that one map of them had.
-	graph.deployments = Object.fromEntries(
-		deployments.sort(([left], [right]) => left.localeCompare(right))
-	);
-	return { source: { ...exported, graph }, deploymentProviders };
 }
 
 function ensureTempBuildDir() {
@@ -1880,30 +1797,65 @@ const keyedFields = new Set([
 	'sampling'
 ]);
 
-// Each inherited fact that a deployment states must change what it serves on at least one route, so
-// the source never states a value that the model, a route or its upstream fields already set.
-function rejectFactsWithoutEffect(graph, deploymentId, model, deployment, served, hosting) {
-	const paths = inheritedFields.flatMap((field) => {
+/** The inherited facts that a deployment states, each as its path and its value. */
+function statedFacts(deployment) {
+	return inheritedFields.flatMap((field) => {
 		const value = deployment[field];
 		if (value === undefined) return [];
-		if (keyedFields.has(field)) return Object.keys(value).map((key) => [field, key]);
-		if (field !== 'inputLimits') return [[field]];
+		if (keyedFields.has(field))
+			return Object.entries(value).map(([key, fact]) => ({ path: [field, key], value: fact }));
+		if (field !== 'inputLimits') return [{ path: [field], value }];
 		return Object.entries(value).flatMap(([kind, limit]) =>
 			requestLimitFields.includes(kind)
-				? [[field, kind]]
-				: Object.keys(limit).map((name) => [field, kind, name])
+				? [{ path: [field, kind], value: limit }]
+				: Object.entries(limit).map(([name, fact]) => ({ path: [field, kind, name], value: fact }))
 		);
 	});
-	for (const path of paths) {
-		const without = structuredClone(deployment);
-		let target = without;
-		for (const key of path.slice(0, -1)) target = target[key];
-		delete target[path.at(-1)];
-		if (same(servedFacts(graph, model, without, hosting), served)) {
-			throw new Error(
-				`${deploymentId}.${path.join('.')} does not change what the deployment serves`
-			);
+}
+
+/** Whether a deployment serves the same with the value at the path of its facts, or without one. */
+function servesTheSame(graph, { deployment, hosting, served }, path, value) {
+	const changed = structuredClone(deployment);
+	let target = changed;
+	for (const key of path.slice(0, -1)) target = target[key] ??= {};
+	if (value === undefined) delete target[path.at(-1)];
+	else target[path.at(-1)] = value;
+	return same(servedFacts(graph, graph.models[deployment.modelId], changed, hosting), served);
+}
+
+/**
+ * Throws unless a file of deployments, which `deployments` lists with what each serves, states each
+ * inherited fact once and for a reason: a fact changes what its deployment serves, so the source
+ * never states a value that the model, a route or the upstream fields already set, and one that
+ * holds for all of the deployments stands in shared, where it changes what at least one serves.
+ */
+function validateStatedFacts(graph, file, deployments) {
+	const statements = new Map();
+	for (const [id, { deployment }] of deployments)
+		for (const { path, value } of statedFacts(deployment)) {
+			const key = canonicalJson([path, value]);
+			if (!statements.has(key)) statements.set(key, { path, value, ids: new Set() });
+			statements.get(key).ids.add(id);
 		}
+	for (const { path, value, ids } of statements.values()) {
+		const fact = path.join('.');
+		const stating = deployments.filter(([id]) => ids.has(id));
+		const others = deployments.filter(([id]) => !ids.has(id));
+		const idle = stating.filter(([, record]) => servesTheSame(graph, record, path));
+		if (deployments.length > 1 && others.length === 0) {
+			if (idle.length === stating.length)
+				throw new Error(`${file}: shared.${fact} does not change what a deployment serves`);
+			continue;
+		}
+		if (idle.length > 0)
+			throw new Error(`${idle[0][0]}.${fact} does not change what the deployment serves`);
+		if (
+			stating.length > 1 &&
+			others.every(([, record]) => servesTheSame(graph, record, path, value))
+		)
+			throw new Error(
+				`${file}: ${fact} of ${[...ids].join(' and ')} holds for every deployment, so state it once in shared`
+			);
 	}
 }
 
@@ -3004,7 +2956,6 @@ function compileGraph(source, places, companies, before) {
 			places,
 			companies
 		);
-		rejectFactsWithoutEffect(graph, deploymentId, model, deployment, served, hosting);
 		if (
 			deployment.preview &&
 			(providerId !== 'azure' || hosting !== graph.providers.azure.companyId)
@@ -3080,6 +3031,14 @@ function compileGraph(source, places, companies, before) {
 
 	for (const [modelId, served] of modelDeployments)
 		rejectUnservedModelFacts(graph, modelId, graph.models[modelId], served);
+	// A dated state checks the files of the deployments that it changes.
+	const files = Map.groupBy(servedDeployments, ([id]) => {
+		const { modelId, routes } = deployments[id];
+		return deploymentsPath(graph.routes[Object.keys(routes)[0]].providerId, modelId);
+	});
+	for (const [file, records] of files)
+		if (records.some(([id, record]) => before?.servedDeployments.get(id) !== record))
+			validateStatedFacts(graph, file, records);
 	validateAccountOptions(graph, deployments, places, companies, before !== undefined);
 	rejectUnlikeSiblings(graph, servedDeployments);
 
@@ -3212,48 +3171,24 @@ export async function main(argv = process.argv.slice(2)) {
 	}
 
 	const cueFiles = walkFiles(join(sourceRoot, 'cue'), (path) => path.endsWith('.cue')).map(rel);
-	const allDataFiles = walkFiles(
-		join(sourceRoot, 'data'),
-		(path) => path.endsWith('.yaml') || path.endsWith('.yml')
-	);
-	const fileOwnedSources = allDataFiles
-		.map((path) => ({ path, source: fileOwnedNodeSource(path) }))
-		.filter(({ source }) => source)
-		.map(({ path, source }) => ({ ...source, path }));
-	for (const [first, second] of Map.groupBy(
-		fileOwnedSources,
-		({ type, id }) => `${type} ${id}`
-	).values())
-		if (second)
-			throw new Error(
-				`${rel(second.path)}: ${rel(first.path)} has this ID. End the ID of the one that is new with its author's ID, because an ID never changes what it names`
-			);
-	const fileOwnedPaths = new Set(fileOwnedSources.map((source) => source.path));
-	const dataFiles = allDataFiles.filter((path) => !fileOwnedPaths.has(path)).map(rel);
+	const sourcePaths = walkFiles(dataRoot, (path) => /\.ya?ml$/.test(path));
+	for (const path of sourcePaths) sourceFile(relative(dataRoot, path));
 
 	try {
-		const [records, ...deploymentBatches] = writeFileOwnedNodeSources(fileOwnedSources);
 		const cue = await resolveCueCommand();
-		const exportSource = (files) =>
-			run([...cue, 'export', ...files, '-e', 'compiledSource', '--out', 'json']);
+		const { source, deploymentProviders } = sourceGraph(await readSourceFiles(cue, sourcePaths));
+		const checkRecords = (name, records) => {
+			const path = join(ensureTempBuildDir(), `${name}.json`);
+			writeFileSync(path, JSON.stringify(records));
+			return run([...cue, 'vet', '--concrete', ...cueFiles, rel(path)]);
+		};
 		const cueRuns = Math.min(4, availableParallelism());
-		const [exported, ...batches] = await runLimited(
-			[[...dataFiles, rel(records)], ...deploymentBatches.map((batch) => [rel(batch)])].map(
-				(files) => async () => JSON.parse(await exportSource([...cueFiles, ...files]))
+		await runLimited(
+			checkedParts(source, deploymentProviders).map(
+				(records, index) => () => checkRecords(`records-${index}`, records)
 			),
 			cueRuns
 		);
-		const { source, deploymentProviders } = withDeployments({
-			...exported,
-			graph: {
-				...exported.graph,
-				deploymentsByProvider: batches.reduce((merged, { graph }) => {
-					for (const [provider, deployments] of Object.entries(graph.deploymentsByProvider))
-						Object.assign((merged[provider] ??= {}), deployments);
-					return merged;
-				}, {})
-			}
-		});
 		// Each dated state must satisfy the same schema as the source. A state differs from the one
 		// before it only in the records that its date changes, so CUE reads those alone.
 		const { base, states } = periodStates(source.graph);
@@ -3270,9 +3205,7 @@ export async function main(argv = process.argv.slice(2)) {
 								: (changed[kind] ??= {});
 						records[id] = node;
 					}
-				const statePath = join(ensureTempBuildDir(), `state-${index}.json`);
-				writeFileSync(statePath, JSON.stringify(changed));
-				return exportSource([...cueFiles, rel(statePath)]).catch((error) => {
+				return checkRecords(`state-${index}`, changed).catch((error) => {
 					throw new Error(`The catalog state from ${state.start} is invalid\n${error.message}`);
 				});
 			}),

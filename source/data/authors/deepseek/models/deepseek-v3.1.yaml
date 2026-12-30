@@ -2,15 +2,14 @@
 # non-thinking mode, and no page states an output ceiling. Reviewed 2026-12-23:
 # https://api-docs.deepseek.com/news/news250821 and
 # https://huggingface.co/deepseek-ai/DeepSeek-V3.1
-models:
-  authorId: deepseek
-  name: DeepSeek V3.1
-  groupIds: [deepseek-v3]
-  contextWindowTokens: 131072
-  maxOutputTokens: 131072
-  inputModalities: [text]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V3.1
-  releaseDate: 2025-08-21
+
+name: DeepSeek V3.1
+groupIds: [deepseek-v3]
+contextWindowTokens: 131072
+maxOutputTokens: 131072
+inputModalities: [text]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V3.1
+releaseDate: 2025-08-21

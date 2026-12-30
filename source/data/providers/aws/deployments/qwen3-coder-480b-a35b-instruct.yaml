@@ -1,0 +1,80 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits and features from Bedrock's model list and the model card, reviewed
+# 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-480b-a35b-instruct.html
+
+shared:
+  requiredAccountOptions: [legacy-model-access]
+  # Its model card made it legacy on September 30, 2026. Reviewed 2026-12-23:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-480b-a35b-instruct.html
+  # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
+  retirementDate: 2027-03-30
+  capabilities: { implicitPromptCaching: false, explicitPromptCaching: false }
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.45' }
+    output_tokens: { per_mill_tokens: '1.8' }
+deployments:
+  aws-qwen3-coder-480b-a35b-instruct-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: ap-northeast-1
+      regions: [ap-northeast-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.54' }
+      output_tokens: { per_mill_tokens: '2.18' }
+  aws-qwen3-coder-480b-a35b-instruct-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: ap-south-1
+      regions: [ap-south-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.53' }
+      output_tokens: { per_mill_tokens: '2.12' }
+  aws-qwen3-coder-480b-a35b-instruct-ap-southeast-3:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: ap-southeast-3
+      regions: [ap-southeast-3]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.47' }
+      output_tokens: { per_mill_tokens: '1.87' }
+  aws-qwen3-coder-480b-a35b-instruct-eu-north-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: eu-north-1
+      regions: [eu-north-1]
+  aws-qwen3-coder-480b-a35b-instruct-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: eu-west-2
+      regions: [eu-west-2]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.7' }
+      output_tokens: { per_mill_tokens: '2.79' }
+  aws-qwen3-coder-480b-a35b-instruct-sa-east-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: qwen.qwen3-coder-480b-a35b-instruct
+      inferenceGeo: sa-east-1
+      regions: [sa-east-1]
+    priceMultiplier: '1.2'
+  aws-qwen3-coder-480b-a35b-instruct-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: 'qwen.qwen3-coder-480b-a35b-v1:0'
+      inferenceGeo: us
+      regions: [us-east-2, us-west-2]
+  aws-qwen3-coder-480b-a35b-instruct-us-east-1:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: qwen.qwen3-coder-480b-a35b-instruct
+      inferenceGeo: us-east-1
+      regions: [us-east-1]

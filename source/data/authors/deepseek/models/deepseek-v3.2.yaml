@@ -1,13 +1,11 @@
-models:
-  authorId: deepseek
-  name: DeepSeek V3.2
-  groupIds: [deepseek-v3]
-  contextWindowTokens: 131072
-  maxOutputTokens: 131072
-  inputModalities: [text]
-  outputModalities: [text]
-  reasoning: optional
-  openWeights: true
-  weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V3.2
-  releaseDate: 2025-12-01
-  succeeds: deepseek-v3.1
+name: DeepSeek V3.2
+groupIds: [deepseek-v3]
+contextWindowTokens: 131072
+maxOutputTokens: 131072
+inputModalities: [text]
+outputModalities: [text]
+reasoning: optional
+openWeights: true
+weightsUrl: https://huggingface.co/deepseek-ai/DeepSeek-V3.2
+releaseDate: 2025-12-01
+succeeds: deepseek-v3.1

@@ -1,0 +1,20 @@
+# DeepSeek's weights of this name are the release of April 2026, and its own API serves that of
+# August under it. Chutes forwards requests to an operator that it does not name. Reviewed
+# 2026-12-28: https://api.chutes.ai/chutes/8b468869-8755-5298-a09e-80c0e0f72fb5
+
+deployments:
+  chutes-deepseek-v4-pro-unversioned-unknown-hosted:
+    routeIds: [chutes-chat-completions]
+    upstream:
+      model: deepseek-ai/DeepSeek-V4-Pro
+      chuteId: '8b468869-8755-5298-a09e-80c0e0f72fb5'
+    sampling:
+      topK: false
+      frequencyPenalty: false
+      presencePenalty: false
+      repetitionPenalty: false
+      seed: false
+    pricing:
+      input_tokens: { per_mill_tokens: '1.6' }
+      cached_input_tokens: { per_mill_tokens: '0.133' }
+      output_tokens: { per_mill_tokens: '3.2' }

@@ -1,5 +1,0 @@
-groups:
-  authorId: google
-  name: 'Gemini Flash-Lite'
-  type: tier
-  parentIds: [gemini]

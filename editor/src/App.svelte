@@ -29,7 +29,8 @@
 		parseNodeKey
 	} from './catalog';
 	import { generatedCatalog } from './generated-catalog';
-	import { parseCatalog, type LineageNode, type NodeType, type SourcePayload } from './types';
+	import { recordPath } from '../../source/scripts/source-files.mjs';
+	import { parseCatalog, type LineageNode, type NodeType, type Sources } from './types';
 
 	const catalog = parseCatalog(generatedCatalog);
 	const nodeTypes: NodeTypes = { catalog: CatalogNode };
@@ -64,7 +65,7 @@
 		deployment: true
 	});
 	let inspectorWidth = $state(500);
-	let sources = $state<SourcePayload | null>(null);
+	let sources = $state.raw<Sources | null>(null);
 	let sourceStatus = $state('');
 	let buildStatus = $state('');
 	let building = $state(false);
@@ -107,7 +108,9 @@
 		}))
 	);
 	const visiblePageKey = $derived(filteredFlow.nodes.map((node) => node.id).join('|'));
-	const sourcePaths = $derived(sources?.nodeSources[selectedKey] ?? []);
+	const sourcePath = $derived(
+		selected ? recordPath(catalog.graph, `${selected.type}s`, selected.id) : ''
+	);
 	const flowEvents = {
 		onedgeclick: selectEdge,
 		onpaneclick: clearSelection
@@ -138,7 +141,7 @@
 		const controller = new AbortController();
 		requestJson('api/catalog/sources', { signal: controller.signal })
 			.then((payload) => {
-				sources = parseSourcePayload(payload);
+				sources = parseSources(payload);
 			})
 			.catch((error) => {
 				if (!controller.signal.aborted)
@@ -242,27 +245,15 @@
 		}
 	}
 
-	function parseSourcePayload(value: unknown): SourcePayload {
-		if (!isRecord(value) || !Array.isArray(value.files) || !isRecord(value.nodeSources)) {
-			throw new Error('Catalog editor API returned invalid source data');
-		}
-		const files = value.files.map((file) => {
-			if (!isRecord(file) || typeof file.path !== 'string' || typeof file.content !== 'string') {
-				throw new Error('Catalog editor API returned invalid source data');
-			}
-			return { content: file.content, path: file.path };
-		});
-		const nodeSources: Record<string, string[]> = {};
-		for (const [key, paths] of Object.entries(value.nodeSources)) {
-			if (
-				!Array.isArray(paths) ||
-				!paths.every((path): path is string => typeof path === 'string')
-			) {
-				throw new Error('Catalog editor API returned invalid source data');
-			}
-			nodeSources[key] = paths;
-		}
-		return { files, nodeSources };
+	function parseSources(value: unknown): Sources {
+		const files = isRecord(value) && Array.isArray(value.files) ? value.files : [null];
+		return new Map(
+			files.map((file) => {
+				if (!isRecord(file) || typeof file.path !== 'string' || typeof file.content !== 'string')
+					throw new Error('Catalog editor API returned invalid source data');
+				return [file.path, file.content];
+			})
+		);
 	}
 
 	function parseBuildResult(value: unknown): { ok: boolean; output: string } {
@@ -499,6 +490,11 @@
 			</section>
 		{/if}
 
-		<SourceEditor {sources} paths={sourcePaths} loadError={sourceStatus} />
+		<SourceEditor
+			{sources}
+			path={sourcePath}
+			recordId={selected?.id ?? ''}
+			loadError={sourceStatus}
+		/>
 	</aside>
 </main>

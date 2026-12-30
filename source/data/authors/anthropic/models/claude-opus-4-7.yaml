@@ -1,24 +1,22 @@
-models:
-  authorId: anthropic
-  name: Claude Opus 4.7
-  groupIds: [claude-opus-4]
-  contextWindowTokens: 1000000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  reasoning: optional
-  reasoningEfforts: [low, medium, high, xhigh, max]
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
-  reasoningDefault: none
-  openWeights: false
-  # Any value but the default returns 400. Reviewed 2026-11-15:
-  # https://platform.claude.com/docs/en/build-with-claude/thinking
-  sampling:
-    temperature: false
-    topP: false
-    topK: false
-  # Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-  promptCacheMinimumTokens: 2048
-  releaseDate: 2026-04-16
-  succeeds: claude-opus-4-6
-  knowledgeCutoff: 2026-01-01
+name: Claude Opus 4.7
+groupIds: [claude-opus-4]
+contextWindowTokens: 1000000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+reasoningEfforts: [low, medium, high, xhigh, max]
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/thinking-troubleshooting
+reasoningDefault: none
+openWeights: false
+# Any value but the default returns 400. Reviewed 2026-11-15:
+# https://platform.claude.com/docs/en/build-with-claude/thinking
+sampling:
+  temperature: false
+  topP: false
+  topK: false
+# Reviewed 2026-11-15: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+promptCacheMinimumTokens: 2048
+releaseDate: 2026-04-16
+succeeds: claude-opus-4-6
+knowledgeCutoff: 2026-01-01

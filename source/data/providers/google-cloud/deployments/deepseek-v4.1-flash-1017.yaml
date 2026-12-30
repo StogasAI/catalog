@@ -1,0 +1,34 @@
+# Google runs this release as a preview at the global endpoint only, with an ID, a page and SKUs of
+# its own beside those of the September release.
+# Prices from the Cloud Billing Catalog (Vertex AI, Model as a Service DeepSeek V4.1-1017 Input
+# Tokens, Cached Text Input Tokens and Output Tokens), reviewed 2026-12-24:
+# https://cloud.google.com/skus
+# Launch stage, modalities and features reviewed 2026-12-24:
+# https://docs.cloud.google.com/gemini/platform/models/maas/deepseek/deepseek-v41-flash-1017
+
+deployments:
+  google-cloud-deepseek-v4.1-flash-1017:
+    routeIds: [google-cloud-agent-platform-chat-completions]
+    upstream: { model: deepseek-ai/deepseek-v4.1-flash-1017-maas, inferenceGeo: global }
+    capabilities:
+      # The model calls the tool under tool_choice none (capture
+      # google-cloud/chat-completions-tool-choice-none).
+      toolChoiceNone: false
+    # Google's server for the model takes a max_tokens up to the context window, above the 393,216
+    # tokens of DeepSeek's own API, and writes that much to a request that sets none (capture
+    # google-cloud/chat-completions-limits).
+    maxOutputTokens: 1048576
+    # The model answers without reasoning when a request sets no effort, reasons as long at low as
+    # at high and longer at max (capture google-cloud/chat-completions-reasoning).
+    reasoningEfforts: [high, max]
+    reasoningDefault: none
+    # Google documents a minimum of 4,096 tokens, but caches the prompt in blocks of 256 tokens from
+    # the first block on (capture google-cloud/chat-completions-caching).
+    promptCacheMinimumTokens: 256
+    # Google takes every penalty without applying it to the model (capture
+    # google-cloud/chat-completions-fields).
+    sampling: { frequencyPenalty: false, presencePenalty: false, repetitionPenalty: false }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.3' }
+      cached_input_tokens: { per_mill_tokens: '0.006' }
+      output_tokens: { per_mill_tokens: '1.2' }

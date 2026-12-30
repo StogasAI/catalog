@@ -1,0 +1,26 @@
+# Prices of the paid tier, reviewed 2026-12-16:
+# https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite
+# Google charges twice the text price for audio, which the catalog's one input price cannot state,
+# so the deployment takes no audio, nor a video, which can hold audio.
+
+shared:
+  upstream: { model: gemini-3.1-flash-lite }
+  inputModalities: [text, image]
+  pricing:
+    input_tokens: { per_mill_tokens: '0.25' }
+    cached_input_tokens: { per_mill_tokens: '0.025' }
+    output_tokens: { per_mill_tokens: '1.5' }
+deployments:
+  google-ai-studio-gemini-3.1-flash-lite:
+    routeIds: [google-ai-studio-generate-content]
+  google-ai-studio-gemini-3.1-flash-lite-batch:
+    routeIds: [google-ai-studio-batch-generate-content]
+    priceMultiplier: '0.5'
+  google-ai-studio-gemini-3.1-flash-lite-fast:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: fast }
+    priceMultiplier: '1.8'
+  google-ai-studio-gemini-3.1-flash-lite-flex:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: flex }
+    priceMultiplier: '0.5'

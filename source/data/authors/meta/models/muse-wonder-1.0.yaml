@@ -5,18 +5,17 @@
 # https://dev.meta.ai/docs/muse-wonder, https://dev.meta.ai/docs/reasoning and
 # https://dev.meta.ai/docs/protocols/responses. Released 2026-10-12:
 # https://research.meta.ai/blog/muse-wonder
-models:
-  authorId: meta
-  name: Muse Wonder
-  groupIds: [muse]
-  contextWindowTokens: 1048576
-  maxOutputTokens: 1048576
-  inputModalities: [text, image, audio, video]
-  outputModalities: [text]
-  reasoning: required
-  reasoningEfforts: [minimal, low, medium, high, xhigh]
-  sampling:
-    frequencyPenalty: false
-    presencePenalty: false
-  openWeights: false
-  releaseDate: 2026-10-12
+
+name: Muse Wonder
+groupIds: [muse]
+contextWindowTokens: 1048576
+maxOutputTokens: 1048576
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+reasoning: required
+reasoningEfforts: [minimal, low, medium, high, xhigh]
+sampling:
+  frequencyPenalty: false
+  presencePenalty: false
+openWeights: false
+releaseDate: 2026-10-12

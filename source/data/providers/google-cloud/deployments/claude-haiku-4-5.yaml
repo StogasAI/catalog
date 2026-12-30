@@ -1,0 +1,39 @@
+# Vertex AI lists no SKUs for this model, so its prices come from the partner model pricing page,
+# reviewed 2026-11-03 to 2026-12-03: https://cloud.google.com/model-garden/partner-models/pricing
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '1' }
+    cached_input_tokens: { per_mill_tokens: '0.1' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '1.25' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '2' }
+    output_tokens: { per_mill_tokens: '5' }
+deployments:
+  # Google runs this model on no multi-region, only on the global endpoint and single regions.
+  google-cloud-claude-haiku-4-5:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { model: claude-haiku-4-5, inferenceGeo: global }
+    # Google's page for the model names the day. Reviewed 2026-12-02:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-4-5
+    retirementDate: 2027-02-28
+  google-cloud-claude-haiku-4-5-anthropic-hosted:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { model: claude-haiku-4-5-20251001 }
+  google-cloud-claude-haiku-4-5-anthropic-hosted-batch:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { model: claude-haiku-4-5-20251001 }
+    priceMultiplier: '0.5'
+  google-cloud-claude-haiku-4-5-europe-west1:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { model: claude-haiku-4-5, inferenceGeo: europe-west1 }
+    # Google's page for the model names the day. Reviewed 2026-12-03:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-4-5
+    retirementDate: 2027-02-28
+    priceMultiplier: '1.1'
+  google-cloud-claude-haiku-4-5-us-east5:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { model: claude-haiku-4-5, inferenceGeo: us-east5 }
+    # Google's page for the model names the day. Reviewed 2026-12-03:
+    # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/haiku-4-5
+    retirementDate: 2027-02-28
+    priceMultiplier: '1.1'

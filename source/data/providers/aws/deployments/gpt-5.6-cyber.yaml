@@ -1,0 +1,55 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, limits and features from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-56-cyber.html
+# Daybreak on Bedrock is a preview, and AWS's audits and its business associate agreement cover only
+# what is generally available. Reviewed 2026-12-23:
+# https://aws.amazon.com/compliance/services-in-scope/
+
+shared:
+  requiredAccountOptions: [daybreak-red]
+  pricing:
+    input_tokens: { per_mill_tokens: '12.5' }
+    cached_input_tokens: { per_mill_tokens: '1.25' }
+    cache_write_input_tokens: { per_mill_tokens: '15.625' }
+    output_tokens: { per_mill_tokens: '75' }
+deployments:
+  aws-gpt-5.6-cyber:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-5.6-cyber, inferenceGeo: global }
+    dataHandling: { storageLocation: world, certifications: [] }
+  aws-gpt-5.6-cyber-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-5.6-cyber, inferenceGeo: us }
+    dataHandling: { storageLocation: US, certifications: [] }
+    priceMultiplier: '1.1'
+  aws-gpt-5.6-cyber-us-east-2:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-east-2, regions: [us-east-2] }
+    dataHandling: { storageLocation: US, certifications: [] }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1
+  # (AmazonBedrockFoundationModels, "[AWS GovCloud (US)] OpenAI GPT-5.6 Cyber"), reviewed
+  # 2026-12-23:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-gpt-5.6-cyber-us-gov:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us-gov.openai.gpt-5.6-cyber, inferenceGeo: us-gov }
+    stogasByok: false
+    dataHandling:
+      storageLocation: US
+      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    accountOptions: { openai-zero-data-retention: false }
+    priceMultiplier: '1.35'
+  # Prices from the AWS Price List of us-gov-east-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
+  # (US)] OpenAI GPT-5.6 Cyber"), reviewed 2026-12-23:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-east-1/index.json
+  aws-gpt-5.6-cyber-us-gov-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream: { model: openai.gpt-5.6-cyber, inferenceGeo: us-gov-east-1, regions: [us-gov-east-1] }
+    stogasByok: false
+    dataHandling:
+      storageLocation: US
+      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    accountOptions: { openai-zero-data-retention: false }
+    priceMultiplier: '1.35'

@@ -1,0 +1,54 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-11-10 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions and retention from the model card, reviewed 2026-11-10 to 2026-12-24:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-fable-5-2.html
+# and https://aws.amazon.com/govcloud-us/newsletter/newsletter-issue-04/
+# Under the aws_review data retention mode that this model requires, AWS keeps prompts and
+# completions inside AWS for up to 30 days and may review them.
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '8' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '10' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '16' }
+    output_tokens: { per_mill_tokens: '40' }
+deployments:
+  aws-claude-fable-5-2:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: global.anthropic.claude-fable-5-2, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-claude-fable-5-2-anthropic-hosted:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-fable-5-2, inferenceGeo: global }
+  aws-claude-fable-5-2-anthropic-hosted-batch:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-fable-5-2, inferenceGeo: global }
+    priceMultiplier: '0.5'
+  aws-claude-fable-5-2-anthropic-hosted-batch-us:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-fable-5-2, inferenceGeo: us }
+    priceMultiplier: '0.55'
+  aws-claude-fable-5-2-anthropic-hosted-us:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-fable-5-2, inferenceGeo: us }
+    priceMultiplier: '1.1'
+  aws-claude-fable-5-2-eu:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: eu.anthropic.claude-fable-5-2, inferenceGeo: eu }
+    dataHandling: { storageLocation: eu }
+    priceMultiplier: '1.1'
+  aws-claude-fable-5-2-us:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us.anthropic.claude-fable-5-2, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
+  # 2026-11-16:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-fable-5-2-us-gov:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us-gov.anthropic.claude-fable-5-2, inferenceGeo: us-gov }
+    stogasByok: false
+    dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
+    priceMultiplier: '1.2'

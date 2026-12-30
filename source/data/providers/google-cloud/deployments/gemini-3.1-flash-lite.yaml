@@ -1,0 +1,49 @@
+# Prices from the Cloud Billing Catalog (Agent Platform, Gemini 3.1 Flash Lite), reviewed 2026-11-20
+# to 2026-12-03: https://cloud.google.com/skus and https://cloud.google.com/model-garden/pricing
+# Google charges twice the text price for audio, which the catalog's one input price cannot state,
+# so the deployment takes no audio, nor a URL, which can hold audio or video.
+
+shared:
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream: { model: gemini-3.1-flash-lite }
+  inputModalities: [text, image]
+  pricing:
+    input_tokens: { per_mill_tokens: '0.25' }
+    cached_input_tokens: { per_mill_tokens: '0.025' }
+    output_tokens: { per_mill_tokens: '1.5' }
+deployments:
+  google-cloud-gemini-3.1-flash-lite:
+    upstream: { inferenceGeo: global }
+  google-cloud-gemini-3.1-flash-lite-eu:
+    upstream: { inferenceGeo: eu }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.275' }
+      cached_input_tokens: { per_mill_tokens: '0.027' }
+      output_tokens: { per_mill_tokens: '1.65' }
+  google-cloud-gemini-3.1-flash-lite-fast:
+    upstream: { inferenceGeo: global, serviceTier: fast }
+    priceMultiplier: '1.8'
+  google-cloud-gemini-3.1-flash-lite-fast-eu:
+    upstream: { inferenceGeo: eu, serviceTier: fast }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.495' }
+      cached_input_tokens: { per_mill_tokens: '0.049' }
+      output_tokens: { per_mill_tokens: '2.97' }
+  google-cloud-gemini-3.1-flash-lite-fast-us:
+    upstream: { inferenceGeo: us, serviceTier: fast }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.495' }
+      cached_input_tokens: { per_mill_tokens: '0.049' }
+      output_tokens: { per_mill_tokens: '2.97' }
+  google-cloud-gemini-3.1-flash-lite-flex:
+    upstream: { inferenceGeo: global, serviceTier: flex }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.125' }
+      cached_input_tokens: { per_mill_tokens: '0.012' }
+      output_tokens: { per_mill_tokens: '0.75' }
+  google-cloud-gemini-3.1-flash-lite-us:
+    upstream: { inferenceGeo: us }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.275' }
+      cached_input_tokens: { per_mill_tokens: '0.027' }
+      output_tokens: { per_mill_tokens: '1.65' }

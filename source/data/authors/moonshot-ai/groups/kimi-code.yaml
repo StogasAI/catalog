@@ -1,5 +1,0 @@
-groups:
-  authorId: moonshot-ai
-  name: 'Kimi Code'
-  type: tier
-  parentIds: [kimi]

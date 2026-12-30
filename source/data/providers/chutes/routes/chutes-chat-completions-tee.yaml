@@ -1,45 +1,43 @@
-routes:
-  providerId: chutes
-  endpoint: https://api.chutes.ai/e2e/invoke
-  interface: chat_completions
-  acceptedInterfaces: [chat_completions, responses]
-  inputModalities: [text]
-  # Chutes holds no model to tool_choice none, and most of its models call the tool or write the
-  # call into their text under it (capture chutes/tool-choice-none).
-  capabilities:
-    streaming: true
-    functionCalling: true
-    parallelFunctionCalling: false
-    customTools: false
-    toolSearch: false
-    programmaticToolCalling: false
-    implicitPromptCaching: true
-    explicitPromptCaching: false
-    structuredOutputs: true
-    systemMessages: true
-    toolChoice: true
-    toolChoiceNone: false
-    toolResultImages: false
-    toolResultDocuments: false
-  # The sampling fields that Chutes' OpenAI-compatible API took in our probes, and no logit_bias.
-  sampling:
-    temperature: true
-    topP: true
-    topK: true
-    frequencyPenalty: true
-    presencePenalty: true
-    repetitionPenalty: true
-    seed: true
-    logitBias: false
-  # Instances add the usage so far to every encrypted chunk, and Chutes bills a stream that the
-  # client stops for no more than its last report.
-  supportsCancellation: true
-  # The facts below are sourced in chutes-chat-completions.
-  dataHandling:
-    processingLocation: world
-    storageLocation: unknown
-    retentionDays: null
-    trainingUse: false
-    endToEndEncrypted: true
-    tee: true
-  notes: Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover.
+endpoint: https://api.chutes.ai/e2e/invoke
+interface: chat_completions
+acceptedInterfaces: [chat_completions, responses]
+inputModalities: [text]
+# Chutes holds no model to tool_choice none, and most of its models call the tool or write the
+# call into their text under it (capture chutes/tool-choice-none).
+capabilities:
+  streaming: true
+  functionCalling: true
+  parallelFunctionCalling: false
+  customTools: false
+  toolSearch: false
+  programmaticToolCalling: false
+  implicitPromptCaching: true
+  explicitPromptCaching: false
+  structuredOutputs: true
+  systemMessages: true
+  toolChoice: true
+  toolChoiceNone: false
+  toolResultImages: false
+  toolResultDocuments: false
+# The sampling fields that Chutes' OpenAI-compatible API took in our probes, and no logit_bias.
+sampling:
+  temperature: true
+  topP: true
+  topK: true
+  frequencyPenalty: true
+  presencePenalty: true
+  repetitionPenalty: true
+  seed: true
+  logitBias: false
+# Instances add the usage so far to every encrypted chunk, and Chutes bills a stream that the
+# client stops for no more than its last report.
+supportsCancellation: true
+# The facts below are sourced in chutes-chat-completions.
+dataHandling:
+  processingLocation: world
+  storageLocation: unknown
+  retentionDays: null
+  trainingUse: false
+  endToEndEncrypted: true
+  tee: true
+notes: Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover.

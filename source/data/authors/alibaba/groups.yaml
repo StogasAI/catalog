@@ -1,0 +1,8 @@
+qwen: { name: Qwen, type: family }
+qwen-max: { name: Qwen Max, type: tier, parentIds: [qwen] }
+qwen3: { name: Qwen3, type: generation, parentIds: [qwen] }
+qwen3-max: { name: Qwen3 Max, type: tier, parentIds: [qwen3, qwen-max] }
+qwen3.5: { name: Qwen3.5, type: generation, parentIds: [qwen3] }
+qwen3.6: { name: Qwen3.6, type: generation, parentIds: [qwen3] }
+qwen3.8: { name: Qwen3.8, type: generation, parentIds: [qwen3] }
+qwen4: { name: Qwen4, type: generation, parentIds: [qwen] }

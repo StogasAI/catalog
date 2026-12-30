@@ -1,0 +1,24 @@
+# Prices, Chat Completions support, limits, caching, efforts and access from its model card,
+# reviewed 2026-12-22; the AWS Price List has no rows for it yet:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html
+
+shared:
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  requiredAccountOptions: [glm-5.4-access]
+  promptCacheMinimumTokens: 1024
+  # No page says that GLM 5.4 reads an image in a tool message, and no request has shown that it
+  # reads a file on Bedrock, which answers 200 for a file that some of its models never see (capture
+  # aws/chat-completions-in-region-files).
+  capabilities: { toolResultImages: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '1.4' }
+    cached_input_tokens: { per_mill_tokens: '0.26' }
+    cache_write_input_tokens: { per_mill_tokens: '1.75' }
+    output_tokens: { per_mill_tokens: '4.4' }
+deployments:
+  aws-glm-5.4:
+    upstream: { model: global.zai.glm-5.4, inferenceGeo: global }
+  aws-glm-5.4-us:
+    upstream: { model: us.zai.glm-5.4, inferenceGeo: us }
+    priceMultiplier: '1.1'

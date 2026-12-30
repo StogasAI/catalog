@@ -1,0 +1,26 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, limits and features from the model card, reviewed 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '8', per_mill_context_gt_272k: '16' }
+    cached_input_tokens: { per_mill_tokens: '0.4', per_mill_context_gt_272k: '0.8' }
+    cache_write_input_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '20' }
+    output_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '60' }
+deployments:
+  aws-gpt-6.3-astra:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: global.openai.gpt-6.3-astra, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-gpt-6.3-astra-us:
+    routeIds: [aws-bedrock-runtime-openai-responses]
+    upstream: { model: us.openai.gpt-6.3-astra, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  aws-gpt-6.3-astra-us-east-1:
+    routeIds: [aws-bedrock-mantle-openai-responses]
+    upstream: { model: openai.gpt-6.3-astra, inferenceGeo: us-east-1, regions: [us-east-1] }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'

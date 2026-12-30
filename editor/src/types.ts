@@ -131,12 +131,5 @@ export type GraphChain = {
 	nodeKeys: string[];
 };
 
-type SourceFile = {
-	path: string;
-	content: string;
-};
-
-export type SourcePayload = {
-	files: SourceFile[];
-	nodeSources: Record<string, string[]>;
-};
+/** The content of each source file by its path below source/data/. */
+export type Sources = ReadonlyMap<string, string>;

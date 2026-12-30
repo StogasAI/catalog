@@ -1,0 +1,16 @@
+deployments:
+  chutes-kimi-k2.6:
+    routeIds: [chutes-chat-completions-tee]
+    upstream:
+      model: moonshotai/Kimi-K2.6-TEE
+      chuteId: aac09863-35b4-5d9b-9b67-6e6a9d54273a
+      gpuCount: 8
+    weightPrecision: int4
+    # Chutes deleted the chute after the drift check of December 10, 2026 and before that of
+    # December 13, so this is the earliest date that cannot stop the record before Chutes did.
+    retirementDate: 2026-12-12
+    maxOutputTokens: 65535
+    pricing:
+      input_tokens: { per_mill_tokens: '0.54' }
+      cached_input_tokens: { per_mill_tokens: '0.054' }
+      output_tokens: { per_mill_tokens: '2.28' }

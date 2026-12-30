@@ -1,0 +1,38 @@
+# Prices from Vertex AI's SKUs (service C7E2-9256-1C43). Reviewed 2026-11-03:
+# https://cloud.google.com/model-garden/partner-models/pricing
+
+shared:
+  upstream: { model: claude-sonnet-5-5 }
+  pricing:
+    input_tokens: { per_mill_tokens: '2' }
+    cached_input_tokens: { per_mill_tokens: '0.1' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '2.5' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '4' }
+    output_tokens: { per_mill_tokens: '10' }
+deployments:
+  google-cloud-claude-sonnet-5-5:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: global }
+  google-cloud-claude-sonnet-5-5-anthropic-hosted:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: global }
+  google-cloud-claude-sonnet-5-5-anthropic-hosted-batch:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: global }
+    priceMultiplier: '0.5'
+  google-cloud-claude-sonnet-5-5-anthropic-hosted-batch-us:
+    routeIds: [google-cloud-anthropic-managed-message-batches]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '0.55'
+  google-cloud-claude-sonnet-5-5-anthropic-hosted-us:
+    routeIds: [google-cloud-anthropic-managed-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'
+  google-cloud-claude-sonnet-5-5-eu:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: eu }
+    priceMultiplier: '1.1'
+  google-cloud-claude-sonnet-5-5-us:
+    routeIds: [google-cloud-agent-platform-messages]
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

@@ -1,0 +1,46 @@
+# The Gemini Developer API, whose keys and billing come from Google AI Studio. It is a provider of
+# its own beside Google Cloud, which runs the same models on Agent Platform, because its terms, its
+# keys, its data handling and its audits all differ, so a policy that allows one never reaches the
+# other. Google's guide for partners covers gateways that send a customer's own key, and asks each to
+# name itself in the x-goog-api-client header. Its terms forbid sublicensing the API, so Stogas serves
+# it with no account of its own. Reviewed 2026-12-23: https://aistudio.google.com/docs/terms,
+# https://developers.google.com/terms and https://aistudio.google.com/docs/partner-integration
+
+name: Google AI Studio
+websiteUrl: https://aistudio.google.com
+stogasByok: true
+companyId: google
+# A project without billing is on the Free Tier, where Google improves its products with the
+# content, people may read it, and the terms name neither a place nor an end for it. On the Paid
+# Tier Google trains on nothing, and logs every prompt and response for 55 days to find abuse, in
+# any country where it has facilities, and keeps a project's own logs at most as long. An owner in
+# the European Economic Area, Switzerland or the United Kingdom has the data terms of the Paid Tier
+# on either. The Contributor Tier, an offer by invitation, sells Gemini 4 Carbon and Gemini 4 Neon,
+# which the Free Tier leaves out, at half the price under the data terms of the Free Tier. Google's
+# API reports none of the three. Google sends customers who need zero retention to Agent Platform,
+# so no option states it. Reviewed 2026-12-23: https://aistudio.google.com/docs/terms,
+# https://aistudio.google.com/docs/pricing, https://aistudio.google.com/docs/usage-policies,
+# https://aistudio.google.com/docs/logs-policy and https://aistudio.google.com/docs/zdr
+accountOptions:
+  - id: paid-tier
+    name: Paid Tier
+    routes: [google-ai-studio-generate-content]
+    dataHandling:
+      storageLocation: world
+      retentionDays: 55
+      trainingUse: false
+  # A batch job and its results stay until the customer deletes them, and Google names no other
+  # end.
+  - id: paid-tier
+    name: Paid Tier
+    routes: [google-ai-studio-batch-generate-content]
+    dataHandling:
+      storageLocation: world
+      trainingUse: false
+  - id: contributor-tier
+    name: Contributor Tier
+    routes: [google-ai-studio-batch-generate-content, google-ai-studio-generate-content]
+    dataHandling:
+      storageLocation: unknown
+      retentionDays: null
+      trainingUse: true

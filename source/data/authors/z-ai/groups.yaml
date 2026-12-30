@@ -1,0 +1,3 @@
+glm: { name: GLM, type: family }
+glm-4: { name: GLM-4, type: generation, parentIds: [glm] }
+glm-5: { name: GLM-5, type: generation, parentIds: [glm] }

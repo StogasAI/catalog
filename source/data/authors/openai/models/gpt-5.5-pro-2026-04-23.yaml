@@ -1,32 +1,30 @@
-models:
-  authorId: openai
-  name: GPT-5.5 Pro
-  aliases: [gpt-5.5-pro]
-  groupIds: [gpt-5.5, gpt-5-pro]
-  contextWindowTokens: 1050000
-  # OpenAI's page states no input limit. Every OpenAI page that states one gives the window less the
-  # 128,000 output tokens.
-  maxInputTokens: 922000
-  maxOutputTokens: 128000
-  inputModalities: [text, image]
-  outputModalities: [text]
-  capabilities:
-    # OpenAI refuses it (capture openai/programmatic-tool-calling).
-    programmaticToolCalling: false
-    streaming: false
-    implicitPromptCaching: false
-    explicitPromptCaching: false
-  reasoning: required
-  reasoningEfforts: [medium, high, xhigh]
-  # Reviewed 2026-11-17: https://developers.openai.com/api/docs/models/gpt-5.5-pro
-  reasoningDefault: high
-  openWeights: false
-  # OpenAI takes these only at reasoning effort none, which this model lacks, on Azure too.
-  # Reviewed 2026-11-18: https://developers.openai.com/api/docs/guides/latest-model
-  sampling:
-    temperature: false
-    topP: false
-  snapshot: 2026-04-23
-  releaseDate: 2026-04-24
-  succeeds: gpt-5.4-pro-2026-03-05
-  knowledgeCutoff: 2025-12-01
+name: GPT-5.5 Pro
+aliases: [gpt-5.5-pro]
+groupIds: [gpt-5.5, gpt-5-pro]
+contextWindowTokens: 1050000
+# OpenAI's page states no input limit. Every OpenAI page that states one gives the window less the
+# 128,000 output tokens.
+maxInputTokens: 922000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+capabilities:
+  # OpenAI refuses it (capture openai/programmatic-tool-calling).
+  programmaticToolCalling: false
+  streaming: false
+  implicitPromptCaching: false
+  explicitPromptCaching: false
+reasoning: required
+reasoningEfforts: [medium, high, xhigh]
+# Reviewed 2026-11-17: https://developers.openai.com/api/docs/models/gpt-5.5-pro
+reasoningDefault: high
+openWeights: false
+# OpenAI takes these only at reasoning effort none, which this model lacks, on Azure too.
+# Reviewed 2026-11-18: https://developers.openai.com/api/docs/guides/latest-model
+sampling:
+  temperature: false
+  topP: false
+snapshot: 2026-04-23
+releaseDate: 2026-04-24
+succeeds: gpt-5.4-pro-2026-03-05
+knowledgeCutoff: 2025-12-01

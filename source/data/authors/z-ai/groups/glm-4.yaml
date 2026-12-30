@@ -1,5 +1,0 @@
-groups:
-  authorId: z-ai
-  name: 'GLM-4'
-  type: generation
-  parentIds: [glm]

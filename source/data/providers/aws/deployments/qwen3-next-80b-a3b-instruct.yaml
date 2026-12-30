@@ -1,0 +1,80 @@
+# Prices from the AWS Price List (AmazonBedrock), reviewed 2026-12-22 to 2026-12-23:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/index.json
+# Regions, API support, limits and features from Bedrock's model list and the model card, reviewed
+# 2026-12-04 to 2026-12-23:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-next-80b-a3b.html
+# The AWS Price List prices this model only on bedrock-mantle, so its prices on bedrock-runtime come
+# from the Bedrock pricing page, reviewed 2026-12-04 to 2026-12-22:
+# https://aws.amazon.com/bedrock/pricing/
+
+shared:
+  capabilities: { implicitPromptCaching: false, explicitPromptCaching: false }
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.168' }
+    output_tokens: { per_mill_tokens: '1.44' }
+deployments:
+  aws-qwen3-next-80b-a3b-instruct-ap-northeast-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: qwen.qwen3-next-80b-a3b
+      inferenceGeo: ap-northeast-1
+      regions: [ap-northeast-1]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.18' }
+      output_tokens: { per_mill_tokens: '1.45' }
+  aws-qwen3-next-80b-a3b-instruct-ap-south-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: qwen.qwen3-next-80b-a3b, inferenceGeo: ap-south-1, regions: [ap-south-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.18' }
+      output_tokens: { per_mill_tokens: '1.41' }
+  aws-qwen3-next-80b-a3b-instruct-ap-southeast-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: qwen.qwen3-next-80b-a3b
+      inferenceGeo: ap-southeast-2
+      regions: [ap-southeast-2]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.1545' }
+      output_tokens: { per_mill_tokens: '1.236' }
+  aws-qwen3-next-80b-a3b-instruct-ap-southeast-3:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: qwen.qwen3-next-80b-a3b-instruct
+      inferenceGeo: ap-southeast-3
+      regions: [ap-southeast-3]
+  aws-qwen3-next-80b-a3b-instruct-eu:
+    routeIds: [aws-bedrock-mantle-chat-completions]
+    upstream:
+      model: qwen.qwen3-next-80b-a3b-instruct
+      inferenceGeo: eu
+      regions: [eu-central-1, eu-north-1, eu-south-1]
+  aws-qwen3-next-80b-a3b-instruct-eu-west-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: qwen.qwen3-next-80b-a3b, inferenceGeo: eu-west-1, regions: [eu-west-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.18' }
+      output_tokens: { per_mill_tokens: '1.41' }
+  aws-qwen3-next-80b-a3b-instruct-eu-west-2:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: qwen.qwen3-next-80b-a3b, inferenceGeo: eu-west-2, regions: [eu-west-2] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.23' }
+      output_tokens: { per_mill_tokens: '1.86' }
+  aws-qwen3-next-80b-a3b-instruct-sa-east-1:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream: { model: qwen.qwen3-next-80b-a3b, inferenceGeo: sa-east-1, regions: [sa-east-1] }
+    pricing:
+      input_tokens: { per_mill_tokens: '0.18' }
+      output_tokens: { per_mill_tokens: '1.45' }
+  aws-qwen3-next-80b-a3b-instruct-us:
+    routeIds: [aws-bedrock-runtime-chat-completions]
+    upstream:
+      model: qwen.qwen3-next-80b-a3b
+      inferenceGeo: us
+      regions: [us-east-1, us-east-2, us-west-2]
+    pricing:
+      input_tokens: { per_mill_tokens: '0.15' }
+      output_tokens: { per_mill_tokens: '1.2' }

@@ -1,0 +1,164 @@
+# Agent Platform's global endpoint routes a request to any region with capacity. Its us and eu
+# multi-regions keep a request there and cost 10 percent more, and so does a single region, where
+# Google runs only Claude Sonnet 4.6 and older models. Google offers fast mode for Claude at the
+# global, us and eu endpoints, and never with Provisioned Throughput.
+
+name: Google Cloud
+websiteUrl: https://cloud.google.com
+aliases: [gcp]
+stogasByok: true
+companyId: google
+# Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own API
+# and offers each of its retention arrangements, the data retention exemption among them, and its
+# business associate agreement with HIPAA readiness, which Enterprise Frontier Safeguards leaves
+# out (Anthropic's provider file). An arrangement with Anthropic's own API does not carry over. Google's API
+# reports none of these. Reviewed 2026-12-22:
+# https://platform.claude.com/docs/en/manage-claude/api-and-data-retention,
+# https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/overview,
+# https://platform.claude.com/docs/en/manage-claude/enterprise-frontier-safeguards/apply#exemption
+# and https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
+accountOptions:
+  - id: zero-data-retention
+    name: Anthropic legacy zero data retention
+    group: data-retention
+    routes: [google-cloud-anthropic-managed-messages]
+    dataHandling:
+      retentionDays: 0
+  - id: claude-opus-5-6-zero-data-retention
+    name: Anthropic legacy zero data retention with Claude Opus 5.6
+    group: data-retention
+    routes: [google-cloud-anthropic-managed-messages]
+    dataHandling:
+      retentionDays: 0
+  - id: data-retention-exemption
+    name: Anthropic legacy zero data retention with data retention exemption
+    group: data-retention
+    routes: [google-cloud-anthropic-managed-messages]
+    dataHandling:
+      retentionDays: 0
+      certifications: [soc2-type2, iso-27001, iso-42001]
+  - id: enterprise-frontier-safeguards
+    name: Anthropic Enterprise Frontier Safeguards
+    group: data-retention
+    routes: [google-cloud-anthropic-managed-messages]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+      certifications: [soc2-type2, iso-27001, iso-42001]
+  - id: anthropic-business-associate-agreement
+    name: Anthropic business associate agreement
+    routes: [google-cloud-anthropic-managed-messages]
+    grants: [hipaa]
+  # For the Claude models that Google runs, a project enrolls separately, and Google then keeps
+  # nothing of the Fable and Mythos models and shares nothing with Anthropic. Every enrolled
+  # project gets that as legacy zero data retention, which ends for these models after June 30,
+  # 2027. The other form, which writes the content to the customer's own bucket, is a preview
+  # under Google's Pre-GA terms, so no option states it. Reviewed 2026-12-16:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/enterprise-frontier-safeguards
+  # and https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  - id: agent-platform-legacy-zero-data-retention
+    name: Claude legacy zero data retention on Agent Platform
+    routes: [google-cloud-agent-platform-messages]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+      sharedWith: []
+  # Google logs Claude Opus 5.6 and shares it with Anthropic as it does the Fable and Mythos
+  # models, and a project gets zero data retention on it from its Google Cloud or Anthropic account
+  # team, apart from the enrollment above. The Cyber Verification Program needs the logs, so a
+  # project states one of the two. Reviewed 2026-12-22:
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
+  # https://support.claude.com/en/articles/14604842-cyber-verification-program
+  - id: agent-platform-claude-opus-5-6-zero-data-retention
+    name: Claude Opus 5.6 zero data retention on Agent Platform
+    group: agent-platform-advanced-ai
+    routes: [google-cloud-agent-platform-messages]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+      sharedWith: []
+  # Anthropic's Cyber Verification Program opens Claude Mythos to a project that it approved and
+  # lifts Claude's blocks on dual-use security work. On the Claude models that Google runs, a
+  # preview, the project turns it on for each model and location (advancedAiEnabled with
+  # dataSharingEnabledProvider ANTHROPIC), and no request field selects it. Google then logs the
+  # prompts and responses of every request to that model for up to 30 days and shares them with
+  # Anthropic, until an arrangement with one of their account teams ends that. Reviewed
+  # 2026-12-16: https://support.claude.com/en/articles/14604842-cyber-verification-program,
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/cyber-verification-program,
+  # https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring and
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  - id: cyber-verification-program
+    name: Anthropic Cyber Verification Program
+    group: agent-platform-advanced-ai
+    routes: [google-cloud-agent-platform-messages]
+    dataHandling:
+      storageLocation: unknown
+      retentionDays: 30
+      zeroDataRetention: false
+      sharedWith: [anthropic]
+      certifications: []
+  - id: cyber-verification-program
+    name: Anthropic Cyber Verification Program
+    group: agent-platform-advanced-ai
+    routes:
+      - google-cloud-anthropic-managed-message-batches
+      - google-cloud-anthropic-managed-messages
+  # Google gives Gemini 4 Carbon and Neon only to verified enterprise customers. Reviewed
+  # 2026-12-04: https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
+  - id: verified-enterprise-access
+    name: Verified enterprise access
+    routes: [google-cloud-agent-platform-generate-content]
+  # Google serves each of its cyber models only to the projects on that model's allowlist, which
+  # a customer joins through its Google team or the Fairwind Program. The program's Fairwind tier
+  # opens Gemini Argon, Carbon, Neon and Helium together, and another approval opens no other
+  # model. Reviewed 2026-12-23:
+  # https://docs.cloud.google.com/gemini/platform/models/gemini/helium
+  # and https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
+  - id: gemini-3.8-flash-cyber-access
+    name: Gemini 3.8 Flash Cyber access
+    routes: [google-cloud-agent-platform-generate-content]
+  - id: gemini-4-argon-cyber-access
+    name: Gemini 4 Argon cyber access
+    routes: [google-cloud-agent-platform-generate-content]
+  - id: gemini-4-carbon-cyber-access
+    name: Gemini 4 Carbon cyber access
+    routes: [google-cloud-agent-platform-generate-content]
+  - id: gemini-4-neon-cyber-access
+    name: Gemini 4 Neon cyber access
+    routes: [google-cloud-agent-platform-generate-content]
+  - id: gemini-helium-cyber-access
+    name: Gemini Helium cyber access
+    routes: [google-cloud-agent-platform-generate-content]
+  # Google serves OpenAI's GPT models only to the projects that OpenAI approved. A customer applies
+  # through its Google Cloud account team, OpenAI reviews the application, and the project then
+  # accepts a private offer and enables each model in Model Garden. Reviewed 2026-12-14:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+  - id: openai-model-access
+    name: OpenAI model access
+    routes: [google-cloud-agent-platform-openai-responses]
+  # Google logs nothing of OpenAI's models for a project that OpenAI approved for zero data
+  # retention, which no request or reply shows. Reviewed 2026-12-14:
+  # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
+  - id: openai-zero-data-retention
+    name: OpenAI zero data retention
+    routes: [google-cloud-agent-platform-openai-responses]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true
+  # Google keeps no Gemini prompt for a project that a Cloud Master Agreement exempts from abuse
+  # logging and that turns caching off (disableCache), which no request or reply shows. Google
+  # keeps the logs of its Frontier Models for up to 30 days under any agreement, so their
+  # deployments leave the option out. Reviewed 2026-12-03:
+  # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention
+  # and https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring
+  - id: google-zero-data-retention
+    name: Google zero data retention
+    routes: [google-cloud-agent-platform-generate-content]
+    dataHandling:
+      storageLocation: none
+      retentionDays: 0
+      zeroDataRetention: true

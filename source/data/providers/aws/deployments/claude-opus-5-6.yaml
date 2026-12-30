@@ -1,0 +1,79 @@
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-12-22:
+# https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
+# Profile IDs, Regions, access and retention from the model card, reviewed 2026-11-16 to 2026-12-22:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html and
+# https://aws.amazon.com/govcloud-us/newsletter/newsletter-issue-04/
+# Under the aws_review data retention mode that this model requires, AWS keeps prompts and
+# completions inside AWS for up to 30 days and may review them.
+# AWS offers this model there only with zero data retention, to accounts that are eligible for
+# Anthropic's Enterprise Frontier Safeguards.
+# AWS's table of Bedrock models does not name this model in its FedRAMP and DoD authorizations, and
+# AWS's other audits name the service without naming the GovCloud Regions, so the record lists none.
+# Certifications reviewed 2026-12-22:
+# https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
+
+shared:
+  pricing:
+    input_tokens: { per_mill_tokens: '4' }
+    cached_input_tokens: { per_mill_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_mill_tokens: '5' }
+    cache_write_1h_input_tokens: { per_mill_tokens: '8' }
+    output_tokens: { per_mill_tokens: '20' }
+deployments:
+  aws-claude-opus-5-6:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: global.anthropic.claude-opus-5-6, inferenceGeo: global }
+    dataHandling: { storageLocation: world }
+  aws-claude-opus-5-6-anthropic-hosted:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-opus-5-6, inferenceGeo: global }
+  aws-claude-opus-5-6-anthropic-hosted-batch:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-opus-5-6, inferenceGeo: global }
+    priceMultiplier: '0.5'
+  aws-claude-opus-5-6-anthropic-hosted-batch-us:
+    routeIds: [aws-claude-platform-message-batches]
+    upstream: { model: claude-opus-5-6, inferenceGeo: us }
+    priceMultiplier: '0.55'
+  aws-claude-opus-5-6-anthropic-hosted-us:
+    routeIds: [aws-claude-platform-messages]
+    upstream: { model: claude-opus-5-6, inferenceGeo: us }
+    priceMultiplier: '1.1'
+  aws-claude-opus-5-6-batch:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: global.anthropic.claude-opus-5-6, inferenceGeo: global }
+    pricing:
+      input_tokens: { per_mill_tokens: '2' }
+      output_tokens: { per_mill_tokens: '10' }
+  aws-claude-opus-5-6-batch-us:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: us.anthropic.claude-opus-5-6, inferenceGeo: us }
+    pricing:
+      input_tokens: { per_mill_tokens: '2.2' }
+      output_tokens: { per_mill_tokens: '11' }
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Batch"), reviewed
+  # 2026-12-22:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-opus-5-6-batch-us-gov:
+    routeIds: [aws-bedrock-batch-messages]
+    upstream: { model: us-gov.anthropic.claude-opus-5-6, inferenceGeo: us-gov }
+    requiredAccountOptions: [bedrock-zero-data-retention]
+    dataHandling: { certifications: [] }
+    pricing:
+      input_tokens: { per_mill_tokens: '2.4' }
+      output_tokens: { per_mill_tokens: '12' }
+  aws-claude-opus-5-6-us:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us.anthropic.claude-opus-5-6, inferenceGeo: us }
+    dataHandling: { storageLocation: US }
+    priceMultiplier: '1.1'
+  # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
+  # 2026-12-22:
+  # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
+  aws-claude-opus-5-6-us-gov:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: us-gov.anthropic.claude-opus-5-6, inferenceGeo: us-gov }
+    requiredAccountOptions: [bedrock-zero-data-retention]
+    stogasByok: false
+    dataHandling: { storageLocation: US, certifications: [] }
+    priceMultiplier: '1.2'

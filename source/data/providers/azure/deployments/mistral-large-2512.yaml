@@ -1,0 +1,28 @@
+shared:
+  routeIds: [azure-chat-completions]
+  upstream: { model: Mistral-Large-3, modelFormat: Mistral AI, modelVersion: '1' }
+  # Probed 2026-11-19 (capture azure/other-model-formats-tool-choice): Mistral Large 3 refuses a
+  # named tool.
+  capabilities:
+    implicitPromptCaching: false
+    explicitPromptCaching: false
+    toolChoice: false
+    # The model calls the tool or writes the call into its text under tool_choice none (capture
+    # azure/other-model-formats-tool-choice-none).
+    toolChoiceNone: false
+  # Azure refuses logit_bias for Mistral's models (probed 2026-11-19, capture
+  # azure/other-model-formats-sampling).
+  sampling: { logitBias: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  pricing:
+    input_tokens: { per_mill_tokens: '0.5' }
+    output_tokens: { per_mill_tokens: '1.5' }
+deployments:
+  azure-mistral-large-2512-v1:
+    upstream: { deploymentType: global_standard }
+  azure-mistral-large-2512-v1-eu:
+    upstream: { deploymentType: data_zone_standard_eu }
+    priceMultiplier: '1.1'
+  azure-mistral-large-2512-v1-us:
+    upstream: { deploymentType: data_zone_standard_us }
+    priceMultiplier: '1.1'

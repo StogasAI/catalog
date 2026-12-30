@@ -1,0 +1,12 @@
+shared:
+  routeIds: [azure-responses]
+  upstream: { model: gpt-5.4-pro, modelFormat: OpenAI, modelVersion: '2026-03-05' }
+  retirementDate: 2027-09-07
+  pricing:
+    input_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '60' }
+    output_tokens: { per_mill_tokens: '180', per_mill_context_gt_272k: '270' }
+deployments:
+  azure-gpt-5.4-pro-2026-03-05:
+    upstream: { deploymentType: global_standard }
+  azure-gpt-5.4-pro-2026-03-05-instant:
+    upstream: { deploymentType: instant }
