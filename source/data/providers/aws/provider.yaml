@@ -24,6 +24,8 @@
 name: AWS
 websiteUrl: https://aws.amazon.com
 stogasByok: true
+# The gateway calls no host of AWS's two separate partitions.
+unserved: { inferenceGeo: [eusc-de-east-1, us-gov, us-gov-east-1, us-gov-west-1] }
 companyId: amazon
 services:
   # AWS trains no model on the content of Bedrock's requests. Reviewed 2026-11-18:

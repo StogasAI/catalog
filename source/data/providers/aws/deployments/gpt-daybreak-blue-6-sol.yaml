@@ -17,15 +17,12 @@ shared:
 deployments:
   aws-gpt-daybreak-blue-6-sol:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-daybreak-blue-6-sol, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-daybreak-blue-6-sol }
   aws-gpt-daybreak-blue-6-sol-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-daybreak-blue-6-sol, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-daybreak-blue-6-sol }
     priceMultiplier: '1.1'
   aws-gpt-daybreak-blue-6-sol-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-daybreak-blue-6-sol, inferenceGeo: us-east-1 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

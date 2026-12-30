@@ -16,8 +16,7 @@ shared:
 deployments:
   aws-claude-fable-5-2:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: global.anthropic.claude-fable-5-2, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.anthropic.claude-fable-5-2 }
   aws-claude-fable-5-2-anthropic-hosted:
     routeIds: [aws-claude-platform-messages]
     upstream: { model: claude-fable-5-2, inferenceGeo: global }
@@ -35,20 +34,17 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-fable-5-2-eu:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: eu.anthropic.claude-fable-5-2, inferenceGeo: eu }
-    dataHandling: { storageLocation: eu }
+    upstream: { model: eu.anthropic.claude-fable-5-2 }
     priceMultiplier: '1.1'
   aws-claude-fable-5-2-us:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us.anthropic.claude-fable-5-2, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.anthropic.claude-fable-5-2 }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
   # 2026-11-16:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-fable-5-2-us-gov:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us-gov.anthropic.claude-fable-5-2, inferenceGeo: us-gov }
-    stogasByok: false
-    dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
+    upstream: { model: us-gov.anthropic.claude-fable-5-2 }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

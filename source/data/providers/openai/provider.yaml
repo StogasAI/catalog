@@ -17,6 +17,9 @@
 name: OpenAI
 websiteUrl: https://openai.com/api/
 stogasByok: true
+# The gateway calls api.openai.com alone, which refuses the keys of another region, and sends no
+# background request.
+unserved: { inferenceGeo: [ae, au, eu, in, jp, us], completionWindow: ['2h', '8h'] }
 companyId: openai
 services:
   # OpenAI's trust portal names the API Platform in its SOC 2 Type 2 report and in its ISO/IEC 27001

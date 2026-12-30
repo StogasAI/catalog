@@ -18,17 +18,9 @@ deployments:
     priceMultiplier: '2'
   azure-gpt-5.2-2025-12-11-fast-us:
     upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '2.2'
   azure-gpt-5.2-2025-12-11-instant:
     upstream: { deploymentType: instant }
   azure-gpt-5.2-2025-12-11-us:
     upstream: { deploymentType: data_zone_standard_us }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

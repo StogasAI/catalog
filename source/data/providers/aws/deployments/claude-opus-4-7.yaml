@@ -14,7 +14,7 @@ shared:
 deployments:
   aws-claude-opus-4-7:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: global.anthropic.claude-opus-4-7, inferenceGeo: global }
+    upstream: { model: global.anthropic.claude-opus-4-7 }
     # Bedrock's own minimum for this model. Reviewed 2026-11-15:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
@@ -49,14 +49,14 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-au:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: au.anthropic.claude-opus-4-7, inferenceGeo: au }
+    upstream: { model: au.anthropic.claude-opus-4-7 }
     # Bedrock's own minimum for this model. Reviewed 2026-11-15:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-eu:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: eu.anthropic.claude-opus-4-7, inferenceGeo: eu }
+    upstream: { model: eu.anthropic.claude-opus-4-7 }
     # Bedrock's own minimum for this model. Reviewed 2026-11-15:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
@@ -77,14 +77,14 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-jp:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: jp.anthropic.claude-opus-4-7, inferenceGeo: jp }
+    upstream: { model: jp.anthropic.claude-opus-4-7 }
     # Bedrock's own minimum for this model. Reviewed 2026-11-15:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096
     priceMultiplier: '1.1'
   aws-claude-opus-4-7-us:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us.anthropic.claude-opus-4-7, inferenceGeo: us }
+    upstream: { model: us.anthropic.claude-opus-4-7 }
     # Bedrock's own minimum for this model. Reviewed 2026-11-15:
     # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
     promptCacheMinimumTokens: 4096

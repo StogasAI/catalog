@@ -239,6 +239,10 @@ documentFormats:
 dataHandling:
   retentionDays: 0
 hostedTools:
+  # Microsoft lists web search and image generation among the tools that Azure Government does not
+  # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
+  # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
+  # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
   # Azure answers web_search and web_search_preview from Microsoft's Web IQ index and charges each
   # request to it, which a reply counts in tool_usage.web_search.num_requests (capture
   # azure/web-search). Web IQ states no place and no retention, and Microsoft's data protection
@@ -250,6 +254,7 @@ hostedTools:
     pricing:
       azure_web_search_calls:
         per_1k_calls: '7'
+    deploymentTypes: { data_zone_standard_us_gov: false }
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown
@@ -263,6 +268,7 @@ hostedTools:
     pricing:
       azure_web_search_calls:
         per_1k_calls: '7'
+    deploymentTypes: { data_zone_standard_us_gov: false }
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown
@@ -274,16 +280,26 @@ hostedTools:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#using-remote-mcp-servers
   - tool: mcp
   # File search reads vector stores of the customer's own resource (capture azure/file-search).
-  # Microsoft bills a call on the meter file-search-tool-calls-glbl, and in a Data Zone on
-  # file-search-tool-calls-datazone, whose price each such deployment states. The regions of Asia
-  # Pacific have the first meter alone. No reply reports the storage, which costs $0.10 to $0.13 a
-  # day, depending on the region, for each GB after a first one that is free. Reviewed 2026-12-29:
+  # Microsoft bills a call on the meter file-search-tool-calls-glbl, and in the US and EU Data Zones
+  # on file-search-tool-calls-datazone. The regions of Asia Pacific have the first meter alone. No
+  # reply reports the storage, which costs $0.10 to $0.13 a day, depending on the region, for each
+  # GB after a first one that is free. Reviewed 2026-12-29:
   # https://prices.azure.com/api/retail/prices and
   # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
   - tool: file_search
     pricing:
       openai_responses_file_search_calls:
         per_1k_calls: '2.5'
+    deploymentTypes:
+      data_zone_standard_eu:
+        pricing:
+          openai_responses_file_search_calls:
+            per_1k_calls: '2.75'
+      data_zone_standard_us:
+        pricing:
+          openai_responses_file_search_calls:
+            per_1k_calls: '2.75'
+      data_zone_standard_us_gov: false
     unreportedCharges: true
   # Code interpreter runs in a container in the resource's own region, without access to the network,
   # which Azure deletes after 20 minutes without use. No reply counts its sessions, which cost $0.03
@@ -304,3 +320,4 @@ hostedTools:
     dataHandling:
       processingLocation: unknown
       certifications: []
+    deploymentTypes: { data_zone_standard_us_gov: false }

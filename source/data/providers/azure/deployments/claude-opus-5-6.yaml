@@ -7,7 +7,6 @@ deployments:
       modelVersion: '1'
       deploymentType: global_standard
     retirementDate: 2028-12-21
-    dataHandling: { processingLocation: unknown }
     pricing:
       input_tokens: { per_1m_tokens: '4' }
       cached_input_tokens: { per_1m_tokens: '0.2' }

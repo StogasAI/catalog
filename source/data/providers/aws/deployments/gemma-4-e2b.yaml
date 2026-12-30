@@ -52,6 +52,5 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
   aws-gemma-4-e2b-us-gov-west-1:
     upstream: { inferenceGeo: us-gov-west-1 }
-    stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

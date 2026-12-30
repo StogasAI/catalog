@@ -13,7 +13,7 @@ shared:
     output_tokens: { per_1m_tokens: '6' }
 deployments:
   aws-grok-4.7:
-    upstream: { model: global.xai.grok-4.7, inferenceGeo: global }
+    upstream: { model: global.xai.grok-4.7 }
   aws-grok-4.7-us:
-    upstream: { model: us.xai.grok-4.7, inferenceGeo: us }
+    upstream: { model: us.xai.grok-4.7 }
     priceMultiplier: '1.1'

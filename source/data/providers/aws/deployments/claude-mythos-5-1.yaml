@@ -19,9 +19,7 @@ shared:
     output_tokens: { per_1m_tokens: '50' }
 deployments:
   aws-claude-mythos-5-1:
-    upstream: { model: global.anthropic.claude-mythos-5-1, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.anthropic.claude-mythos-5-1 }
   aws-claude-mythos-5-1-us:
-    upstream: { model: us.anthropic.claude-mythos-5-1, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.anthropic.claude-mythos-5-1 }
     priceMultiplier: '1.1'

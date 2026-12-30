@@ -35,10 +35,6 @@ deployments:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_eu }
     promptCacheMinimumTokens: 1024
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   azure-gpt-5.4-2026-03-05-fast:
     routeIds: [azure-chat-completions, azure-responses]
@@ -54,10 +50,6 @@ deployments:
     upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
     promptCacheMinimumTokens: 1024
     contextWindowTokens: 272000
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
       input_tokens: { per_1m_tokens: '5.5' }
       cached_input_tokens: { per_1m_tokens: '0.55' }
@@ -70,8 +62,4 @@ deployments:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_us }
     promptCacheMinimumTokens: 1024
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

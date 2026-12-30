@@ -12,38 +12,28 @@ shared:
 deployments:
   aws-gpt-6-astra:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-6-astra, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-6-astra }
   aws-gpt-6-astra-ultrafast:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-6-astra, inferenceGeo: global, serviceTier: ultrafast }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-6-astra, serviceTier: ultrafast }
     priceMultiplier: '6'
   aws-gpt-6-astra-ultrafast-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-6-astra, inferenceGeo: us, serviceTier: ultrafast }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-6-astra, serviceTier: ultrafast }
     priceMultiplier: '6.6'
   aws-gpt-6-astra-ultrafast-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
-    upstream:
-      model: openai.gpt-6-astra
-      inferenceGeo: us-east-1
-      serviceTier: ultrafast
-    dataHandling: { storageLocation: US }
+    upstream: { model: openai.gpt-6-astra, inferenceGeo: us-east-1, serviceTier: ultrafast }
     priceMultiplier: '6.6'
   aws-gpt-6-astra-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-6-astra, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-6-astra }
     priceMultiplier: '1.1'
   aws-gpt-6-astra-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-6-astra, inferenceGeo: us-east-1 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   aws-gpt-6-astra-us-west-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-6-astra, inferenceGeo: us-west-2 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

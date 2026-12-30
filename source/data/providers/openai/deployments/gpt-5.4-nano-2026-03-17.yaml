@@ -15,7 +15,6 @@ deployments:
   openai-gpt-5.4-nano-2026-03-17-eu:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: eu }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-5.4-nano-2026-03-17-flex:
     routeIds: [openai-chat-completions, openai-responses]
@@ -24,5 +23,4 @@ deployments:
   openai-gpt-5.4-nano-2026-03-17-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }
-    stogasByok: false
     priceMultiplier: '1.1'

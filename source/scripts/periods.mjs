@@ -31,6 +31,7 @@ const structuralFields = new Set([
 	'stogasByok',
 	'stogasManaged',
 	'succeeds',
+	'unserved',
 	'upstream'
 ]);
 

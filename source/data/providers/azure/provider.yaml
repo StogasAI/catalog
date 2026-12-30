@@ -1,8 +1,5 @@
 # Azure caches prompts of 1,024 tokens or more on every OpenAI model. Reviewed 2026-12-24:
 # https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/prompt-caching
-# Anthropic operates Claude on Azure's systems as an independent data processor, so the deployments
-# of Claude that Azure hosts share data with Anthropic. Reviewed 2026-11-16:
-# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
 # Azure Government is a separate cloud with its own accounts and hosts. Its Data Zone Standard
 # deployments run in its two regions, US Gov Arizona and US Gov Virginia, at 25 percent over the
 # price of the commercial US Data Zone, and its models retire on dates of their own. Reviewed
@@ -17,6 +14,8 @@
 name: Azure
 websiteUrl: https://azure.microsoft.com
 stogasByok: true
+# The gateway calls no host of Azure Government.
+unserved: { deploymentType: [data_zone_standard_us_gov] }
 companyId: microsoft
 services:
   # Appendix A of Microsoft Azure Compliance Offerings (October 2026) lists "Microsoft Foundry:
@@ -61,7 +60,9 @@ services:
   claude-in-foundry:
     hosting: anthropic
     dataHandling:
-      processingLocation: world
+      # Neither company says where Anthropic runs Claude for Foundry. Where Azure runs it, the
+      # deployment type names the place.
+      processingLocation: unknown
       storageLocation: unknown
       retentionDays: 30
       trainingUse: false

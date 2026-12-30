@@ -305,6 +305,38 @@ const INFERENCE_GEO_PROCESSING = {
 // The name of an AWS Region ends in its number, as eu-west-2, and no inference geography's does.
 const isAWSRegion = (geo) => /-\d$/.test(geo);
 
+/**
+ * Where a Bedrock deployment runs. Bedrock runs a model through an inference profile, whose ID names
+ * a geography and then the model, or in the Region of each request, by the model's own ID, which
+ * begins with its author. Without a profile, a deployment names one Region, or a geography and those
+ * of its Regions that share a price. `regions` are the Regions that can call it, undefined for the
+ * global profile, which every commercial Region can call.
+ */
+function bedrockPlace(deploymentId, { model, inferenceGeo, regions }) {
+	const [geo] = model.split('.');
+	if (Object.hasOwn(INFERENCE_GEO_PROCESSING, geo)) {
+		if (inferenceGeo !== undefined || regions !== undefined)
+			throw new Error(
+				`${deploymentId}: its inference profile names ${geo}, so state neither inferenceGeo nor regions`
+			);
+		return { profile: true, inferenceGeo: geo, regions: BEDROCK_SOURCE_REGIONS[geo] };
+	}
+	if (regions === undefined) {
+		if (!isAWSRegion(inferenceGeo))
+			throw new Error(
+				`${deploymentId}: name an inference profile of the model, or the Regions that run it`
+			);
+		return { profile: false, inferenceGeo, regions: [inferenceGeo] };
+	}
+	if (!Object.hasOwn(INFERENCE_GEO_PROCESSING, inferenceGeo))
+		throw new Error(
+			`${deploymentId}: a deployment in several Regions names their geography as its inferenceGeo`
+		);
+	if (regions.some((region, index) => index > 0 && regions[index - 1] >= region))
+		throw new Error(`${deploymentId}: list each Region once, in order`);
+	return { profile: false, inferenceGeo, regions };
+}
+
 // Where Google processes a request that it takes at a single region: each Claude model's page
 // names the US and Europe multi-regions for its regions there, and asia-southeast1 for itself,
 // which is the cloud region's own place.
@@ -340,14 +372,15 @@ const AZURE_PLACE_LOCATIONS = { apac: 'apac', au: 'AU', eu: 'europe', us: 'US', 
 /**
  * The data handling that a deployment's upstream fields and preview status decide, which its record
  * takes without stating it: an inference geography says where inference runs, an OpenAI data
- * residency region also stores there, an Azure Data Zone that Microsoft runs keeps processing and
- * storage in its zone, Microsoft's preview terms, which cover Instant, Flex and the models that
- * Azure lists as previews, let it process and store data in any country and drop its commitments
- * on retention, training and audits, Google's terms for its Flex tier, a preview, drop its
- * commitments on storage, retention and audits, and only some Azure model formats keep prompt
- * caches apart.
+ * residency region also stores there, Bedrock stores what it keeps where it ran the request, an
+ * Azure Data Zone that Microsoft runs keeps processing and storage in its zone, Microsoft shares
+ * the Claude models that it runs with Anthropic, Microsoft's preview terms, which cover Instant,
+ * Flex and the models that Azure lists as previews, let it process and store data in any country
+ * and drop its commitments on retention, training and audits, Google's terms for its Flex tier, a
+ * preview, drop its commitments on storage, retention and audits, and only some Azure model formats
+ * keep prompt caches apart. `inherited` holds the facts of its route and its model.
  */
-function selectedDataHandling(graph, providerId, hosting, { upstream, preview }) {
+function selectedDataHandling(graph, providerId, hosting, { upstream, preview }, inherited) {
 	const selected = {};
 	// Anthropic runs a request that names no geography anywhere in the world.
 	const geo = upstream.inferenceGeo ?? (providerId === 'anthropic' ? 'global' : undefined);
@@ -367,6 +400,17 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 				: isAWSRegion(geo)
 					? `aws-${geo}`
 					: INFERENCE_GEO_PROCESSING[geo];
+	// Bedrock stores what it keeps for abuse detection in the Region that processed the request, which
+	// lies in the geography of an inference profile. Reviewed 2026-12-30:
+	// https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html and
+	// https://aws.amazon.com/bedrock/faqs/
+	if (
+		providerId === 'aws' &&
+		hosting === graph.providers.aws.companyId &&
+		inherited.storageLocation === 'unknown' &&
+		inherited.retentionDays !== null
+	)
+		selected.storageLocation = selected.processingLocation;
 	// Google offers Flex PayGo as a Pre-GA Offering, to which no data processing terms apply, so
 	// neither the Cloud Data Processing Addendum with its certifications nor Google's commitment on
 	// where it keeps data. Google's documentation still says that it trains on no data of a model
@@ -380,12 +424,19 @@ function selectedDataHandling(graph, providerId, hosting, { upstream, preview })
 		selected.certifications = [];
 	}
 	if (providerId !== 'azure') return selected;
-	const place = azurePlace(upstream.deploymentType);
-	if (place && hosting === graph.providers.azure.companyId) {
-		if (!Object.hasOwn(AZURE_PLACE_LOCATIONS, place))
-			throw new Error(`Azure place ${place} has no location`);
-		selected.processingLocation = AZURE_PLACE_LOCATIONS[place];
-		selected.storageLocation = AZURE_PLACE_LOCATIONS[place];
+	if (hosting === graph.providers.azure.companyId) {
+		const place = azurePlace(upstream.deploymentType);
+		if (place) {
+			if (!Object.hasOwn(AZURE_PLACE_LOCATIONS, place))
+				throw new Error(`Azure place ${place} has no location`);
+			selected.processingLocation = AZURE_PLACE_LOCATIONS[place];
+			selected.storageLocation = AZURE_PLACE_LOCATIONS[place];
+		} else if (inherited.processingLocation === 'unknown') selected.processingLocation = 'world';
+		// Anthropic operates Claude on Azure's systems too, as an independent data processor. Reviewed
+		// 2026-11-16:
+		// https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
+		if (upstream.modelFormat === 'Anthropic')
+			selected.sharedWith = [graph.authors.anthropic.companyId];
 	}
 	if (preview || upstream.deploymentType === 'instant' || upstream.serviceTier === 'flex') {
 		selected.processingLocation = 'world';
@@ -1220,8 +1271,14 @@ function rejectUnlikeSiblings(graph, servedDeployments) {
 	const siblings = new Map();
 	for (const [deploymentId, { deployment, hosting, served }] of servedDeployments)
 		for (const [routeId, { dataHandling }] of Object.entries(served.routes)) {
-			const { providerId } = graph.routes[routeId];
-			const decided = selectedDataHandling(graph, providerId, hosting, deployment);
+			const route = graph.routes[routeId];
+			const decided = selectedDataHandling(
+				graph,
+				route.providerId,
+				hosting,
+				deployment,
+				withModelRetention(route.dataHandling, graph.models[deployment.modelId])
+			);
 			for (const field of likeFields) {
 				if (Object.hasOwn(decided, field)) continue;
 				const key = [deployment.modelId, routeId, hosting, field].join(' ');
@@ -1382,11 +1439,12 @@ function servedFacts(graph, model, deployment, hosting) {
 		const interfaceEfforts = model.reasoningEffortsByInterface[route.interface];
 		// What the deployment states replaces what its route and its model do, and where both of these
 		// state a retention, the longer one holds.
+		const inherited = withModelRetention(route.dataHandling, model);
 		const own = mergeFacts(
-			selectedDataHandling(graph, route.providerId, hosting, deployment),
+			selectedDataHandling(graph, route.providerId, hosting, deployment, inherited),
 			deployment.dataHandling
 		);
-		const dataHandling = mergeFacts(withModelRetention(route.dataHandling, model), own);
+		const dataHandling = mergeFacts(inherited, own);
 		// Only Anthropic runs code execution for Claude, and only Anthropic runs a web tool's or the
 		// MCP connector's versions after the basic one, so a deployment that another company hosts on
 		// a route that both serve, as Azure does, offers no code execution and runs the first version
@@ -1395,26 +1453,29 @@ function servedFacts(graph, model, deployment, hosting) {
 		// and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
 		const versions = (offer) =>
 			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
-		const { inferenceGeo, modelFormat } = deployment.upstream;
+		const { completionWindow, deploymentType, inferenceGeo, modelFormat } = deployment.upstream;
 		const runsTools =
 			deployment.hostedTools !== false &&
 			!(route.providerId === 'openai' && inferenceGeo && !OPENAI_TOOL_REGIONS.has(inferenceGeo));
+		const forType = ({ deploymentTypes }) => deploymentTypes?.[deploymentType];
 		const offers = route.hostedTools.filter(
 			(offer) =>
 				runsTools &&
 				deployment.hostedTools?.[offer.tool] !== false &&
+				forType(offer) !== false &&
 				!(
 					offer.tool === 'code_interpreter' &&
 					route.interface === 'messages' &&
 					hosting !== 'anthropic'
 				)
 		);
-		// What the upstream fields and the tools decide about a capability. Azure serves the models of
-		// every author on one API, where only those of OpenAI's format take custom tools (capture
-		// openai/custom-tools). Claude's programs are the code of its code execution. Bedrock's runtime
-		// endpoint has no async tools in GovCloud. Reviewed 2026-12-30:
-		// https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+		// What the upstream fields and the tools decide about a capability. A background request does
+		// not stream. Azure serves the models of every author on one API, where only those of OpenAI's
+		// format take custom tools (capture openai/custom-tools). Claude's programs are the code of its
+		// code execution. Bedrock's runtime endpoint has no async tools in GovCloud. Reviewed
+		// 2026-12-30: https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
 		const lacks = {
+			streaming: completionWindow !== undefined,
 			customTools: modelFormat && modelFormat !== 'OpenAI',
 			programmaticToolCalling:
 				route.interface === 'messages' && !offers.some(({ tool }) => tool === 'code_interpreter'),
@@ -1465,9 +1526,7 @@ function servedFacts(graph, model, deployment, hosting) {
 								offer.tool === 'mcp' ? unknownDestination : offer.dataHandling,
 								dataHandling.certifications
 							),
-							pricing: structuredClone(
-								deployment.hostedTools?.[offer.tool]?.pricing ?? offer.pricing ?? {}
-							),
+							pricing: structuredClone(forType(offer)?.pricing ?? offer.pricing ?? {}),
 							...(offer.unreportedCharges && { unreportedCharges: true })
 						}
 					])
@@ -1591,6 +1650,12 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 		)
 			throw new Error(`${owner}: list each version of ${offer.tool} once, oldest first`);
 		validateToolPricing(owner, offer.tool, offer.pricing ?? {});
+		for (const [type, differs] of Object.entries(offer.deploymentTypes ?? {})) {
+			if (differs === false) continue;
+			validateToolPricing(`${owner}.deploymentTypes.${type}`, offer.tool, differs.pricing);
+			if (same(differs.pricing, offer.pricing))
+				throw new Error(`${owner}.deploymentTypes.${type} repeats the price of the tool`);
+		}
 		if (offer.tool === 'mcp' && offer.dataHandling)
 			throw new Error(`${owner}: mcp states no dataHandling, because the request names its server`);
 		const { processingLocation, storageLocation } = offer.dataHandling ?? {};
@@ -1614,6 +1679,7 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 			tool: offer.tool,
 			...(offer.versions && { versions: [...offer.versions] }),
 			...(offer.pricing && { pricing: structuredClone(offer.pricing) }),
+			...(offer.deploymentTypes && { deploymentTypes: offer.deploymentTypes }),
 			dataHandling: toolFacts(
 				offer.tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
 				certifications
@@ -1668,11 +1734,9 @@ function validateServedFacts(
 			}
 		}
 	}
-	for (const [tool, value] of Object.entries(deployment.hostedTools ?? {})) {
-		const owner = `${deploymentId}.hostedTools.${tool}`;
-		if (!hostedToolRanks.has(tool)) throw new Error(`${owner}: unknown tool`);
-		if (value !== false) validateToolPricing(owner, tool, value.pricing);
-	}
+	for (const tool of Object.keys(deployment.hostedTools ?? {}))
+		if (!hostedToolRanks.has(tool))
+			throw new Error(`${deploymentId}.hostedTools.${tool}: unknown tool`);
 	// A tool that a route gains later would reach a deployment that only lists the others.
 	const offered = deployment.routeIds.flatMap((routeId) => graph.routes[routeId].hostedTools);
 	if (offered.length > 0 && offered.every(({ tool }) => deployment.hostedTools?.[tool] === false))
@@ -2087,6 +2151,8 @@ export function buildCatalog(source) {
 	const locations = compileLocations(source.locations);
 	const places = placeIndex(locations);
 	const companies = source.companies;
+	requireDistinctNames('company', companies);
+	requireDistinctNames('location', locations);
 	const { base, states, periods } = periodStates(source.graph);
 	const compiled = compileGraph(base, places, companies);
 	const schedule = [];
@@ -2107,6 +2173,26 @@ export function buildCatalog(source) {
 	requireNamedCompanies(companies, graphs);
 	requireNamedPlaces(locations, graphs);
 	return { locations, companies, graph: compiled.graph, schedule, periods };
+}
+
+function validateAliasCount(aliases, kind, id) {
+	if (aliases.length > maxAliasesPerNode)
+		throw new Error(`${kind} ${id}: select at most ${maxAliasesPerNode} aliases`);
+}
+
+/** Throws unless a name finds one of the records however it is spelled, as requests and pages do. */
+function requireDistinctNames(kind, records) {
+	const owners = new Map();
+	for (const [id, { aliases = [] }] of Object.entries(records)) {
+		validateAliasCount(aliases, kind, id);
+		for (const name of [id, ...aliases]) {
+			if (name.trim() !== name || name.includes('/'))
+				throw new Error(`${kind} ${id}: name ${name} is not canonical`);
+			const owner = owners.get(selectorKey(name));
+			if (owner) throw new Error(`${kind} name ${name} belongs to both ${owner} and ${id}`);
+			owners.set(selectorKey(name), id);
+		}
+	}
 }
 
 /**
@@ -2481,23 +2567,6 @@ function compileGraph(source, places, companies, before) {
 			])
 		].every(([kind, id]) => source[kind][id] === before.source[kind][id]);
 
-	function validateQualifierAliases(nodes, kind) {
-		const qualifiers = new Map();
-		for (const [id, node] of Object.entries(nodes)) {
-			validateAliasCount(node.aliases, kind, id);
-			for (const qualifier of [id, ...node.aliases]) {
-				if (qualifier.trim() !== qualifier || qualifier.includes('/')) {
-					throw new Error(`${kind} ${id}: qualifier ${qualifier} is not canonical`);
-				}
-				const owner = qualifiers.get(selectorKey(qualifier));
-				if (owner) {
-					throw new Error(`${kind} qualifier ${qualifier} belongs to both ${owner} and ${id}`);
-				}
-				qualifiers.set(selectorKey(qualifier), id);
-			}
-		}
-	}
-
 	/**
 	 * A model's line: its name, or an alias, without the version number. A parameter count, such as
 	 * 27B or A3B, is a size and stays.
@@ -2513,12 +2582,6 @@ function compileGraph(source, places, companies, before) {
 			.join(' ');
 	}
 
-	function validateAliasCount(aliases, kind, id) {
-		if (aliases.length > maxAliasesPerNode) {
-			throw new Error(`${kind} ${id}: select at most ${maxAliasesPerNode} aliases`);
-		}
-	}
-
 	// Among the records of a kind, each name finds one, however a request spells it.
 	function addSelector(kind, selector, id) {
 		if (selector.trim() !== selector || selector.includes('/')) {
@@ -2529,8 +2592,8 @@ function compileGraph(source, places, companies, before) {
 		selectors[kind].set(selectorKey(selector), `${kind}:${id}`);
 	}
 
-	validateQualifierAliases(graph.authors, 'author');
-	validateQualifierAliases(graph.providers, 'provider');
+	requireDistinctNames('author', graph.authors);
+	requireDistinctNames('provider', graph.providers);
 	for (const [id, { headquarteredCountry: country }] of Object.entries(companies))
 		if (!COUNTRY_ID.test(country) || !places.within.has(country))
 			throw new Error(`Company ${id}: headquarteredCountry is not a country that locations lists`);
@@ -2787,7 +2850,7 @@ function compileGraph(source, places, companies, before) {
 			throw new Error(`${deploymentId}: upstream model is required`);
 		}
 		// Its routes say who runs it unless it names its own hosting, which it must when they differ.
-		const providerCompany = graph.providers[providerId].companyId;
+		const { companyId: providerCompany, unserved = {} } = graph.providers[providerId];
 		const routeHostings = [...new Set(deployment.routeIds.map((routeId) => hostings.get(routeId)))];
 		if (deployment.hosting === undefined && routeHostings.length > 1)
 			throw new Error(`${deploymentId}: its routes name different hostings, so name its own`);
@@ -2816,16 +2879,25 @@ function compileGraph(source, places, companies, before) {
 		if (new Set(batch).size > 1) {
 			throw new Error(`${deploymentId}: split the batch routes from the others`);
 		}
+		const bedrock =
+			providerId === 'aws' && hosting === providerCompany
+				? bedrockPlace(deploymentId, deployment.upstream)
+				: undefined;
+		if (bedrock) deployment.upstream.inferenceGeo = bedrock.inferenceGeo;
 		// Stogas serves a deployment in the same ways on every route, so the gateway loads whole
-		// records, and a deployment withdraws only a way that its routes offer. It serves none without
-		// a price in US dollars, because it could not say what a request costs.
+		// records, and a deployment withdraws only a way that its routes offer. It serves none that the
+		// provider's record leaves out, and none without a price in US dollars, because it could not
+		// say what a request costs.
+		const leftOut = Object.entries(unserved).some(([field, values]) =>
+			values.includes(deployment.upstream[field])
+		);
 		const modes = Object.fromEntries(
 			STOGAS_MODES.map((mode) => {
 				const offered = new Set(deployment.routeIds.map((routeId) => graph.routes[routeId][mode]));
 				if (offered.size > 1)
 					throw new Error(`${deploymentId}: split the routes that offer ${mode} from the others`);
 				const [routes] = offered;
-				const possible = routes && deployment.pricing !== null;
+				const possible = routes && !leftOut && deployment.pricing !== null;
 				if (deployment[mode] === false && !possible)
 					throw new Error(`${deploymentId}: ${mode} is false already`);
 				return [mode, possible && deployment[mode] !== false];
@@ -2913,18 +2985,15 @@ function compileGraph(source, places, companies, before) {
 				`${deploymentId}: Azure offers service tiers only for OpenAI-format models and Claude Fast`
 			);
 		}
-		// OpenAI runs a background request with a completion window only on the Responses API, at
-		// Standard and without a stream, and the gateway sends no background request. Reviewed
-		// 2026-11-28: https://developers.openai.com/api/docs/guides/background
+		// OpenAI runs a background request with a completion window only on the Responses API and at
+		// Standard. Reviewed 2026-11-28: https://developers.openai.com/api/docs/guides/background
 		if (
 			deployment.upstream.completionWindow &&
 			(deployment.upstream.serviceTier !== undefined ||
-				deployment.routeIds.join() !== 'openai-responses' ||
-				deployment.capabilities?.streaming !== false ||
-				STOGAS_MODES.some((mode) => modes[mode]))
+				deployment.routeIds.join() !== 'openai-responses')
 		) {
 			throw new Error(
-				`${deploymentId}: a completion window is an unserved Standard deployment on openai-responses that does not stream`
+				`${deploymentId}: a completion window belongs to a Standard deployment on openai-responses alone`
 			);
 		}
 		// Source omits the standard tier; compiled deployments always name their tier.
@@ -2958,43 +3027,13 @@ function compileGraph(source, places, companies, before) {
 			providerId === 'anthropic' ||
 			(cloud && model.authorId === 'anthropic') ||
 			(providerId === 'azure' && deployment.upstream.modelFormat === 'Anthropic');
-		// Bedrock runs a model through an inference profile, whose ID names the geography and then
-		// the model, whose own ID starts with anthropic for Claude, or in the Region of each request,
-		// by the model's own ID. The deployment then names one Region, or a geography and those of its
-		// Regions that share a price. The compiled deployment states the Regions that can call it, but
-		// for the global profile, which every commercial Region can.
-		const { inferenceGeo, model: upstreamModel, regions } = deployment.upstream;
-		const namesRegions = isAWSRegion(inferenceGeo) || regions !== undefined;
-		if (namesRegions) {
-			if (Object.hasOwn(INFERENCE_GEO_PROCESSING, upstreamModel.split('.')[0])) {
-				throw new Error(
-					`${deploymentId}: a deployment that names its Regions names no inference profile`
-				);
-			}
-			if (regions === undefined) upstream.regions = [inferenceGeo];
-			else if (isAWSRegion(inferenceGeo)) {
-				throw new Error(
-					`${deploymentId}: a deployment in several Regions names their geography as its inferenceGeo`
-				);
-			} else if (regions.some((region, index) => index > 0 && regions[index - 1] >= region)) {
-				throw new Error(`${deploymentId}: list each Region once, in order`);
-			}
-		} else if (providerId === 'aws' && hosting === providerCompany) {
-			if (!upstreamModel.startsWith(`${inferenceGeo}.${anthropicWire ? 'anthropic.' : ''}`)) {
-				throw new Error(`${deploymentId}: name the ${inferenceGeo} inference profile of the model`);
-			}
-			if (inferenceGeo !== 'global') {
-				upstream.regions = BEDROCK_SOURCE_REGIONS[inferenceGeo];
-				if (!upstream.regions)
-					throw new Error(`${deploymentId}: Bedrock has no ${inferenceGeo} inference profiles`);
-			}
-		}
+		if (bedrock?.regions) upstream.regions = bedrock.regions;
 		for (const routeId of cloud ? deployment.routeIds : []) {
 			if (otherModelRoutes.includes(routeId) === anthropicWire) {
 				throw new Error(`${deploymentId}: only models other than Claude use the ${routeId} route`);
 			}
 			// Bedrock's second endpoint has no inference profiles.
-			if (routeId.startsWith('aws-bedrock-mantle-') && !namesRegions) {
+			if (routeId.startsWith('aws-bedrock-mantle-') && bedrock?.profile) {
 				throw new Error(`${deploymentId}: name the Regions where ${routeId} runs the model`);
 			}
 			// Meta's Responses API sits under Meta's publisher path, which serves no other author.
@@ -3016,7 +3055,8 @@ function compileGraph(source, places, companies, before) {
 			if (
 				otherModelRoutes.includes(routeId) &&
 				providerId === 'google-cloud' &&
-				(routeId === 'google-cloud-agent-platform-chat-completions') !== upstreamModel.includes('/')
+				(routeId === 'google-cloud-agent-platform-chat-completions') !==
+					deployment.upstream.model.includes('/')
 			) {
 				throw new Error(
 					`${deploymentId}: name the model with its publisher exactly on the google-cloud-agent-platform-chat-completions route`
@@ -3093,11 +3133,15 @@ function compileGraph(source, places, companies, before) {
 				`${deploymentId}.preview names Microsoft's terms for the models that it runs on Azure`
 			);
 		// Its upstream fields and preview status decide these facts, so it cannot restate or change them.
-		for (const field of Object.keys(selectedDataHandling(graph, providerId, hosting, deployment)))
-			if (Object.hasOwn(deployment.dataHandling ?? {}, field))
-				throw new Error(
-					`${deploymentId}.dataHandling.${field} follows from its upstream fields or preview status`
-				);
+		for (const routeId of deployment.routeIds) {
+			const inherited = withModelRetention(graph.routes[routeId].dataHandling, model);
+			const decided = selectedDataHandling(graph, providerId, hosting, deployment, inherited);
+			for (const field of Object.keys(decided))
+				if (Object.hasOwn(deployment.dataHandling ?? {}, field))
+					throw new Error(
+						`${deploymentId}.dataHandling.${field} follows from its upstream fields or preview status`
+					);
+		}
 		// The provider's company and the hosting receive every request, so sharedWith names neither.
 		for (const [routeId, route] of Object.entries(served.routes))
 			if (route.dataHandling.sharedWith.some((id) => id === providerCompany || id === hosting))
@@ -3131,7 +3175,7 @@ function compileGraph(source, places, companies, before) {
 			reasoningMode,
 			serviceTier ?? (deploymentType === 'instant' ? 'instant' : batch[0] && 'batch'),
 			completionWindow && `background-${completionWindow}`,
-			inferenceGeo !== 'global' && inferenceGeo,
+			upstream.inferenceGeo !== 'global' && upstream.inferenceGeo,
 			azurePlace(deploymentType)
 		]
 			.filter(Boolean)
@@ -3168,6 +3212,28 @@ function compileGraph(source, places, companies, before) {
 		if (records.some(([id, record]) => before?.servedDeployments.get(id) !== record))
 			validateStatedFacts(graph, file, records);
 	validateAccountOptions(graph, deployments, places, companies, before !== undefined);
+	// A value that no deployment has would say nothing.
+	const isUsed = (field, value, applies) =>
+		[...servedDeployments.values()].some(
+			({ deployment }) =>
+				deployment.upstream[field] === value &&
+				deployment.routeIds.some((routeId) => applies(graph.routes[routeId], routeId))
+		);
+	for (const [providerId, { unserved = {} }] of Object.entries(graph.providers)) {
+		const applies = (route) =>
+			route.providerId === providerId && STOGAS_MODES.some((mode) => route[mode]);
+		for (const [field, values] of Object.entries(unserved))
+			for (const value of values)
+				if (!isUsed(field, value, applies))
+					throw new Error(`${providerId}.unserved.${field}: ${value} withdraws no deployment`);
+	}
+	for (const [routeId, { hostedTools }] of Object.entries(graph.routes))
+		for (const { tool, deploymentTypes = {} } of hostedTools)
+			for (const type of Object.keys(deploymentTypes))
+				if (!isUsed('deploymentType', type, (_route, id) => id === routeId))
+					throw new Error(
+						`${routeId}.hostedTools: no deployment on the route has the type ${type} that ${tool} names`
+					);
 	rejectUnlikeSiblings(graph, servedDeployments);
 
 	// A requested tier moves a model selector to, and the gateway bills a Fast or Ultrafast request
@@ -3216,8 +3282,8 @@ function compileGraph(source, places, companies, before) {
 	}
 
 	// Routes and deployments carry resolved facts, so readers never combine records. A provider's
-	// date, and whether Stogas serves it, are its routes' already, and what a service or a route
-	// states on data handling is on each deployment, whose region, hosting and model can change it.
+	// date, and whether Stogas serves it, are its routes' and deployments' already, and what a service
+	// or a route states on data handling, or a tool on a deployment type, is on each deployment.
 	const compiled = {
 		...sourceGraph,
 		providers: Object.fromEntries(
@@ -3227,6 +3293,7 @@ function compileGraph(source, places, companies, before) {
 					services: _routesServices,
 					stogasByok: _routesByok,
 					stogasManaged: _routesManaged,
+					unserved: _deploymentsUnserved,
 					...facts
 				} = provider;
 				return [id, facts];
@@ -3241,7 +3308,13 @@ function compileGraph(source, places, companies, before) {
 		),
 		routes: Object.fromEntries(
 			Object.entries(graph.routes).map(
-				([id, { dataHandling: _handling, hipaaExcludes: _excludes, ...route }]) => [id, route]
+				([id, { dataHandling: _handling, hipaaExcludes: _excludes, hostedTools, ...route }]) => [
+					id,
+					{
+						...route,
+						hostedTools: hostedTools.map(({ deploymentTypes: _types, ...offer }) => offer)
+					}
+				]
 			)
 		),
 		deployments

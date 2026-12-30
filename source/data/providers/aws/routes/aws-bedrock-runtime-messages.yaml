@@ -55,8 +55,9 @@ documentFormats:
 # Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
 # the account's mode only decides which models answer. Bedrock keeps nothing of a request to a
 # model whose allowed_modes include none. Every Claude model allows none but Fable, Mythos and
-# Opus 5.6, whose deployments state what AWS keeps. Bedrock may still store an image that its scan
-# flags as apparent child sexual abuse material, to confirm and report it.
+# Opus 5.6, whose own files state the 30 days that Anthropic requires of every host. Bedrock may
+# still store an image that its scan flags as apparent child sexual abuse material, to confirm and
+# report it.
 # Reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
 dataHandling:

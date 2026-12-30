@@ -11,13 +11,10 @@ shared:
 deployments:
   azure-claude-sonnet-5-v1-anthropic-hosted:
     upstream: { modelVersion: '1', deploymentType: global_standard }
-    dataHandling: { processingLocation: unknown }
   azure-claude-sonnet-5-v2:
     hosting: microsoft
     upstream: { modelVersion: '2', deploymentType: global_standard }
-    dataHandling: { sharedWith: [anthropic] }
   azure-claude-sonnet-5-v2-us:
     hosting: microsoft
     upstream: { modelVersion: '2', deploymentType: data_zone_standard_us }
-    dataHandling: { sharedWith: [anthropic] }
     priceMultiplier: '1.1'

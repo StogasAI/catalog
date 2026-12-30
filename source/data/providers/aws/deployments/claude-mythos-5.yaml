@@ -11,7 +11,6 @@ deployments:
     routeIds: [aws-bedrock-mantle-messages]
     upstream: { model: anthropic.claude-mythos-5, inferenceGeo: us-east-1 }
     requiredAccountOptions: [cyber-verification-program]
-    dataHandling: { storageLocation: US }
     pricing:
       input_tokens: { per_1m_tokens: '11' }
       cached_input_tokens: { per_1m_tokens: '1.1' }

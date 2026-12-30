@@ -18,7 +18,7 @@ shared:
 deployments:
   aws-claude-sonnet-4-6:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: global.anthropic.claude-sonnet-4-6, inferenceGeo: global }
+    upstream: { model: global.anthropic.claude-sonnet-4-6 }
   aws-claude-sonnet-4-6-anthropic-hosted:
     routeIds: [aws-claude-platform-messages]
     upstream: { model: claude-sonnet-4-6, inferenceGeo: global }
@@ -36,23 +36,23 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-sonnet-4-6-au:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: au.anthropic.claude-sonnet-4-6, inferenceGeo: au }
+    upstream: { model: au.anthropic.claude-sonnet-4-6 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-4-6-batch:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: global.anthropic.claude-sonnet-4-6, inferenceGeo: global }
+    upstream: { model: global.anthropic.claude-sonnet-4-6 }
     pricing:
       input_tokens: { per_1m_tokens: '1.5' }
       output_tokens: { per_1m_tokens: '7.5' }
   aws-claude-sonnet-4-6-batch-au:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: au.anthropic.claude-sonnet-4-6, inferenceGeo: au }
+    upstream: { model: au.anthropic.claude-sonnet-4-6 }
     pricing:
       input_tokens: { per_1m_tokens: '1.65' }
       output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-eu:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: eu.anthropic.claude-sonnet-4-6, inferenceGeo: eu }
+    upstream: { model: eu.anthropic.claude-sonnet-4-6 }
     pricing:
       input_tokens: { per_1m_tokens: '1.65' }
       output_tokens: { per_1m_tokens: '8.25' }
@@ -64,19 +64,19 @@ deployments:
       output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-jp:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: jp.anthropic.claude-sonnet-4-6, inferenceGeo: jp }
+    upstream: { model: jp.anthropic.claude-sonnet-4-6 }
     pricing:
       input_tokens: { per_1m_tokens: '1.65' }
       output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-us:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: us.anthropic.claude-sonnet-4-6, inferenceGeo: us }
+    upstream: { model: us.anthropic.claude-sonnet-4-6 }
     pricing:
       input_tokens: { per_1m_tokens: '1.65' }
       output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-eu:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: eu.anthropic.claude-sonnet-4-6, inferenceGeo: eu }
+    upstream: { model: eu.anthropic.claude-sonnet-4-6 }
     priceMultiplier: '1.1'
   # Region from Bedrock's model list and the model card, reviewed 2026-12-22. The card marks the
   # Messages API unsupported and gives 64K output tokens, but on 2026-11-03 the Messages API served
@@ -88,9 +88,9 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-sonnet-4-6-jp:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: jp.anthropic.claude-sonnet-4-6, inferenceGeo: jp }
+    upstream: { model: jp.anthropic.claude-sonnet-4-6 }
     priceMultiplier: '1.1'
   aws-claude-sonnet-4-6-us:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us.anthropic.claude-sonnet-4-6, inferenceGeo: us }
+    upstream: { model: us.anthropic.claude-sonnet-4-6 }
     priceMultiplier: '1.1'

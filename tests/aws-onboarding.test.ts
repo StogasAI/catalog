@@ -287,7 +287,8 @@ const fifthMore = (prices: Prices): Prices =>
 // Claude model does but Fable, Mythos and Opus 5.6.
 const kept = { retentionDays: 0, storageLocation: 'none', zeroDataRetention: true } as const;
 // Fable and Opus 5.6 need the aws_review data retention mode, and Mythos needs it or
-// provider_data_share. Under both, AWS keeps prompts and completions inside AWS for up to 30 days.
+// provider_data_share. Under both, AWS keeps prompts and completions inside AWS for up to 30 days,
+// where it ran the request.
 const review = (storageLocation: string) => ({
 	retentionDays: 30,
 	storageLocation,
@@ -419,7 +420,7 @@ for (const [model, regions] of Object.entries(mantleRegions) as [ClaudeModelId, 
 				inOneRegion(region, `anthropic.${model}`),
 				{
 					processingLocation: `aws-${region}`,
-					...(requiresRetention(model) ? review('US') : {}),
+					...(requiresRetention(model) ? review(`aws-${region}`) : {}),
 					...(government ? { certifications: claudeGovCloudCertifications(model) } : {})
 				},
 				government ? fifthMore(global) : us
@@ -1908,7 +1909,9 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 	]) {
 		const profile = profiles.includes(place);
 		const government = place.startsWith('us-gov');
-		const geography = place.split('-')[0]!;
+		const processingLocation = !profile
+			? `aws-${place}`
+			: ({ global: 'world', in: 'IN' }[place] ?? 'US');
 		// AWS states no price for a prompt over 272,000 tokens to GPT-5.4 in GovCloud. It writes no
 		// price for the cache of the two models before GPT-5.6, which cache by themselves alone.
 		const early = /^gpt-5\.[45]-/.test(modelId);
@@ -1937,12 +1940,10 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 				...(facts.dataHandling ?? providerHandling),
 				...(government && { certifications: govCloudCertifications }),
 				isolatedPromptCache: false,
-				processingLocation: !profile
-					? `aws-${place}`
-					: ({ global: 'world', in: 'IN' }[place] ?? 'US'),
+				processingLocation,
 				retentionDays: rest.reviewed ? 30 : 0,
 				// AWS keeps what its classifiers flag where it runs the request.
-				storageLocation: { global: 'world', in: 'IN' }[geography] ?? 'US'
+				storageLocation: processingLocation
 			},
 			id: ['aws', modelId, serviceTier === 'standard' ? '' : serviceTier, place]
 				.filter((part) => part && part !== 'global')

@@ -12,15 +12,11 @@ deployments:
   openai-gpt-6.3-astra-background-2h:
     routeIds: [openai-responses]
     upstream: { completionWindow: '2h' }
-    stogasByok: false
-    capabilities: { streaming: false }
     accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
     priceMultiplier: '0.7'
   openai-gpt-6.3-astra-background-8h:
     routeIds: [openai-responses]
     upstream: { completionWindow: '8h' }
-    stogasByok: false
-    capabilities: { streaming: false }
     accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
     priceMultiplier: '0.6'
   openai-gpt-6.3-astra-batch:
@@ -29,7 +25,6 @@ deployments:
   openai-gpt-6.3-astra-eu:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: eu }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6.3-astra-fast:
     routeIds: [openai-chat-completions, openai-responses]
@@ -38,5 +33,4 @@ deployments:
   openai-gpt-6.3-astra-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }
-    stogasByok: false
     priceMultiplier: '1.1'

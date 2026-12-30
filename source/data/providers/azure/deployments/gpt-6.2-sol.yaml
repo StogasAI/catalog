@@ -18,10 +18,6 @@ deployments:
   azure-gpt-6.2-sol-eu:
     upstream: { deploymentType: data_zone_standard_eu }
     retirementDate: 2027-11-17
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6.2-sol-flex:
     upstream: { deploymentType: global_standard, serviceTier: flex }
@@ -33,10 +29,6 @@ deployments:
   azure-gpt-6.2-sol-us:
     upstream: { deploymentType: data_zone_standard_us }
     retirementDate: 2027-11-17
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   # Azure Government offers the model in its US Gov Data Zone, by its own model list, and publishes
   # neither a meter nor a retirement date for it. Reviewed 2026-12-30:
@@ -44,14 +36,8 @@ deployments:
   azure-gpt-6.2-sol-us-gov:
     upstream: { deploymentType: data_zone_standard_us_gov }
     # As for GPT-5.6 Sol there, nothing shows that these regions take cache settings or async tools or
-    # run a model's programs, and Microsoft names no web search, file search or image generation for
-    # them.
+    # run a model's programs.
     capabilities:
       { programmaticToolCalling: false, asyncTools: false, explicitPromptCaching: false }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4] }
-    hostedTools:
-      web_search: false
-      web_search_cached: false
-      file_search: false
-      image_generation: false
     pricing: unknown

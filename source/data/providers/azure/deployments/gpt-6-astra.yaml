@@ -14,10 +14,6 @@ deployments:
   azure-gpt-6-astra-eu:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_eu }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6-astra-flex:
     routeIds: [azure-chat-completions, azure-responses]
@@ -32,10 +28,6 @@ deployments:
   azure-gpt-6-astra-pro-eu:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_eu, reasoningMode: pro }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6-astra-pro-flex:
     routeIds: [azure-responses]
@@ -47,16 +39,8 @@ deployments:
   azure-gpt-6-astra-pro-us:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_us, reasoningMode: pro }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   azure-gpt-6-astra-us:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_us }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

@@ -11,8 +11,6 @@ shared:
 deployments:
   azure-claude-haiku-4-5-anthropic-hosted:
     upstream: { modelVersion: '20251001' }
-    dataHandling: { processingLocation: unknown }
   azure-claude-haiku-4-5-v2:
     hosting: microsoft
     upstream: { modelVersion: '2' }
-    dataHandling: { sharedWith: [anthropic] }

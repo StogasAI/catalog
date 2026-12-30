@@ -15,7 +15,7 @@ shared:
 deployments:
   aws-claude-opus-5-5:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: global.anthropic.claude-opus-5-5, inferenceGeo: global }
+    upstream: { model: global.anthropic.claude-opus-5-5 }
   aws-claude-opus-5-5-anthropic-hosted:
     routeIds: [aws-claude-platform-messages]
     upstream: { model: claude-opus-5-5, inferenceGeo: global }
@@ -41,11 +41,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-au:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: au.anthropic.claude-opus-5-5, inferenceGeo: au }
+    upstream: { model: au.anthropic.claude-opus-5-5 }
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-eu:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: eu.anthropic.claude-opus-5-5, inferenceGeo: eu }
+    upstream: { model: eu.anthropic.claude-opus-5-5 }
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-eu-west-2:
     routeIds: [aws-bedrock-runtime-messages]
@@ -53,11 +53,11 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-jp:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: jp.anthropic.claude-opus-5-5, inferenceGeo: jp }
+    upstream: { model: jp.anthropic.claude-opus-5-5 }
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-us:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us.anthropic.claude-opus-5-5, inferenceGeo: us }
+    upstream: { model: us.anthropic.claude-opus-5-5 }
     priceMultiplier: '1.1'
   aws-claude-opus-5-5-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
@@ -68,8 +68,7 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-opus-5-5-us-gov:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: us-gov.anthropic.claude-opus-5-5, inferenceGeo: us-gov }
-    stogasByok: false
+    upstream: { model: us-gov.anthropic.claude-opus-5-5 }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'
   # Prices from the AWS Price List of us-gov-west-1 ("Standard"), reviewed 2026-12-23:
@@ -77,6 +76,5 @@ deployments:
   aws-claude-opus-5-5-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-messages]
     upstream: { model: anthropic.claude-opus-5-5, inferenceGeo: us-gov-west-1 }
-    stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

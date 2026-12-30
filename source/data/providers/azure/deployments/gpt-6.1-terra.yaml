@@ -18,10 +18,6 @@ deployments:
   azure-gpt-6.1-terra-eu:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_eu }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6.1-terra-instant:
     routeIds: [azure-chat-completions, azure-responses]
@@ -36,10 +32,6 @@ deployments:
   azure-gpt-6.1-terra-pro-eu:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_eu, reasoningMode: pro }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6.1-terra-pro-instant:
     routeIds: [azure-responses]
@@ -47,16 +39,8 @@ deployments:
   azure-gpt-6.1-terra-pro-us:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_us, reasoningMode: pro }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   azure-gpt-6.1-terra-us:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_us }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

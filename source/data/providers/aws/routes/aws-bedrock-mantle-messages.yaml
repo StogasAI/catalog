@@ -61,8 +61,8 @@ documentFormats:
   extensions: [.csv, .md, .pdf, .txt]
   mediaTypes: [application/pdf, text/plain]
 # As on bedrock-runtime, Bedrock keeps nothing of a request to a model whose allowed_modes
-# include none, and the deployments of the others state what AWS keeps. This endpoint's model
-# list states the modes of each model.
+# include none, and the files of the other models state the days that Anthropic requires. This
+# endpoint's model list states the modes of each model.
 # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
 # isolatedPromptCache is sourced in aws-bedrock-runtime-messages.

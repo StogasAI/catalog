@@ -55,14 +55,15 @@ package catalog
 	serviceTier?:   "flex" | "fast"
 })
 
-// inferenceGeo is the geography of Bedrock's inference profile, the prefix of its ID, or
-// Anthropic's inference geography on Claude Platform on AWS, which models before Claude 4.6 do
-// not take. The build requires it for Bedrock and checks the geographies that Anthropic takes.
-// us-gov is the profile of the AWS GovCloud (US) Regions, a separate AWS partition.
+// The ID of a Bedrock inference profile begins with its geography, as in
+// eu.anthropic.claude-opus-5-6, and us-gov is that of the AWS GovCloud (US) Regions, a separate AWS
+// partition. The build reads inferenceGeo from there, so such a deployment states none.
 // A deployment that names no profile runs each request in the Region that it goes to. In one Region
 // alone, inferenceGeo names that Region. In several, inferenceGeo names their geography, and
 // regions lists those that charge the deployment's prices. The build writes the Regions of every
 // other deployment. bedrock-mantle has no profile.
+// On Claude Platform on AWS, inferenceGeo is Anthropic's inference geography, which models before
+// Claude 4.6 do not take, and the build checks the geographies that Anthropic takes.
 // ultrafast is a tier that Bedrock offers for some of OpenAI's models.
 #AWSUpstream: close({
 	model:         #UpstreamId
@@ -177,10 +178,9 @@ package catalog
 	promptCacheMinimumTokens?: null | (int & >0)
 	inputLimits?:              #InputLimits
 	dataHandling?:             #DeploymentDataHandling
-	// Hosted tools of its routes that the provider does not run for this deployment, as false, or whose
-	// calls cost another price there, as in an Azure Data Zone. false alone where it runs none, so
-	// that a tool which a route gains later does not reach the deployment.
-	hostedTools?: false | close({[#HostedToolId]: false | close({pricing: #HostedToolPricing})})
+	// Hosted tools of its routes that the provider does not run for this deployment. false alone where
+	// it runs none, so that a tool which a route gains later does not reach the deployment.
+	hostedTools?: false | close({[#HostedToolId]: false})
 	// Account options of its provider that do not reach this deployment although they cover
 	// its routes.
 	accountOptions?: close({[#Id]: false})

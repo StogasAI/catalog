@@ -12,17 +12,9 @@ deployments:
     upstream: { deploymentType: global_standard }
   azure-gpt-5-nano-2025-08-07-eu:
     upstream: { deploymentType: data_zone_standard_eu }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   azure-gpt-5-nano-2025-08-07-instant:
     upstream: { deploymentType: instant }
   azure-gpt-5-nano-2025-08-07-us:
     upstream: { deploymentType: data_zone_standard_us }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

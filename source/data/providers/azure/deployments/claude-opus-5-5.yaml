@@ -11,12 +11,10 @@ deployments:
   azure-claude-opus-5-5-v1-anthropic-hosted:
     upstream: { model: claude-opus-5-5, modelVersion: '1', deploymentType: global_standard }
     retirementDate: 2027-09-18
-    dataHandling: { processingLocation: unknown }
   azure-claude-opus-5-5-v2:
     hosting: microsoft
     upstream: { model: claude-opus-5-5, modelVersion: '2', deploymentType: global_standard }
     retirementDate: 2027-09-18
-    dataHandling: { sharedWith: [anthropic] }
   azure-claude-opus-5-5-v2-fast:
     hosting: microsoft
     upstream:
@@ -25,7 +23,6 @@ deployments:
       deploymentType: global_standard
       serviceTier: fast
     retirementDate: 2027-01-15
-    dataHandling: { sharedWith: [anthropic] }
     priceMultiplier: '2'
   azure-claude-opus-5-5-v2-fast-us:
     hosting: microsoft
@@ -35,11 +32,9 @@ deployments:
       deploymentType: data_zone_standard_us
       serviceTier: fast
     retirementDate: 2027-01-15
-    dataHandling: { sharedWith: [anthropic] }
     priceMultiplier: '2.2'
   azure-claude-opus-5-5-v2-us:
     hosting: microsoft
     upstream: { model: claude-opus-5-5, modelVersion: '2', deploymentType: data_zone_standard_us }
     retirementDate: 2027-09-18
-    dataHandling: { sharedWith: [anthropic] }
     priceMultiplier: '1.1'

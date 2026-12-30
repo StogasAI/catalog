@@ -27,7 +27,14 @@ package catalog
 	// serves in neither way.
 	stogasByok?:    true
 	stogasManaged?: true
-	periods?:       [#Period, ...#Period]
+	// The values of an upstream field whose deployments Stogas serves in neither way, such as the
+	// Regions of a separate cloud that the gateway does not call.
+	unserved?: close({
+		inferenceGeo?:     [string, ...string]
+		deploymentType?:   [string, ...string]
+		completionWindow?: [string, ...string]
+	})
+	periods?: [#Period, ...#Period]
 })
 
 // What one company runs under one set of terms, such as Amazon Bedrock at AWS and Claude Platform

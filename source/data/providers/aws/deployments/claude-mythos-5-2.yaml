@@ -20,21 +20,17 @@ shared:
     output_tokens: { per_1m_tokens: '40' }
 deployments:
   aws-claude-mythos-5-2:
-    upstream: { model: global.anthropic.claude-mythos-5-2, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.anthropic.claude-mythos-5-2 }
   aws-claude-mythos-5-2-eu:
-    upstream: { model: eu.anthropic.claude-mythos-5-2, inferenceGeo: eu }
-    dataHandling: { storageLocation: eu }
+    upstream: { model: eu.anthropic.claude-mythos-5-2 }
     priceMultiplier: '1.1'
   aws-claude-mythos-5-2-us:
-    upstream: { model: us.anthropic.claude-mythos-5-2, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.anthropic.claude-mythos-5-2 }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Standard"), reviewed
   # 2026-11-16:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-claude-mythos-5-2-us-gov:
-    upstream: { model: us-gov.anthropic.claude-mythos-5-2, inferenceGeo: us-gov }
-    stogasByok: false
-    dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
+    upstream: { model: us-gov.anthropic.claude-mythos-5-2 }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

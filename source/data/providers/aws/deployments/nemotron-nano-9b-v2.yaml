@@ -99,7 +99,6 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/current/us-gov-west-1/index.json
   aws-nemotron-nano-9b-v2-us-gov:
     routeIds: [aws-bedrock-runtime-chat-completions]
-    upstream: { model: us-gov.nvidia.nemotron-nano-9b-v2, inferenceGeo: us-gov }
-    stogasByok: false
+    upstream: { model: us-gov.nvidia.nemotron-nano-9b-v2 }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     priceMultiplier: '1.2'

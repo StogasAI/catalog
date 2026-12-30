@@ -38,6 +38,9 @@ package catalog
 	// version goes to another deployment.
 	versions?: [#ClaudeToolVersion, ...#ClaudeToolVersion]
 	pricing?:  #HostedToolPricing
+	// The types of Azure deployment that do not run the tool, as false, or whose calls cost another
+	// price.
+	deploymentTypes?: close({[#AzureDeploymentType]: false | close({pricing: #HostedToolPricing})})
 	// Omitted when the tool's processing changes none of the deployment's facts, and always for
 	// mcp: the request names the server, so the build states every fact of it as unknown and
 	// no certification as covering it.

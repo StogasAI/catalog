@@ -20,15 +20,12 @@ shared:
 deployments:
   aws-gpt-6.2-cyber:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-6.2-cyber, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-6.2-cyber }
   aws-gpt-6.2-cyber-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-6.2-cyber, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-6.2-cyber }
     priceMultiplier: '1.1'
   aws-gpt-6.2-cyber-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-6.2-cyber, inferenceGeo: us-east-1 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

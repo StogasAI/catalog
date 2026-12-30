@@ -5,7 +5,6 @@ shared:
   # Reviewed 2026-11-10:
   # https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models
   reasoningEfforts: [low, medium, high, xhigh]
-  dataHandling: { processingLocation: unknown }
   pricing:
     input_tokens: { per_1m_tokens: '8' }
     cached_input_tokens: { per_1m_tokens: '0.2' }

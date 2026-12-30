@@ -476,13 +476,15 @@ function asBedrock(
 		acceptedInterfaces: ['chat_completions']
 	};
 	delete source.graph.routes['openai-responses'];
+	// The ID of an inference profile names its geography, so its deployment does not.
+	const profile = model.startsWith(`${inferenceGeo}.`);
 	source.graph.deployments = {
 		[['aws-gpt-test', serviceTier, inferenceGeo].filter(Boolean).join('-')]: {
 			...source.graph.deployments['openai-gpt-test'],
 			routeIds: [routeId],
 			upstream: {
 				model,
-				inferenceGeo,
+				...(!profile && { inferenceGeo }),
 				...(regions && { regions }),
 				...(serviceTier && { serviceTier })
 			}
@@ -1340,6 +1342,23 @@ describe('catalog source compiler invariants', () => {
 				'region as headquarters',
 				(source: Source) => Object.assign(source.companies.openai, { headquarteredCountry: 'eu' }),
 				'Company openai: headquarteredCountry is not a country that locations lists'
+			],
+			// Their pages find a company and a place by any spelling of its ID.
+			[
+				'two companies with one name',
+				(source: Source) => {
+					source.companies['acme-labs'] = { name: 'Acme Labs', headquarteredCountry: 'US' };
+					source.companies['labs-acme'] = { name: 'Labs Acme', headquarteredCountry: 'US' };
+				},
+				'company name labs-acme belongs to both acme-labs and labs-acme'
+			],
+			[
+				'two places with one name',
+				(source: Source) => {
+					source.locations['north-eu'] = { name: 'North', kind: 'region', countries: ['DE'] };
+					source.locations['eu-north'] = { name: 'EU North', kind: 'region', countries: ['FR'] };
+				},
+				'location name north-eu belongs to both eu-north and north-eu'
 			]
 		]);
 	});
@@ -1868,6 +1887,23 @@ describe('catalog source compiler invariants', () => {
 		expect(canonicalJson(assembleCatalog(root, parts).graph)).toBe(canonicalJson(catalog.graph));
 	});
 
+	test('serves no deployment with a value that its provider withdraws', () => {
+		const source = sourceFixture();
+		addPlainDeployment(source);
+		Object.assign(source.graph.providers.openai, {
+			stogasManaged: true,
+			unserved: { inferenceGeo: ['us'] }
+		});
+		const { deployments, providers } = buildCatalog(source).graph;
+		expect(deployments['openai-gpt-test']).toMatchObject({ stogasByok: true, stogasManaged: true });
+		expect(deployments['openai-gpt-test-us']).toMatchObject({
+			stogasByok: false,
+			stogasManaged: false
+		});
+		// Each deployment says how Stogas serves it, so the published provider has no need to.
+		expect(providers.openai).not.toHaveProperty('unserved');
+	});
+
 	test('lists what Stogas does not serve in parts that the gateway skips', () => {
 		const source = sourceFixture();
 		addSecondOpenAIRoute(source);
@@ -2025,6 +2061,45 @@ describe('catalog source compiler invariants', () => {
 				Object.assign(source.graph.deployments['openai-gpt-test'], { stogasByok: false });
 			},
 			'openai-gpt-test: stogasByok is false already'
+		],
+		[
+			'rejects a deployment that withdraws a way that its provider withdraws',
+			(source) => {
+				addPlainDeployment(source);
+				Object.assign(source.graph.providers.openai, { unserved: { inferenceGeo: ['us'] } });
+				Object.assign(source.graph.deployments['openai-gpt-test-us'], { stogasByok: false });
+			},
+			'openai-gpt-test-us: stogasByok is false already'
+		],
+		[
+			'rejects a provider that withdraws deployments that it lacks',
+			(source) => {
+				Object.assign(source.graph.providers.openai, { unserved: { inferenceGeo: ['us'] } });
+			},
+			'openai.unserved.inferenceGeo: us withdraws no deployment'
+		],
+		[
+			'rejects a provider that withdraws deployments of a route that Stogas does not serve',
+			(source) => {
+				addPlainDeployment(source);
+				Object.assign(source.graph.providers.openai, { unserved: { inferenceGeo: ['us'] } });
+				Object.assign(source.graph.routes['openai-responses'], { stogasByok: false });
+			},
+			'openai.unserved.inferenceGeo: us withdraws no deployment'
+		],
+		[
+			'rejects a period that changes which deployments a provider withdraws',
+			(source) => {
+				addPlainDeployment(source);
+				setPeriods(source.graph.providers.openai, [
+					{
+						name: 'Test',
+						start: '2026-11-01T00:00:00Z',
+						set: { unserved: { inferenceGeo: ['us'] } }
+					}
+				]);
+			},
+			'cannot change unserved'
 		],
 		[
 			'rejects a deployment on a batch route and on another',
@@ -2636,30 +2711,48 @@ describe('catalog source compiler invariants', () => {
 			});
 		});
 
-		test("states another price for a tool's calls than its route", () => {
+		test('takes from the route which types of Azure deployment run a tool, and at what price', () => {
 			const fileSearch = (price: string) => ({
 				openai_responses_file_search_calls: { per_1k_calls: price }
 			});
-			const valid = changed((source) => {
-				source.graph.routes['openai-responses'].hostedTools = [
-					openaiWebSearch('10'),
-					{ tool: 'file_search', pricing: fileSearch('2.5'), unreportedCharges: true }
+			const source = changed((candidate) => {
+				asAzure(candidate);
+				candidate.graph.routes['azure-responses'].hostedTools = [
+					{ tool: 'code_interpreter', unreportedCharges: true },
+					{
+						tool: 'file_search',
+						pricing: fileSearch('2.5'),
+						deploymentTypes: {
+							data_zone_standard_eu: false,
+							data_zone_standard_us: { pricing: fileSearch('2.75') }
+						}
+					}
 				];
-				addPlainDeployment(source);
-				Object.assign(source.graph.deployments['openai-gpt-test'], {
-					hostedTools: { file_search: { pricing: fileSearch('2.75') } }
-				});
+				const { deployments } = candidate.graph;
+				for (const zone of ['eu', 'us'])
+					deployments[`azure-gpt-test-${zone}`] = {
+						...structuredClone(deployments['azure-gpt-test']),
+						upstream: {
+							...deployments['azure-gpt-test'].upstream,
+							deploymentType: `data_zone_standard_${zone}`
+						}
+					};
 			});
-			const { deployments, routes } = buildCatalog(valid).graph;
-			const tools = (id: string) => deployments[id].routes['openai-responses'].hostedTools;
-			const others = Object.keys(deployments).filter((id) => id !== 'openai-gpt-test');
-			expect(others.length).toBeGreaterThan(0);
-			expect(tools('openai-gpt-test').file_search.pricing).toEqual(fileSearch('2.75'));
-			for (const id of others) {
-				expect(tools(id).file_search.pricing).toEqual(fileSearch('2.5'));
-				expect(tools('openai-gpt-test').web_search).toEqual(tools(id).web_search);
-			}
-			expect(routes['openai-responses'].hostedTools[1].pricing).toEqual(fileSearch('2.5'));
+			const { deployments, routes } = buildCatalog(source).graph;
+			const tools = (id: string) => deployments[id].routes['azure-responses'].hostedTools;
+			expect(tools('azure-gpt-test').file_search.pricing).toEqual(fileSearch('2.5'));
+			expect(tools('azure-gpt-test-us').file_search.pricing).toEqual(fileSearch('2.75'));
+			expect(Object.keys(tools('azure-gpt-test-eu'))).toEqual(['code_interpreter']);
+			// A deployment shows what it runs, so the published route has no need to name the types.
+			for (const offer of routes['azure-responses'].hostedTools)
+				expect(offer).not.toHaveProperty('deploymentTypes');
+			// The type decides it, so no deployment states it again.
+			Object.assign(source.graph.deployments['azure-gpt-test-eu'], {
+				hostedTools: { file_search: false }
+			});
+			expect(() => buildCatalog(source)).toThrow(
+				'azure-gpt-test-eu.hostedTools.file_search does not change what the deployment serves'
+			);
 		});
 
 		test('lets a request turn off reasoning that the model always uses', () => {
@@ -2864,41 +2957,49 @@ describe('catalog source compiler invariants', () => {
 				},
 				'openai-gpt-test.hostedTools.web_search does not change what the deployment serves'
 			],
+			...(
+				[
+					[
+						"price of a tool on another tool's call meter",
+						{ tool: 'code_interpreter' },
+						{ pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.75' } } },
+						'azure-responses.hostedTools[0].deploymentTypes.global_standard: code_interpreter has no call meter openai_responses_file_search_calls'
+					],
+					[
+						'price that the tool has already',
+						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						{ pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						'azure-responses.hostedTools[0].deploymentTypes.global_standard repeats the price of the tool'
+					],
+					[
+						"price on the meter of another provider's search",
+						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						{ pricing: { openai_responses_web_search_calls: { per_1k_calls: '8' } } },
+						'azure-gpt-test on azure-responses: web_search needs exactly the meters azure_web_search_calls'
+					]
+				] as const
+			).map(
+				([name, offer, differs, message]) =>
+					[
+						name,
+						(source: Source) => {
+							asAzure(source);
+							source.graph.routes['azure-responses'].hostedTools = [
+								{ ...offer, deploymentTypes: { global_standard: differs } }
+							];
+						},
+						message
+					] as const
+			),
 			[
-				'price of a tool that the route does not run',
-				(source: Source) =>
-					Object.assign(source.graph.deployments['openai-gpt-test'], {
-						hostedTools: { web_search: { pricing: openaiWebSearch('10').pricing } }
-					}),
-				'openai-gpt-test.hostedTools.web_search does not change what the deployment serves'
-			],
-			[
-				"price of a tool on another tool's call meter",
+				'type of deployment that nobody has on the route of the tool',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'code_interpreter' }];
-					Object.assign(source.graph.deployments['openai-gpt-test'], {
-						hostedTools: {
-							code_interpreter: {
-								pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
-							}
-						}
-					});
+					asAzure(source);
+					source.graph.routes['azure-responses'].hostedTools = [
+						{ tool: 'code_interpreter', deploymentTypes: { data_zone_standard_us: false } }
+					];
 				},
-				'openai-gpt-test.hostedTools.code_interpreter: code_interpreter has no call meter openai_responses_file_search_calls'
-			],
-			[
-				'price without every call meter of the tool',
-				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
-					Object.assign(source.graph.deployments['openai-gpt-test'], {
-						hostedTools: {
-							web_search: {
-								pricing: { openai_responses_web_search_calls: { per_1k_calls: '11' } }
-							}
-						}
-					});
-				},
-				'openai-gpt-test on openai-responses: web_search needs exactly the meters'
+				'azure-responses.hostedTools: no deployment on the route has the type data_zone_standard_us that code_interpreter names'
 			],
 			[
 				'tool that nobody knows',
@@ -3934,10 +4035,10 @@ describe('catalog source compiler invariants', () => {
 				'gpt-test: alias other must add or remove the snapshot date'
 			],
 			[
-				'noncanonical qualifier',
+				'noncanonical provider alias',
 				(source: Source) =>
 					Object.assign(source.graph.providers.openai, { aliases: ['bad/alias'] }),
-				'provider openai: qualifier bad/alias is not canonical'
+				'provider openai: name bad/alias is not canonical'
 			],
 			[
 				'too many aliases',
@@ -5137,9 +5238,39 @@ describe('catalog source compiler invariants', () => {
 			const source = changed((source) => asBedrock(source, geo, regions));
 			const deployment = buildCatalog(source).graph.deployments[`aws-gpt-test-${geo}`];
 			expect(deployment).toMatchObject({
-				dataHandling: { processingLocation, storageLocation: 'unknown' },
+				dataHandling: { processingLocation, storageLocation: processingLocation },
 				upstream: { inferenceGeo: geo, regions: regions ?? [geo] }
 			});
+		});
+
+		// Bedrock stores what it keeps where it ran the request, so only a route that keeps something
+		// for a known time leaves the place to the deployment. Batch files stand in buckets of the
+		// customer's own.
+		test.each([
+			[{ storageLocation: 'unknown', retentionDays: 30 }, 'eu'],
+			[{ storageLocation: 'unknown', retentionDays: 0 }, 'eu'],
+			[{ storageLocation: 'unknown', retentionDays: null }, 'unknown'],
+			[{ storageLocation: 'none', retentionDays: 0 }, 'none']
+		])('Bedrock with %j stores in %s', (kept, storageLocation) => {
+			const source = changed((candidate) => {
+				asBedrock(candidate, 'eu', undefined, { model: 'eu.openai.gpt-test' });
+				const [route] = Object.values(candidate.graph.routes);
+				Object.assign(route.dataHandling, kept);
+			});
+			expect(handling(source, 'aws-gpt-test-eu')).toMatchObject({
+				...kept,
+				processingLocation: 'eu',
+				storageLocation
+			});
+			const stated = structuredClone(source);
+			Object.assign(stated.graph.deployments['aws-gpt-test-eu'], {
+				dataHandling: { storageLocation: 'eu' }
+			});
+			if (storageLocation === 'eu')
+				expect(() => buildCatalog(stated)).toThrow(
+					'aws-gpt-test-eu.dataHandling.storageLocation follows from its upstream fields'
+				);
+			else expect(() => buildCatalog(stated)).not.toThrow('follows from its upstream fields');
 		});
 
 		// Anthropic's page leaves GovCloud out of async tools at bedrock-runtime alone.
@@ -5233,6 +5364,42 @@ describe('catalog source compiler invariants', () => {
 			});
 		});
 
+		test('Claude on Azure runs where its type says and shares with Anthropic, if Microsoft runs it', () => {
+			const source = changed((candidate) => {
+				asAzureClaude(candidate);
+				// Nobody says where Anthropic runs its part of the route.
+				const route = candidate.graph.routes['azure-anthropic-messages'];
+				Object.assign(route, { hosting: 'anthropic' });
+				route.dataHandling.processingLocation = 'unknown';
+				const { 'azure-gpt-test': claude } = candidate.graph.deployments;
+				const microsoft = { ...claude, hosting: 'microsoft' };
+				candidate.graph.deployments = {
+					'azure-gpt-test-anthropic-hosted': claude,
+					'azure-gpt-test': microsoft,
+					'azure-gpt-test-us': {
+						...microsoft,
+						upstream: { ...claude.upstream, deploymentType: 'data_zone_standard_us' }
+					}
+				};
+			});
+			const { deployments } = buildCatalog(source).graph;
+			const facts = Object.entries(deployments).map(([id, { dataHandling }]) => [
+				id,
+				[dataHandling.processingLocation, dataHandling.sharedWith]
+			]);
+			expect(Object.fromEntries(facts)).toEqual({
+				'azure-gpt-test-anthropic-hosted': ['unknown', []],
+				'azure-gpt-test': ['world', ['anthropic']],
+				'azure-gpt-test-us': ['US', ['anthropic']]
+			});
+			Object.assign(source.graph.deployments['azure-gpt-test'], {
+				dataHandling: { sharedWith: ['anthropic'] }
+			});
+			expect(() => buildCatalog(source)).toThrow(
+				'azure-gpt-test.dataHandling.sharedWith follows from its upstream fields'
+			);
+		});
+
 		test.each([
 			['Instant', { deploymentType: 'instant' }, 'azure-gpt-test-instant'],
 			['Flex', { serviceTier: 'flex' }, 'azure-gpt-test-flex']
@@ -5295,7 +5462,7 @@ describe('catalog source compiler invariants', () => {
 					const ultrafast = source.graph.deployments['aws-gpt-test-ultrafast-us'];
 					source.graph.deployments['aws-gpt-test-us'] = {
 						...structuredClone(ultrafast),
-						upstream: { model: gpt.model, inferenceGeo: 'us' }
+						upstream: { model: gpt.model }
 					};
 				})
 			).graph;
@@ -5366,13 +5533,13 @@ describe('catalog source compiler invariants', () => {
 				'an inference profile beside its Regions',
 				(source: Source) =>
 					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1'], { model: 'eu.openai.gpt-test' }),
-				'aws-gpt-test-eu: a deployment that names its Regions names no inference profile'
+				'aws-gpt-test-eu: its inference profile names eu, so state neither inferenceGeo nor regions'
 			],
 			[
 				'an inference profile in one Region',
 				(source: Source) =>
 					asBedrock(source, 'eu-west-1', undefined, { model: 'global.openai.gpt-test' }),
-				'aws-gpt-test-eu-west-1: a deployment that names its Regions names no inference profile'
+				'aws-gpt-test-eu-west-1: its inference profile names global, so state neither inferenceGeo nor regions'
 			],
 			[
 				'a Region that locations does not list alone',
@@ -5382,12 +5549,20 @@ describe('catalog source compiler invariants', () => {
 			[
 				'several Regions without their list',
 				(source: Source) => asBedrock(source, 'eu'),
-				'aws-gpt-test-eu: name the eu inference profile of the model'
+				'aws-gpt-test-eu: name an inference profile of the model, or the Regions that run it'
 			],
 			[
 				'an inference profile of a geography that Bedrock lacks',
 				(source: Source) => asBedrock(source, 'ae', undefined, { model: 'ae.openai.gpt-test' }),
-				'aws-gpt-test-ae: Bedrock has no ae inference profiles'
+				'aws-gpt-test-ae: name an inference profile of the model, or the Regions that run it'
+			],
+			[
+				'several Regions without their geography',
+				(source: Source) => {
+					asBedrock(source, 'eu', ['eu-central-1', 'eu-west-1']);
+					delete source.graph.deployments['aws-gpt-test-eu'].upstream.inferenceGeo;
+				},
+				'aws-gpt-test-eu: a deployment in several Regions names their geography as its inferenceGeo'
 			],
 			[
 				'an inference profile at the endpoint that has none',
@@ -5522,8 +5697,6 @@ describe('catalog source compiler invariants', () => {
 				[id]: {
 					...structuredClone(standard),
 					upstream: { model: 'gpt-test', completionWindow: '2h' },
-					stogasByok: false,
-					capabilities: { streaming: false },
 					...change
 				},
 				'openai-gpt-test': standard,
@@ -5535,24 +5708,24 @@ describe('catalog source compiler invariants', () => {
 		}
 
 		test('and bills a Fast request at the Standard deployment without a window', () => {
-			const built = buildCatalog(changed(addWindow));
+			const built = buildCatalog(
+				changed((source) => {
+					addWindow(source);
+					source.graph.providers.openai.unserved = { completionWindow: ['2h'] };
+				})
+			);
 			expect(built.graph.deployments[id]).toMatchObject({
 				stogasByok: false,
-				upstream: { completionWindow: '2h', serviceTier: 'standard' }
+				upstream: { completionWindow: '2h', serviceTier: 'standard' },
+				routes: { 'openai-responses': { capabilities: { streaming: false } } }
 			});
 		});
 
-		const refusal = `${id}: a completion window is an unserved Standard deployment on openai-responses that does not stream`;
 		testRejections([
 			[
-				'a completion window that Stogas serves',
-				(source: Source) => addWindow(source, { stogasByok: undefined }),
-				refusal
-			],
-			[
-				'a completion window that streams',
-				(source: Source) => addWindow(source, { capabilities: undefined }),
-				refusal
+				'a completion window that states what the window decides',
+				(source: Source) => addWindow(source, { capabilities: { streaming: false } }),
+				`${id}.capabilities.streaming does not change what the deployment serves`
 			],
 			[
 				'a completion window on another tier',
@@ -5560,7 +5733,7 @@ describe('catalog source compiler invariants', () => {
 					addWindow(source, {
 						upstream: { model: 'gpt-test', completionWindow: '2h', serviceTier: 'flex' }
 					}),
-				refusal
+				`${id}: a completion window belongs to a Standard deployment on openai-responses alone`
 			]
 		]);
 	});

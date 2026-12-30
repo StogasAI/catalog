@@ -16,10 +16,6 @@ deployments:
     priceMultiplier: '1.2'
   azure-gpt-6.2-astra-eu:
     upstream: { deploymentType: data_zone_standard_eu }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.2'
   azure-gpt-6.2-astra-flex:
     upstream: { deploymentType: global_standard, serviceTier: flex }
@@ -28,8 +24,4 @@ deployments:
     upstream: { deploymentType: instant }
   azure-gpt-6.2-astra-us:
     upstream: { deploymentType: data_zone_standard_us }
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'

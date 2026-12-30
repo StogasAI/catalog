@@ -19,7 +19,7 @@ shared:
     output_tokens: { per_1m_tokens: '3' }
 deployments:
   aws-ergo:
-    upstream: { model: global.amazon.ergo-1.0, inferenceGeo: global }
+    upstream: { model: global.amazon.ergo-1.0 }
   aws-ergo-us:
-    upstream: { model: us.amazon.ergo-1.0, inferenceGeo: us }
+    upstream: { model: us.amazon.ergo-1.0 }
     priceMultiplier: '1.1'

@@ -29,10 +29,10 @@ shared:
     output_tokens: { per_1m_tokens: '15' }
 deployments:
   aws-kimi-k3:
-    upstream: { model: global.moonshotai.kimi-k3, inferenceGeo: global }
+    upstream: { model: global.moonshotai.kimi-k3 }
   aws-kimi-k3-in:
-    upstream: { model: in.moonshotai.kimi-k3, inferenceGeo: in }
+    upstream: { model: in.moonshotai.kimi-k3 }
     priceMultiplier: '1.1'
   aws-kimi-k3-us:
-    upstream: { model: us.moonshotai.kimi-k3, inferenceGeo: us }
+    upstream: { model: us.moonshotai.kimi-k3 }
     priceMultiplier: '1.1'

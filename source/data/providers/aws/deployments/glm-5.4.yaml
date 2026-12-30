@@ -18,7 +18,7 @@ shared:
     output_tokens: { per_1m_tokens: '4.4' }
 deployments:
   aws-glm-5.4:
-    upstream: { model: global.zai.glm-5.4, inferenceGeo: global }
+    upstream: { model: global.zai.glm-5.4 }
   aws-glm-5.4-us:
-    upstream: { model: us.zai.glm-5.4, inferenceGeo: us }
+    upstream: { model: us.zai.glm-5.4 }
     priceMultiplier: '1.1'

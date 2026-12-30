@@ -12,20 +12,15 @@ deployments:
   openai-gpt-6-luna-au:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: au }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-background-2h:
     routeIds: [openai-responses]
     upstream: { completionWindow: '2h' }
-    stogasByok: false
-    capabilities: { streaming: false }
     accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
     priceMultiplier: '0.7'
   openai-gpt-6-luna-background-8h:
     routeIds: [openai-responses]
     upstream: { completionWindow: '8h' }
-    stogasByok: false
-    capabilities: { streaming: false }
     accountOptions: { zero-data-retention: false, modified-abuse-monitoring: false }
     priceMultiplier: '0.6'
   openai-gpt-6-luna-batch:
@@ -34,7 +29,6 @@ deployments:
   openai-gpt-6-luna-eu:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: eu }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-fast:
     routeIds: [openai-chat-completions, openai-responses]
@@ -47,12 +41,10 @@ deployments:
   openai-gpt-6-luna-in:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: in }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-jp:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: jp }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-pro:
     routeIds: [openai-responses]
@@ -72,5 +64,4 @@ deployments:
   openai-gpt-6-luna-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }
-    stogasByok: false
     priceMultiplier: '1.1'

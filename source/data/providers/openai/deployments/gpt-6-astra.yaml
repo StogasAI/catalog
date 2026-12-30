@@ -15,7 +15,6 @@ deployments:
   openai-gpt-6-astra-eu:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: eu }
-    stogasByok: false
     priceMultiplier: '1.1'
   openai-gpt-6-astra-fast:
     routeIds: [openai-chat-completions, openai-responses]
@@ -47,5 +46,4 @@ deployments:
   openai-gpt-6-astra-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }
-    stogasByok: false
     priceMultiplier: '1.1'

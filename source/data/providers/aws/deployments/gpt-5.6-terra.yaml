@@ -12,27 +12,22 @@ shared:
 deployments:
   aws-gpt-5.6-terra:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-5.6-terra, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-5.6-terra }
   aws-gpt-5.6-terra-in:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: in.openai.gpt-5.6-terra, inferenceGeo: in }
-    dataHandling: { storageLocation: IN }
+    upstream: { model: in.openai.gpt-5.6-terra }
     priceMultiplier: '1.1'
   aws-gpt-5.6-terra-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-5.6-terra, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-5.6-terra }
     priceMultiplier: '1.1'
   aws-gpt-5.6-terra-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-terra, inferenceGeo: us-east-1 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   aws-gpt-5.6-terra-us-east-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-terra, inferenceGeo: us-east-2 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1
   # (AmazonBedrockFoundationModels, "[AWS GovCloud (US)] OpenAI GPT-5.6 Terra"), reviewed
@@ -40,11 +35,8 @@ deployments:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-gpt-5.6-terra-us-gov:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us-gov.openai.gpt-5.6-terra, inferenceGeo: us-gov }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    upstream: { model: us-gov.openai.gpt-5.6-terra }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   # Prices from the AWS Price List of us-gov-east-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
@@ -53,10 +45,7 @@ deployments:
   aws-gpt-5.6-terra-us-gov-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-terra, inferenceGeo: us-gov-east-1 }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   # Prices from the AWS Price List of us-gov-west-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
@@ -65,14 +54,10 @@ deployments:
   aws-gpt-5.6-terra-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-terra, inferenceGeo: us-gov-west-1 }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   aws-gpt-5.6-terra-us-west-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-terra, inferenceGeo: us-west-2 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

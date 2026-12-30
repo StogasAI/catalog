@@ -14,12 +14,12 @@ shared:
 deployments:
   aws-grok-4.6:
     routeIds: [aws-bedrock-runtime-responses]
-    upstream: { model: global.xai.grok-4.6, inferenceGeo: global }
+    upstream: { model: global.xai.grok-4.6 }
     # On this endpoint AWS marks structured outputs unsupported for Grok 4.6.
     capabilities: { structuredOutputs: false }
   aws-grok-4.6-us:
     routeIds: [aws-bedrock-runtime-responses]
-    upstream: { model: us.xai.grok-4.6, inferenceGeo: us }
+    upstream: { model: us.xai.grok-4.6 }
     # On this endpoint AWS marks structured outputs unsupported for Grok 4.6.
     capabilities: { structuredOutputs: false }
     priceMultiplier: '1.1'
@@ -30,7 +30,6 @@ deployments:
   aws-grok-4.6-us-gov-east-1:
     routeIds: [aws-bedrock-mantle-responses]
     upstream: { model: xai.grok-4.6, inferenceGeo: us-gov-east-1 }
-    stogasByok: false
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     priceMultiplier: '1.32'
   aws-grok-4.6-us-west-2:

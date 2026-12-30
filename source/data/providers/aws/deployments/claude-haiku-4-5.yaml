@@ -14,7 +14,7 @@ shared:
 deployments:
   aws-claude-haiku-4-5:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'global.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: global }
+    upstream: { model: 'global.anthropic.claude-haiku-4-5-20251001-v1:0' }
   aws-claude-haiku-4-5-anthropic-hosted:
     routeIds: [aws-claude-platform-messages]
     upstream: { model: claude-haiku-4-5-20251001 }
@@ -32,47 +32,47 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-au:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: au }
+    upstream: { model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0' }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-batch:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'global.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: global }
+    upstream: { model: 'global.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.5' }
       output_tokens: { per_1m_tokens: '2.5' }
   aws-claude-haiku-4-5-batch-au:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: au }
+    upstream: { model: 'au.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.55' }
       output_tokens: { per_1m_tokens: '2.75' }
   aws-claude-haiku-4-5-batch-eu:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: eu }
+    upstream: { model: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.55' }
       output_tokens: { per_1m_tokens: '2.75' }
   aws-claude-haiku-4-5-batch-in:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'in.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: in }
+    upstream: { model: 'in.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.55' }
       output_tokens: { per_1m_tokens: '2.75' }
   aws-claude-haiku-4-5-batch-jp:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'jp.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: jp }
+    upstream: { model: 'jp.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.55' }
       output_tokens: { per_1m_tokens: '2.75' }
   aws-claude-haiku-4-5-batch-us:
     routeIds: [aws-bedrock-batch-messages]
-    upstream: { model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: us }
+    upstream: { model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' }
     pricing:
       input_tokens: { per_1m_tokens: '0.55' }
       output_tokens: { per_1m_tokens: '2.75' }
   aws-claude-haiku-4-5-eu:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: eu }
+    upstream: { model: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0' }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-eu-north-1:
     routeIds: [aws-bedrock-mantle-messages]
@@ -84,15 +84,15 @@ deployments:
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-in:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'in.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: in }
+    upstream: { model: 'in.anthropic.claude-haiku-4-5-20251001-v1:0' }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-jp:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'jp.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: jp }
+    upstream: { model: 'jp.anthropic.claude-haiku-4-5-20251001-v1:0' }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-us:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: us }
+    upstream: { model: 'us.anthropic.claude-haiku-4-5-20251001-v1:0' }
     priceMultiplier: '1.1'
   aws-claude-haiku-4-5-us-east-1:
     routeIds: [aws-bedrock-mantle-messages]
@@ -109,7 +109,7 @@ deployments:
   # and https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
   aws-claude-haiku-4-5-us-gov:
     routeIds: [aws-bedrock-runtime-messages]
-    upstream: { model: 'us-gov.anthropic.claude-haiku-4-5-20251001-v1:0', inferenceGeo: us-gov }
+    upstream: { model: 'us-gov.anthropic.claude-haiku-4-5-20251001-v1:0' }
     dataHandling: { certifications: [] }
     pricing: unknown
   aws-claude-haiku-4-5-us-gov-west-1:

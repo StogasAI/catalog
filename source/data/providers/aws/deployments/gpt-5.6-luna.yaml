@@ -12,38 +12,30 @@ shared:
 deployments:
   aws-gpt-5.6-luna:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: global.openai.gpt-5.6-luna, inferenceGeo: global }
-    dataHandling: { storageLocation: world }
+    upstream: { model: global.openai.gpt-5.6-luna }
   aws-gpt-5.6-luna-in:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: in.openai.gpt-5.6-luna, inferenceGeo: in }
-    dataHandling: { storageLocation: IN }
+    upstream: { model: in.openai.gpt-5.6-luna }
     priceMultiplier: '1.1'
   aws-gpt-5.6-luna-us:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us.openai.gpt-5.6-luna, inferenceGeo: us }
-    dataHandling: { storageLocation: US }
+    upstream: { model: us.openai.gpt-5.6-luna }
     priceMultiplier: '1.1'
   aws-gpt-5.6-luna-us-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-luna, inferenceGeo: us-east-1 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   aws-gpt-5.6-luna-us-east-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-luna, inferenceGeo: us-east-2 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1
   # (AmazonBedrockFoundationModels, "[AWS GovCloud (US)] OpenAI GPT-5.6 Luna"), reviewed 2026-12-23:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
   aws-gpt-5.6-luna-us-gov:
     routeIds: [aws-bedrock-runtime-openai-responses]
-    upstream: { model: us-gov.openai.gpt-5.6-luna, inferenceGeo: us-gov }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    upstream: { model: us-gov.openai.gpt-5.6-luna }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   # Prices from the AWS Price List of us-gov-east-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
@@ -52,10 +44,7 @@ deployments:
   aws-gpt-5.6-luna-us-gov-east-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-luna, inferenceGeo: us-gov-east-1 }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   # Prices from the AWS Price List of us-gov-west-1 (AmazonBedrockFoundationModels, "[AWS GovCloud
@@ -64,14 +53,10 @@ deployments:
   aws-gpt-5.6-luna-us-gov-west-1:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-luna, inferenceGeo: us-gov-west-1 }
-    stogasByok: false
-    dataHandling:
-      storageLocation: US
-      certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5]
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
     accountOptions: { openai-zero-data-retention: false }
     priceMultiplier: '1.35'
   aws-gpt-5.6-luna-us-west-2:
     routeIds: [aws-bedrock-mantle-openai-responses]
     upstream: { model: openai.gpt-5.6-luna, inferenceGeo: us-west-2 }
-    dataHandling: { storageLocation: US }
     priceMultiplier: '1.1'

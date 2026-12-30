@@ -20,10 +20,6 @@ deployments:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_eu }
     retirementDate: 2028-01-11
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
       input_tokens: { per_1m_tokens: '2.2', per_1m_tokens_context_gt_272k: '4.4' }
       cached_input_tokens: { per_1m_tokens: '0.22', per_1m_tokens_context_gt_272k: '0.44' }
@@ -57,10 +53,6 @@ deployments:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_eu, reasoningMode: pro }
     retirementDate: 2028-01-11
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
       input_tokens: { per_1m_tokens: '2.2', per_1m_tokens_context_gt_272k: '4.4' }
       cached_input_tokens: { per_1m_tokens: '0.22', per_1m_tokens_context_gt_272k: '0.44' }
@@ -85,19 +77,11 @@ deployments:
     routeIds: [azure-responses]
     upstream: { deploymentType: data_zone_standard_us, reasoningMode: pro }
     retirementDate: 2028-01-11
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   azure-gpt-5.6-terra-us:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_us }
     retirementDate: 2028-01-11
-    hostedTools:
-      file_search:
-        pricing:
-          openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
   # Prices from the Azure Retail Prices API for usgovvirginia and usgovarizona ("Std DZ"), which has
   # no cache write meter for these regions, reviewed 2026-11-28:
@@ -105,21 +89,11 @@ deployments:
   azure-gpt-5.6-terra-us-gov:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: data_zone_standard_us_gov }
-    stogasByok: false
     # Nothing shows that these regions take the cache settings that bill a cache write, which their
     # price list has no meter for, or that they run a model's programs, which no page of Microsoft's
     # names.
     capabilities: { programmaticToolCalling: false, explicitPromptCaching: false }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4] }
-    # Microsoft lists web search and image generation among the tools that Azure Government does not
-    # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
-    # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
-    # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
-    hostedTools:
-      web_search: false
-      web_search_cached: false
-      file_search: false
-      image_generation: false
     pricing:
       input_tokens: { per_1m_tokens: '2.75', per_1m_tokens_context_gt_272k: '5.5' }
       cached_input_tokens: { per_1m_tokens: '0.275', per_1m_tokens_context_gt_272k: '0.55' }
