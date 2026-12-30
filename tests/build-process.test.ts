@@ -578,7 +578,7 @@ exit 1
 		{
 			name: 'a deployment without any price, unless it says that none is published',
 			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
-			from: /    pricing:\n( {6}.*\n)+/,
+			from: / {4}pricing:\n( {6}.*\n)+/,
 			to: '',
 			error: 'pricing'
 		},
@@ -592,7 +592,7 @@ exit 1
 		{
 			name: 'a multiple of prices that the file does not share',
 			path: deploymentsFile,
-			from: /  pricing:\n( {4}.*\n)+/,
+			from: / {2}pricing:\n( {4}.*\n)+/,
 			to: '',
 			error: 'priceMultiplier, and shared states no prices'
 		},

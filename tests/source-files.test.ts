@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { recordPath, sourceFile, sourceGraph } from '../source/scripts/source-files.mjs';
 import { catalog } from './generated-catalog';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Source files of any shape, which these tests read and change in place.
 type Facts = Record<string, any>;
 
 const PROVIDER = 'providers/host/provider.yaml';
