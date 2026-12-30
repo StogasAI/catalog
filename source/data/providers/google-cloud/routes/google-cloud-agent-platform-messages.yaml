@@ -72,7 +72,7 @@ dataHandling:
 hostedTools:
   # Google documents only the basic version. Reviewed 2026-12-04:
   # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
-  - tool: web_search
+  web_search:
     versions: [web_search_20250305]
     pricing:
       anthropic_web_search_calls:

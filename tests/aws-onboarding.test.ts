@@ -1,6 +1,7 @@
 import { describe, test } from 'bun:test';
 import { catalog } from './generated-catalog';
 import {
+	anthropicCertifications,
 	anthropicHosted,
 	claudeCapabilities,
 	claudeCodeExecutionOffer,
@@ -10,6 +11,7 @@ import {
 	claudeWebSearchVersions,
 	requiresRetention,
 	tokenPrices,
+	underAgreement,
 	type ClaudeModelId
 } from './cloud-claude';
 import {
@@ -52,8 +54,6 @@ const govCloudCertifications = [
 // not name Claude Haiku 4.5.
 const claudeGovCloudCertifications = (model: ClaudeModelId) =>
 	model === 'claude-haiku-4-5' ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
-// Anthropic runs Claude Platform on AWS under its own audits.
-const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
 	// The audits in whose scope AWS names Amazon Bedrock.
 	certifications: [
@@ -490,14 +490,13 @@ const platformModels = (Object.keys(claudeModels) as ClaudeModelId[]).filter(
 
 // Only Claude Platform on AWS runs web search, web fetch and the MCP connector, on both of its
 // routes.
-const platformHostedTools: ProviderRouteContract['hostedTools'] = [
-	{
+const platformHostedTools = {
+	web_search: {
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
-		tool: 'web_search',
 		versions: claudeWebSearchVersions
 	},
-	{
+	web_fetch: {
 		dataHandling: {
 			processingLocation: 'unknown',
 			retentionDays: null,
@@ -506,24 +505,12 @@ const platformHostedTools: ProviderRouteContract['hostedTools'] = [
 			// Website publishers receive the URLs that the tool fetches.
 			sharedWith: ['unknown']
 		},
-		tool: 'web_fetch',
 		versions: claudeWebFetchVersions
 	},
 	// Claude Platform on AWS runs the connector's first version alone.
-	{ ...claudeMCPOffer, versions: claudeMCPOffer.versions.slice(0, 1) },
-	claudeCodeExecutionOffer
-];
-// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
-// messages route that it covers each keeps the route's certifications but hipaa-eligible.
-const platformHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
-	platformHostedTools.map((offer) =>
-		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
-			? {
-					...offer,
-					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }
-				}
-			: offer
-	);
+	mcp: { ...claudeMCPOffer, versions: claudeMCPOffer.versions.slice(0, 1) },
+	code_interpreter: claudeCodeExecutionOffer
+};
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],
 	mediaTypes: ['application/pdf', 'text/plain']
@@ -2226,7 +2213,7 @@ describe('AWS onboarding contract', () => {
 						retentionDays: 30
 					},
 					documentFormats: formats,
-					hostedTools: platformHostedToolsUnderAgreement,
+					hostedTools: underAgreement(platformHostedTools),
 					inputLimits: {
 						requestBytes: 32000000,
 						images: { count: 600, pixels: 8000 },

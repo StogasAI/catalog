@@ -30,7 +30,6 @@ package catalog
 })
 
 #HostedTool: close({
-	tool: #HostedToolId
 	// The versions that the route runs, oldest first, of a tool that a request names by version:
 	// Claude's web search, web fetch and code execution (code_interpreter) on the Messages interface,
 	// where the first is the basic version that an unversioned name gets, and Claude's MCP

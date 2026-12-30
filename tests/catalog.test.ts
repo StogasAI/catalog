@@ -589,15 +589,13 @@ describe('compiled catalog', () => {
 		);
 		// Search and fetch run outside inference_geo, fetch sends URLs to website publishers, who can
 		// keep them, and the request names the MCP server.
-		expect(catalog.graph.routes['anthropic-messages'].hostedTools).toEqual([
-			{
-				tool: 'web_search',
+		expect(catalog.graph.routes['anthropic-messages'].hostedTools).toEqual({
+			web_search: {
 				versions: claudeWebSearchVersions,
 				pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
 				dataHandling: { processingLocation: 'unknown' }
 			},
-			{
-				tool: 'web_fetch',
+			web_fetch: {
 				versions: claudeWebFetchVersions,
 				dataHandling: {
 					processingLocation: 'unknown',
@@ -609,16 +607,16 @@ describe('compiled catalog', () => {
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
 			},
-			claudeMCPOffer,
+			mcp: claudeMCPOffer,
 			// Anthropic's business associate agreement does not cover code execution.
-			{
+			code_interpreter: {
 				...claudeCodeExecutionOffer,
 				dataHandling: {
 					...claudeCodeExecutionOffer.dataHandling,
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
 			}
-		]);
+		});
 		const opus = catalog.graph.deployments['anthropic-claude-opus-5-us'];
 		const servedOpus = opus.routes['anthropic-messages'];
 		expect(opus.dataHandling).toMatchObject({
@@ -640,15 +638,15 @@ describe('compiled catalog', () => {
 			for (const [routeId, served] of Object.entries(deployment.routes)) {
 				const route = catalog.graph.routes[routeId];
 				if (route.interface !== 'messages') continue;
-				const offered = route.hostedTools?.some((offer) => offer.tool === 'code_interpreter');
+				const offered = route.hostedTools.code_interpreter !== undefined;
 				expect([id, routeId, served.hostedTools?.code_interpreter !== undefined]).toEqual([
 					id,
 					routeId,
-					Boolean(offered) && deployment.hosting === 'anthropic'
+					offered && deployment.hosting === 'anthropic'
 				]);
-				for (const offer of route.hostedTools ?? []) {
-					if (!offer.versions || !served.hostedTools?.[offer.tool]) continue;
-					expect([id, routeId, served.hostedTools[offer.tool].versions]).toEqual([
+				for (const [tool, offer] of Object.entries(route.hostedTools)) {
+					if (!offer.versions || !served.hostedTools[tool]) continue;
+					expect([id, routeId, served.hostedTools[tool].versions]).toEqual([
 						id,
 						routeId,
 						deployment.hosting === 'anthropic' ? offer.versions : offer.versions.slice(0, 1)

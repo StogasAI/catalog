@@ -1,4 +1,8 @@
-import type { HostedToolContract, ProviderDeploymentContract } from './provider-onboarding';
+import type {
+	HostedToolContract,
+	ProviderDeploymentContract,
+	ProviderRouteContract
+} from './provider-onboarding';
 
 const efforts = ['low', 'medium', 'high', 'xhigh', 'max'];
 const budget = (maximum: number) => ({ maximum, minimum: 1024 });
@@ -69,7 +73,6 @@ export const claudeMCPOffer = {
 		trainingUse: null,
 		zeroDataRetention: false
 	},
-	tool: 'mcp',
 	versions: ['mcp-client-2025-11-20', 'mcp-client-2026-09-15']
 };
 
@@ -84,11 +87,31 @@ export const claudeCodeExecutionOffer = {
 		storageLocation: 'unknown',
 		zeroDataRetention: false
 	},
-	tool: 'code_interpreter',
 	// The time of the container.
 	unreportedCharges: true,
 	versions: ['code_execution_20250825', 'code_execution_20260120', 'code_execution_20260521']
 } satisfies HostedToolContract;
+
+/** The audits that Anthropic names for its own service. */
+export const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
+
+/**
+ * The tools of a messages route that Anthropic's business associate agreement covers. It leaves out
+ * web fetch and code execution, so each keeps the route's certifications but hipaa-eligible.
+ */
+export function underAgreement(
+	tools: NonNullable<ProviderRouteContract['hostedTools']>
+): ProviderRouteContract['hostedTools'] {
+	const uncovered = (offer: HostedToolContract) => ({
+		...offer,
+		dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }
+	});
+	return {
+		...tools,
+		web_fetch: uncovered(tools.web_fetch!),
+		code_interpreter: uncovered(tools.code_interpreter!)
+	};
+}
 
 // The Claude models that refuse a forced tool choice wherever they run.
 const forcedToolChoiceRefused = new Set<ClaudeModelId>([

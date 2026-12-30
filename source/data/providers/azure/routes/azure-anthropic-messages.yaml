@@ -60,14 +60,14 @@ documentFormats:
 hostedTools:
   # Anthropic hosting runs every version, and the build gives Microsoft hosting the first. Reviewed
   # 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry
-  - tool: web_search
+  web_search:
     versions: [web_search_20250305, web_search_20260209, web_search_20260318]
     pricing:
       anthropic_web_search_calls:
         per_1k_calls: '10'
     dataHandling:
       processingLocation: unknown
-  - tool: web_fetch
+  web_fetch:
     versions: [web_fetch_20250910, web_fetch_20260209, web_fetch_20260309, web_fetch_20260318]
     dataHandling:
       processingLocation: unknown
@@ -81,7 +81,7 @@ hostedTools:
   # Foundry runs the MCP connector on both hostings. Reviewed 2026-12-02:
   # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector and
   # https://devblogs.microsoft.com/foundry/five-new-claude-capabilities-now-available-in-foundry/
-  - tool: mcp
+  mcp:
     # Only the Claude API and Claude on Google Cloud that Anthropic manages take
     # mcp-client-2026-09-15, which lists and pins a server's tools. Reviewed 2026-12-08:
     # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#pin-mcp-tool-list
@@ -90,7 +90,7 @@ hostedTools:
   # days, outside zero data retention and the business associate agreement, and which
   # inference_geo does not cover. No reply counts the runs or their time. Reviewed 2026-12-29:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
-  - tool: code_interpreter
+  code_interpreter:
     versions: [code_execution_20250825, code_execution_20260120, code_execution_20260521]
     unreportedCharges: true
     dataHandling:

@@ -112,7 +112,7 @@ package catalog
 	// request lists them. Every deployment of the route offers them unless it
 	// takes one away, and requests that list a tool route only to deployments
 	// that offer it.
-	hostedTools?: [#HostedTool, ...#HostedTool]
+	hostedTools?: close({[#HostedToolId]: #HostedTool})
 	// The date that the provider names for shutting this route down, such as an
 	// API that it retires. Its deployments stop serving through it then, and a
 	// deployment that no other route serves retires.

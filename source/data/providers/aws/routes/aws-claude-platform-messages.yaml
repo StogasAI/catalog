@@ -85,14 +85,14 @@ hostedTools:
   # Anthropic runs every version of its web tools here. Reviewed 2026-12-04:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool and
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool
-  - tool: web_search
+  web_search:
     versions: [web_search_20250305, web_search_20260209, web_search_20260318]
     pricing:
       anthropic_web_search_calls:
         per_1k_calls: '10'
     dataHandling:
       processingLocation: unknown
-  - tool: web_fetch
+  web_fetch:
     versions: [web_fetch_20250910, web_fetch_20260209, web_fetch_20260309, web_fetch_20260318]
     dataHandling:
       processingLocation: unknown
@@ -105,7 +105,7 @@ hostedTools:
       certifications: [soc2-type2, iso-27001, iso-42001]
   # Claude Platform on AWS runs the MCP connector for every current Claude model, and Bedrock runs
   # none. Reviewed 2026-12-02: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
-  - tool: mcp
+  mcp:
     # Only the Claude API and Claude on Google Cloud that Anthropic manages take
     # mcp-client-2026-09-15, which lists and pins a server's tools. Reviewed 2026-12-08:
     # https://platform.claude.com/docs/en/agents-and-tools/mcp-connector#pin-mcp-tool-list
@@ -114,7 +114,7 @@ hostedTools:
   # days, outside zero data retention and the business associate agreement, and which
   # inference_geo does not cover. No reply counts the runs or their time. Reviewed 2026-12-29:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool
-  - tool: code_interpreter
+  code_interpreter:
     versions: [code_execution_20250825, code_execution_20260120, code_execution_20260521]
     unreportedCharges: true
     dataHandling:

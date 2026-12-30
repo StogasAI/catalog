@@ -286,7 +286,7 @@ hostedTools:
   # OpenAI's business associate agreement also leaves live web search out. Reviewed 2026-12-04:
   # https://developers.openai.com/api/docs/guides/tools-web-search#live-internet-access
   # and https://developers.openai.com/api/docs/guides/your-data#web-search
-  - tool: web_search
+  web_search:
     pricing:
       openai_responses_web_search_calls:
         per_1k_calls: '10'
@@ -303,28 +303,28 @@ hostedTools:
   # With external_web_access: false, the search reads only pages that OpenAI already holds, so no
   # site learns of it, and OpenAI's business associate agreement can cover it. Reviewed 2026-12-30:
   # https://developers.openai.com/api/docs/guides/your-data#web-search
-  - tool: web_search_cached
+  web_search_cached:
     pricing:
       openai_responses_web_search_calls:
         per_1k_calls: '10'
-  - tool: mcp
+  mcp: {}
   # No reply reports what OpenAI bills beyond the calls and the tokens: $0.10 a day for each GB that
   # the account's vector stores hold, after a first GB that is free, the minutes of a container, at
   # least 5, at $0.03 for 20 minutes with 1 GB of memory up to $1.92 with 64 GB, and the tokens of
   # the image model. Reviewed 2026-12-29: https://developers.openai.com/api/docs/pricing
-  - tool: file_search
+  file_search:
     pricing:
       openai_responses_file_search_calls:
         per_1k_calls: '2.5'
     unreportedCharges: true
-  - tool: code_interpreter
+  code_interpreter:
     unreportedCharges: true
-  - tool: shell
+  shell:
     unreportedCharges: true
     dataHandling:
       processingLocation: unknown
       storageLocation: unknown
-  - tool: image_generation
+  image_generation:
     unreportedCharges: true
     dataHandling:
       processingLocation: unknown

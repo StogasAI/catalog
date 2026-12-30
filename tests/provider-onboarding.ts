@@ -53,7 +53,7 @@ export type ProviderRouteContract = {
 	supportsCancellation?: true;
 	/** The gateway refuses a classical key exchange on its connections to the route. */
 	postQuantumTls?: true;
-	hostedTools?: HostedToolContract[];
+	hostedTools?: Record<string, HostedToolContract>;
 	/** The ways of serving that the route withdraws from what its provider offers. */
 	stogasByok?: false;
 	stogasManaged?: false;
@@ -67,15 +67,6 @@ export type HostedToolContract = {
 	versions?: string[];
 	/** The provider bills for the tool what no reply reports. */
 	unreportedCharges?: true;
-	tool:
-		| 'code_interpreter'
-		| 'enterprise_web_search'
-		| 'google_maps'
-		| 'vertex_ai_search'
-		| 'mcp'
-		| 'web_fetch'
-		| 'web_search'
-		| 'web_search_cached';
 };
 
 export type ProviderDeploymentContract = {
@@ -288,7 +279,7 @@ export function assertProviderOnboardingContract(
 			batch: route.batch === true,
 			supportsCancellation: route.supportsCancellation === true,
 			postQuantumTls: route.postQuantumTls === true,
-			hostedTools: route.hostedTools ?? [],
+			hostedTools: route.hostedTools ?? {},
 			providerId,
 			endpoint: route.endpoint ?? null,
 			retirementDate: null,
@@ -389,7 +380,7 @@ export function assertProviderOnboardingContract(
 			[...expected.routeIds].sort().map((routeId) => {
 				const route = routes.get(routeId);
 				if (!route) throw new Error(`${expected.id}: unknown contract route ${routeId}`);
-				const offers = route.hostedTools ?? [];
+				const offers = Object.entries(route.hostedTools ?? {});
 				return [
 					routeId,
 					{
@@ -422,9 +413,9 @@ export function assertProviderOnboardingContract(
 						),
 						hostedTools: Object.fromEntries(
 							offers
-								.filter((offer) => !expected.withoutHostedTools?.includes(offer.tool))
-								.map((offer) => [
-									offer.tool,
+								.filter(([tool]) => !expected.withoutHostedTools?.includes(tool))
+								.map(([tool, offer]) => [
+									tool,
 									{
 										dataHandling: offer.dataHandling,
 										pricing: offer.pricing ?? {},

@@ -147,20 +147,6 @@ const requestFeatureRanks = new Map(
 // that its web search sends to Microsoft's Web IQ, which its reply counts, at one price for either
 // web search tool. Google bills each query of its searches and of Grounding with Google Maps, and
 // each request that Gemini grounds with a data store.
-const hostedToolIds = [
-	'web_search',
-	'web_search_cached',
-	'web_fetch',
-	'mcp',
-	'file_search',
-	'code_interpreter',
-	'shell',
-	'image_generation',
-	'enterprise_web_search',
-	'google_maps',
-	'vertex_ai_search'
-];
-const hostedToolRanks = new Map(hostedToolIds.map((value, index) => [value, index]));
 const anthropicWebSearchMeters = ['anthropic_web_search_calls'];
 const azureWebSearchMeters = ['azure_web_search_calls'];
 const googleSearchMeters = ['google_search_calls'];
@@ -175,6 +161,7 @@ const openaiWebSearchMeters = [
 // OpenAI's older web search tool always reads the live web, so a cached search bills no preview.
 const openaiCachedSearchMeters = ['openai_responses_web_search_calls'];
 const openaiFileSearchMeters = ['openai_responses_file_search_calls'];
+// The meters on which the calls of each hosted tool can bill.
 const hostedToolMeters = {
 	web_search: [
 		...anthropicWebSearchMeters,
@@ -1462,16 +1449,12 @@ function servedFacts(graph, model, deployment, hosting) {
 			deployment.hostedTools !== false &&
 			!(route.providerId === 'openai' && inferenceGeo && !OPENAI_TOOL_REGIONS.has(inferenceGeo));
 		const forType = ({ deploymentTypes }) => deploymentTypes?.[deploymentType];
-		const offers = route.hostedTools.filter(
-			(offer) =>
+		const offers = Object.entries(route.hostedTools).filter(
+			([tool, offer]) =>
 				runsTools &&
-				deployment.hostedTools?.[offer.tool] !== false &&
+				deployment.hostedTools?.[tool] !== false &&
 				forType(offer) !== false &&
-				!(
-					offer.tool === 'code_interpreter' &&
-					route.interface === 'messages' &&
-					hosting !== 'anthropic'
-				)
+				!(tool === 'code_interpreter' && route.interface === 'messages' && hosting !== 'anthropic')
 		);
 		// What the upstream fields and the tools decide about a capability. A background request does
 		// not stream. Azure serves the models of every author on one API, where only those of OpenAI's
@@ -1482,7 +1465,7 @@ function servedFacts(graph, model, deployment, hosting) {
 			streaming: completionWindow !== undefined,
 			customTools: modelFormat && modelFormat !== 'OpenAI',
 			programmaticToolCalling:
-				route.interface === 'messages' && !offers.some(({ tool }) => tool === 'code_interpreter'),
+				route.interface === 'messages' && !offers.some(([tool]) => tool === 'code_interpreter'),
 			asyncTools: routeId === 'aws-bedrock-runtime-messages' && inferenceGeo.startsWith('us-gov')
 		};
 		routes[routeId] = withoutUnusable(
@@ -1520,14 +1503,14 @@ function servedFacts(graph, model, deployment, hosting) {
 					])
 				),
 				hostedTools: Object.fromEntries(
-					offers.map((offer) => [
-						offer.tool,
+					offers.map(([tool, offer]) => [
+						tool,
 						{
 							...(offer.versions && { versions: versions(offer) }),
 							// A deployment can state certifications of its own, so a tool keeps those of them
 							// that its list names, and no certification covers a remote MCP server.
 							dataHandling: toolFacts(
-								offer.tool === 'mcp' ? unknownDestination : offer.dataHandling,
+								tool === 'mcp' ? unknownDestination : offer.dataHandling,
 								dataHandling.certifications
 							),
 							pricing: structuredClone(forType(offer)?.pricing ?? offer.pricing ?? {}),
@@ -1625,77 +1608,78 @@ function validateToolPricing(owner, tool, pricing) {
 			throw new Error(`${owner}: ${tool} has no call meter ${meter}`);
 }
 
-// A route's hosted tools in canonical order, each tool once, with only its own call meters and
-// places that locations lists. Each deployment of the route runs those that it does not take away.
+// A route's hosted tools, each with only its own call meters and places that locations lists. Each
+// deployment of the route runs those that it does not take away.
 function compileHostedTools(routeId, routeInterface, source, places, companies, certifications) {
-	const offers = (source ?? []).map((offer, index) => {
-		const owner = `${routeId}.hostedTools[${index}]`;
-		if (!hostedToolRanks.has(offer.tool)) throw new Error(`${owner}: unknown tool ${offer.tool}`);
-		// Claude's API names a tool's version in its type and the MCP connector's version in the
-		// anthropic-beta header, and its hostings run different versions, so each such offer lists
-		// those that it runs, oldest first.
-		const versionPrefix =
-			routeInterface === 'messages' &&
-			{
-				web_search: 'web_search_',
-				web_fetch: 'web_fetch_',
-				code_interpreter: 'code_execution_',
-				mcp: 'mcp-client-'
-			}[offer.tool];
-		if (Boolean(versionPrefix) !== Boolean(offer.versions))
-			throw new Error(
-				`${owner}: ${versionPrefix ? 'list the versions that it runs' : "only Claude's tools list versions"}`
-			);
-		if (
-			offer.versions?.some(
-				(version, at) =>
-					!version.startsWith(versionPrefix) || (at > 0 && version <= offer.versions[at - 1])
+	return Object.fromEntries(
+		Object.entries(source ?? {}).map(([tool, offer]) => {
+			const owner = `${routeId}.hostedTools.${tool}`;
+			if (!Object.hasOwn(hostedToolMeters, tool)) throw new Error(`${owner}: unknown tool`);
+			// Claude's API names a tool's version in its type and the MCP connector's version in the
+			// anthropic-beta header, and its hostings run different versions, so each such offer lists
+			// those that it runs, oldest first.
+			const versionPrefix =
+				routeInterface === 'messages' &&
+				{
+					web_search: 'web_search_',
+					web_fetch: 'web_fetch_',
+					code_interpreter: 'code_execution_',
+					mcp: 'mcp-client-'
+				}[tool];
+			if (Boolean(versionPrefix) !== Boolean(offer.versions))
+				throw new Error(
+					`${owner}: ${versionPrefix ? 'list the versions that it runs' : "only Claude's tools list versions"}`
+				);
+			if (
+				offer.versions?.some(
+					(version, at) =>
+						!version.startsWith(versionPrefix) || (at > 0 && version <= offer.versions[at - 1])
+				)
 			)
-		)
-			throw new Error(`${owner}: list each version of ${offer.tool} once, oldest first`);
-		validateToolPricing(owner, offer.tool, offer.pricing ?? {});
-		for (const [type, differs] of Object.entries(offer.deploymentTypes ?? {})) {
-			if (differs === false) continue;
-			validateToolPricing(`${owner}.deploymentTypes.${type}`, offer.tool, differs.pricing);
-			if (same(differs.pricing, offer.pricing))
-				throw new Error(`${owner}.deploymentTypes.${type} repeats the price of the tool`);
-		}
-		if (offer.tool === 'mcp' && offer.dataHandling)
-			throw new Error(`${owner}: mcp states no dataHandling, because the request names its server`);
-		const { processingLocation, storageLocation } = offer.dataHandling ?? {};
-		for (const location of [processingLocation, storageLocation]) {
-			if (location !== undefined && !isLocation(places, location)) {
-				throw new Error(`${owner}: dataHandling names a place that locations does not list`);
+				throw new Error(`${owner}: list each of its versions once, oldest first`);
+			validateToolPricing(owner, tool, offer.pricing ?? {});
+			for (const [type, differs] of Object.entries(offer.deploymentTypes ?? {})) {
+				if (differs === false) continue;
+				validateToolPricing(`${owner}.deploymentTypes.${type}`, tool, differs.pricing);
+				if (same(differs.pricing, offer.pricing))
+					throw new Error(`${owner}.deploymentTypes.${type} repeats the price of the tool`);
 			}
-		}
-		if (offer.dataHandling?.sharedWith)
-			validateSharedWith(owner, offer.dataHandling.sharedWith, companies);
-		const covering = offer.dataHandling?.certifications;
-		if (covering) {
-			if (covering.length > 0)
-				validateCanonicalList(covering, certificationRanks, `${owner}.certifications`);
-			if (covering.some((id) => !certifications.includes(id)))
-				throw new Error(`${owner}: certifications names an entry that its route does not list`);
-			if (covering.length === certifications.length)
-				throw new Error(`${owner}: certifications lists every entry of its route, so leave it out`);
-		}
-		return {
-			tool: offer.tool,
-			...(offer.versions && { versions: [...offer.versions] }),
-			...(offer.pricing && { pricing: structuredClone(offer.pricing) }),
-			...(offer.deploymentTypes && { deploymentTypes: offer.deploymentTypes }),
-			dataHandling: toolFacts(
-				offer.tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
-				certifications
-			),
-			...(offer.unreportedCharges && { unreportedCharges: true })
-		};
-	});
-	offers.sort((left, right) => hostedToolRanks.get(left.tool) - hostedToolRanks.get(right.tool));
-	if (new Set(offers.map((offer) => offer.tool)).size !== offers.length) {
-		throw new Error(`${routeId}: each hosted tool has one offer`);
-	}
-	return offers;
+			if (tool === 'mcp' && offer.dataHandling)
+				throw new Error(`${owner} states no dataHandling, because the request names its server`);
+			const { processingLocation, storageLocation } = offer.dataHandling ?? {};
+			for (const location of [processingLocation, storageLocation]) {
+				if (location !== undefined && !isLocation(places, location)) {
+					throw new Error(`${owner}: dataHandling names a place that locations does not list`);
+				}
+			}
+			if (offer.dataHandling?.sharedWith)
+				validateSharedWith(owner, offer.dataHandling.sharedWith, companies);
+			const covering = offer.dataHandling?.certifications;
+			if (covering) {
+				if (covering.length > 0)
+					validateCanonicalList(covering, certificationRanks, `${owner}.certifications`);
+				if (covering.some((id) => !certifications.includes(id)))
+					throw new Error(`${owner}: certifications names an entry that its route does not list`);
+				if (covering.length === certifications.length)
+					throw new Error(
+						`${owner}: certifications lists every entry of its route, so leave it out`
+					);
+			}
+			return [
+				tool,
+				{
+					...(offer.versions && { versions: [...offer.versions] }),
+					...(offer.pricing && { pricing: structuredClone(offer.pricing) }),
+					...(offer.deploymentTypes && { deploymentTypes: offer.deploymentTypes }),
+					dataHandling: toolFacts(
+						tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
+						certifications
+					),
+					...(offer.unreportedCharges && { unreportedCharges: true })
+				}
+			];
+		})
+	);
 }
 
 // A deployment may only narrow what its model and routes offer, except the output limit of one
@@ -1739,11 +1723,13 @@ function validateServedFacts(
 		}
 	}
 	for (const tool of Object.keys(deployment.hostedTools ?? {}))
-		if (!hostedToolRanks.has(tool))
+		if (!Object.hasOwn(hostedToolMeters, tool))
 			throw new Error(`${deploymentId}.hostedTools.${tool}: unknown tool`);
 	// A tool that a route gains later would reach a deployment that only lists the others.
-	const offered = deployment.routeIds.flatMap((routeId) => graph.routes[routeId].hostedTools);
-	if (offered.length > 0 && offered.every(({ tool }) => deployment.hostedTools?.[tool] === false))
+	const offered = deployment.routeIds.flatMap((routeId) =>
+		Object.keys(graph.routes[routeId].hostedTools)
+	);
+	if (offered.length > 0 && offered.every((tool) => deployment.hostedTools?.[tool] === false))
 		throw new Error(`${deploymentId}: write hostedTools: false, because it runs no hosted tool`);
 	if (deployment.documentFormats) {
 		const owner = deploymentId;
@@ -1856,11 +1842,11 @@ function validateServedFacts(
 				throw new Error(
 					`${deployment.modelId}.accountOptions must say whether ${option.id} of ${providerId}, which keeps content for ${option.dataHandling.retentionDays} days, reaches the model, whose developer requires ${model.minimumRetentionDays}`
 				);
-		for (const offer of graph.routes[routeId].hostedTools) {
+		for (const [tool, offer] of Object.entries(graph.routes[routeId].hostedTools)) {
 			for (const meter of Object.keys(deployment.pricing ?? {})) {
 				if (offer.pricing?.[meter]) {
 					throw new Error(
-						`${deploymentId}.pricing.${meter} repeats the ${offer.tool} price of route ${routeId}`
+						`${deploymentId}.pricing.${meter} repeats the ${tool} price of route ${routeId}`
 					);
 				}
 			}
@@ -2214,7 +2200,7 @@ function requireNamedCompanies(companies, graphs) {
 			for (const { dataHandling } of accountOptions)
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);
 		for (const { hostedTools } of records('routes'))
-			for (const { dataHandling } of hostedTools)
+			for (const { dataHandling } of Object.values(hostedTools))
 				for (const company of dataHandling.sharedWith ?? []) named.add(company);
 		for (const { hosting, dataHandling } of records('deployments'))
 			for (const company of [hosting, ...dataHandling.sharedWith]) named.add(company);
@@ -2526,7 +2512,7 @@ function compileGraph(source, places, companies, before) {
 					...(route.note !== undefined && { note: route.note })
 				};
 				// A route states its facts for every model on it, so none that no model on it could use.
-				const unusable = unusableFacts(record, hostedTools.length > 0);
+				const unusable = unusableFacts(record, Object.keys(hostedTools).length > 0);
 				if (unusable.length > 0)
 					throw new Error(
 						`${routeId}: ${unusable.join(', ')} needs content or a tool that the route does not take`
@@ -3222,11 +3208,11 @@ function compileGraph(source, places, companies, before) {
 					throw new Error(`${providerId}.unserved.${field}: ${value} withdraws no deployment`);
 	}
 	for (const [routeId, { hostedTools }] of Object.entries(graph.routes))
-		for (const { tool, deploymentTypes = {} } of hostedTools)
+		for (const [tool, { deploymentTypes = {} }] of Object.entries(hostedTools))
 			for (const type of Object.keys(deploymentTypes))
 				if (!isUsed('deploymentType', type, (_route, id) => id === routeId))
 					throw new Error(
-						`${routeId}.hostedTools: no deployment on the route has the type ${type} that ${tool} names`
+						`${routeId}.hostedTools.${tool}: no deployment on the route has the type ${type}`
 					);
 	rejectUnlikeSiblings(graph, servedDeployments);
 
@@ -3306,7 +3292,12 @@ function compileGraph(source, places, companies, before) {
 					id,
 					{
 						...route,
-						hostedTools: hostedTools.map(({ deploymentTypes: _types, ...offer }) => offer)
+						hostedTools: Object.fromEntries(
+							Object.entries(hostedTools).map(([tool, { deploymentTypes: _types, ...offer }]) => [
+								tool,
+								offer
+							])
+						)
 					}
 				]
 			)

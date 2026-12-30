@@ -65,21 +65,21 @@ const dataHandling: {
 // Web search as OpenAI's Responses API offers it, with every call meter of its wire.
 function openaiWebSearch(price: string) {
 	return {
-		tool: 'web_search',
-		pricing: {
-			openai_responses_web_search_calls: { per_1k_calls: price },
-			openai_responses_web_search_preview_calls: { per_1k_calls: price },
-			openai_responses_web_search_preview_non_reasoning_calls: { per_1k_calls: price }
+		web_search: {
+			pricing: {
+				openai_responses_web_search_calls: { per_1k_calls: price },
+				openai_responses_web_search_preview_calls: { per_1k_calls: price },
+				openai_responses_web_search_preview_non_reasoning_calls: { per_1k_calls: price }
+			}
 		}
-	} as Record<string, unknown>;
+	};
 }
 
 /** Web search in the pages that OpenAI holds already, with the call meter of its wire. */
 function openaiCachedSearch(price: string) {
 	return {
-		tool: 'web_search_cached',
-		pricing: { openai_responses_web_search_calls: { per_1k_calls: price } }
-	} as Record<string, unknown>;
+		web_search_cached: { pricing: { openai_responses_web_search_calls: { per_1k_calls: price } } }
+	};
 }
 
 function sourceFixture() {
@@ -150,7 +150,7 @@ function sourceFixture() {
 					hosting: undefined as string | undefined,
 					documentFormats: undefined as { extensions: string[]; mediaTypes: string[] } | undefined,
 					dataHandling: structuredClone(dataHandling),
-					hostedTools: [] as Array<Record<string, unknown>>
+					hostedTools: {} as Record<string, object>
 				}
 			},
 			deployments: {
@@ -413,7 +413,7 @@ function asAnthropic(source: Source) {
 }
 
 /** Google AI Studio, which calls the fixture's model on Gemini's wire, with these tools. */
-function asGoogleAIStudio(source: Source, hostedTools: Array<Record<string, unknown>>) {
+function asGoogleAIStudio(source: Source, hostedTools: Record<string, object>) {
 	asProvider(source, 'google-ai-studio', 'google', 'Google');
 	source.graph.routes['google-ai-studio-generate-content'] = {
 		...source.graph.routes['openai-responses'],
@@ -2037,7 +2037,7 @@ describe('catalog source compiler invariants', () => {
 			'rejects a hosted tool on a route that Stogas serves with its own account',
 			(source) => {
 				source.graph.providers.openai.stogasManaged = true;
-				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				source.graph.routes['openai-responses'].hostedTools = openaiWebSearch('10');
 			},
 			"openai-gpt-test on openai-responses: Stogas's own account runs no hosted tools"
 		],
@@ -2343,6 +2343,38 @@ describe('catalog source compiler invariants', () => {
 			'Launch discount',
 			'New output price'
 		]);
+	});
+
+	test('changes the price of one hosted tool of a route for a time', () => {
+		const source = sourceFixture();
+		const route = source.graph.routes['openai-responses'];
+		route.hostedTools = { ...openaiWebSearch('10'), code_interpreter: { unreportedCharges: true } };
+		setPeriods(route, [
+			{
+				name: 'Search discount',
+				start: '2026-11-01T00:00:00Z',
+				end: '2026-12-01T00:00:00Z',
+				set: { hostedTools: openaiWebSearch('5') }
+			}
+		]);
+		const catalog = buildCatalog(source);
+		const { web_search, code_interpreter } = catalog.graph.routes['openai-responses'].hostedTools;
+		for (const [time, price] of [
+			['2026-10-31T00:00:00Z', '10'],
+			['2026-11-01T00:00:00Z', '5'],
+			['2026-12-01T00:00:00Z', '10']
+		] as const) {
+			const { deployments, routes } = catalogAt(catalog, new Date(time));
+			const { pricing } = openaiWebSearch(price).web_search;
+			expect(routes['openai-responses'].hostedTools).toEqual({
+				web_search: { ...web_search, pricing },
+				code_interpreter
+			});
+			expect(deployments['openai-gpt-test'].routes['openai-responses'].hostedTools).toMatchObject({
+				web_search: { pricing },
+				code_interpreter: { unreportedCharges: true }
+			});
+		}
 	});
 
 	test('gives each dated state the records that a catalog of its facts has', () => {
@@ -2691,7 +2723,7 @@ describe('catalog source compiler invariants', () => {
 		test('narrows input, modalities, reasoning and hosted tools', () => {
 			const valid = changed((source) => {
 				source.graph.models['gpt-test'].outputModalities = ['text', 'image'];
-				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				source.graph.routes['openai-responses'].hostedTools = openaiWebSearch('10');
 				addPlainDeployment(source);
 				Object.assign(source.graph.deployments['openai-gpt-test'], {
 					maxInputTokens: 600,
@@ -2714,7 +2746,7 @@ describe('catalog source compiler invariants', () => {
 
 		test('runs none of the tools that its route has or gains', () => {
 			const toolless = changed((source) => {
-				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				source.graph.routes['openai-responses'].hostedTools = openaiWebSearch('10');
 				addPlainDeployment(source);
 				Object.assign(source.graph.deployments['openai-gpt-test'], { hostedTools: false });
 			});
@@ -2729,7 +2761,10 @@ describe('catalog source compiler invariants', () => {
 				'openai-gpt-test': [],
 				'openai-gpt-test-us': ['web_search']
 			});
-			toolless.graph.routes['openai-responses'].hostedTools.push(openaiCachedSearch('10'));
+			Object.assign(
+				toolless.graph.routes['openai-responses'].hostedTools,
+				openaiCachedSearch('10')
+			);
 			expect(tools(toolless)).toEqual({
 				'openai-gpt-test': [],
 				'openai-gpt-test-us': ['web_search', 'web_search_cached']
@@ -2742,17 +2777,16 @@ describe('catalog source compiler invariants', () => {
 			});
 			const source = changed((candidate) => {
 				asAzure(candidate);
-				candidate.graph.routes['azure-responses'].hostedTools = [
-					{ tool: 'code_interpreter', unreportedCharges: true },
-					{
-						tool: 'file_search',
+				candidate.graph.routes['azure-responses'].hostedTools = {
+					code_interpreter: { unreportedCharges: true },
+					file_search: {
 						pricing: fileSearch('2.5'),
 						deploymentTypes: {
 							data_zone_standard_eu: false,
 							data_zone_standard_us: { pricing: fileSearch('2.75') }
 						}
 					}
-				];
+				};
 				const { deployments } = candidate.graph;
 				for (const zone of ['eu', 'us'])
 					deployments[`azure-gpt-test-${zone}`] = {
@@ -2769,7 +2803,7 @@ describe('catalog source compiler invariants', () => {
 			expect(tools('azure-gpt-test-us').file_search.pricing).toEqual(fileSearch('2.75'));
 			expect(Object.keys(tools('azure-gpt-test-eu'))).toEqual(['code_interpreter']);
 			// A deployment shows what it runs, so the published route has no need to name the types.
-			for (const offer of routes['azure-responses'].hostedTools)
+			for (const offer of Object.values(routes['azure-responses'].hostedTools))
 				expect(offer).not.toHaveProperty('deploymentTypes');
 			// The type decides it, so no deployment states it again.
 			Object.assign(source.graph.deployments['azure-gpt-test-eu'], {
@@ -2961,10 +2995,10 @@ describe('catalog source compiler invariants', () => {
 			[
 				'list of every tool of its route as one that it lacks',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						openaiWebSearch('10'),
-						openaiCachedSearch('10')
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						...openaiWebSearch('10'),
+						...openaiCachedSearch('10')
+					};
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
 						hostedTools: { web_search: false, web_search_cached: false }
 					});
@@ -2974,10 +3008,9 @@ describe('catalog source compiler invariants', () => {
 			[
 				'price of a tool that the route states already',
 				(source: Source) => {
-					const offer = openaiWebSearch('10');
-					source.graph.routes['openai-responses'].hostedTools = [offer];
+					source.graph.routes['openai-responses'].hostedTools = openaiWebSearch('10');
 					Object.assign(source.graph.deployments['openai-gpt-test'], {
-						hostedTools: { web_search: { pricing: offer.pricing } }
+						hostedTools: openaiWebSearch('10')
 					});
 				},
 				'openai-gpt-test.hostedTools.web_search does not change what the deployment serves'
@@ -2986,32 +3019,35 @@ describe('catalog source compiler invariants', () => {
 				[
 					[
 						"price of a tool on another tool's call meter",
-						{ tool: 'code_interpreter' },
+						'code_interpreter',
+						{},
 						{ pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.75' } } },
-						'azure-responses.hostedTools[0].deploymentTypes.global_standard: code_interpreter has no call meter openai_responses_file_search_calls'
+						'azure-responses.hostedTools.code_interpreter.deploymentTypes.global_standard: code_interpreter has no call meter openai_responses_file_search_calls'
 					],
 					[
 						'price that the tool has already',
-						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						'web_search',
 						{ pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
-						'azure-responses.hostedTools[0].deploymentTypes.global_standard repeats the price of the tool'
+						{ pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						'azure-responses.hostedTools.web_search.deploymentTypes.global_standard repeats the price of the tool'
 					],
 					[
 						"price on the meter of another provider's search",
-						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
+						'web_search',
+						{ pricing: { azure_web_search_calls: { per_1k_calls: '7' } } },
 						{ pricing: { openai_responses_web_search_calls: { per_1k_calls: '8' } } },
 						'azure-gpt-test on azure-responses: web_search needs exactly the meters azure_web_search_calls'
 					]
 				] as const
 			).map(
-				([name, offer, differs, message]) =>
+				([name, tool, offer, differs, message]) =>
 					[
 						name,
 						(source: Source) => {
 							asAzure(source);
-							source.graph.routes['azure-responses'].hostedTools = [
-								{ ...offer, deploymentTypes: { global_standard: differs } }
-							];
+							source.graph.routes['azure-responses'].hostedTools = {
+								[tool]: { ...offer, deploymentTypes: { global_standard: differs } }
+							};
 						},
 						message
 					] as const
@@ -3020,11 +3056,11 @@ describe('catalog source compiler invariants', () => {
 				'type of deployment that nobody has on the route of the tool',
 				(source: Source) => {
 					asAzure(source);
-					source.graph.routes['azure-responses'].hostedTools = [
-						{ tool: 'code_interpreter', deploymentTypes: { data_zone_standard_us: false } }
-					];
+					source.graph.routes['azure-responses'].hostedTools = {
+						code_interpreter: { deploymentTypes: { data_zone_standard_us: false } }
+					};
 				},
-				'azure-responses.hostedTools: no deployment on the route has the type data_zone_standard_us that code_interpreter names'
+				'azure-responses.hostedTools.code_interpreter: no deployment on the route has the type data_zone_standard_us'
 			],
 			[
 				'tool that nobody knows',
@@ -3198,10 +3234,10 @@ describe('catalog source compiler invariants', () => {
 			source.graph.routes['openai-chat-completions'].capabilities.streaming = false;
 			source.graph.routes['openai-chat-completions'].capabilities.toolResultImages = false;
 			source.graph.routes['openai-chat-completions'].inputModalities = ['text'];
-			source.graph.routes['openai-responses'].hostedTools = [
-				openaiWebSearch('10'),
-				{ tool: 'code_interpreter', unreportedCharges: true }
-			];
+			source.graph.routes['openai-responses'].hostedTools = {
+				...openaiWebSearch('10'),
+				code_interpreter: { unreportedCharges: true }
+			};
 			source.graph.deployments['openai-gpt-test'].routeIds.push('openai-chat-completions');
 			const { graph } = buildCatalog(source);
 			const { pricing, routes } = graph.deployments['openai-gpt-test'];
@@ -3217,13 +3253,13 @@ describe('catalog source compiler invariants', () => {
 			]);
 			expect(routes['openai-chat-completions'].hostedTools).toEqual({});
 			expect(routes['openai-responses'].hostedTools).toEqual({
-				web_search: { dataHandling: {}, pricing: openaiWebSearch('10').pricing },
+				web_search: { dataHandling: {}, pricing: openaiWebSearch('10').web_search.pricing },
 				code_interpreter: { dataHandling: {}, pricing: {}, unreportedCharges: true }
 			});
-			expect(graph.routes['openai-responses'].hostedTools).toMatchObject([
-				{ tool: 'web_search' },
-				{ tool: 'code_interpreter', unreportedCharges: true }
-			]);
+			expect(graph.routes['openai-responses'].hostedTools).toMatchObject({
+				web_search: {},
+				code_interpreter: { unreportedCharges: true }
+			});
 		});
 	});
 
@@ -3554,7 +3590,7 @@ describe('catalog source compiler invariants', () => {
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
 					dataHandling: { ...dataHandling, endToEndEncrypted: true, tee: true },
-					hostedTools: []
+					hostedTools: {}
 				};
 				source.graph.routes['chutes-chat-completions'] = {
 					providerId: 'chutes',
@@ -3564,7 +3600,7 @@ describe('catalog source compiler invariants', () => {
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
 					dataHandling: { ...dataHandling, trainingUse: null },
-					hostedTools: []
+					hostedTools: {}
 				};
 				source.graph.deployments[id] = {
 					modelId: 'gpt-test',
@@ -3684,7 +3720,7 @@ describe('catalog source compiler invariants', () => {
 			[
 				'direct repetition of inherited pricing',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('1')];
+					source.graph.routes['openai-responses'].hostedTools = openaiWebSearch('1');
 					(source.graph.deployments['openai-gpt-test'].pricing as Record<string, unknown>)[
 						'openai_responses_web_search_calls'
 					] = { per_1k_calls: '2' };
@@ -3694,36 +3730,24 @@ describe('catalog source compiler invariants', () => {
 			[
 				'hosted tool call meter of another tool',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{
-							tool: 'web_fetch',
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_fetch: {
 							pricing: { openai_responses_web_search_calls: { per_1k_calls: '1' } },
 							dataHandling: {}
 						}
-					];
+					};
 				},
-				'openai-responses.hostedTools[0]: web_fetch has no call meter openai_responses_web_search_calls'
-			],
-			[
-				'hosted tool offered twice',
-				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						openaiWebSearch('1'),
-						openaiWebSearch('2')
-					];
-				},
-				'openai-responses: each hosted tool has one offer'
+				'openai-responses.hostedTools.web_fetch: web_fetch has no call meter openai_responses_web_search_calls'
 			],
 			[
 				'web search without every call meter of its wire',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{
-							tool: 'web_search',
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_search: {
 							pricing: { openai_responses_web_search_calls: { per_1k_calls: '1' } },
 							dataHandling: {}
 						}
-					];
+					};
 				},
 				'openai-gpt-test on openai-responses: web_search needs exactly the meters'
 			],
@@ -3731,81 +3755,79 @@ describe('catalog source compiler invariants', () => {
 				"Azure's web search on OpenAI's call meters",
 				(source: Source) => {
 					asAzure(source);
-					source.graph.routes['azure-responses'].hostedTools = [openaiWebSearch('7')];
+					source.graph.routes['azure-responses'].hostedTools = openaiWebSearch('7');
 				},
 				'azure-gpt-test on azure-responses: web_search needs exactly the meters azure_web_search_calls'
 			],
 			[
 				"OpenAI's web search on Azure's call meter",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'web_search', pricing: { azure_web_search_calls: { per_1k_calls: '7' } } }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_search: { pricing: { azure_web_search_calls: { per_1k_calls: '7' } } }
+					};
 				},
 				'openai-gpt-test on openai-responses: web_search needs exactly the meters openai_responses_web_search_calls'
 			],
 			[
 				'cached web search on the meters of the older search tool',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ ...openaiWebSearch('10'), tool: 'web_search_cached' }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_search_cached: openaiWebSearch('10').web_search
+					};
 				},
-				'openai-responses.hostedTools[0]: web_search_cached has no call meter openai_responses_web_search_preview_calls'
+				'openai-responses.hostedTools.web_search_cached: web_search_cached has no call meter openai_responses_web_search_preview_calls'
 			],
 			[
 				"Azure's cached web search on OpenAI's call meter",
 				(source: Source) => {
 					asAzure(source);
-					source.graph.routes['azure-responses'].hostedTools = [openaiCachedSearch('7')];
+					source.graph.routes['azure-responses'].hostedTools = openaiCachedSearch('7');
 				},
 				'azure-gpt-test on azure-responses: web_search_cached needs exactly the meters azure_web_search_calls'
 			],
 			[
 				"cached web search on Claude's wire",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [openaiCachedSearch('10')];
+					source.graph.routes['openai-responses'].hostedTools = openaiCachedSearch('10');
 					asAnthropic(source);
 				},
 				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no web_search_cached"
 			],
 			[
 				"cached web search on Gemini's wire",
-				(source: Source) => asGoogleAIStudio(source, [openaiCachedSearch('10')]),
+				(source: Source) => asGoogleAIStudio(source, openaiCachedSearch('10')),
 				"google-ai-studio-gpt-test on google-ai-studio-generate-content: Gemini's wire has no web_search_cached"
 			],
 			[
 				'file search without its call meter',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'file_search', dataHandling: {} }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						file_search: { dataHandling: {} }
+					};
 				},
 				'openai-gpt-test on openai-responses: file_search needs exactly the meters openai_responses_file_search_calls'
 			],
 			[
 				"web search on file search's call meter",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{
-							tool: 'web_search',
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_search: {
 							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } },
 							dataHandling: {}
 						}
-					];
+					};
 				},
-				'openai-responses.hostedTools[0]: web_search has no call meter openai_responses_file_search_calls'
+				'openai-responses.hostedTools.web_search: web_search has no call meter openai_responses_file_search_calls'
 			],
 			[
 				"file search on Claude's wire",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{
-							tool: 'file_search',
+					source.graph.routes['openai-responses'].hostedTools = {
+						file_search: {
 							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } },
 							dataHandling: {}
 						}
-					];
+					};
 					asAnthropic(source);
 				},
 				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no file_search"
@@ -3813,73 +3835,69 @@ describe('catalog source compiler invariants', () => {
 			[
 				"a call price for file search on Gemini's wire",
 				(source: Source) =>
-					asGoogleAIStudio(source, [
-						{
-							tool: 'file_search',
+					asGoogleAIStudio(source, {
+						file_search: {
 							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
 						}
-					]),
+					}),
 				'google-ai-studio-gpt-test on google-ai-studio-generate-content: file_search bills no calls'
 			],
 			[
 				'Google Maps without its call meter',
-				(source: Source) => asGoogleAIStudio(source, [{ tool: 'google_maps' }]),
+				(source: Source) => asGoogleAIStudio(source, { google_maps: {} }),
 				'google-ai-studio-gpt-test on google-ai-studio-generate-content: google_maps needs exactly the meters google_maps_calls'
 			],
 			[
 				"Google Maps on OpenAI's wire",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'google_maps' }];
+					source.graph.routes['openai-responses'].hostedTools = { google_maps: {} };
 				},
 				"openai-gpt-test on openai-responses: only Gemini's wire has google_maps"
 			],
 			[
 				'a call price on a hosted shell',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{
-							tool: 'shell',
-							pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } }
-						}
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						shell: { pricing: { openai_responses_file_search_calls: { per_1k_calls: '2.5' } } }
+					};
 				},
-				'openai-responses.hostedTools[0]: shell has no call meter openai_responses_file_search_calls'
+				'openai-responses.hostedTools.shell: shell has no call meter openai_responses_file_search_calls'
 			],
 			[
 				"Claude's code interpreter without its versions",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [{ tool: 'code_interpreter' }];
+					source.graph.routes['openai-responses'].hostedTools = { code_interpreter: {} };
 					asAnthropic(source);
 				},
-				'anthropic-messages.hostedTools[0]: list the versions that it runs'
+				'anthropic-messages.hostedTools.code_interpreter: list the versions that it runs'
 			],
 			[
 				"a version of Claude's web fetch on its code interpreter",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'code_interpreter', versions: ['web_fetch_20250910'] }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						code_interpreter: { versions: ['web_fetch_20250910'] }
+					};
 					asAnthropic(source);
 				},
-				'anthropic-messages.hostedTools[0]: list each version of code_interpreter once, oldest first'
+				'anthropic-messages.hostedTools.code_interpreter: list each of its versions once, oldest first'
 			],
 			[
 				"versions of code interpreter on OpenAI's wire",
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'code_interpreter', versions: ['code_execution_20250825'] }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						code_interpreter: { versions: ['code_execution_20250825'] }
+					};
 				},
-				"openai-responses.hostedTools[0]: only Claude's tools list versions"
+				"openai-responses.hostedTools.code_interpreter: only Claude's tools list versions"
 			],
 			[
 				'hosted tool data handling in an unlisted place',
 				(source: Source) => {
-					source.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'web_fetch', dataHandling: { processingLocation: 'mars' } }
-					];
+					source.graph.routes['openai-responses'].hostedTools = {
+						web_fetch: { dataHandling: { processingLocation: 'mars' } }
+					};
 				},
-				'openai-responses.hostedTools[0]: dataHandling names a place that locations does not list'
+				'openai-responses.hostedTools.web_fetch: dataHandling names a place that locations does not list'
 			],
 			[
 				'long prompt price that no prompt can reach',
@@ -4263,20 +4281,20 @@ describe('catalog source compiler invariants', () => {
 
 		test('lists the companies that a hosted tool sends content to', () => {
 			const source = changed((candidate) => {
-				candidate.graph.routes['openai-responses'].hostedTools = [
-					{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } }
-				];
+				candidate.graph.routes['openai-responses'].hostedTools = {
+					web_fetch: { dataHandling: { sharedWith: ['unknown'] } }
+				};
 			});
 			const { graph } = buildCatalog(source);
 			expect(
 				graph.deployments['openai-gpt-test'].routes['openai-responses'].hostedTools.web_fetch
 					.dataHandling
 			).toEqual({ sharedWith: ['unknown'] });
-			source.graph.routes['openai-responses'].hostedTools = [
-				{ tool: 'web_fetch', dataHandling: { sharedWith: ['fireworks'] } }
-			];
+			source.graph.routes['openai-responses'].hostedTools = {
+				web_fetch: { dataHandling: { sharedWith: ['fireworks'] } }
+			};
 			expect(() => buildCatalog(source)).toThrow(
-				'openai-responses.hostedTools[0]: sharedWith must list companies'
+				'openai-responses.hostedTools.web_fetch: sharedWith must list companies'
 			);
 		});
 
@@ -4299,9 +4317,9 @@ describe('catalog source compiler invariants', () => {
 						'soc2-type2',
 						'iso-27001'
 					];
-					candidate.graph.routes['openai-responses'].hostedTools = [
-						{ tool: 'mcp', ...(dataHandling && { dataHandling }) }
-					];
+					candidate.graph.routes['openai-responses'].hostedTools = {
+						mcp: { ...(dataHandling && { dataHandling }) }
+					};
 				});
 			// The build states the facts, and a deployment's own certifications go too.
 			const source = offer();
@@ -4309,9 +4327,9 @@ describe('catalog source compiler invariants', () => {
 				dataHandling: { certifications: ['soc2-type2', 'iso-27001', 'iso-42001'] }
 			});
 			const { graph } = buildCatalog(source);
-			expect(graph.routes['openai-responses'].hostedTools).toEqual([
-				{ tool: 'mcp', dataHandling: unknown }
-			]);
+			expect(graph.routes['openai-responses'].hostedTools).toEqual({
+				mcp: { dataHandling: unknown }
+			});
 			expect(
 				graph.deployments['openai-gpt-test'].routes['openai-responses'].hostedTools.mcp
 			).toEqual({ dataHandling: unknown, pricing: {} });
@@ -4319,11 +4337,11 @@ describe('catalog source compiler invariants', () => {
 			const bare = offer();
 			bare.graph.routes['openai-responses'].dataHandling.certifications = [];
 			const { certifications: _, ...stated } = unknown;
-			expect(buildCatalog(bare).graph.routes['openai-responses'].hostedTools).toEqual([
-				{ tool: 'mcp', dataHandling: stated }
-			]);
+			expect(buildCatalog(bare).graph.routes['openai-responses'].hostedTools).toEqual({
+				mcp: { dataHandling: stated }
+			});
 			expect(() => buildCatalog(offer({ trainingUse: null }))).toThrow(
-				'openai-responses.hostedTools[0]: mcp states no dataHandling, because the request names its server'
+				'openai-responses.hostedTools.mcp states no dataHandling, because the request names its server'
 			);
 		});
 
@@ -4384,9 +4402,9 @@ describe('catalog source compiler invariants', () => {
 				Object.assign(candidate.graph.routes['openai-responses'].dataHandling, {
 					certifications: ['soc2-type2', 'hipaa-eligible']
 				});
-				candidate.graph.routes['openai-responses'].hostedTools = [
-					{ tool: 'web_fetch', dataHandling: { certifications: ['soc2-type2'] } }
-				];
+				candidate.graph.routes['openai-responses'].hostedTools = {
+					web_fetch: { dataHandling: { certifications: ['soc2-type2'] } }
+				};
 			});
 			const fetched = () =>
 				buildCatalog(source).graph.deployments['openai-gpt-test'].routes['openai-responses']
@@ -4411,15 +4429,17 @@ describe('catalog source compiler invariants', () => {
 					'.certifications must use canonical order without repeats'
 				]
 			] as const) {
-				source.graph.routes['openai-responses'].hostedTools = [
-					{ tool: 'web_fetch', dataHandling: { certifications: [...listed] } }
-				];
-				expect(() => buildCatalog(source)).toThrow(`openai-responses.hostedTools[0]${message}`);
+				source.graph.routes['openai-responses'].hostedTools = {
+					web_fetch: { dataHandling: { certifications: [...listed] } }
+				};
+				expect(() => buildCatalog(source)).toThrow(
+					`openai-responses.hostedTools.web_fetch${message}`
+				);
 			}
 			// An empty list says that no certification covers the tool.
-			source.graph.routes['openai-responses'].hostedTools = [
-				{ tool: 'web_fetch', dataHandling: { certifications: [] } }
-			];
+			source.graph.routes['openai-responses'].hostedTools = {
+				web_fetch: { dataHandling: { certifications: [] } }
+			};
 			expect(fetched()).toEqual({ certifications: [] });
 		});
 
@@ -4466,7 +4486,7 @@ describe('catalog source compiler invariants', () => {
 	});
 
 	test('gives Claude programs only beside the code execution that runs them', () => {
-		const programs = (hostedTools: Array<Record<string, unknown>>) =>
+		const programs = (hostedTools: Record<string, object>) =>
 			buildCatalog(
 				changed((source) => {
 					asAnthropic(source);
@@ -4476,15 +4496,11 @@ describe('catalog source compiler invariants', () => {
 				})
 			).graph.deployments['anthropic-gpt-test-us'].routes['anthropic-messages'].capabilities
 				.programmaticToolCalling;
-		expect(programs([])).toBe(false);
+		expect(programs({})).toBe(false);
 		expect(
-			programs([
-				{
-					tool: 'code_interpreter',
-					versions: ['code_execution_20260120'],
-					unreportedCharges: true
-				}
-			])
+			programs({
+				code_interpreter: { versions: ['code_execution_20260120'], unreportedCharges: true }
+			})
 		).toBe(true);
 	});
 
@@ -5308,7 +5324,7 @@ describe('catalog source compiler invariants', () => {
 		test('a region of OpenAI’s data residency decides whether its tools run', () => {
 			const source = changed(({ locations, graph }) => {
 				locations.JP = { name: 'Japan', kind: 'country' };
-				graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				graph.routes['openai-responses'].hostedTools = openaiWebSearch('10');
 				const deployment = graph.deployments['openai-gpt-test'];
 				for (const inferenceGeo of ['eu', 'jp', 'us'])
 					graph.deployments[`openai-gpt-test-${inferenceGeo}`] = {

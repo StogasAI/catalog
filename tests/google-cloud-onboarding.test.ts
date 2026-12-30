@@ -1,5 +1,6 @@
 import { describe, test } from 'bun:test';
 import {
+	anthropicCertifications,
 	anthropicHosted,
 	claudeCapabilities,
 	claudeCodeExecutionOffer,
@@ -9,6 +10,7 @@ import {
 	claudeWebSearchVersions,
 	requiresRetention,
 	tokenPrices,
+	underAgreement,
 	type ClaudeModelId
 } from './cloud-claude';
 import { catalog } from './generated-catalog';
@@ -37,8 +39,6 @@ const capabilities = {
 	toolResultDocuments: true
 };
 // Google states no retention for open models, and the routes of Claude and Gemini state theirs.
-// Anthropic runs its managed routes under its own audits.
-const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
 	// The audits in whose scope Google Cloud names generative AI on Agent Platform, which still
 	// apply to a partner model that it runs as a managed API.
@@ -1073,55 +1073,50 @@ const platformModels = Object.keys(claudeModels) as ClaudeModelId[];
 
 // Gemini's own tools: Grounding with Google Search, URL context, code execution, Web Grounding for
 // Enterprise and Grounding with Google Maps.
-const geminiHostedTools: ProviderRouteContract['hostedTools'] = [
-	{
+const geminiHostedTools: ProviderRouteContract['hostedTools'] = {
+	web_search: {
 		dataHandling: {
 			processingLocation: 'unknown',
 			retentionDays: 3,
 			storageLocation: 'unknown',
 			zeroDataRetention: false
 		},
-		pricing: { google_search_calls: { per_1k_calls: '14' } },
-		tool: 'web_search'
+		pricing: { google_search_calls: { per_1k_calls: '14' } }
 	},
-	{
+	web_fetch: {
 		dataHandling: {
 			processingLocation: 'unknown',
 			retentionDays: null,
 			storageLocation: 'unknown',
 			zeroDataRetention: false,
 			sharedWith: ['unknown']
-		},
-		tool: 'web_fetch'
+		}
 	},
-	{ dataHandling: { retentionDays: null, zeroDataRetention: false }, tool: 'code_interpreter' },
-	{
+	code_interpreter: { dataHandling: { retentionDays: null, zeroDataRetention: false } },
+	enterprise_web_search: {
 		dataHandling: { processingLocation: 'unknown' },
-		pricing: { google_enterprise_web_search_calls: { per_1k_calls: '14' } },
-		tool: 'enterprise_web_search'
+		pricing: { google_enterprise_web_search_calls: { per_1k_calls: '14' } }
 	},
-	{
+	google_maps: {
 		dataHandling: {
 			processingLocation: 'unknown',
 			retentionDays: 30,
 			storageLocation: 'unknown',
 			zeroDataRetention: false
 		},
-		pricing: { google_maps_calls: { per_1k_calls: '14' } },
-		tool: 'google_maps'
+		pricing: { google_maps_calls: { per_1k_calls: '14' } }
 	},
-	{
+	vertex_ai_search: {
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { google_vertex_ai_search_calls: { per_1k_calls: '2.5' } },
-		tool: 'vertex_ai_search',
 		// The index of the data store is billed too, by its size.
 		unreportedCharges: true
 	}
-];
+};
 
 // Google runs web search for Claude through Brave, outside its own commitments.
-const googleClaudeHostedTools: ProviderRouteContract['hostedTools'] = [
-	{
+const googleClaudeHostedTools: ProviderRouteContract['hostedTools'] = {
+	web_search: {
 		dataHandling: {
 			certifications: [],
 			processingLocation: 'unknown',
@@ -1132,20 +1127,18 @@ const googleClaudeHostedTools: ProviderRouteContract['hostedTools'] = [
 			zeroDataRetention: false
 		},
 		pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
-		tool: 'web_search',
 		versions: ['web_search_20250305']
 	}
-];
+};
 
 // Only Anthropic's own offering runs web fetch and the MCP connector.
-const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
-	{
+const anthropicHostedTools = {
+	web_search: {
 		dataHandling: { processingLocation: 'unknown' },
 		pricing: { anthropic_web_search_calls: { per_1k_calls: '10' } },
-		tool: 'web_search',
 		versions: claudeWebSearchVersions
 	},
-	{
+	web_fetch: {
 		dataHandling: {
 			processingLocation: 'unknown',
 			retentionDays: null,
@@ -1154,23 +1147,11 @@ const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 			// Website publishers receive the URLs that the tool fetches.
 			sharedWith: ['unknown']
 		},
-		tool: 'web_fetch',
 		versions: claudeWebFetchVersions
 	},
-	claudeMCPOffer,
-	claudeCodeExecutionOffer
-];
-// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
-// messages route that it covers each keeps the route's certifications but hipaa-eligible.
-const anthropicHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
-	anthropicHostedTools.map((offer) =>
-		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
-			? {
-					...offer,
-					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }
-				}
-			: offer
-	);
+	mcp: claudeMCPOffer,
+	code_interpreter: claudeCodeExecutionOffer
+};
 const formats = {
 	extensions: ['.csv', '.md', '.pdf', '.txt'],
 	mediaTypes: ['application/pdf', 'text/plain']
@@ -1376,7 +1357,7 @@ describe('Google Cloud onboarding contract', () => {
 						storageLocation: 'US'
 					},
 					documentFormats: formats,
-					hostedTools: anthropicHostedToolsUnderAgreement,
+					hostedTools: underAgreement(anthropicHostedTools),
 					inputLimits: {
 						requestBytes: 32000000,
 						images: { count: 600, pixels: 8000 },

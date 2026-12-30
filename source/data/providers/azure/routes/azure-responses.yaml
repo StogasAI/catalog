@@ -249,7 +249,7 @@ hostedTools:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search,
   # https://learn.microsoft.com/en-us/web-iq/resources/pricing
   # and https://www.microsoft.com/en-us/webiq/webiq-legal
-  - tool: web_search
+  web_search:
     pricing:
       azure_web_search_calls:
         per_1k_calls: '7'
@@ -263,7 +263,7 @@ hostedTools:
   # Azure opens no page live, whatever external_web_access says, so a cached search is the same
   # search. Reviewed 2026-12-30:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search
-  - tool: web_search_cached
+  web_search_cached:
     pricing:
       azure_web_search_calls:
         per_1k_calls: '7'
@@ -277,7 +277,7 @@ hostedTools:
   # Azure runs OpenAI's remote MCP tool with the same fields, approvals and items for every GPT
   # model on this route, and charges only the tokens. Reviewed 2026-12-05:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#using-remote-mcp-servers
-  - tool: mcp
+  mcp: {}
   # File search reads vector stores of the customer's own resource (capture azure/file-search).
   # Microsoft bills a call on the meter file-search-tool-calls-glbl, and in the US and EU Data Zones
   # on file-search-tool-calls-datazone. The regions of Asia Pacific have the first meter alone. No
@@ -285,7 +285,7 @@ hostedTools:
   # GB after a first one that is free. Reviewed 2026-12-29:
   # https://prices.azure.com/api/retail/prices and
   # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
-  - tool: file_search
+  file_search:
     pricing:
       openai_responses_file_search_calls:
         per_1k_calls: '2.5'
@@ -305,7 +305,7 @@ hostedTools:
   # to $0.04 each, depending on the region (capture azure/code-interpreter). Reviewed 2026-12-29:
   # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/responses#code-interpreter
   # and https://azure.microsoft.com/en-us/pricing/details/azure-openai/
-  - tool: code_interpreter
+  code_interpreter:
     unreportedCharges: true
   # Image generation runs the customer's own deployment of an image model, whose type decides where it
   # processes (capture azure/image-generation). Microsoft calls the tool a preview, for which its
@@ -314,7 +314,7 @@ hostedTools:
   # https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/image-generation,
   # https://azure.microsoft.com/support/legal/preview-supplemental-terms/ and
   # https://prices.azure.com/api/retail/prices
-  - tool: image_generation
+  image_generation:
     unreportedCharges: true
     dataHandling:
       processingLocation: unknown

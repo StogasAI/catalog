@@ -97,21 +97,13 @@ const route = {
 	},
 	inputModalities: ['text', 'image', 'audio', 'video'],
 	interface: 'generate_content',
-	hostedTools: [
-		{
-			tool: 'web_search',
-			pricing: { google_search_calls: { per_1k_calls: '14' } },
-			dataHandling: {}
-		},
-		{ tool: 'web_fetch', dataHandling: { sharedWith: ['unknown'] } },
-		{ tool: 'file_search', dataHandling: {} },
-		{ tool: 'code_interpreter', dataHandling: {} },
-		{
-			tool: 'google_maps',
-			dataHandling: {},
-			pricing: { google_maps_calls: { per_1k_calls: '14' } }
-		}
-	]
+	hostedTools: {
+		web_search: { pricing: { google_search_calls: { per_1k_calls: '14' } }, dataHandling: {} },
+		web_fetch: { dataHandling: { sharedWith: ['unknown'] } },
+		file_search: { dataHandling: {} },
+		code_interpreter: { dataHandling: {} },
+		google_maps: { dataHandling: {}, pricing: { google_maps_calls: { per_1k_calls: '14' } } }
+	}
 } satisfies Partial<ProviderRouteContract>;
 
 // The prices of each tier, in US dollars for a million input, cached input and output tokens, as
