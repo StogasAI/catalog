@@ -42,9 +42,10 @@ package catalog
 
 // A part of a request that a company names apart from the rest of its API: calls that run on while
 // the model answers (async_tools), Claude's browser use tool (browser_toolset), compaction and
-// context editing (context_management), what a request reads of the prompt cache (diagnostics), the
-// titles of thinking (thinking_titles), and a search through the request's own tools (tool_search).
-#RequestFeature: "async_tools" | "browser_toolset" | "context_management" | "diagnostics" | "thinking_titles" | "tool_search"
+// context editing (context_management), what a request reads of the prompt cache (diagnostics), a
+// file that the company already holds (files), the titles of thinking (thinking_titles), and a search
+// through the request's own tools (tool_search).
+#RequestFeature: "async_tools" | "browser_toolset" | "context_management" | "diagnostics" | "files" | "thinking_titles" | "tool_search"
 
 // An independent audit or a government authorization of the service that processes requests, or
 // the company's offer to sign a HIPAA business associate agreement for it. A record lists one only

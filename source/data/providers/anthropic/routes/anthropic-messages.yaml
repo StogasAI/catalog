@@ -60,7 +60,15 @@ dataHandling:
   # The agreement also leaves out parts of a request that are no hosted tools. Reviewed 2026-12-30:
   # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility
   hipaaExcludes:
-    [async_tools, browser_toolset, context_management, diagnostics, thinking_titles, tool_search]
+    [
+      async_tools,
+      browser_toolset,
+      context_management,
+      diagnostics,
+      files,
+      thinking_titles,
+      tool_search
+    ]
 # Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing
 # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
 # and https://platform.claude.com/docs/en/manage-claude/data-residency. inference_geo covers model inference

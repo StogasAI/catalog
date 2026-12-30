@@ -128,6 +128,7 @@ const requestFeatureRanks = new Map(
 		'browser_toolset',
 		'context_management',
 		'diagnostics',
+		'files',
 		'thinking_titles',
 		'tool_search'
 	].map((value, index) => [value, index])

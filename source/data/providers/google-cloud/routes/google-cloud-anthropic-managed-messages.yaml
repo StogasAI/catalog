@@ -64,7 +64,15 @@ dataHandling:
   # Anthropic names the table of its own API for what the agreement leaves out here. Reviewed 2026-12-30:
   # https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed#hipaa-readiness
   hipaaExcludes:
-    [async_tools, browser_toolset, context_management, diagnostics, thinking_titles, tool_search]
+    [
+      async_tools,
+      browser_toolset,
+      context_management,
+      diagnostics,
+      files,
+      thinking_titles,
+      tool_search
+    ]
 hostedTools:
   # Anthropic lists dynamic filtering for both web tools here. Reviewed 2026-12-04:
   # https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/anthropic-managed
