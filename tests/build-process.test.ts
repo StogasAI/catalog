@@ -521,6 +521,27 @@ exit 1
 			error: 'moderated'
 		},
 		{
+			name: 'a fact of a service that is not about data handling',
+			path: 'providers/openai/provider.yaml',
+			from: '\n  api:\n',
+			to: '\n  api:\n    batch: true\n',
+			error: 'batch'
+		},
+		{
+			name: 'an unknown data handling fact of a service',
+			path: 'providers/openai/provider.yaml',
+			from: '\n      trainingUse: false\n',
+			to: '\n      trainingUse: false\n      moderated: true\n',
+			error: 'moderated'
+		},
+		{
+			name: 'a data handling fact that neither a service nor its routes state',
+			path: 'providers/openai/provider.yaml',
+			from: '\n      trainingUse: false\n',
+			to: '\n',
+			error: 'trainingUse'
+		},
+		{
 			name: 'legacy route moderation field',
 			path: 'providers/openai/routes/openai-responses.yaml',
 			from: '\nhostedTools:',

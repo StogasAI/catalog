@@ -23,6 +23,37 @@ name: AWS
 websiteUrl: https://aws.amazon.com
 stogasByok: true
 companyId: amazon
+services:
+  # AWS trains no model on the content of Bedrock's requests. Reviewed 2026-11-18:
+  # https://aws.amazon.com/bedrock/faqs/
+  # AWS names Amazon Bedrock in the scope of each audit below and as a HIPAA eligible service. Its
+  # FedRAMP and DoD authorizations name Regions, so only the deployments of those Regions list them.
+  # Certifications reviewed 2026-11-17: https://aws.amazon.com/compliance/services-in-scope/,
+  # https://aws.amazon.com/compliance/hipaa-eligible-services-reference/ and
+  # https://aws.amazon.com/bedrock/security-compliance/
+  bedrock:
+    dataHandling:
+      processingLocation: world
+      trainingUse: false
+      certifications:
+        - soc2-type2
+        - iso-27001
+        - iso-27017
+        - iso-27018
+        - iso-27701
+        - iso-42001
+        - pci-dss
+        - csa-star-level-2
+        - hipaa-eligible
+  # Claude Platform on AWS is Anthropic's own API, so Anthropic's audits apply to it and Amazon's do
+  # not. The other facts are sourced in Anthropic's provider file.
+  claude-platform:
+    hosting: anthropic
+    dataHandling:
+      processingLocation: world
+      storageLocation: unknown
+      trainingUse: false
+      isolatedPromptCache: true
 # Claude Platform on AWS follows the retention of Anthropic's own API and offers each of its
 # retention arrangements, the data retention exemption among them, and its business associate
 # agreement with HIPAA readiness, which Enterprise Frontier Safeguards leaves out
@@ -90,19 +121,9 @@ accountOptions:
       zeroDataRetention: true
   - id: bedrock-zero-data-retention
     name: Bedrock data retention mode none
-    routes: [aws-bedrock-batch-messages]
   - id: business-associate-agreement
     name: Business associate agreement
-    routes:
-      - aws-bedrock-batch-messages
-      - aws-bedrock-mantle-chat-completions
-      - aws-bedrock-mantle-messages
-      - aws-bedrock-mantle-openai-responses
-      - aws-bedrock-mantle-responses
-      - aws-bedrock-runtime-chat-completions
-      - aws-bedrock-runtime-messages
-      - aws-bedrock-runtime-openai-responses
-      - aws-bedrock-runtime-responses
+    services: [bedrock]
     grants: [hipaa]
   # OpenAI ZDR, a preview program, ends what Bedrock keeps of OpenAI's GPT models, which without
   # it is what AWS's classifiers flag, for up to 30 days. An account that meets AWS's criteria
@@ -129,29 +150,23 @@ accountOptions:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/openai-daybreak.html
   - id: daybreak-blue
     name: Daybreak Blue
-    routes: [aws-bedrock-mantle-openai-responses, aws-bedrock-runtime-openai-responses]
   - id: daybreak-red
     name: Daybreak Red
-    routes: [aws-bedrock-mantle-openai-responses, aws-bedrock-runtime-openai-responses]
   - id: gpt-6.2-cyber-access
     name: GPT-6.2 Cyber access
-    routes: [aws-bedrock-mantle-openai-responses, aws-bedrock-runtime-openai-responses]
   # Bedrock serves Mythos to an account that Anthropic's Cyber Verification Program approved, for
   # now only to organizations that Anthropic exempted from retention for the program. Claude
   # Platform on AWS serves no Mythos model. Reviewed 2026-12-16:
   # https://support.claude.com/en/articles/14604842-cyber-verification-program
   - id: cyber-verification-program
     name: Anthropic Cyber Verification Program
-    routes: [aws-bedrock-mantle-messages, aws-bedrock-runtime-messages]
   # AWS limits GLM 5.3 and GLM 5.4 to eligible customers, who ask their AWS account team. Reviewed
   # 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-3.html
   # and https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html
   - id: glm-5.3-access
     name: GLM 5.3 access
-    routes: [aws-bedrock-runtime-chat-completions]
   - id: glm-5.4-access
     name: GLM 5.4 access
-    routes: [aws-bedrock-runtime-chat-completions]
   # AWS closes a model to new customers once it has announced the model's end, and may close it to
   # a customer who sent it nothing for 15 days. No account can open it again on its own, so the
   # option says that the account used the model within those days. Reviewed 2026-12-23:
@@ -159,4 +174,3 @@ accountOptions:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle-legacy.html
   - id: legacy-model-access
     name: Legacy model access
-    routes: [aws-bedrock-mantle-chat-completions, aws-bedrock-runtime-chat-completions]

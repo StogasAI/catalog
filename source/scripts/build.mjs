@@ -737,6 +737,50 @@ function weightsOrigin(models, authors, modelId) {
 	};
 }
 
+/**
+ * The routes that an account option covers, in order: every route of the services that it names, and
+ * the routes that it names alone. An option that changes no fact opens deployments, so it names
+ * nothing and covers the routes of those that require it, but for the routes that another entry of
+ * the option covers.
+ */
+function accountOptionRoutes({ providers, routes, deployments }, providerId, option) {
+	const owner = `${providerId}.accountOptions.${option.id}`;
+	const { services = {}, accountOptions } = providers[providerId];
+	const own = Object.keys(routes).filter((id) => routes[id].providerId === providerId);
+	const named = (entry) => [
+		...own.filter((id) => entry.services?.includes(routes[id].service)),
+		...(entry.routes ?? [])
+	];
+	const { dataHandling = {}, grants = [] } = option;
+	if (Object.keys(dataHandling).length + grants.length === 0) {
+		if (option.services ?? option.routes)
+			throw new Error(
+				`${owner}: changes no fact, so it covers the routes of the deployments that require it and names none`
+			);
+		const elsewhere = accountOptions.filter(({ id }) => id === option.id).flatMap(named);
+		const opened = Object.values(deployments)
+			.filter(({ requiredAccountOptions }) => requiredAccountOptions?.includes(option.id))
+			.flatMap(({ routeIds }) => routeIds);
+		const covered = own.filter((id) => opened.includes(id) && !elsewhere.includes(id));
+		if (covered.length === 0)
+			throw new Error(`${owner}: changes nothing and no deployment requires it`);
+		return covered.sort();
+	}
+	const listsOnce = (ids = [], known) =>
+		ids.every((id, index) => known.includes(id) && !(id <= ids[index - 1]));
+	if (!listsOnce(option.services, Object.keys(services)))
+		throw new Error(`${owner}: services must list services of ${providerId}, in order, once each`);
+	if (!listsOnce(option.routes, own))
+		throw new Error(`${owner}: routes must list routes of ${providerId}, in order, once each`);
+	const covered = named(option);
+	if (covered.length === 0)
+		throw new Error(`${owner}: name the services or the routes that it covers`);
+	const repeated = option.routes?.find((id) => option.services?.includes(routes[id].service));
+	if (repeated)
+		throw new Error(`${owner}: names the service of ${repeated}, so remove it from routes`);
+	return covered.sort();
+}
+
 function normalizeSourceGraph(sourceGraph, companies) {
 	// An author and a provider take their headquarters from their company. An author whose company
 	// no source names has unknown headquarters; the schema refuses a provider without a company.
@@ -823,8 +867,9 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					...provider,
 					headquarteredCountry: headquarteredCountry('provider', id, provider.companyId),
 					aliases: [...(provider.aliases ?? [])],
-					accountOptions: (provider.accountOptions ?? []).map((option) => ({
+					accountOptions: (provider.accountOptions ?? []).map(({ services, ...option }) => ({
 						...option,
+						routes: accountOptionRoutes(sourceGraph, id, { services, ...option }),
 						group: option.group ?? null,
 						dataHandling: option.dataHandling ?? {},
 						grants: option.grants ?? []
@@ -1004,10 +1049,10 @@ function reachingOptions(provider, routeId, model, deployment, hosting, record, 
 }
 
 /**
- * Throws unless each account option of each provider covers routes of the provider, changes a fact
- * or opens a deployment, and leaves every record that it reaches valid. An option that changes
- * something else on another route has an entry for each. Two options that state one fact of a record
- * share a group, of which an account holds one at most, so no reader has to decide between them.
+ * Throws unless each account option of each provider leaves every record that it reaches valid. An
+ * option that changes something else on another route has an entry for each. Two options that state
+ * one fact of a record share a group, of which an account holds one at most, so no reader has to
+ * decide between them.
  * An option changes the same facts on each route of a deployment, whose terms hold on all of them.
  * Each entry reaches a deployment on each of its routes, but in a dated state, where a period can
  * have ended it.
@@ -1027,13 +1072,6 @@ function validateAccountOptions(graph, deployments, places, companies, dated) {
 			if (spelling !== option.id)
 				throw new Error(`${owner}: ${option.id} and ${spelling} read as one option`);
 			spellings.set(selectorKey(option.id), option.id);
-			if (
-				option.routes.some(
-					(routeId, at) =>
-						graph.routes[routeId]?.providerId !== providerId || routeId <= option.routes[at - 1]
-				)
-			)
-				throw new Error(`${owner}: routes must list routes of ${providerId}, in order, once each`);
 			for (const other of accountOptions.slice(0, index)) {
 				if (other.id !== option.id) continue;
 				if (other.name !== option.name || other.group !== option.group)
@@ -1043,17 +1081,6 @@ function validateAccountOptions(graph, deployments, places, companies, dated) {
 				if (same([other.dataHandling, other.grants], [option.dataHandling, option.grants]))
 					throw new Error(`${owner}: two entries change the same, so list their routes in one`);
 			}
-			// An option that changes no fact opens deployments that require it.
-			if (
-				Object.keys(option.dataHandling).length === 0 &&
-				option.grants.length === 0 &&
-				!option.routes.some((routeId) =>
-					onRoute
-						.get(routeId)
-						.some(([, deployment]) => deployment.requiredAccountOptions.includes(option.id))
-				)
-			)
-				throw new Error(`${owner}: changes nothing and no deployment requires it`);
 			if (sharedWith?.includes(companyId))
 				throw new Error(`${owner}: sharedWith names only companies other than the provider's`);
 			if (
@@ -3056,14 +3083,15 @@ function compileGraph(source, places, companies, before) {
 	}
 
 	// Routes and deployments carry resolved facts, so readers never combine records. A provider's
-	// date, and whether Stogas serves it, are its routes' already, and what a route states on data
-	// handling is on each of its deployments, whose region, hosting and model can change it.
+	// date, and whether Stogas serves it, are its routes' already, and what a service or a route
+	// states on data handling is on each deployment, whose region, hosting and model can change it.
 	const compiled = {
 		...sourceGraph,
 		providers: Object.fromEntries(
 			Object.entries(graph.providers).map(([id, provider]) => {
 				const {
 					retirementDate: _routesDate,
+					services: _routesServices,
 					stogasByok: _routesByok,
 					stogasManaged: _routesManaged,
 					...facts

@@ -8,6 +8,34 @@ websiteUrl: https://cloud.google.com
 aliases: [gcp]
 stogasByok: true
 companyId: google
+services:
+  # Google Cloud names generative AI on Agent Platform in the scope of each audit below, and says
+  # that these certifications still apply when a partner model runs as a managed API. Its HIPAA
+  # page names no partner model, and its FedRAMP High boundary covers United States regions only.
+  # Certifications reviewed 2026-11-17: https://cloud.google.com/security/compliance/services-in-scope
+  # and https://docs.cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models
+  agent-platform:
+    dataHandling:
+      processingLocation: world
+      trainingUse: false
+      certifications:
+        - soc2-type2
+        - iso-27001
+        - iso-27017
+        - iso-27018
+        - iso-27701
+        - iso-42001
+        - pci-dss
+        - csa-star-level-2
+  # Claude Models on Google Cloud (Anthropic managed) is Anthropic's own API, so Anthropic's audits
+  # apply to it and Google's do not. The other facts are sourced in Anthropic's provider file.
+  anthropic-managed:
+    hosting: anthropic
+    dataHandling:
+      processingLocation: world
+      storageLocation: US
+      trainingUse: false
+      isolatedPromptCache: true
 # Claude Models on Google Cloud (Anthropic managed) follows the retention of Anthropic's own API
 # and offers each of its retention arrangements, the data retention exemption among them, and its
 # business associate agreement with HIPAA readiness, which Enterprise Frontier Safeguards leaves
@@ -103,14 +131,10 @@ accountOptions:
   - id: cyber-verification-program
     name: Anthropic Cyber Verification Program
     group: agent-platform-advanced-ai
-    routes:
-      - google-cloud-anthropic-managed-message-batches
-      - google-cloud-anthropic-managed-messages
   # Google gives Gemini 4 Carbon and Neon only to verified enterprise customers. Reviewed
   # 2026-12-04: https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
   - id: verified-enterprise-access
     name: Verified enterprise access
-    routes: [google-cloud-agent-platform-generate-content]
   # Google serves each of its cyber models only to the projects on that model's allowlist, which
   # a customer joins through its Google team or the Fairwind Program. The program's Fairwind tier
   # opens Gemini Argon, Carbon, Neon and Helium together, and another approval opens no other
@@ -119,26 +143,20 @@ accountOptions:
   # and https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon
   - id: gemini-3.8-flash-cyber-access
     name: Gemini 3.8 Flash Cyber access
-    routes: [google-cloud-agent-platform-generate-content]
   - id: gemini-4-argon-cyber-access
     name: Gemini 4 Argon cyber access
-    routes: [google-cloud-agent-platform-generate-content]
   - id: gemini-4-carbon-cyber-access
     name: Gemini 4 Carbon cyber access
-    routes: [google-cloud-agent-platform-generate-content]
   - id: gemini-4-neon-cyber-access
     name: Gemini 4 Neon cyber access
-    routes: [google-cloud-agent-platform-generate-content]
   - id: gemini-helium-cyber-access
     name: Gemini Helium cyber access
-    routes: [google-cloud-agent-platform-generate-content]
   # Google serves OpenAI's GPT models only to the projects that OpenAI approved. A customer applies
   # through its Google Cloud account team, OpenAI reviews the application, and the project then
   # accepts a private offer and enables each model in Model Garden. Reviewed 2026-12-14:
   # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai
   - id: openai-model-access
     name: OpenAI model access
-    routes: [google-cloud-agent-platform-openai-responses]
   # Google logs nothing of OpenAI's models for a project that OpenAI approved for zero data
   # retention, which no request or reply shows. Reviewed 2026-12-14:
   # https://docs.cloud.google.com/gemini/platform/models/partner-models/openai

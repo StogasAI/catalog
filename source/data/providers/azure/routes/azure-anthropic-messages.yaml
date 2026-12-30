@@ -1,7 +1,4 @@
-# Claude in Microsoft Foundry is Anthropic's service on both of its hostings, and a deployment that
-# runs on Azure's systems names Microsoft. Reviewed 2026-11-16:
-# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
-hosting: anthropic
+service: claude-in-foundry
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
 inputModalities: [text, image]
@@ -55,21 +52,6 @@ documentFormats:
 # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
 # and https://platform.claude.com/docs/en/manage-claude/data-residency. inference_geo covers model inference
 # only, so a search or a fetch can run anywhere. Website publishers can keep the URLs that web fetch requests.
-# Microsoft sends compliance questions for Claude to Anthropic on both hostings, and Anthropic's
-# business associate agreement names Claude in Microsoft Foundry. Certifications reviewed 2026-11-17:
-# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
-# and https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
-# Anthropic sells and operates Claude in Foundry on both hostings as an independent data processor,
-# so every deployment here keeps Anthropic's 30 days whatever Microsoft keeps. Reviewed 2026-11-16:
-# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/claude-models-hosting-comparison
-# and https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-dataHandling:
-  processingLocation: world
-  storageLocation: unknown
-  retentionDays: 30
-  trainingUse: false
-  isolatedPromptCache: true
-  certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
 hostedTools:
   # Anthropic hosting runs every version, and the build gives Microsoft hosting the first. Reviewed
   # 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/claude-in-microsoft-foundry

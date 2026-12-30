@@ -6,8 +6,9 @@ const nodeKinds = ['authors', 'groups', 'models', 'providers', 'routes', 'deploy
 // A period changes facts about a node, never its identity, its edges, when it retires or whether
 // Stogas serves it, so every dated state has the same nodes, selectors and links as the base
 // graph, and each record has one retirement date and one answer to whether Stogas serves it. A
-// route's API and batch mark, and a deployment's upstream and hosting, are what the node is, and
-// the options that a deployment requires decide whether Stogas's own account serves it.
+// route's service, API and batch mark, and a deployment's upstream and hosting, are what the node is,
+// and the options that a deployment requires decide whether Stogas's own account serves it. A
+// service states its own periods, which are those of each of its routes.
 const structuralFields = new Set([
 	'aliases',
 	'authorId',
@@ -26,6 +27,7 @@ const structuralFields = new Set([
 	'requiredAccountOptions',
 	'retirementDate',
 	'routeIds',
+	'service',
 	'stogasByok',
 	'stogasManaged',
 	'succeeds',
@@ -97,6 +99,8 @@ function validatePeriods(kind, id, node, periods) {
 		const changes = statedFacts(set);
 		if (changes.length === 0) throw new Error(`${owner} changes nothing`);
 		for (const field of Object.keys(set)) {
+			if (field === 'services')
+				throw new Error(`${owner} cannot change services; state it in the service that it changes`);
 			if (structuralFields.has(field)) {
 				throw new Error(`${owner} cannot change ${field}; add or edit nodes instead`);
 			}

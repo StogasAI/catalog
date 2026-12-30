@@ -6,6 +6,7 @@
 # January 12, 2027. Reviewed 2026-12-30:
 # https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
 
+service: gemini-api
 interface: generate_content
 acceptedInterfaces: [chat_completions, responses]
 batch: true
@@ -96,13 +97,6 @@ documentFormats:
     - text/plain
     - text/rtf
     - text/xml
-# The facts below are sourced in google-ai-studio-generate-content.
-dataHandling:
-  processingLocation: world
-  storageLocation: unknown
-  retentionDays: null
-  trainingUse: true
-  isolatedPromptCache: true
 hostedTools:
   # Google bills each search query of a Gemini 3 or later model. The first 5,000 queries a month are
   # free, counted over all of these models, and the first 5,000 of Google Maps apart, which these

@@ -6,6 +6,7 @@
 # retention, so each batch deployment keeps them for 29 days, and a model that requires 30 days
 # keeps those.
 
+service: api
 endpoint: https://api.anthropic.com/v1/messages/batches
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
@@ -43,13 +44,9 @@ documentFormats:
   mediaTypes: [application/pdf, text/plain]
 # Anthropic's business associate agreement does not cover the Batch API. Certifications reviewed
 # 2026-11-17: https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
-# The other facts below are sourced in anthropic-messages.
+# The retention and the audits are sourced in anthropic-messages.
 dataHandling:
-  processingLocation: world
-  storageLocation: unknown
   retentionDays: 29
-  trainingUse: false
-  isolatedPromptCache: true
   certifications: [soc2-type2, iso-27001, iso-42001]
 # Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing
 # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention

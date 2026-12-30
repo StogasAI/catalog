@@ -4,6 +4,7 @@
 # Reviewed 2026-12-23: https://docs.aws.amazon.com/bedrock/latest/userguide/endpoints.html
 # and https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock
 
+service: bedrock
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
 inputModalities: [text, image]
@@ -48,13 +49,6 @@ inputLimits:
 documentFormats:
   extensions: [.csv, .md, .pdf, .txt]
   mediaTypes: [application/pdf, text/plain]
-# AWS trains no model on the content of Bedrock's requests. Reviewed 2026-11-18:
-# https://aws.amazon.com/bedrock/faqs/
-# AWS names Amazon Bedrock in the scope of each audit below and as a HIPAA eligible service. Its
-# FedRAMP and DoD authorizations name Regions, so only the deployments of those Regions list them.
-# Certifications reviewed 2026-11-17: https://aws.amazon.com/compliance/services-in-scope/,
-# https://aws.amazon.com/compliance/hipaa-eligible-services-reference/ and
-# https://aws.amazon.com/bedrock/security-compliance/
 # Each Bedrock model decides what AWS keeps, through the data retention modes that it allows, and
 # the account's mode only decides which models answer. Bedrock keeps nothing of a request to a
 # model whose allowed_modes include none. Every Claude model allows none but Fable, Mythos and
@@ -63,22 +57,10 @@ documentFormats:
 # Reviewed 2026-12-22: https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
 # and https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html
 dataHandling:
-  processingLocation: world
   storageLocation: none
   retentionDays: 0
-  trainingUse: false
   zeroDataRetention: true
   # Claude's prompt caches stay apart between organizations on Amazon Bedrock, and also between
   # workspaces on Claude Platform on AWS. Reviewed 2026-11-19:
   # https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   isolatedPromptCache: true
-  certifications:
-    - soc2-type2
-    - iso-27001
-    - iso-27017
-    - iso-27018
-    - iso-27701
-    - iso-42001
-    - pci-dss
-    - csa-star-level-2
-    - hipaa-eligible

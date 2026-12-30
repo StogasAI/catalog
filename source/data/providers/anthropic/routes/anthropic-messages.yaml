@@ -1,3 +1,4 @@
+service: api
 endpoint: https://api.anthropic.com/v1/messages
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
@@ -45,9 +46,9 @@ inputLimits:
 documentFormats:
   extensions: [.csv, .md, .pdf, .txt]
   mediaTypes: [application/pdf, text/plain]
-# Anthropic deletes API inputs and outputs within 30 days, names no place where it stores them,
-# and keeps content that its safety systems flag for up to 2 years. Its API retention page also
-# says that content is not retained by default, so 30 days is the most that either page allows.
+# Anthropic deletes API inputs and outputs within 30 days, and keeps content that its safety
+# systems flag for up to 2 years. Its API retention page also says that content is not retained by
+# default, so 30 days is the most that either page allows.
 # Reviewed 2026-11-09: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data
 # and https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
 # Anthropic lists the audits of its commercial products, which name the Anthropic API, and signs a
@@ -55,13 +56,7 @@ documentFormats:
 # https://support.claude.com/en/articles/10015870 and
 # https://privacy.claude.com/en/articles/8114513-business-associate-agreements-baa-for-commercial-customers
 dataHandling:
-  processingLocation: world
-  storageLocation: unknown
   retentionDays: 30
-  trainingUse: false
-  # Organizations never share prompt caches, and the Claude API also keeps them apart between
-  # workspaces. Reviewed 2026-11-19: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
-  isolatedPromptCache: true
   certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
 # Prices reviewed 2026-10-11: https://platform.claude.com/docs/en/about-claude/pricing
 # Data handling reviewed 2026-11-03: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention

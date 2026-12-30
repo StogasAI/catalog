@@ -10,6 +10,18 @@ name: Google AI Studio
 websiteUrl: https://aistudio.google.com
 stogasByok: true
 companyId: google
+services:
+  # Google's list of audited services names Agent Platform and not this API. Certifications reviewed
+  # 2026-12-16: https://cloud.google.com/security/compliance/services-in-scope
+  # Google never serves the cache of one project to another. Reviewed 2026-12-16:
+  # https://aistudio.google.com/docs/caching
+  gemini-api:
+    dataHandling:
+      processingLocation: world
+      storageLocation: unknown
+      retentionDays: null
+      trainingUse: true
+      isolatedPromptCache: true
 # A project without billing is on the Free Tier, where Google improves its products with the
 # content, people may read it, and the terms name neither a place nor an end for it. On the Paid
 # Tier Google trains on nothing, and logs every prompt and response for 55 days to find abuse, in
@@ -39,7 +51,7 @@ accountOptions:
       trainingUse: false
   - id: contributor-tier
     name: Contributor Tier
-    routes: [google-ai-studio-batch-generate-content, google-ai-studio-generate-content]
+    services: [gemini-api]
     dataHandling:
       storageLocation: unknown
       retentionDays: null

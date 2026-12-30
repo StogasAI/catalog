@@ -18,6 +18,22 @@ name: OpenAI
 websiteUrl: https://openai.com/api/
 stogasByok: true
 companyId: openai
+services:
+  # OpenAI's trust portal names the API Platform in its SOC 2 Type 2 report and in its ISO/IEC 27001
+  # certificate, which includes the 27017 and 27018 controls and 27701. It lists ISO/IEC 42001 and
+  # CSA STAR without naming a product, and CSA STAR as a self-assessment, so neither is listed.
+  # Its FedRAMP 20x Moderate authorization covers separate organizations at gov.api.openai.com, to
+  # which no route here sends. Certifications reviewed 2026-12-22: https://trust.openai.com and
+  # https://help.openai.com/en/articles/20001070-chatgpt-enterprise-and-api-platform-for-fedramp
+  # OpenAI does not share prompt caches across organizations. Reviewed 2026-11-19:
+  # https://developers.openai.com/api/docs/guides/prompt-caching
+  api:
+    dataHandling:
+      processingLocation: world
+      storageLocation: unknown
+      trainingUse: false
+      isolatedPromptCache: true
+      certifications: [soc2-type2, iso-27001, iso-27017, iso-27018, iso-27701]
 # OpenAI approves an organization or a project for zero data retention or for modified abuse
 # monitoring. Each keeps customer content out of the abuse monitoring logs, which OpenAI
 # otherwise holds for up to 30 days. The gateway never asks OpenAI to store a response, so on
@@ -55,11 +71,7 @@ accountOptions:
       zeroDataRetention: true
   - id: data-sharing
     name: Data sharing
-    routes:
-      - openai-batch-chat-completions
-      - openai-batch-responses
-      - openai-chat-completions
-      - openai-responses
+    services: [api]
     dataHandling:
       trainingUse: true
   # OpenAI's Daybreak program approves an organization for a tier, and an owner then enables it
@@ -70,13 +82,10 @@ accountOptions:
   # https://developers.openai.com/api/docs/guides/daybreak
   - id: daybreak-red
     name: Daybreak Red
-    routes: [openai-responses]
   - id: gpt-6.2-cyber-access
     name: GPT-6.2 Cyber access
-    routes: [openai-responses]
   # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
   # beyond the eligibility that every region needs. Reviewed 2026-12-04:
   # https://developers.openai.com/api/docs/guides/data-residency
   - id: uae-data-residency
     name: United Arab Emirates data residency
-    routes: [openai-chat-completions, openai-responses]

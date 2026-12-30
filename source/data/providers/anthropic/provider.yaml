@@ -2,6 +2,17 @@ name: Anthropic
 websiteUrl: https://claude.com/platform/api
 stogasByok: true
 companyId: anthropic
+services:
+  # Anthropic names no place where it stores API inputs and outputs. Reviewed 2026-11-09:
+  # https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+  # Organizations never share prompt caches, and the Claude API also keeps them apart between
+  # workspaces. Reviewed 2026-11-19: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+  api:
+    dataHandling:
+      processingLocation: world
+      storageLocation: unknown
+      trainingUse: false
+      isolatedPromptCache: true
 # Under Legacy ZDR Anthropic stores no prompt or response of the Messages API once it has
 # returned the response, but it still keeps content that its trust and safety systems flag, for
 # up to 2 years, so the option ends routine retention without zero data retention, as Azure's
@@ -77,13 +88,10 @@ accountOptions:
   # and https://support.claude.com/en/articles/16975617-what-is-the-life-sciences-verification-program
   - id: cyber-verification-program
     name: Cyber Verification Program
-    routes: [anthropic-message-batches, anthropic-messages]
   - id: life-sciences-verification-program
     name: Life Sciences Verification Program
     group: data-retention
-    routes: [anthropic-message-batches, anthropic-messages]
   # Fast mode for Claude Opus 5 is a research preview that an account applies for. Reviewed
   # 2026-12-04: https://platform.claude.com/docs/en/build-with-claude/fast-mode
   - id: claude-opus-5-fast-access
     name: Claude Opus 5 Fast access
-    routes: [anthropic-messages]

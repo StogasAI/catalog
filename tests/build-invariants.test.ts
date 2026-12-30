@@ -2335,6 +2335,26 @@ describe('catalog source compiler invariants', () => {
 			'cannot change modelId; add or edit nodes instead'
 		],
 		[
+			'rejects a period that moves a route to another service',
+			(source) =>
+				setPeriods(source.graph.routes['openai-responses'], [
+					{ name: 'Test', start: '2026-11-01T00:00:00Z', set: { service: 'other' } }
+				]),
+			'cannot change service; add or edit nodes instead'
+		],
+		[
+			'rejects a period of a provider that changes one of its services',
+			(source) =>
+				setPeriods(source.graph.providers.openai, [
+					{
+						name: 'Test',
+						start: '2026-11-01T00:00:00Z',
+						set: { services: { api: { dataHandling: { retentionDays: 7 } } } }
+					}
+				]),
+			'cannot change services; state it in the service that it changes'
+		],
+		[
 			'rejects a period that moves a retirement',
 			(source) =>
 				setPeriods(source.graph.deployments['openai-gpt-test'], [
@@ -4211,6 +4231,148 @@ describe('catalog source compiler invariants', () => {
 				'openai-gpt-test: openai-chat-completions and openai-responses differ in accountOptions'
 			);
 		});
+		describe('and finds the routes that an option covers', () => {
+			const other = 'openai-gpt-other';
+			const covered = (source: Source) =>
+				(buildCatalog(source).graph.providers.openai.accountOptions as { routes: string[] }[]).map(
+					({ routes }) => routes
+				);
+			/** The test provider with two services: one with both of its routes, and one with a third. */
+			const withServices = (options: Record<string, unknown>[], mutate: Mutator = () => {}) =>
+				withOptions((source) => {
+					addSecondOpenAIRoute(source);
+					const { routes, deployments, providers } = source.graph as unknown as Record<
+						string,
+						Record<string, Record<string, unknown>>
+					>;
+					routes['openai-beta'] = { ...structuredClone(routes['openai-responses']!) };
+					for (const [id, route] of Object.entries(routes))
+						route.service = id === 'openai-beta' ? 'beta' : 'api';
+					Object.assign(providers.openai!, {
+						services: { api: {}, beta: {} },
+						accountOptions: options
+					});
+					deployments['openai-gpt-test']!.routeIds = [
+						'openai-chat-completions',
+						'openai-responses'
+					];
+					deployments[other]!.routeIds = ['openai-beta'];
+					mutate(source);
+				});
+			const { routes: _routes, ...agreement } = zeroRetention;
+
+			test('as every route of the services that it names', () => {
+				const source = withServices([{ ...agreement, services: ['api'] }]);
+				expect(covered(source)).toEqual([['openai-chat-completions', 'openai-responses']]);
+				expect(buildCatalog(source).graph.providers.openai.accountOptions[0]).not.toHaveProperty(
+					'services'
+				);
+				expect(reaching(source)).toEqual(['zero-data-retention']);
+				expect(covered(withServices([{ ...agreement, services: ['api', 'beta'] }]))).toEqual([
+					['openai-beta', 'openai-chat-completions', 'openai-responses']
+				]);
+			});
+			test('as those routes and the ones that it names alone', () => {
+				expect(
+					covered(withServices([{ ...agreement, services: ['api'], routes: ['openai-beta'] }]))
+				).toEqual([['openai-beta', 'openai-chat-completions', 'openai-responses']]);
+			});
+			test('as the routes of the deployments that it opens', () => {
+				const access = { id: 'gated-access', name: 'Gated access' };
+				const requiring = (...ids: string[]) =>
+					withServices([access], ({ graph }) => {
+						for (const id of ids)
+							Object.assign((graph.deployments as Record<string, object>)[id]!, {
+								requiredAccountOptions: ['gated-access']
+							});
+					});
+				expect(covered(requiring(other))).toEqual([['openai-beta']]);
+				expect(covered(requiring('openai-gpt-test'))).toEqual([
+					['openai-chat-completions', 'openai-responses']
+				]);
+				expect(covered(requiring(other, 'openai-gpt-test'))).toEqual([
+					['openai-beta', 'openai-chat-completions', 'openai-responses']
+				]);
+				expect(() => covered(requiring())).toThrow(
+					'openai.accountOptions.gated-access: changes nothing and no deployment requires it'
+				);
+			});
+			test('as the ones that it opens beside an entry that changes a fact on others', () => {
+				const entries = [
+					{ ...zeroRetention, routes: ['openai-beta'] },
+					{ id: zeroRetention.id, name: zeroRetention.name, group: zeroRetention.group }
+				];
+				const requiring = (...ids: string[]) =>
+					withServices(entries, ({ graph }) => {
+						for (const id of ids)
+							Object.assign((graph.deployments as Record<string, object>)[id]!, {
+								requiredAccountOptions: ['zero-data-retention']
+							});
+					});
+				const both = requiring('openai-gpt-test', other);
+				expect(covered(both)).toEqual([
+					['openai-beta'],
+					['openai-chat-completions', 'openai-responses']
+				]);
+				expect(
+					Object.values(buildCatalog(both).graph.deployments).map(
+						({ accountOptions }) => accountOptions
+					)
+				).toEqual([['zero-data-retention'], ['zero-data-retention']]);
+				// The entry that changes a fact already covers the only deployment that requires the option.
+				expect(() => covered(requiring(other))).toThrow(
+					'openai.accountOptions.zero-data-retention: changes nothing and no deployment requires it'
+				);
+			});
+			test.each<[string, Record<string, unknown>, string]>([
+				['that names none', {}, 'name the services or the routes that it covers'],
+				[
+					'of a service that the provider does not list',
+					{ services: ['other'] },
+					'services must list services of openai, in order, once each'
+				],
+				[
+					'of its services out of order',
+					{ services: ['beta', 'api'] },
+					'services must list services of openai, in order, once each'
+				],
+				[
+					'of a service listed twice',
+					{ services: ['api', 'api'] },
+					'services must list services of openai, in order, once each'
+				],
+				[
+					'of its routes out of order',
+					{ routes: ['openai-responses', 'openai-beta'] },
+					'routes must list routes of openai, in order, once each'
+				],
+				[
+					'of a route and its service',
+					{ services: ['api'], routes: ['openai-responses'] },
+					'names the service of openai-responses, so remove it from routes'
+				]
+			])('and refuses one %s', (_name, coverage, message) => {
+				expect(() => buildCatalog(withServices([{ ...agreement, ...coverage }]))).toThrow(
+					`openai.accountOptions.zero-data-retention: ${message}`
+				);
+			});
+			test.each([{ routes: ['openai-beta'] }, { services: ['beta'] }])(
+				'and refuses %j on one that changes no fact',
+				(coverage) => {
+					const source = withServices(
+						[{ id: 'gated-access', name: 'Gated access', ...coverage }],
+						({ graph }) => {
+							(graph.deployments as Record<string, Record<string, unknown>>)[
+								other
+							]!.requiredAccountOptions = ['gated-access'];
+						}
+					);
+					expect(() => buildCatalog(source)).toThrow(
+						'openai.accountOptions.gated-access: changes no fact, so it covers the routes of the deployments that require it and names none'
+					);
+				}
+			);
+		});
 		test('until a date from which its model answers false', () => {
 			const source = withOptions((source) => {
 				source.graph.providers.openai.accountOptions = [zeroRetention];
@@ -4295,7 +4457,7 @@ describe('catalog source compiler invariants', () => {
 			]);
 		});
 		test('with an option that the deployment requires, which Stogas does not serve itself', () => {
-			const access = { id: 'gated-access', name: 'Gated access', routes: ['openai-responses'] };
+			const access = { id: 'gated-access', name: 'Gated access' };
 			const source = withOptions((source) => {
 				source.graph.providers.openai.accountOptions = [access];
 				source.graph.providers.openai.stogasManaged = true;
@@ -4423,9 +4585,7 @@ describe('catalog source compiler invariants', () => {
 			[
 				'option that changes nothing',
 				(source: Source) =>
-					(source.graph.providers.openai.accountOptions = [
-						{ id: 'nothing', name: 'Nothing', routes: ['openai-responses'] }
-					]),
+					(source.graph.providers.openai.accountOptions = [{ id: 'nothing', name: 'Nothing' }]),
 				'openai.accountOptions.nothing: changes nothing and no deployment requires it'
 			],
 			[

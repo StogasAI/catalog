@@ -1,9 +1,9 @@
 package catalog
 
-// How a request on a route is handled, for a deployment that states nothing else. Every route
-// states it in full and inherits none of it, so that no route shows a guarantee that nobody checked
-// for its API. Compiled records state it on each deployment alone, because a deployment's region,
-// its hosting and its model can change each of these facts.
+// How a request on a route is handled, for a deployment that states nothing else. The route's
+// service states what holds for each of its routes, and the route the rest, so that every route has
+// a home for each of these facts and none is stated twice. Compiled records state them on each
+// deployment alone, because its region, its hosting and its model can change each of them.
 #RouteDataHandling: close({
 	processingLocation: #ProcessingLocation
 	storageLocation:    #StorageLocation

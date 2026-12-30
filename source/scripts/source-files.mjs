@@ -65,8 +65,8 @@ export function deploymentsPath(providerId, modelId) {
 
 /**
  * The source graph that the files state, given the facts of each by its path below source/data/:
- * its records by kind and ID, each with the author, provider or model that its path names, and the
- * provider whose directory holds each deployment.
+ * its records by kind and ID, each with the author, provider or model that its path names and a
+ * route with the facts of its service, and the provider whose directory holds each deployment.
  */
 export function sourceGraph(files) {
 	const lists = { companies: {}, locations: {} };
@@ -127,6 +127,8 @@ export function sourceGraph(files) {
 		graph[kind] = Object.fromEntries(
 			Object.entries(records).sort(([left], [right]) => left.localeCompare(right))
 		);
+	for (const [id, provider] of Object.entries(graph.providers))
+		Object.assign(graph.routes, serviceRoutes(id, provider, graph.routes));
 	for (const [id, { routeIds }] of Object.entries(graph.deployments))
 		for (const routeId of Array.isArray(routeIds) ? routeIds : []) {
 			const provider = graph.routes[routeId]?.providerId;
@@ -136,6 +138,49 @@ export function sourceGraph(files) {
 				);
 		}
 	return { source: { ...lists, graph }, deploymentProviders };
+}
+
+/**
+ * The routes of a provider, each with the facts of the service that it names. A service is what one
+ * company runs under one set of terms, as Amazon Bedrock is at AWS and Claude Platform beside it, so
+ * an audit or an agreement covers a service, and neither its provider nor one of its APIs. It states
+ * who runs it and the data handling that all of its routes have, and each route adds its own, so
+ * that no fact ever replaces another.
+ */
+function serviceRoutes(providerId, { services }, routes) {
+	const path = `providers/${providerId}/provider.yaml`;
+	if (!statesFacts(services) || !Object.values(services).every(isObject))
+		throw new Error(`${path}: list the services that its routes belong to, each with its facts`);
+	const own = Object.entries(routes).filter(([, route]) => route.providerId === providerId);
+	for (const [routeId, { service, hosting, dataHandling, periods }] of own) {
+		if (typeof service !== 'string' || !Object.hasOwn(services, service))
+			throw new Error(
+				`${routeId}: service must name one of those in ${path}: ${Object.keys(services).join(', ')}`
+			);
+		if (hosting !== undefined)
+			throw new Error(`${routeId} states hosting, which only its service ${service} does`);
+		if (dataHandling !== undefined && !statesFacts(dataHandling))
+			throw new Error(`${routeId}: dataHandling states no facts`);
+		requirePeriodList(routeId, periods);
+	}
+	return Object.fromEntries(
+		Object.entries(services).flatMap(([id, { periods: shared = [], ...facts }]) => {
+			requirePeriodList(`${path}: ${id}`, shared);
+			const ofService = own.filter(([, { service }]) => service === id);
+			if (ofService.length === 0) throw new Error(`${path}: no route names the service ${id}`);
+			validateCommonFacts(
+				ofService.map(([, { dataHandling, periods }]) => ({ dataHandling, periods })),
+				(fact) => `${path}: every route of ${id} states ${fact}, so state it once in the service`
+			);
+			return ofService.map(([routeId, { periods = [], ...route }]) => [
+				routeId,
+				{
+					...withShared(routeId, `its service ${id}`, facts, route),
+					...(shared.length + periods.length && { periods: [...shared, ...periods] })
+				}
+			]);
+		})
+	);
 }
 
 /**
@@ -163,14 +208,15 @@ function fileDeployments(path, standardId, file) {
 			`${path}: shared needs several deployments, so state its facts in ${entries[0][0]}`
 		);
 	for (const [owner, { periods }] of [['shared', shared], ...entries])
-		if (
-			periods !== undefined &&
-			!(Array.isArray(periods) && periods.every((period) => isObject(period?.set)))
-		)
-			throw new Error(
-				`${path}: ${owner} needs periods as a list, each with the facts that it sets`
-			);
-	validateCommonFacts(path, entries);
+		requirePeriodList(`${path}: ${owner}`, periods);
+	if (entries.length > 1)
+		validateCommonFacts(
+			entries.map(([, { priceMultiplier: _factor, pricing: _list, periods = [], ...own }]) => ({
+				...own,
+				periods: periods.filter(({ set }) => set.pricing === undefined)
+			})),
+			(fact) => `${path}: every deployment states ${fact}, so state it once in shared`
+		);
 	validatePriceLists(path, shared, entries, standardId);
 	const { pricing: list, periods: sharedPeriods = [], ...facts } = shared;
 	return entries.map(([id, { priceMultiplier: factor = '1', pricing, periods = [], ...own }]) => {
@@ -189,7 +235,7 @@ function fileDeployments(path, standardId, file) {
 		return [
 			id,
 			{
-				...withShared(`${path}: ${id}`, facts, own),
+				...withShared(`${path}: ${id}`, 'shared', facts, own),
 				pricing: pricing === undefined ? price(list) : pricing,
 				...(allPeriods.length && { periods: allPeriods })
 			}
@@ -197,27 +243,32 @@ function fileDeployments(path, standardId, file) {
 	});
 }
 
-/** The shared facts with those that a deployment adds. */
-function withShared(owner, shared, own, path = []) {
+/** Throws unless the periods of a record are a list whose entries each set facts. */
+function requirePeriodList(owner, periods = []) {
+	if (!Array.isArray(periods) || !periods.every((period) => isObject(period?.set)))
+		throw new Error(`${owner} needs periods as a list, each with the facts that it sets`);
+}
+
+/** The facts that records share, which `holder` states, with those that one of them adds. */
+function withShared(owner, holder, shared, own, path = []) {
 	const facts = { ...shared };
 	for (const [key, value] of Object.entries(own)) {
 		if (!Object.hasOwn(shared, key)) facts[key] = value;
 		else if (isObject(shared[key]) && isObject(value))
-			facts[key] = withShared(owner, shared[key], value, [...path, key]);
+			facts[key] = withShared(owner, holder, shared[key], value, [...path, key]);
 		else
-			throw new Error(`${owner} states ${[...path, key].join('.')}, which shared already states`);
+			throw new Error(
+				`${owner} states ${[...path, key].join('.')}, which ${holder} already states`
+			);
 	}
 	return facts;
 }
 
-/** Throws when every deployment of a file states the same fact, which belongs in shared. */
-function validateCommonFacts(path, entries) {
-	const [[, first], ...others] = entries;
-	if (others.length === 0) return;
+/** Throws when each of several records states the same fact, which belongs in what they share. */
+function validateCommonFacts([first, ...others], message) {
 	const find = (value, elsewhere, key) => {
-		if (elsewhere.some((other) => other === undefined)) return;
-		if (elsewhere.every((other) => same(other, value)))
-			throw new Error(`${path}: every deployment states ${key}, so state it once in shared`);
+		if ([value, ...elsewhere].includes(undefined)) return;
+		if (elsewhere.every((other) => same(other, value))) throw new Error(message(key));
 		if (isObject(value) && elsewhere.every(isObject))
 			for (const [name, inner] of Object.entries(value))
 				find(
@@ -226,21 +277,16 @@ function validateCommonFacts(path, entries) {
 					`${key}.${name}`
 				);
 	};
-	for (const [key, value] of Object.entries(first))
-		if (key !== 'priceMultiplier' && key !== 'pricing' && key !== 'periods')
-			find(
-				value,
-				others.map(([, other]) => other[key]),
-				key
-			);
-	for (const period of first.periods ?? [])
-		if (
-			period.set.pricing === undefined &&
-			others.every(([, { periods = [] }]) => periods.some((other) => same(other, period)))
-		)
-			throw new Error(
-				`${path}: every deployment has the period ${period.name}, so state it once in shared`
-			);
+	const { periods = [], ...facts } = first;
+	for (const [key, value] of Object.entries(facts))
+		find(
+			value,
+			others.map((other) => other[key]),
+			key
+		);
+	for (const period of periods)
+		if (others.every(({ periods: own = [] }) => own.some((other) => same(other, period))))
+			throw new Error(message(`the period ${period.name}`));
 }
 
 /**

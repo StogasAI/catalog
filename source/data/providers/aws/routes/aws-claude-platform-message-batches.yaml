@@ -7,7 +7,7 @@
 # https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws
 # https://platform.claude.com/docs/en/about-claude/pricing#claude-platform-on-aws-pricing
 
-hosting: anthropic
+service: claude-platform
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
 batch: true
@@ -41,16 +41,11 @@ sampling:
 documentFormats:
   extensions: [.csv, .md, .pdf, .txt]
   mediaTypes: [application/pdf, text/plain]
-# Anthropic runs this API, so its audits apply and Amazon's do not. Its business associate
-# agreement does not name this product. Certifications reviewed 2026-11-17:
-# https://support.claude.com/en/articles/10015870
-# The other facts below are sourced in anthropic-message-batches.
+# Anthropic's business associate agreement does not name this API. Certifications reviewed
+# 2026-11-17: https://support.claude.com/en/articles/10015870
+# The retention is sourced in anthropic-messages.
 dataHandling:
-  processingLocation: world
-  storageLocation: unknown
   retentionDays: 29
-  trainingUse: false
-  isolatedPromptCache: true
   certifications: [soc2-type2, iso-27001, iso-42001]
 hostedTools:
   # Anthropic runs every version of its web tools here. Reviewed 2026-12-04:

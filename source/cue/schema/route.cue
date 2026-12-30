@@ -59,6 +59,9 @@ package catalog
 
 #Route: close({
 	providerId: #Id
+	// The provider's service that the API belongs to. The build gives the route the facts of the
+	// service: who runs it, and the data handling that all of its routes have.
+	service: #Id
 	// The URL that every account calls for the route. A route whose URL names an account's
 	// region, project or resource, or the model, states none. An OpenAI deployment with
 	// upstream.inferenceGeo calls the same path on its data residency host, the endpoint's host
@@ -97,9 +100,7 @@ package catalog
 	// stream, and Responses takes no seed.
 	capabilities: #RouteCapabilities
 	sampling:     #Sampling
-	// The company that runs the route's models, when it is not the provider's company: the company
-	// whose service the provider resells, or unknown when the provider forwards requests to
-	// companies that it does not name. A deployment that another company runs names it.
+	// The hosting of the route's service, which the route's own file never states.
 	hosting?:     #CompanyRef
 	dataHandling: #RouteDataHandling
 	// Tools that run at the provider, or at a service that it calls, when a

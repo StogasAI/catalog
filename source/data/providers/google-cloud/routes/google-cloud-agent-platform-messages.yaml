@@ -3,6 +3,7 @@
 # It has no URL sources, Files API, code execution, web fetch, advisor or fallbacks. Reviewed
 # 2026-10-31: https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed
 
+service: agent-platform
 interface: messages
 acceptedInterfaces: [chat_completions, responses, messages]
 postQuantumTls: true
@@ -54,23 +55,13 @@ documentFormats:
 # request asks for it, in memory. Reviewed 2026-12-22:
 # https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention and
 # https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/prompt-caching
-# The other facts below are sourced in google-cloud-agent-platform-generate-content.
 dataHandling:
-  processingLocation: world
   storageLocation: none
   retentionDays: 0
-  trainingUse: false
   zeroDataRetention: true
+  # Organizations never share Claude's prompt caches, on Google Cloud too. Reviewed 2026-11-19:
+  # https://platform.claude.com/docs/en/build-with-claude/prompt-caching
   isolatedPromptCache: true
-  certifications:
-    - soc2-type2
-    - iso-27001
-    - iso-27017
-    - iso-27018
-    - iso-27701
-    - iso-42001
-    - pci-dss
-    - csa-star-level-2
 # Google sends web search queries to Brave, whose own terms govern them, outside Google's residency,
 # encryption and compliance commitments. It runs only where the organization policy
 # constraints/vertexai.allowedPartnerModelFeatures allows publishers/anthropic:web_search. Reviewed

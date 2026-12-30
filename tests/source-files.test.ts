@@ -7,6 +7,7 @@ import { catalog } from './generated-catalog';
 
 type Facts = Record<string, any>;
 
+const PROVIDER = 'providers/host/provider.yaml';
 const DEPLOYMENTS = 'providers/host/deployments/one-1.yaml';
 const price = (input: string, output: string) => ({
 	input_tokens: { per_mill_tokens: input },
@@ -31,8 +32,8 @@ function sourceFiles(changes: Facts = {}) {
 				'one-1': { name: 'One 1', type: 'generation', parentIds: ['one'] }
 			},
 			'authors/one/models/one-1.yaml': { name: 'One 1' },
-			'providers/host/provider.yaml': { name: 'Host' },
-			'providers/host/routes/host-api.yaml': { interface: 'responses' },
+			[PROVIDER]: { name: 'Host', services: { api: { dataHandling: { trainingUse: false } } } },
+			'providers/host/routes/host-api.yaml': { service: 'api', interface: 'responses' },
 			[DEPLOYMENTS]: deployments(),
 			...changes
 		})
@@ -72,8 +73,17 @@ describe('the files of the catalog source', () => {
 					'one-1': { authorId: 'one', name: 'One 1', type: 'generation', parentIds: ['one'] }
 				},
 				models: { 'one-1': { authorId: 'one', name: 'One 1' } },
-				providers: { host: { name: 'Host' } },
-				routes: { 'host-api': { providerId: 'host', interface: 'responses' } },
+				providers: {
+					host: { name: 'Host', services: { api: { dataHandling: { trainingUse: false } } } }
+				},
+				routes: {
+					'host-api': {
+						providerId: 'host',
+						service: 'api',
+						interface: 'responses',
+						dataHandling: { trainingUse: false }
+					}
+				},
 				deployments: {
 					'host-one-1': {
 						modelId: 'one-1',
@@ -221,7 +231,8 @@ describe('the files of the catalog source', () => {
 		expect(() =>
 			sourceGraph(
 				sourceFiles({
-					'providers/other/provider.yaml': { name: 'Other' },
+					'providers/other/provider.yaml': { name: 'Other', services: { api: {} } },
+					'providers/other/routes/other-api.yaml': { service: 'api', interface: 'responses' },
 					'providers/other/deployments/one-1.yaml': {
 						deployments: { 'other-one-1': { routeIds: ['host-api'] } }
 					}
@@ -249,6 +260,186 @@ describe('the files of the catalog source', () => {
 			)
 		);
 		expect([...holding, 'companies.yaml', 'locations.yaml'].sort()).toEqual(files.sort());
+	});
+});
+
+describe('the services of a provider', () => {
+	const dated = (name: string, trainingUse = true) => ({
+		name,
+		start: '2027-01-01T00:00:00Z',
+		set: { dataHandling: { trainingUse } }
+	});
+	/** The files of a provider with a service of two APIs and one that another company runs. */
+	const files = (change: (provider: Facts, routes: Facts) => void = () => {}) => {
+		const provider: Facts = {
+			name: 'Host',
+			services: {
+				own: { dataHandling: { trainingUse: false, certifications: ['soc2-type2'] } },
+				resold: { hosting: 'maker', dataHandling: { trainingUse: false, retentionDays: 30 } }
+			}
+		};
+		const routes: Facts = {
+			'host-api': { service: 'own', interface: 'responses', dataHandling: { retentionDays: 0 } },
+			'host-batch': { service: 'own', batch: true, dataHandling: { retentionDays: 14 } },
+			'host-maker': { service: 'resold', interface: 'messages' }
+		};
+		change(provider, routes);
+		return sourceFiles({
+			[PROVIDER]: provider,
+			...Object.fromEntries(
+				Object.entries(routes).map(([id, route]) => [`providers/host/routes/${id}.yaml`, route])
+			)
+		});
+	};
+	const routesOf = (change?: Parameters<typeof files>[0]) =>
+		sourceGraph(files(change)).source.graph.routes as Record<string, Facts>;
+
+	test('give each of their routes what they state, beside its own facts', () => {
+		const audited = { trainingUse: false, certifications: ['soc2-type2'] };
+		expect(routesOf()).toEqual({
+			'host-api': {
+				providerId: 'host',
+				service: 'own',
+				interface: 'responses',
+				dataHandling: { ...audited, retentionDays: 0 }
+			},
+			'host-batch': {
+				providerId: 'host',
+				service: 'own',
+				batch: true,
+				dataHandling: { ...audited, retentionDays: 14 }
+			},
+			'host-maker': {
+				providerId: 'host',
+				service: 'resold',
+				interface: 'messages',
+				hosting: 'maker',
+				dataHandling: { trainingUse: false, retentionDays: 30 }
+			}
+		});
+	});
+
+	test('leave a fact that only some of their routes have to those routes', () => {
+		const { 'host-api': api, 'host-batch': batch } = routesOf((_provider, routes) => {
+			routes['host-api'].dataHandling.zeroDataRetention = true;
+		});
+		expect(api!.dataHandling.zeroDataRetention).toBe(true);
+		expect(batch!.dataHandling).not.toHaveProperty('zeroDataRetention');
+	});
+
+	test('may state nothing that all of their routes have', () => {
+		const { 'host-api': api } = routesOf((provider, routes) => {
+			provider.services.own = {};
+			routes['host-api'].dataHandling = { trainingUse: true };
+			routes['host-batch'].dataHandling = { trainingUse: false };
+		});
+		expect(api!.dataHandling).toEqual({ trainingUse: true });
+	});
+
+	test('give each of their routes their dated changes before its own', () => {
+		const {
+			'host-api': api,
+			'host-batch': batch,
+			'host-maker': maker
+		} = routesOf((provider, routes) => {
+			provider.services.own.periods = [dated('New terms')];
+			routes['host-api'].periods = [dated('Old terms again', false)];
+		});
+		expect(api!.periods).toEqual([dated('New terms'), dated('Old terms again', false)]);
+		expect(batch!.periods).toEqual([dated('New terms')]);
+		expect(maker).not.toHaveProperty('periods');
+	});
+
+	test.each<[string, (provider: Facts, routes: Facts) => void, string]>([
+		[
+			'none',
+			(provider) => delete provider.services,
+			`${PROVIDER}: list the services that its routes belong to, each with its facts`
+		],
+		[
+			'an empty list',
+			(provider) => (provider.services = {}),
+			`${PROVIDER}: list the services that its routes belong to, each with its facts`
+		],
+		[
+			'one without a map',
+			(provider) => (provider.services.own = null),
+			`${PROVIDER}: list the services that its routes belong to, each with its facts`
+		],
+		[
+			'a route that names none',
+			(_provider, routes) => delete routes['host-api'].service,
+			`host-api: service must name one of those in ${PROVIDER}: own, resold`
+		],
+		...['other', 'constructor', ['own']].map(
+			(service) =>
+				[
+					`a route that names ${JSON.stringify(service)}`,
+					(_provider: Facts, routes: Facts) => (routes['host-api'].service = service),
+					`host-api: service must name one of those in ${PROVIDER}: own, resold`
+				] as [string, (provider: Facts, routes: Facts) => void, string]
+		),
+		[
+			'one that no route names',
+			(provider) => (provider.services.idle = {}),
+			`${PROVIDER}: no route names the service idle`
+		],
+		[
+			'a route that says who runs it',
+			(_provider, routes) => (routes['host-api'].hosting = 'maker'),
+			'host-api states hosting, which only its service own does'
+		],
+		[
+			'a route with an empty map of data handling',
+			(_provider, routes) => (routes['host-maker'].dataHandling = {}),
+			'host-maker: dataHandling states no facts'
+		],
+		...[false, true].map(
+			(trainingUse) =>
+				[
+					`a route that states trainingUse ${trainingUse} beside them`,
+					(_provider: Facts, routes: Facts) =>
+						(routes['host-api'].dataHandling.trainingUse = trainingUse),
+					'host-api states dataHandling.trainingUse, which its service own already states'
+				] as [string, (provider: Facts, routes: Facts) => void, string]
+		),
+		[
+			'a fact that every one of their routes states',
+			(_provider, routes) => (routes['host-batch'].dataHandling = { retentionDays: 0 }),
+			`${PROVIDER}: every route of own states dataHandling, so state it once in the service`
+		],
+		[
+			'one fact among others that every one of their routes states',
+			(_provider, routes) => {
+				routes['host-api'].dataHandling.isolatedPromptCache = true;
+				routes['host-batch'].dataHandling.isolatedPromptCache = true;
+			},
+			`${PROVIDER}: every route of own states dataHandling.isolatedPromptCache, so state it once in the service`
+		],
+		[
+			'a fact on the only route of one',
+			(_provider, routes) => (routes['host-maker'].dataHandling = { tee: true }),
+			`${PROVIDER}: every route of resold states dataHandling, so state it once in the service`
+		],
+		[
+			'a dated change that every one of their routes states',
+			(_provider, routes) => {
+				for (const id of ['host-api', 'host-batch']) routes[id].periods = [dated('New terms')];
+			},
+			`${PROVIDER}: every route of own states the period New terms, so state it once in the service`
+		],
+		[
+			'dated changes that are no list',
+			(provider) => (provider.services.own.periods = dated('New terms')),
+			`${PROVIDER}: own needs periods as a list, each with the facts that it sets`
+		],
+		[
+			'a route whose dated changes are no list',
+			(_provider, routes) => (routes['host-api'].periods = dated('New terms')),
+			'host-api needs periods as a list, each with the facts that it sets'
+		]
+	])('are refused with %s', (_name, change, message) => {
+		expect(() => sourceGraph(files(change))).toThrow(message);
 	});
 });
 
@@ -509,7 +700,7 @@ describe("the prices of a model's deployments", () => {
 				for (const deployment of Object.values<Facts>(file.deployments))
 					deployment.periods = [{ name: 'Away', start: 'x', set: { accountOptions: {} } }];
 			},
-			'every deployment has the period Away, so state it once in shared'
+			'every deployment states the period Away, so state it once in shared'
 		],
 		...[{}, 'soon', [null], [{ name: 'Sale' }], [{ set: 'free' }]].map(
 			(periods) =>

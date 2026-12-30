@@ -7,8 +7,10 @@ package catalog
 	websiteUrl: #WebsiteUrl
 	aliases?:   [...#Slug]
 	// The company that sells access through this provider, which gives its headquarters. It runs
-	// the provider's models unless a route or a deployment names another hosting.
+	// the provider's models unless a service or a deployment names another hosting.
 	companyId: #Id
+	// The provider's services by ID, of which each route names its own.
+	services: close({[#Id]: #Service})
 	// The places where an account's resources can keep data, for providers whose accounts choose
 	// one. A credential narrows the storage of the deployments that it serves to its resource's
 	// place, so each place must be listed even when no deployment names it.
@@ -28,6 +30,22 @@ package catalog
 	periods?:       [#Period, ...#Period]
 })
 
+// What one company runs under one set of terms, such as Amazon Bedrock at AWS and Claude Platform
+// beside it. An audit or an agreement covers a service, neither everything that the provider sells
+// nor one API alone, so the service states what holds for all of its routes. Each route adds the
+// data handling that only it has, and the build refuses a fact that both state, one that every route
+// of the service states, and a service without a route.
+#Service: close({
+	// The company that runs the service's models, when it is not the provider's company: the company
+	// whose service the provider resells, or unknown when the provider forwards requests to
+	// companies that it does not name. A deployment that another company runs names it.
+	hosting?: #CompanyRef
+	// Facts of #RouteDataHandling, which each route is checked for once it has them all.
+	dataHandling?: {...}
+	// Dated changes to what the service states, which are changes to each of its routes.
+	periods?: [#Period, ...#Period]
+})
+
 // An agreement, a setting or an approval of a customer's account with the provider. It changes
 // the data handling of the account's requests, such as zero data retention or a signed business
 // associate agreement, or it opens deployments that the provider serves only to accounts it has
@@ -43,12 +61,14 @@ package catalog
 	name: string & !=""
 	// A setting with several values: an account holds one option of a group at most.
 	group?: #Id
-	// The provider's routes whose requests the option covers. It reaches each deployment on them
-	// that requires it or whose record it changes, but one whose model or that itself answers false
-	// for it in accountOptions, and one that itself leaves unknown a fact that the option states.
-	// An option that changes something else on another route has an entry for each, with the same
-	// ID, name and group.
-	routes: [#Id, ...#Id]
+	// What the option covers: whole services, or some of a provider's routes. It reaches each
+	// deployment on them that requires it or whose record it changes, but one whose model or that
+	// itself answers false for it in accountOptions, and one that itself leaves unknown a fact that
+	// the option states. An option that only opens deployments states neither, because it covers the
+	// routes of those that require it. An option that changes something else on another route has an
+	// entry for each, with the same ID, name and group.
+	services?: [#Id, ...#Id]
+	routes?:   [#Id, ...#Id]
 	dataHandling?: close({
 		storageLocation?: #StorageLocation
 		// null where the provider names no end for what it keeps under the option.

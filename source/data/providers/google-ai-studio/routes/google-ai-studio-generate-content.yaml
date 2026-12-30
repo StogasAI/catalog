@@ -4,6 +4,7 @@
 # serves the same models at the same prices through its Interactions API and an OpenAI-compatible
 # one. Reviewed 2026-12-16: https://aistudio.google.com/docs/priority-inference?generate-content=true
 
+service: gemini-api
 interface: generate_content
 acceptedInterfaces: [chat_completions, responses]
 postQuantumTls: true
@@ -103,16 +104,6 @@ documentFormats:
     - text/plain
     - text/rtf
     - text/xml
-# Google's list of audited services names Agent Platform and not this API. Certifications reviewed
-# 2026-12-16: https://cloud.google.com/security/compliance/services-in-scope
-dataHandling:
-  processingLocation: world
-  storageLocation: unknown
-  retentionDays: null
-  trainingUse: true
-  # Google never serves the cache of one project to another. Reviewed 2026-12-16:
-  # https://aistudio.google.com/docs/caching
-  isolatedPromptCache: true
 hostedTools:
   # Google bills each search query of a Gemini 3 or later model. The first 5,000 queries a month are
   # free, counted over all of these models, and the first 5,000 of Google Maps apart, which these
