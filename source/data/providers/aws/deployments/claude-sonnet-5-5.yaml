@@ -1,4 +1,4 @@
-# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-11-03 to 2026-12-22:
+# Prices from the AWS Price List (AmazonBedrockFoundationModels), reviewed 2026-11-03 to 2026-12-30:
 # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/index.json
 # Profile IDs, Regions, API support, limits and retention from Bedrock's model list and the model
 # card, reviewed 2026-11-03 to 2026-12-23:
@@ -47,12 +47,10 @@ deployments:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: anthropic.claude-sonnet-5-5, inferenceGeo: eu-west-2, regions: [eu-west-2] }
     priceMultiplier: '1.1'
-  # Bedrock's list of profiles names this one, and AWS states no price for it. Reviewed 2026-12-30:
-  # https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
   aws-claude-sonnet-5-5-jp:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: jp.anthropic.claude-sonnet-5-5, inferenceGeo: jp }
-    pricing: unknown
+    priceMultiplier: '1.1'
   aws-claude-sonnet-5-5-us:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: us.anthropic.claude-sonnet-5-5, inferenceGeo: us }

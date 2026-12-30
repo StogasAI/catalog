@@ -1,13 +1,18 @@
+shared:
+  # OpenAI's changelog names the Responses API alone, although Chat Completions answers too (capture
+  # openai/healthcare-models). It calls these prices promotional until December 31, 2026 at the
+  # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
+  routeIds: [openai-responses]
+  upstream: { model: gpt-6-luna-healthcare }
+  pricing:
+    input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+    cached_input_tokens: { per_1m_tokens: '0.01', per_1m_tokens_context_gt_272k: '0.02' }
+    cache_write_input_tokens: { per_1m_tokens: '0.125', per_1m_tokens_context_gt_272k: '0.25' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '0.25', per_1m_tokens_context_gt_272k: '0.5' }
+    output_tokens: { per_1m_tokens: '0.5', per_1m_tokens_context_gt_272k: '0.75' }
 deployments:
-  openai-gpt-6-luna-healthcare:
-    # OpenAI's changelog names the Responses API alone, although Chat Completions answers too (capture
-    # openai/healthcare-models). It calls these prices promotional until December 31, 2026 at the
-    # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
-    routeIds: [openai-responses]
-    upstream: { model: gpt-6-luna-healthcare }
-    pricing:
-      input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
-      cached_input_tokens: { per_1m_tokens: '0.01', per_1m_tokens_context_gt_272k: '0.02' }
-      cache_write_input_tokens: { per_1m_tokens: '0.125', per_1m_tokens_context_gt_272k: '0.25' }
-      cache_write_12h_input_tokens: { per_1m_tokens: '0.25', per_1m_tokens_context_gt_272k: '0.5' }
-      output_tokens: { per_1m_tokens: '0.5', per_1m_tokens_context_gt_272k: '0.75' }
+  openai-gpt-6-luna-healthcare: {}
+  openai-gpt-6-luna-healthcare-fast:
+    upstream: { serviceTier: fast }
+    # The page leaves out its cache writes at Fast. The base model's cost twice Standard there.
+    priceMultiplier: '2'

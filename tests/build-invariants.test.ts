@@ -2522,6 +2522,16 @@ describe('catalog source compiler invariants', () => {
 				contextWindowTokens: undefined
 			});
 			expect(buildCatalog(source).graph.deployments['openai-gpt-test'].maxInputTokens).toBe(900);
+			// The window holds no more than the two limits together.
+			Object.assign(source.graph.deployments['openai-gpt-test'], {
+				maxInputTokens: 500,
+				maxOutputTokens: 100
+			});
+			expect(buildCatalog(source).graph.deployments['openai-gpt-test']).toMatchObject({
+				contextWindowTokens: 600,
+				maxInputTokens: 500,
+				maxOutputTokens: 100
+			});
 			source.graph.models['gpt-test'].maxInputTokens = 1001;
 			expect(() => buildCatalog(source)).toThrow('input limit must fit inside');
 		});

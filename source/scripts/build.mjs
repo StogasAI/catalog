@@ -1359,7 +1359,9 @@ function validateReasoningDefault(owner, value, reasoning, efforts) {
 // tools that the route runs for it, with their call prices. Facts of the route alone, such as its
 // interfaces, stay on the route. A capability needs the route, the model and the deployment.
 function servedFacts(graph, model, deployment, hosting) {
-	const contextWindowTokens = deployment.contextWindowTokens ?? model.contextWindowTokens;
+	const window = deployment.contextWindowTokens ?? model.contextWindowTokens;
+	const maxInputTokens = Math.min(deployment.maxInputTokens ?? model.maxInputTokens, window);
+	const maxOutputTokens = deployment.maxOutputTokens ?? model.maxOutputTokens;
 	const reasoningEfforts = deployment.reasoningEfforts ?? model.reasoningEfforts;
 	const routes = {};
 	for (const routeId of [...deployment.routeIds].sort()) {
@@ -1479,12 +1481,10 @@ function servedFacts(graph, model, deployment, hosting) {
 		(route) => route.capabilities.implicitPromptCaching || route.capabilities.explicitPromptCaching
 	);
 	return {
-		contextWindowTokens,
-		maxInputTokens: Math.min(
-			deployment.maxInputTokens ?? model.maxInputTokens,
-			contextWindowTokens
-		),
-		maxOutputTokens: deployment.maxOutputTokens ?? model.maxOutputTokens,
+		// No turn fills more of the window than its input and output limits allow together.
+		contextWindowTokens: Math.min(window, maxInputTokens + maxOutputTokens),
+		maxInputTokens,
+		maxOutputTokens,
 		outputModalities: [...(deployment.outputModalities ?? model.outputModalities)],
 		pricing: structuredClone(deployment.pricing),
 		...(deployment.localPricing && { localPricing: structuredClone(deployment.localPricing) }),
