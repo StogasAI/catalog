@@ -21,6 +21,8 @@ deployments:
       # models of other authors call the tool or write the call there (capture
       # azure/other-model-formats-tool-choice-none).
       toolChoiceNone: false
+      # Nor does one show it seeing an image in a tool message.
+      toolResultImages: false
     documentFormats: { mediaTypes: [], extensions: [] }
     dataHandling:
       processingLocation: US

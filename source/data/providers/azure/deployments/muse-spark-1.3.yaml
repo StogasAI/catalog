@@ -14,7 +14,9 @@ deployments:
     preview: true
     capabilities:
       explicitPromptCaching: false
-      # No recorded exchange shows this model answering in text under tool_choice none.
+      # No recorded exchange shows this model answering in text under tool_choice none, or seeing an
+      # image in a tool message.
       toolChoiceNone: false
+      toolResultImages: false
     documentFormats: { mediaTypes: [], extensions: [] }
     pricing: unknown

@@ -1458,12 +1458,15 @@ function servedFacts(graph, model, deployment, hosting) {
 		);
 		// What the upstream fields and the tools decide about a capability. A background request does
 		// not stream. Azure serves the models of every author on one API, where only those of OpenAI's
-		// format take custom tools (capture openai/custom-tools). Claude's programs are the code of its
-		// code execution. Bedrock's runtime endpoint has no async tools in GovCloud. Reviewed
-		// 2026-12-30: https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
+		// format take custom tools (capture openai/custom-tools), and on Chat Completions only they do
+		// not see an image in a tool message (capture openai/tool-result-attachments). Claude's programs
+		// are the code of its code execution. Bedrock's runtime endpoint has no async tools in GovCloud.
+		// Reviewed 2026-12-30:
+		// https://platform.claude.com/docs/en/agents-and-tools/tool-use/async-tools
 		const lacks = {
 			streaming: completionWindow !== undefined,
 			customTools: modelFormat && modelFormat !== 'OpenAI',
+			toolResultImages: route.interface === 'chat_completions' && modelFormat === 'OpenAI',
 			programmaticToolCalling:
 				route.interface === 'messages' && !offers.some(([tool]) => tool === 'code_interpreter'),
 			asyncTools: routeId === 'aws-bedrock-runtime-messages' && inferenceGeo.startsWith('us-gov')

@@ -4508,11 +4508,26 @@ describe('catalog source compiler invariants', () => {
 		for (const modelFormat of ['OpenAI', 'OpenAI-OSS', 'DeepSeek', 'Meta']) {
 			const source = changed(asAzure);
 			source.graph.deployments['azure-gpt-test'].upstream.modelFormat = modelFormat;
-			source.graph.routes['azure-responses'].capabilities.customTools = true;
+			const { capabilities } = source.graph.routes['azure-responses'];
+			Object.assign(capabilities, { customTools: true, toolResultImages: true });
+			source.graph.routes['azure-chat-completions'] = {
+				...source.graph.routes['azure-responses'],
+				interface: 'chat_completions'
+			};
+			source.graph.deployments['azure-gpt-test'].routeIds.push('azure-chat-completions');
 			const { routes, upstream } = buildCatalog(source).graph.deployments['azure-gpt-test'];
 			expect(upstream.modelFormat).toBe(modelFormat);
-			// Only the models of OpenAI's own format take custom tools on an API that serves them all.
-			expect(routes['azure-responses'].capabilities.customTools).toBe(modelFormat === 'OpenAI');
+			// Only the models of OpenAI's own format take custom tools on an API that serves them all,
+			// and only they do not see an image in a tool message.
+			const openai = modelFormat === 'OpenAI';
+			expect(routes['azure-responses'].capabilities).toMatchObject({
+				customTools: openai,
+				toolResultImages: true
+			});
+			expect(routes['azure-chat-completions'].capabilities).toMatchObject({
+				customTools: openai,
+				toolResultImages: !openai
+			});
 		}
 		const fast = changed((source) => {
 			asAzure(source);

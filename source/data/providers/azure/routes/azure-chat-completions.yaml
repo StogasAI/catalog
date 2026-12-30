@@ -21,7 +21,10 @@ capabilities:
   structuredOutputs: true
   toolChoice: true
   toolChoiceNone: true
-  toolResultImages: false
+  # DeepSeek, Grok, Kimi and Mistral see an image in a tool message, and Azure's GPT models answer
+  # without seeing it (captures azure/tool-result-images, azure/earlier-grok-tool-images,
+  # azure/preview-models-request-fields and openai/tool-result-attachments).
+  toolResultImages: true
   toolResultDocuments: false
 # The sampling fields of Azure's Chat Completions API, which are OpenAI's. Reviewed 2026-11-15:
 # https://learn.microsoft.com/en-us/azure/ai-foundry/openai/reference
