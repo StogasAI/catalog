@@ -23,6 +23,6 @@ deployments:
       toolChoiceNone: false
     documentFormats: { mediaTypes: [], extensions: [] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.44' }
-      cached_input_tokens: { per_mill_tokens: '0.014' }
-      output_tokens: { per_mill_tokens: '1.32' }
+      input_tokens: { per_1m_tokens: '0.44' }
+      cached_input_tokens: { per_1m_tokens: '0.014' }
+      output_tokens: { per_1m_tokens: '1.32' }

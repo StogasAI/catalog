@@ -84,6 +84,10 @@ accountOptions:
     name: Daybreak Red
   - id: gpt-6.2-cyber-access
     name: GPT-6.2 Cyber access
+  # OpenAI's Trusted Access opens its law models to a firm that it verified. Reviewed 2026-12-30:
+  # https://help.openai.com/en/articles/20001528-astra-for-law
+  - id: astra-for-law-access
+    name: Astra for Law access
   # OpenAI opens its data residency endpoint of the United Arab Emirates through its sales team,
   # beyond the eligibility that every region needs. Reviewed 2026-12-04:
   # https://developers.openai.com/api/docs/guides/data-residency

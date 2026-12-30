@@ -1,0 +1,22 @@
+# GPT-6.1 Terra with OpenAI's instructions for clinical questions and, for its web search, an
+# index of medical sources. OpenAI's pages state its price alone, so every other fact is that of
+# GPT-6.1 Terra, as a check confirmed for the efforts and the image input (capture
+# openai/healthcare-models). Released 2026-12-11, by the changelog. Reviewed 2026-12-30:
+# https://help.openai.com/en/articles/20001656-healthcare-model-configurations-in-the-openai-api
+# and https://developers.openai.com/api/docs/changelog
+
+name: GPT-6.1 Terra Healthcare
+groupIds: [gpt-6.1, gpt-healthcare]
+contextWindowTokens: 1050000
+maxInputTokens: 922000
+maxOutputTokens: 128000
+inputModalities: [text, image]
+outputModalities: [text]
+reasoning: optional
+reasoningEfforts: [low, medium, high, xhigh, max]
+reasoningDefault: medium
+openWeights: false
+promptCacheMinimumTokens: 1024
+baseModelIds: [gpt-6.1-terra]
+releaseDate: 2026-12-11
+knowledgeCutoff: 2026-06-01

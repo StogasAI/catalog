@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 20, models: 164, providers: 7, routes: 33, deployments: 1474 });
+		).toEqual({ authors: 20, models: 179, providers: 7, routes: 33, deployments: 1532 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -92,7 +92,7 @@ describe('compiled catalog', () => {
 				)
 				.map(([id, deployment]) => [id, deployment.upstream.model])
 		);
-		expect(Object.keys(selectors)).toHaveLength(252);
+		expect(Object.keys(selectors)).toHaveLength(263);
 		expect(selectors).toMatchObject({
 			'azure-claude-haiku-4-5-anthropic-hosted': 'claude-haiku-4-5',
 			'azure-claude-opus-5-5-v2': 'claude-opus-5-5',
@@ -134,10 +134,10 @@ describe('compiled catalog', () => {
 		expect(groups.has('gpt-6')).toBe(true);
 		expect(selectors.has('claude-haiku-latest')).toBe(false);
 		// A model names its own groups, and readers add their ancestors.
-		expect(catalog.graph.models['claude-haiku-4-5'].groupIds).toEqual(['claude-haiku-4']);
+		expect(catalog.graph.models['claude-haiku-4-5'].groupIds).toEqual(['claude-4', 'claude-haiku']);
 		expect(
 			ancestorGroupIds(catalog.graph.groups, catalog.graph.models['claude-haiku-4-5'].groupIds)
-		).toEqual(['claude', 'claude-4', 'claude-haiku', 'claude-haiku-4']);
+		).toEqual(['claude', 'claude-4', 'claude-haiku']);
 		expect(selectors.size).toBeGreaterThan(50);
 		expect(catalog).not.toHaveProperty('aliases');
 		expect(catalog.graph.authors.deepseek.aliases).toEqual(['deepseek-ai']);
@@ -278,7 +278,7 @@ describe('compiled catalog', () => {
 			routes: { 'azure-chat-completions': { reasoningEfforts: ['low', 'high', 'max'] } }
 		});
 		expect(catalog.graph.models['mistral-nemo-instruct-2407']).toMatchObject({
-			groupIds: ['mistral-nemo'],
+			groupIds: ['mistral'],
 			knowledgeCutoff: null,
 			name: 'Mistral NeMo Instruct 2407'
 		});
@@ -340,13 +340,17 @@ describe('compiled catalog', () => {
 	});
 
 	test('publishes every known model release and only disclosed knowledge cutoffs', () => {
+		const undated = [];
 		for (const [modelId, model] of Object.entries(catalog.graph.models)) {
-			expect(model.releaseDate, `${modelId} releaseDate`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+			if (model.releaseDate === null) undated.push(modelId);
+			else expect(model.releaseDate, `${modelId} releaseDate`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 			expect(
 				model.knowledgeCutoff === null || /^\d{4}-\d{2}-\d{2}$/.test(String(model.knowledgeCutoff)),
 				`${modelId} knowledgeCutoff`
 			).toBe(true);
 		}
+		// Their authors date neither.
+		expect(undated).toEqual(['gpt-6.2-astra-law', 'gpt-6.3-astra-law', 'grok-4.3']);
 		expect(catalog.graph.models['gemma-4-31b']).toMatchObject({
 			knowledgeCutoff: '2025-01-01',
 			releaseDate: '2026-04-02'
@@ -378,9 +382,14 @@ describe('compiled catalog', () => {
 	test('names each model that another one was made from, and whose weights it so contains', () => {
 		const { deployments, models } = catalog.graph;
 		const made = Object.entries(models).filter(([, { baseModelIds }]) => baseModelIds.length);
-		expect(
-			Object.fromEntries(made.map(([id, { baseModelIds }]) => [id, baseModelIds.join(', ')]))
-		).toEqual({
+		const [open, closed] = [true, false].map((state) =>
+			Object.fromEntries(
+				made
+					.filter(([, { openWeights }]) => openWeights === state)
+					.map(([id, { baseModelIds }]) => [id, baseModelIds.join(', ')])
+			)
+		);
+		expect(open).toEqual({
 			'affine-i-9b': 'mimo-v2.6-distill-qwen-9b, qwen3.5-9b',
 			'deepseek-v4.1-flash-1017-uncensored-dealignai': 'deepseek-v4.1-flash-1017',
 			'deepseek-v4.1-flash-1214-uncensored-dealignai': 'deepseek-v4.1-flash-1214',
@@ -390,6 +399,33 @@ describe('compiled catalog', () => {
 			'gpt-oss-safeguard-20b': 'gpt-oss-20b',
 			'mimo-v2.6-distill-qwen-9b': 'qwen3.5-9b',
 			'qwen3.8-27b-uncensored-orcarouter': 'qwen3.8-27b'
+		});
+		expect(closed).toEqual({
+			'gemini-3.1-pro-preview-customtools': 'gemini-3.1-pro-preview',
+			'gemini-3.8-flash-cyber': 'gemini-3.8-flash',
+			'gemini-4-argon-cyber-permissive': 'gemini-4-argon',
+			'gemini-4-carbon-cyber-permissive': 'gemini-4-carbon',
+			'gemini-4-neon-cyber-permissive': 'gemini-4-neon',
+			'gemini-helium-cyber-permissive': 'gemini-helium',
+			'gemini-robotics-er-2-preview': 'gemini-3.5-flash',
+			'gpt-5.1-codex': 'gpt-5.1-2025-11-13',
+			'gpt-5.1-codex-max': 'gpt-5.1-codex, gpt-5.1-2025-11-13',
+			'gpt-5.2-codex': 'gpt-5.2-2025-12-11',
+			'gpt-5.4-pro-2026-03-05': 'gpt-5.4-2026-03-05',
+			'gpt-5.5-pro-2026-04-23': 'gpt-5.5-2026-04-23',
+			'gpt-6-astra-healthcare': 'gpt-6-astra',
+			'gpt-6-astra-law': 'gpt-6-astra',
+			'gpt-6-luna-healthcare': 'gpt-6-luna',
+			'gpt-6.1-sol-healthcare': 'gpt-6.1-sol',
+			'gpt-6.1-terra-healthcare': 'gpt-6.1-terra',
+			'gpt-6.2-astra-healthcare': 'gpt-6.2-astra',
+			'gpt-6.2-astra-law': 'gpt-6.2-astra',
+			'gpt-6.2-sol-healthcare': 'gpt-6.2-sol',
+			'gpt-6.3-astra-healthcare': 'gpt-6.3-astra',
+			'gpt-6.3-astra-law': 'gpt-6.3-astra',
+			'gpt-daybreak-blue-5.6-sol': 'gpt-5.6-sol',
+			'gpt-daybreak-blue-6-luna': 'gpt-6-luna',
+			'gpt-daybreak-blue-6-sol': 'gpt-6-sol'
 		});
 		expect(made.filter(([, { refusalsRemoved }]) => refusalsRemoved).map(([id]) => id)).toEqual([
 			'deepseek-v4.1-flash-1017-uncensored-dealignai',
@@ -738,7 +774,9 @@ describe('compiled catalog', () => {
 			'google-cloud: gemini-4-neon-cyber-access': ['gemini-4-neon-cyber-permissive'],
 			'google-cloud: gemini-helium-cyber-access': ['gemini-helium-cyber-permissive'],
 			'google-cloud: openai-model-access': [
+				'gpt-6-astra',
 				'gpt-6-luna',
+				'gpt-6.1-sol',
 				'gpt-6.1-terra',
 				'gpt-6.2-astra',
 				'gpt-6.2-sol',
@@ -749,6 +787,7 @@ describe('compiled catalog', () => {
 				'gemini-4-neon',
 				'gemini-helium'
 			],
+			'openai: astra-for-law-access': ['gpt-6-astra-law', 'gpt-6.2-astra-law', 'gpt-6.3-astra-law'],
 			'openai: daybreak-red': ['gpt-5.6-cyber', 'gpt-6-cyber'],
 			'openai: gpt-6.2-cyber-access': ['gpt-6.2-cyber'],
 			// OpenAI opens its United Arab Emirates endpoint through sales.
@@ -904,56 +943,56 @@ describe('compiled catalog', () => {
 
 		expect(prices('openai-gpt-5.6-luna')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '0.2',
-				per_mill_context_gt_272k: '0.4'
+				per_1m_tokens: '0.2',
+				per_1m_tokens_context_gt_272k: '0.4'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.02',
-				per_mill_context_gt_272k: '0.04'
+				per_1m_tokens: '0.02',
+				per_1m_tokens_context_gt_272k: '0.04'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '0.25',
-				per_mill_context_gt_272k: '0.5'
+				per_1m_tokens: '0.25',
+				per_1m_tokens_context_gt_272k: '0.5'
 			},
 			output_tokens: {
-				per_mill_tokens: '1.2',
-				per_mill_context_gt_272k: '1.8'
+				per_1m_tokens: '1.2',
+				per_1m_tokens_context_gt_272k: '1.8'
 			}
 		});
 		expect(prices('openai-gpt-5.6-luna-flex')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '0.1',
-				per_mill_context_gt_272k: '0.2'
+				per_1m_tokens: '0.1',
+				per_1m_tokens_context_gt_272k: '0.2'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.01',
-				per_mill_context_gt_272k: '0.02'
+				per_1m_tokens: '0.01',
+				per_1m_tokens_context_gt_272k: '0.02'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '0.125',
-				per_mill_context_gt_272k: '0.25'
+				per_1m_tokens: '0.125',
+				per_1m_tokens_context_gt_272k: '0.25'
 			},
 			output_tokens: {
-				per_mill_tokens: '0.6',
-				per_mill_context_gt_272k: '0.9'
+				per_1m_tokens: '0.6',
+				per_1m_tokens_context_gt_272k: '0.9'
 			}
 		});
 		expect(prices('openai-gpt-5.6-luna-fast')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '0.4',
-				per_mill_context_gt_272k: '0.8'
+				per_1m_tokens: '0.4',
+				per_1m_tokens_context_gt_272k: '0.8'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.04',
-				per_mill_context_gt_272k: '0.08'
+				per_1m_tokens: '0.04',
+				per_1m_tokens_context_gt_272k: '0.08'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '0.5',
-				per_mill_context_gt_272k: '1'
+				per_1m_tokens: '0.5',
+				per_1m_tokens_context_gt_272k: '1'
 			},
 			output_tokens: {
-				per_mill_tokens: '2.4',
-				per_mill_context_gt_272k: '3.6'
+				per_1m_tokens: '2.4',
+				per_1m_tokens_context_gt_272k: '3.6'
 			}
 		});
 		expect(deployments['openai-gpt-5.6-luna-fast'].contextWindowTokens).toBe(1_050_000);
@@ -961,38 +1000,38 @@ describe('compiled catalog', () => {
 
 		expect(prices('openai-gpt-5.6-sol-fast')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '10',
-				per_mill_context_gt_272k: '20'
+				per_1m_tokens: '10',
+				per_1m_tokens_context_gt_272k: '20'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '1',
-				per_mill_context_gt_272k: '2'
+				per_1m_tokens: '1',
+				per_1m_tokens_context_gt_272k: '2'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '12.5',
-				per_mill_context_gt_272k: '25'
+				per_1m_tokens: '12.5',
+				per_1m_tokens_context_gt_272k: '25'
 			},
 			output_tokens: {
-				per_mill_tokens: '60',
-				per_mill_context_gt_272k: '90'
+				per_1m_tokens: '60',
+				per_1m_tokens_context_gt_272k: '90'
 			}
 		});
 		expect(prices('openai-gpt-5.6-sol')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '5',
-				per_mill_context_gt_272k: '10'
+				per_1m_tokens: '5',
+				per_1m_tokens_context_gt_272k: '10'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.5',
-				per_mill_context_gt_272k: '1'
+				per_1m_tokens: '0.5',
+				per_1m_tokens_context_gt_272k: '1'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '6.25',
-				per_mill_context_gt_272k: '12.5'
+				per_1m_tokens: '6.25',
+				per_1m_tokens_context_gt_272k: '12.5'
 			},
 			output_tokens: {
-				per_mill_tokens: '30',
-				per_mill_context_gt_272k: '45'
+				per_1m_tokens: '30',
+				per_1m_tokens_context_gt_272k: '45'
 			}
 		});
 		for (const meter of [
@@ -1001,7 +1040,7 @@ describe('compiled catalog', () => {
 			'cache_write_input_tokens',
 			'output_tokens'
 		] as const) {
-			for (const band of ['per_mill_tokens', 'per_mill_context_gt_272k'] as const) {
+			for (const band of ['per_1m_tokens', 'per_1m_tokens_context_gt_272k'] as const) {
 				const standard = coefficient(prices('openai-gpt-5.6-sol')[meter][band]);
 				const flex = coefficient(prices('openai-gpt-5.6-sol-flex')[meter][band]);
 				const fast = coefficient(prices('openai-gpt-5.6-sol-fast')[meter][band]);
@@ -1014,56 +1053,56 @@ describe('compiled catalog', () => {
 
 		expect(prices('openai-gpt-5.6-terra')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '2',
-				per_mill_context_gt_272k: '4'
+				per_1m_tokens: '2',
+				per_1m_tokens_context_gt_272k: '4'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.2',
-				per_mill_context_gt_272k: '0.4'
+				per_1m_tokens: '0.2',
+				per_1m_tokens_context_gt_272k: '0.4'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '2.5',
-				per_mill_context_gt_272k: '5'
+				per_1m_tokens: '2.5',
+				per_1m_tokens_context_gt_272k: '5'
 			},
 			output_tokens: {
-				per_mill_tokens: '12',
-				per_mill_context_gt_272k: '18'
+				per_1m_tokens: '12',
+				per_1m_tokens_context_gt_272k: '18'
 			}
 		});
 		expect(prices('openai-gpt-5.6-terra-flex')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '1',
-				per_mill_context_gt_272k: '2'
+				per_1m_tokens: '1',
+				per_1m_tokens_context_gt_272k: '2'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.1',
-				per_mill_context_gt_272k: '0.2'
+				per_1m_tokens: '0.1',
+				per_1m_tokens_context_gt_272k: '0.2'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '1.25',
-				per_mill_context_gt_272k: '2.5'
+				per_1m_tokens: '1.25',
+				per_1m_tokens_context_gt_272k: '2.5'
 			},
 			output_tokens: {
-				per_mill_tokens: '6',
-				per_mill_context_gt_272k: '9'
+				per_1m_tokens: '6',
+				per_1m_tokens_context_gt_272k: '9'
 			}
 		});
 		expect(prices('openai-gpt-5.6-terra-fast')).toMatchObject({
 			input_tokens: {
-				per_mill_tokens: '4',
-				per_mill_context_gt_272k: '8'
+				per_1m_tokens: '4',
+				per_1m_tokens_context_gt_272k: '8'
 			},
 			cached_input_tokens: {
-				per_mill_tokens: '0.4',
-				per_mill_context_gt_272k: '0.8'
+				per_1m_tokens: '0.4',
+				per_1m_tokens_context_gt_272k: '0.8'
 			},
 			cache_write_input_tokens: {
-				per_mill_tokens: '5',
-				per_mill_context_gt_272k: '10'
+				per_1m_tokens: '5',
+				per_1m_tokens_context_gt_272k: '10'
 			},
 			output_tokens: {
-				per_mill_tokens: '24',
-				per_mill_context_gt_272k: '36'
+				per_1m_tokens: '24',
+				per_1m_tokens_context_gt_272k: '36'
 			}
 		});
 		expect(deployments['openai-gpt-5.6-terra-fast'].contextWindowTokens).toBe(1_050_000);
@@ -1079,6 +1118,9 @@ describe('compiled catalog', () => {
 		]);
 		const { deployments, models } = catalog.graph;
 		const first = models['gpt-5.6-luna'].releaseDate;
+		// A model without a date is a version of the one that it was made from.
+		const released = (id: string): string =>
+			models[id].releaseDate ?? models[models[id].baseModelIds[0]!]?.releaseDate ?? '';
 		for (const [id, { modelId, routes, upstream }] of Object.entries(deployments))
 			for (const [routeId, { capabilities }] of Object.entries(routes))
 				expect([id, routeId, capabilities.programmaticToolCalling]).toEqual([
@@ -1086,7 +1128,7 @@ describe('compiled catalog', () => {
 					routeId,
 					// Nothing shows that Azure Government runs them.
 					runs.has(routeId) &&
-						models[modelId].releaseDate >= first &&
+						released(modelId) >= first &&
 						upstream.deploymentType !== 'data_zone_standard_us_gov'
 				]);
 	});
@@ -1186,9 +1228,14 @@ describe('compiled catalog', () => {
 				['output_tokens', output, (output * 3n) / 2n]
 			] as const) {
 				const rates = deployment.pricing[meter];
-				expect(Object.keys(rates).sort()).toEqual(['per_mill_context_gt_272k', 'per_mill_tokens']);
-				expect(coefficient(rates.per_mill_tokens)).toBe((short * numerator) / denominator);
-				expect(coefficient(rates.per_mill_context_gt_272k)).toBe((long * numerator) / denominator);
+				expect(Object.keys(rates).sort()).toEqual([
+					'per_1m_tokens',
+					'per_1m_tokens_context_gt_272k'
+				]);
+				expect(coefficient(rates.per_1m_tokens)).toBe((short * numerator) / denominator);
+				expect(coefficient(rates.per_1m_tokens_context_gt_272k)).toBe(
+					(long * numerator) / denominator
+				);
 			}
 			const chat = (deployment.routes as Record<string, { reasoningEfforts: string[] }>)[
 				'openai-chat-completions'
@@ -1242,11 +1289,12 @@ describe('compiled catalog', () => {
 		// Microsoft's promotional prices of GPT-5.6 Sol run from September 1 through December 31, 2026,
 		// in UTC.
 		const sol = ids(/^azure-gpt-5\.6-sol(?:-|$)/, 17);
-		// The Gemini API charges half the list price for two Flash models through December 31, 2026, for
-		// the one since its release on September 2 and for the other since August 13, Pacific time.
-		const flash38 = ids(/^google-ai-studio-gemini-3\.8-flash(?:-|$)/, 4);
+		// The Gemini API charges half the list price for three models through December 31, 2026, since
+		// August 13, September 2 and October 27, Pacific time. The later two started with the model.
 		const flash36 = ids(/^google-ai-studio-gemini-3\.6-flash(?:-|$)/, 4);
-		const flash = [...flash36, ...flash38].sort();
+		const flash38 = ids(/^google-ai-studio-gemini-3\.8-flash(?:-|$)/, 4);
+		const robotics = ids(/^google-ai-studio-gemini-robotics-er-2-preview(?:-|$)/, 2);
+		const halved = [...flash36, ...flash38, ...robotics].sort();
 		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time: on Agent
 		// Platform those of Neon, Hydrogen and Helium, and on the Gemini API those of every request
 		// outside its Batch API.
@@ -1271,9 +1319,10 @@ describe('compiled catalog', () => {
 			['2026-08-13T07:00:00Z', flash36],
 			['2026-09-01T00:00:00Z', sol],
 			['2026-09-02T07:00:00Z', flash38],
+			['2026-10-27T07:00:00Z', robotics],
 			['2026-11-18T00:00:00Z', ultrafast],
 			['2027-01-01T00:00:00Z', sol],
-			['2027-01-01T08:00:00Z', flash],
+			['2027-01-01T08:00:00Z', halved],
 			['2027-01-12T08:00:00Z', writes],
 			['2027-03-01T08:00:00Z', ultrafast],
 			['2027-06-30T10:00:00Z', fable]
@@ -1289,14 +1338,14 @@ describe('compiled catalog', () => {
 		// A period that ends returns each record to what the base graph holds.
 		for (const [start, ended] of [
 			['2027-01-01T00:00:00Z', sol],
-			['2027-01-01T08:00:00Z', flash],
+			['2027-01-01T08:00:00Z', halved],
 			['2027-03-01T08:00:00Z', ultrafast]
 		] as const)
 			for (const id of ended) expect(changes[start]![id]).toEqual(catalog.graph.deployments[id]!);
 		// Each launch price is half of the list price. Microsoft's promotion takes 20 percent off input
 		// and a third off output.
 		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
-		for (const id of [...ultrafast, ...sol, ...flash]) {
+		for (const id of [...ultrafast, ...sol, ...halved]) {
 			const listed = catalog.graph.deployments[id]!.pricing;
 			for (const [meter, rates] of Object.entries(listed)) {
 				const [part, whole] = !sol.includes(id)
@@ -1320,8 +1369,8 @@ describe('compiled catalog', () => {
 				...listed,
 				cache_write_input_tokens: pricing.cache_write_input_tokens!
 			});
-			expect(coefficient(pricing.cache_write_input_tokens!.per_mill_tokens!) * 4n, id).toBe(
-				coefficient(listed.input_tokens!.per_mill_tokens!) * 5n
+			expect(coefficient(pricing.cache_write_input_tokens!.per_1m_tokens!) * 4n, id).toBe(
+				coefficient(listed.input_tokens!.per_1m_tokens!) * 5n
 			);
 		}
 	});

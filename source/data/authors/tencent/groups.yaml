@@ -1,1 +1,2 @@
 hy: { name: Hy, type: family }
+hy4: { name: Hy4, type: generation, parentIds: [hy] }

@@ -9,7 +9,7 @@ package catalog
 #UpstreamId: string & !=""
 #Date:       string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
 #Timestamp:  string & =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
-#USD:        string & =~"^(0|[1-9][0-9]{0,11})([.][0-9]{0,35}[1-9])?$|^1000000000000$"
+#Price:      string & =~"^(0|[1-9][0-9]{0,11})([.][0-9]{0,35}[1-9])?$|^1000000000000$"
 
 // A place that locations lists: an uppercase ISO 3166 code for a country, or for a subdivision
 // after its country's code, or a lowercase name for a region. unknown and none are values, not
@@ -21,9 +21,8 @@ package catalog
 // One or two plain sentences on one line, at most 300 characters.
 #Sentences: string & =~"^[A-Z][^\\n]{0,298}\\.$"
 
-// What a customer who uses a route or a deployment would otherwise find out too late, and what no
-// field can say, such as an account setting that a deployment needs before it answers. Nearly all
-// have none. Policies never read it, so it never holds a fact that a field can hold.
+// What a customer who uses a route would otherwise find out too late, and what no field can say.
+// Nearly all have none. Policies never read it, so it never holds a fact that a field can hold.
 #Note: #Sentences
 
 #Modality:        "text" | "image" | "audio" | "video"

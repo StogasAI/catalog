@@ -7,6 +7,6 @@ deployments:
     # function returns 400 while the model reasons, which it always does.
     capabilities: { structuredOutputs: false, toolChoice: false }
     pricing:
-      input_tokens: { per_mill_tokens: '2' }
-      cached_input_tokens: { per_mill_tokens: '0.25' }
-      output_tokens: { per_mill_tokens: '6' }
+      input_tokens: { per_1m_tokens: '2' }
+      cached_input_tokens: { per_1m_tokens: '0.25' }
+      output_tokens: { per_1m_tokens: '6' }

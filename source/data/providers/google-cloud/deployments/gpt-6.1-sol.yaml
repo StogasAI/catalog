@@ -1,0 +1,24 @@
+# Google sells GPT-6.1 Sol as a Private Preview, whose terms allow only tests and evaluation, so Stogas
+# does not serve it. Vertex AI lists no SKUs for OpenAI's models, so these prices come from the
+# partner model pricing page, which charges every token of a request with more than 272,000 input
+# tokens at the higher rates. The limits and efforts are those of OpenAI's own API. Reviewed
+# 2026-12-30: https://docs.cloud.google.com/gemini/platform/models/partner-models/openai,
+# https://cloud.google.com/model-garden/partner-models/pricing and
+# https://cloud.google.com/terms/genai-preview-products
+
+shared:
+  routeIds: [google-cloud-agent-platform-openai-responses]
+  upstream: { model: gpt-6.1-sol }
+  stogasByok: false
+  requiredAccountOptions: [openai-model-access]
+  pricing:
+    input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+    cache_write_input_tokens: { per_1m_tokens: '2.5', per_1m_tokens_context_gt_272k: '5' }
+    output_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '15' }
+deployments:
+  google-cloud-gpt-6.1-sol:
+    upstream: { inferenceGeo: global }
+  google-cloud-gpt-6.1-sol-us:
+    upstream: { inferenceGeo: us }
+    priceMultiplier: '1.1'

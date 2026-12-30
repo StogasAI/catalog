@@ -1,0 +1,25 @@
+# GPT-6.3 Astra with OpenAI's instructions for legal work and, for its web search, an index of U.S.
+# case law, statutes and regulations. OpenAI's pages state its price alone, so every other fact is
+# that of GPT-6.3 Astra. No page of OpenAI dates it. Reviewed 2026-12-30:
+# https://help.openai.com/en/articles/20001528-astra-for-law and
+# https://openai.com/index/astra-for-law/
+
+name: GPT-6.3 Astra for Law
+groupIds: [gpt-6.3, gpt-astra-law]
+contextWindowTokens: 1050000
+maxInputTokens: 922000
+maxOutputTokens: 128000
+inputModalities: [text, image, audio]
+outputModalities: [text]
+reasoning: required
+reasoningEfforts: [low, medium, high, xhigh, max]
+reasoningDefault: medium
+openWeights: false
+sampling:
+  temperature: false
+  topP: false
+promptCacheMinimumTokens: 1024
+baseModelIds: [gpt-6.3-astra]
+releaseDate: unknown
+succeeds: gpt-6.2-astra-law
+knowledgeCutoff: 2026-05-18

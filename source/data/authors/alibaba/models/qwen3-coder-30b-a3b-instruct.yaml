@@ -3,7 +3,7 @@
 # 2026-12-23: https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct
 
 name: Qwen3 Coder 30B A3B Instruct
-groupIds: [qwen3]
+groupIds: [qwen3, qwen-coder]
 contextWindowTokens: 262144
 maxOutputTokens: 262144
 inputModalities: [text]

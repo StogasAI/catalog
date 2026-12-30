@@ -23,7 +23,6 @@ capabilities:
   implicitPromptCaching: true
   explicitPromptCaching: true
   structuredOutputs: true
-  systemMessages: true
   toolChoice: true
   toolChoiceNone: true
   toolResultImages: true
@@ -273,9 +272,6 @@ dataHandling:
 # options: https://developers.openai.com/api/docs/guides/your-data. The data residency guide lists
 # the Images API but not the tool, so where the tool processes is unknown too, as for hosted
 # shells. Reviewed 2026-11-22.
-# No reply reports a container's time, the size of a vector store or the cached part of an image
-# model's tokens, so notes state what those cost. Reviewed 2026-12-29:
-# https://developers.openai.com/api/docs/pricing
 hostedTools:
   # Web search fetches live pages unless a request sets external_web_access: false, which
   # web_search_preview ignores, and each page's site receives the URL that the model opens, so the
@@ -297,6 +293,13 @@ hostedTools:
       retentionDays: null
       zeroDataRetention: false
       sharedWith: [unknown]
+  # With external_web_access: false, the search reads only pages that OpenAI already holds, so no
+  # site learns of it, and OpenAI's business associate agreement can cover it. Reviewed 2026-12-30:
+  # https://developers.openai.com/api/docs/guides/your-data#web-search
+  - tool: web_search_cached
+    pricing:
+      openai_responses_web_search_calls:
+        per_1k_calls: '10'
   - tool: mcp
   # No reply reports what OpenAI bills beyond the calls and the tokens: $0.10 a day for each GB that
   # the account's vector stores hold, after a first GB that is free, the minutes of a container, at

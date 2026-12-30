@@ -1,0 +1,20 @@
+# A preview that Azure's model list offers and that Microsoft's pages leave out, so nothing states its
+# price and the limits are Meta's own. Reviewed 2026-12-30:
+# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure
+# and https://prices.azure.com/api/retail/prices
+
+deployments:
+  azure-muse-spark-1.3-v1:
+    routeIds: [azure-chat-completions]
+    upstream:
+      model: muse-spark-1.3
+      modelFormat: Meta
+      modelVersion: '1'
+      deploymentType: global_standard
+    preview: true
+    capabilities:
+      explicitPromptCaching: false
+      # No recorded exchange shows this model answering in text under tool_choice none.
+      toolChoiceNone: false
+    documentFormats: { mediaTypes: [], extensions: [] }
+    pricing: unknown

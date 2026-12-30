@@ -1,0 +1,32 @@
+# Prices of the paid tier. A cached token costs the same at every tier but Priority. Reviewed
+# 2026-12-30: https://aistudio.google.com/docs/pricing#gemini-3-flash-preview
+# Google charges twice the text price for audio, which the catalog's one input price cannot state,
+# so the deployment takes no audio, nor a video, which can hold audio.
+
+shared:
+  upstream: { model: gemini-3-flash-preview }
+  inputModalities: [text, image]
+  pricing:
+    input_tokens: { per_1m_tokens: '0.5' }
+    cached_input_tokens: { per_1m_tokens: '0.05' }
+    output_tokens: { per_1m_tokens: '3' }
+deployments:
+  google-ai-studio-gemini-3-flash-preview:
+    routeIds: [google-ai-studio-generate-content]
+  google-ai-studio-gemini-3-flash-preview-batch:
+    routeIds: [google-ai-studio-batch-generate-content]
+    pricing:
+      input_tokens: { per_1m_tokens: '0.25' }
+      cached_input_tokens: { per_1m_tokens: '0.05' }
+      output_tokens: { per_1m_tokens: '1.5' }
+  google-ai-studio-gemini-3-flash-preview-fast:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: fast }
+    priceMultiplier: '1.8'
+  google-ai-studio-gemini-3-flash-preview-flex:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: flex }
+    pricing:
+      input_tokens: { per_1m_tokens: '0.25' }
+      cached_input_tokens: { per_1m_tokens: '0.05' }
+      output_tokens: { per_1m_tokens: '1.5' }

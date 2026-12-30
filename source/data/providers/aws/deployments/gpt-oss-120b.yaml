@@ -21,8 +21,8 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '0.15' }
-    output_tokens: { per_mill_tokens: '0.6' }
+    input_tokens: { per_1m_tokens: '0.15' }
+    output_tokens: { per_1m_tokens: '0.6' }
 deployments:
   aws-gpt-oss-120b-ap-northeast-1:
     upstream:
@@ -30,13 +30,13 @@ deployments:
       inferenceGeo: ap-northeast-1
       regions: [ap-northeast-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.73' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.73' }
   aws-gpt-oss-120b-ap-south-1:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: ap-south-1, regions: [ap-south-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.71' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.71' }
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-gpt-oss-120b-ap-southeast-2:
@@ -51,38 +51,38 @@ deployments:
       inferenceGeo: ap-southeast-3
       regions: [ap-southeast-3]
     pricing:
-      input_tokens: { per_mill_tokens: '0.16' }
-      output_tokens: { per_mill_tokens: '0.62' }
+      input_tokens: { per_1m_tokens: '0.16' }
+      output_tokens: { per_1m_tokens: '0.62' }
   aws-gpt-oss-120b-eu-central-1:
     upstream:
       model: 'openai.gpt-oss-120b-1:0'
       inferenceGeo: eu-central-1
       regions: [eu-central-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.2' }
-      output_tokens: { per_mill_tokens: '0.79' }
+      input_tokens: { per_1m_tokens: '0.2' }
+      output_tokens: { per_1m_tokens: '0.79' }
   aws-gpt-oss-120b-eu-north-1:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: eu-north-1, regions: [eu-north-1] }
   aws-gpt-oss-120b-eu-south-1:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: eu-south-1, regions: [eu-south-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.2' }
-      output_tokens: { per_mill_tokens: '0.79' }
+      input_tokens: { per_1m_tokens: '0.2' }
+      output_tokens: { per_1m_tokens: '0.79' }
   aws-gpt-oss-120b-eu-west-1:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: eu-west-1, regions: [eu-west-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.7' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.7' }
   aws-gpt-oss-120b-eu-west-2:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: eu-west-2, regions: [eu-west-2] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.23' }
-      output_tokens: { per_mill_tokens: '0.93' }
+      input_tokens: { per_1m_tokens: '0.23' }
+      output_tokens: { per_1m_tokens: '0.93' }
   aws-gpt-oss-120b-sa-east-1:
     upstream: { model: 'openai.gpt-oss-120b-1:0', inferenceGeo: sa-east-1, regions: [sa-east-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.73' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.73' }
   aws-gpt-oss-120b-us:
     upstream:
       model: 'openai.gpt-oss-120b-1:0'

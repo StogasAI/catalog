@@ -19,10 +19,10 @@ shared:
     seed: false
     logitBias: false
   pricing:
-    input_tokens: { per_mill_tokens: '4' }
-    cached_input_tokens: { per_mill_tokens: '0.2' }
-    cache_write_input_tokens: { per_mill_tokens: '5' }
-    output_tokens: { per_mill_tokens: '20' }
+    input_tokens: { per_1m_tokens: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.2' }
+    cache_write_input_tokens: { per_1m_tokens: '5' }
+    output_tokens: { per_1m_tokens: '20' }
 deployments:
   aws-kimi-k3.1-pro:
     upstream: { model: global.moonshotai.kimi-k3.1, inferenceGeo: global }

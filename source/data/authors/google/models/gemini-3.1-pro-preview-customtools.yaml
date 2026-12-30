@@ -1,0 +1,24 @@
+# Gemini 3.1 Pro Preview at an ID of its own, which Google made better at choosing the functions of a
+# request, such as one that opens a file, over a shell command. Google says that its answers can vary in
+# quality where a request brings no such functions. Its pages state no other difference between the
+# models. Reviewed 2026-12-30:
+# https://aistudio.google.com/docs/models/gemini-3.1-pro-preview#gemini-31-pro-preview-customtools and
+# https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-pro
+
+name: Gemini 3.1 Pro Preview Custom Tools
+groupIds: [gemini-3, gemini-pro]
+contextWindowTokens: 1048576
+maxOutputTokens: 65536
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+reasoning: required
+# It also takes xhigh, which Google documents for no version of Gemini 3.1 Pro (capture
+# google-cloud/generate-content-preview-models).
+reasoningEfforts: [low, medium, high]
+reasoningDefault: high
+openWeights: false
+sampling:
+  topK: false
+promptCacheMinimumTokens: 6144
+baseModelIds: [gemini-3.1-pro-preview]
+releaseDate: 2026-02-23

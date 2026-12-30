@@ -17,21 +17,21 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '0.15' }
-    output_tokens: { per_mill_tokens: '0.6' }
+    input_tokens: { per_1m_tokens: '0.15' }
+    output_tokens: { per_1m_tokens: '0.6' }
 deployments:
   aws-gpt-oss-safeguard-120b-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.73' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.73' }
   aws-gpt-oss-safeguard-120b-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.71' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.71' }
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-gpt-oss-safeguard-120b-ap-southeast-2:
@@ -50,26 +50,26 @@ deployments:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: eu-south-1, regions: [eu-south-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.7' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.7' }
   aws-gpt-oss-safeguard-120b-eu-west-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: eu-west-1, regions: [eu-west-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.7' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.7' }
   aws-gpt-oss-safeguard-120b-eu-west-2:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.23' }
-      output_tokens: { per_mill_tokens: '0.93' }
+      input_tokens: { per_1m_tokens: '0.23' }
+      output_tokens: { per_1m_tokens: '0.93' }
   aws-gpt-oss-safeguard-120b-sa-east-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.18' }
-      output_tokens: { per_mill_tokens: '0.73' }
+      input_tokens: { per_1m_tokens: '0.18' }
+      output_tokens: { per_1m_tokens: '0.73' }
   aws-gpt-oss-safeguard-120b-us:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }

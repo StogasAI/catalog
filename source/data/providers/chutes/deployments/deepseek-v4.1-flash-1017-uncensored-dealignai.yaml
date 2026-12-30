@@ -10,6 +10,6 @@ deployments:
     # December 19, so this is the earliest date that cannot stop the record before Chutes did.
     retirementDate: 2026-12-18
     pricing:
-      input_tokens: { per_mill_tokens: '0.35' }
-      cached_input_tokens: { per_mill_tokens: '0.049' }
-      output_tokens: { per_mill_tokens: '1.4' }
+      input_tokens: { per_1m_tokens: '0.35' }
+      cached_input_tokens: { per_1m_tokens: '0.049' }
+      output_tokens: { per_1m_tokens: '1.4' }

@@ -56,7 +56,8 @@ package catalog
 // fact of one record share a group, so a request never has two answers for a fact. An option
 // changes no upstream, price, limit or TEE fact.
 #AccountOption: close({
-	id: #Id
+	// Never regions, the name under which a credential lists the Regions that its account can use.
+	id: #Id & !="regions"
 	// The provider's own name for the option.
 	name: string & !=""
 	// A setting with several values: an account holds one option of a group at most.

@@ -4,7 +4,7 @@
 # https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
 
 name: Nemotron 3 Nano 30B
-groupIds: [nemotron-3-nano]
+groupIds: [nemotron-3, nemotron-nano]
 contextWindowTokens: 1048576
 maxOutputTokens: 262144
 inputModalities: [text]

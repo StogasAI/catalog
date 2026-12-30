@@ -14,6 +14,6 @@ deployments:
     capabilities: { explicitPromptCaching: false }
     documentFormats: { mediaTypes: [], extensions: [] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.95' }
-      cached_input_tokens: { per_mill_tokens: '0.16' }
-      output_tokens: { per_mill_tokens: '4' }
+      input_tokens: { per_1m_tokens: '0.95' }
+      cached_input_tokens: { per_1m_tokens: '0.16' }
+      output_tokens: { per_1m_tokens: '4' }

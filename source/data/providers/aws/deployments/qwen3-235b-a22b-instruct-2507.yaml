@@ -9,8 +9,8 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '0.22' }
-    output_tokens: { per_mill_tokens: '0.88' }
+    input_tokens: { per_1m_tokens: '0.22' }
+    output_tokens: { per_1m_tokens: '0.88' }
 deployments:
   aws-qwen3-235b-a22b-instruct-2507-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
@@ -19,8 +19,8 @@ deployments:
       inferenceGeo: ap-northeast-1
       regions: [ap-northeast-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.27' }
-      output_tokens: { per_mill_tokens: '1.06' }
+      input_tokens: { per_1m_tokens: '0.27' }
+      output_tokens: { per_1m_tokens: '1.06' }
   aws-qwen3-235b-a22b-instruct-2507-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
@@ -28,8 +28,8 @@ deployments:
       inferenceGeo: ap-south-1
       regions: [ap-south-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.26' }
-      output_tokens: { per_mill_tokens: '1.04' }
+      input_tokens: { per_1m_tokens: '0.26' }
+      output_tokens: { per_1m_tokens: '1.04' }
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-22: https://aws.amazon.com/bedrock/pricing/
   aws-qwen3-235b-a22b-instruct-2507-ap-southeast-2:
@@ -46,8 +46,8 @@ deployments:
       inferenceGeo: ap-southeast-3
       regions: [ap-southeast-3]
     pricing:
-      input_tokens: { per_mill_tokens: '0.23' }
-      output_tokens: { per_mill_tokens: '0.91' }
+      input_tokens: { per_1m_tokens: '0.23' }
+      output_tokens: { per_1m_tokens: '0.91' }
   aws-qwen3-235b-a22b-instruct-2507-eu-central-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
@@ -55,8 +55,8 @@ deployments:
       inferenceGeo: eu-central-1
       regions: [eu-central-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.29' }
-      output_tokens: { per_mill_tokens: '1.16' }
+      input_tokens: { per_1m_tokens: '0.29' }
+      output_tokens: { per_1m_tokens: '1.16' }
   aws-qwen3-235b-a22b-instruct-2507-eu-north-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream:
@@ -70,8 +70,8 @@ deployments:
       inferenceGeo: eu-south-1
       regions: [eu-south-1]
     pricing:
-      input_tokens: { per_mill_tokens: '0.29' }
-      output_tokens: { per_mill_tokens: '1.16' }
+      input_tokens: { per_1m_tokens: '0.29' }
+      output_tokens: { per_1m_tokens: '1.16' }
   aws-qwen3-235b-a22b-instruct-2507-eu-west-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
     upstream: { model: qwen.qwen3-235b-a22b-2507, inferenceGeo: eu-west-1, regions: [eu-west-1] }
@@ -83,8 +83,8 @@ deployments:
       inferenceGeo: eu-west-2
       regions: [eu-west-2]
     pricing:
-      input_tokens: { per_mill_tokens: '0.34' }
-      output_tokens: { per_mill_tokens: '1.37' }
+      input_tokens: { per_1m_tokens: '0.34' }
+      output_tokens: { per_1m_tokens: '1.37' }
   aws-qwen3-235b-a22b-instruct-2507-sa-east-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
     upstream: { model: qwen.qwen3-235b-a22b-2507, inferenceGeo: sa-east-1, regions: [sa-east-1] }

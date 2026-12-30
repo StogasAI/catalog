@@ -215,6 +215,12 @@ describe.concurrent('catalog build process boundaries', () => {
 			error: `${groupsFile}: invalid node ID "GPT New"`
 		},
 		{
+			name: "an account option with the name of an account's Regions",
+			path: 'providers/openai/provider.yaml',
+			content: (source: string) => source.replace(/- id: \S+/, '- id: regions'),
+			error: 'out of bound !="regions"'
+		},
+		{
 			name: 'a deployment that replaces a shared fact',
 			path: deploymentsFile,
 			content: (source: string) =>
@@ -551,21 +557,21 @@ exit 1
 		{
 			name: 'token rate without a short prompt price',
 			path: deploymentsFile,
-			from: "input_tokens: { per_mill_tokens: '5', ",
+			from: "input_tokens: { per_1m_tokens: '5', ",
 			to: 'input_tokens: { ',
-			error: 'per_mill_tokens'
+			error: 'per_1m_tokens'
 		},
 		{
 			name: 'a deployment without the price of its input',
 			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
-			from: "      input_tokens: { per_mill_tokens: '1.6' }\n",
+			from: "      input_tokens: { per_1m_tokens: '1.6' }\n",
 			to: '',
 			error: 'input_tokens'
 		},
 		{
 			name: 'a deployment without the price of its output',
 			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
-			from: "      output_tokens: { per_mill_tokens: '3.2' }\n",
+			from: "      output_tokens: { per_1m_tokens: '3.2' }\n",
 			to: '',
 			error: 'output_tokens'
 		},
@@ -577,6 +583,13 @@ exit 1
 			error: 'pricing'
 		},
 		{
+			name: 'US dollars as a currency, which a price without one already means',
+			path: 'providers/chutes/deployments/deepseek-v4-pro-unversioned.yaml',
+			from: '    pricing:\n',
+			to: '    pricing:\n      currency: USD\n',
+			error: 'currency'
+		},
+		{
 			name: 'a multiple of prices that the file does not share',
 			path: deploymentsFile,
 			from: /  pricing:\n( {4}.*\n)+/,
@@ -586,9 +599,9 @@ exit 1
 		{
 			name: 'token rate with an unknown prompt size key',
 			path: deploymentsFile,
-			from: "per_mill_context_gt_272k: '10'",
-			to: "per_mill_context_lte_272k: '10'",
-			error: 'per_mill_context_lte_272k'
+			from: "per_1m_tokens_context_gt_272k: '10'",
+			to: "per_1m_tokens_context_lte_272k: '10'",
+			error: 'per_1m_tokens_context_lte_272k'
 		},
 		{
 			name: 'legacy deployment moderation field',
@@ -612,7 +625,7 @@ exit 1
 	const withPeriod = (deployment: string, set: string, name = 'October input discount') =>
 		`${deployment}    periods:\n      - { name: '${name}', start: 2026-10-01T00:00:00Z, end: 2026-11-01T00:00:00Z, set: ${set} }\n`;
 	const datedPrice = (price: string, name?: string) =>
-		withPeriod(standard, `{ pricing: { input_tokens: { per_mill_tokens: '${price}' } } }`, name);
+		withPeriod(standard, `{ pricing: { input_tokens: { per_1m_tokens: '${price}' } } }`, name);
 
 	test(
 		'rewrites only the part of a changed record and removes every file of no part',
@@ -686,7 +699,7 @@ exit 1
 			[id],
 			[id]
 		]);
-		expect(during!.deployments![id]!.pricing.input_tokens.per_mill_tokens).toBe('2');
+		expect(during!.deployments![id]!.pricing.input_tokens.per_1m_tokens).toBe('2');
 		expect(after!.deployments![id]).toEqual(catalog.graph.deployments![id]!);
 		// A price is no part of a summary, so the root keeps only the starts.
 		for (const start of starts)
@@ -738,6 +751,6 @@ exit 1
 		const result = await runBuild(root, ['--validate-only']);
 		expect(result.exitCode).not.toBe(0);
 		expect(result.output).toContain('The catalog state from 2026-10-01T00:00:00Z is invalid');
-		expect(result.output).toContain('per_mill_tokens');
+		expect(result.output).toContain('per_1m_tokens');
 	});
 });

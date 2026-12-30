@@ -12,6 +12,6 @@ deployments:
     capabilities: { structuredOutputs: false }
     # Reviewed 2026-12-25: https://api.chutes.ai/chutes/34c7b79d-854b-5e32-981a-774d322062b0
     pricing:
-      input_tokens: { per_mill_tokens: '0.2' }
-      cached_input_tokens: { per_mill_tokens: '0.005' }
-      output_tokens: { per_mill_tokens: '0.8' }
+      input_tokens: { per_1m_tokens: '0.2' }
+      cached_input_tokens: { per_1m_tokens: '0.005' }
+      output_tokens: { per_1m_tokens: '0.8' }

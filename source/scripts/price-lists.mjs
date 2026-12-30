@@ -30,6 +30,8 @@ export function priceFactor(prices, list) {
 	let factor = null;
 	for (const [key, value] of stated) {
 		const [price, base] = [decimal(value), decimal(listed.get(key))];
+		// Two lists compare only in one currency.
+		if (value === listed.get(key) && !price) continue;
 		if (!price || !base) return null;
 		// Nothing times any factor stays nothing.
 		if (price.digits === 0n && base.digits === 0n) continue;

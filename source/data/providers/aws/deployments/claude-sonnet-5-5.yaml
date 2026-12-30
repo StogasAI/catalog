@@ -7,11 +7,11 @@
 
 shared:
   pricing:
-    input_tokens: { per_mill_tokens: '2' }
-    cached_input_tokens: { per_mill_tokens: '0.1' }
-    cache_write_5m_input_tokens: { per_mill_tokens: '2.5' }
-    cache_write_1h_input_tokens: { per_mill_tokens: '4' }
-    output_tokens: { per_mill_tokens: '10' }
+    input_tokens: { per_1m_tokens: '2' }
+    cached_input_tokens: { per_1m_tokens: '0.1' }
+    cache_write_5m_input_tokens: { per_1m_tokens: '2.5' }
+    cache_write_1h_input_tokens: { per_1m_tokens: '4' }
+    output_tokens: { per_1m_tokens: '10' }
 deployments:
   aws-claude-sonnet-5-5:
     routeIds: [aws-bedrock-runtime-messages]
@@ -47,6 +47,12 @@ deployments:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: anthropic.claude-sonnet-5-5, inferenceGeo: eu-west-2, regions: [eu-west-2] }
     priceMultiplier: '1.1'
+  # Bedrock's list of profiles names this one, and AWS states no price for it. Reviewed 2026-12-30:
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
+  aws-claude-sonnet-5-5-jp:
+    routeIds: [aws-bedrock-runtime-messages]
+    upstream: { model: jp.anthropic.claude-sonnet-5-5, inferenceGeo: jp }
+    pricing: unknown
   aws-claude-sonnet-5-5-us:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: us.anthropic.claude-sonnet-5-5, inferenceGeo: us }

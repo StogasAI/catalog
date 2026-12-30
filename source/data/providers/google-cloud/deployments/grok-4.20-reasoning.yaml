@@ -15,13 +15,12 @@ deployments:
   google-cloud-grok-4.20-reasoning:
     routeIds: [google-cloud-agent-platform-chat-completions]
     upstream: { model: xai/grok-4.20-reasoning, inferenceGeo: global }
-    # The model reasons past max_tokens, and Google bills about 330 input tokens that no request
-    # holds, most of them as cached input (capture google-cloud/chat-completions-grok).
-    note: Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit.
+    # Google bills about 330 input tokens that no request holds, most of them as cached input
+    # (capture google-cloud/chat-completions-grok).
     # Google answers 200 for top_k and repetition_penalty, which SpaceXSI's API does not have
     # (capture google-cloud/chat-completions-grok).
     sampling: { topK: false, repetitionPenalty: false }
     pricing:
-      input_tokens: { per_mill_tokens: '1.25', per_mill_context_gt_200k: '2.5' }
-      cached_input_tokens: { per_mill_tokens: '0.2', per_mill_context_gt_200k: '0.4' }
-      output_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_200k: '5' }
+      input_tokens: { per_1m_tokens: '1.25', per_1m_tokens_context_gt_200k: '2.5' }
+      cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }
+      output_tokens: { per_1m_tokens: '2.5', per_1m_tokens_context_gt_200k: '5' }

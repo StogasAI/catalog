@@ -1,6 +1,6 @@
 name: Claude Haiku 4.5
 aliases: [claude-haiku-4-5-20251001]
-groupIds: [claude-haiku-4]
+groupIds: [claude-4, claude-haiku]
 contextWindowTokens: 200000
 maxOutputTokens: 64000
 inputModalities: [text, image]

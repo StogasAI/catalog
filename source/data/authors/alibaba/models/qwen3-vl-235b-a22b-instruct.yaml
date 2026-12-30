@@ -4,7 +4,7 @@
 # and https://github.com/QwenLM/Qwen3-VL
 
 name: Qwen3 VL 235B A22B Instruct
-groupIds: [qwen3]
+groupIds: [qwen3, qwen-vl]
 contextWindowTokens: 262144
 maxOutputTokens: 262144
 inputModalities: [text, image, video]

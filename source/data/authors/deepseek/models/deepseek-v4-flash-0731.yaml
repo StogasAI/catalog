@@ -6,8 +6,6 @@ contextWindowTokens: 1048576
 maxOutputTokens: 393216
 inputModalities: [text]
 outputModalities: [text]
-capabilities:
-  customTools: false
 reasoning: optional
 # DeepSeek runs xhigh as high. Reviewed 2026-12-24:
 # https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731 and

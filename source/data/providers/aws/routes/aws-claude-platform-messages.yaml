@@ -28,7 +28,6 @@ capabilities:
   implicitPromptCaching: false
   explicitPromptCaching: true
   structuredOutputs: true
-  systemMessages: true
   toolChoice: true
   toolChoiceNone: true
   toolResultImages: true
@@ -64,6 +63,10 @@ documentFormats:
 dataHandling:
   retentionDays: 30
   certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
+  # Anthropic names the table of its own API for what the agreement leaves out here. Reviewed
+  # 2026-12-30: https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws#hipaa-readiness
+  hipaaExcludes:
+    [async_tools, browser_toolset, context_management, diagnostics, thinking_titles, tool_search]
 hostedTools:
   # Anthropic runs every version of its web tools here. Reviewed 2026-12-04:
   # https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool and

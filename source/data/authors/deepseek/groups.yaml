@@ -3,10 +3,16 @@ deepseek-flash: { name: DeepSeek Flash, type: line, parentIds: [deepseek] }
 deepseek-pro: { name: DeepSeek Pro, type: line, parentIds: [deepseek] }
 deepseek-v3: { name: DeepSeek V3, type: generation, parentIds: [deepseek] }
 deepseek-v4: { name: DeepSeek V4, type: generation, parentIds: [deepseek] }
-deepseek-v4-flash: { name: DeepSeek V4 Flash, type: line, parentIds: [deepseek-v4, deepseek-flash] }
-deepseek-v4-pro: { name: DeepSeek V4 Pro, type: line, parentIds: [deepseek-v4, deepseek-pro] }
+deepseek-v4-flash:
+  name: DeepSeek V4 Flash
+  type: checkpoints
+  parentIds: [deepseek-v4, deepseek-flash]
+deepseek-v4-pro:
+  name: DeepSeek V4 Pro
+  type: checkpoints
+  parentIds: [deepseek-v4, deepseek-pro]
 deepseek-v4.1: { name: DeepSeek V4.1, type: generation, parentIds: [deepseek-v4] }
 deepseek-v4.1-flash:
   name: DeepSeek V4.1 Flash
-  type: line
-  parentIds: [deepseek-v4.1, deepseek-v4-flash]
+  type: checkpoints
+  parentIds: [deepseek-v4.1, deepseek-flash]

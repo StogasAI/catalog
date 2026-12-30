@@ -1,0 +1,38 @@
+# Prices of the paid tier, which both IDs of the model share. A cached token costs the same at every
+# tier but Priority. Reviewed 2026-12-30:
+# https://aistudio.google.com/docs/pricing#gemini-3.1-pro-preview
+
+shared:
+  upstream: { model: gemini-3.1-pro-preview }
+  # Agent Platform caches from 6,144 tokens, the model's own figure. Reviewed 2026-12-30:
+  # https://aistudio.google.com/docs/caching
+  promptCacheMinimumTokens: 4096
+  # The Free Tier leaves this model out.
+  dataHandling: { storageLocation: world, trainingUse: false }
+  pricing:
+    input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_200k: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }
+    output_tokens: { per_1m_tokens: '12', per_1m_tokens_context_gt_200k: '18' }
+deployments:
+  google-ai-studio-gemini-3.1-pro-preview:
+    routeIds: [google-ai-studio-generate-content]
+    dataHandling: { retentionDays: 55 }
+  google-ai-studio-gemini-3.1-pro-preview-batch:
+    routeIds: [google-ai-studio-batch-generate-content]
+    pricing:
+      input_tokens: { per_1m_tokens: '1', per_1m_tokens_context_gt_200k: '2' }
+      cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }
+      output_tokens: { per_1m_tokens: '6', per_1m_tokens_context_gt_200k: '9' }
+  google-ai-studio-gemini-3.1-pro-preview-fast:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: fast }
+    dataHandling: { retentionDays: 55 }
+    priceMultiplier: '1.8'
+  google-ai-studio-gemini-3.1-pro-preview-flex:
+    routeIds: [google-ai-studio-generate-content]
+    upstream: { serviceTier: flex }
+    dataHandling: { retentionDays: 55 }
+    pricing:
+      input_tokens: { per_1m_tokens: '1', per_1m_tokens_context_gt_200k: '2' }
+      cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }
+      output_tokens: { per_1m_tokens: '6', per_1m_tokens_context_gt_200k: '9' }

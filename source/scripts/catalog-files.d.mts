@@ -78,7 +78,8 @@ export type ModelSummary = Summary & {
 	authorId: string;
 	groupIds: string[];
 	name: string;
-	releaseDate: string;
+	/** Null where no page of the author or a provider states it. */
+	releaseDate: string | null;
 	/** The listed model that this one follows in its line. */
 	succeeds: string | null;
 };

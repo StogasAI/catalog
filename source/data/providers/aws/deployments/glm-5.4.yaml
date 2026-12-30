@@ -12,10 +12,10 @@ shared:
   capabilities: { toolResultImages: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '1.4' }
-    cached_input_tokens: { per_mill_tokens: '0.26' }
-    cache_write_input_tokens: { per_mill_tokens: '1.75' }
-    output_tokens: { per_mill_tokens: '4.4' }
+    input_tokens: { per_1m_tokens: '1.4' }
+    cached_input_tokens: { per_1m_tokens: '0.26' }
+    cache_write_input_tokens: { per_1m_tokens: '1.75' }
+    output_tokens: { per_1m_tokens: '4.4' }
 deployments:
   aws-glm-5.4:
     upstream: { model: global.zai.glm-5.4, inferenceGeo: global }

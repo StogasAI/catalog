@@ -1,5 +1,5 @@
 name: Gemini 3.6 Flash
-groupIds: [gemini-3-flash]
+groupIds: [gemini-3, gemini-flash]
 contextWindowTokens: 1048576
 maxOutputTokens: 65536
 inputModalities: [text, image, audio, video]

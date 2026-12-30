@@ -4,7 +4,7 @@
 # https://huggingface.co/tencent/Hy4.1-flash and https://openrouter.ai/tencent/hy4.1-flash
 
 name: Hy4.1 Flash
-groupIds: [hy]
+groupIds: [hy4]
 contextWindowTokens: 1048576
 maxOutputTokens: 65536
 inputModalities: [text, image]

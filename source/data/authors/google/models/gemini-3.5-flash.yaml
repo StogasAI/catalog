@@ -1,5 +1,5 @@
 name: Gemini 3.5 Flash
-groupIds: [gemini-3-flash]
+groupIds: [gemini-3, gemini-flash]
 contextWindowTokens: 1048576
 maxOutputTokens: 65536
 inputModalities: [text, image, audio, video]
@@ -17,3 +17,4 @@ sampling:
 # Reviewed 2026-11-20: https://docs.cloud.google.com/gemini/platform/models/capabilities/context-caching
 promptCacheMinimumTokens: 4096
 releaseDate: 2026-05-19
+succeeds: gemini-3-flash-preview

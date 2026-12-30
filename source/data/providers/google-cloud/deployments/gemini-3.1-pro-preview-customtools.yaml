@@ -1,0 +1,18 @@
+# Google sells this version of Gemini 3.1 Pro Preview on the same terms and at the same prices, and names it
+# neither for Priority nor for Flex. It holds each request to the input limits of earlier models, which
+# also allow ten images by URL and one file of audio or video. Reviewed 2026-12-30:
+# https://docs.cloud.google.com/gemini/platform/models/gemini/3-1-pro and
+# https://docs.cloud.google.com/gemini/platform/models/consumption-options/paygo/priority
+
+deployments:
+  google-cloud-gemini-3.1-pro-preview-customtools:
+    routeIds: [google-cloud-agent-platform-generate-content]
+    upstream: { model: gemini-3.1-pro-preview-customtools, inferenceGeo: global }
+    inputLimits:
+      images: { bytes: 31457280 }
+      documents: { bytes: 52428800, pages: 1000 }
+      video: { count: 1 }
+    pricing:
+      input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_200k: '4' }
+      cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }
+      output_tokens: { per_1m_tokens: '12', per_1m_tokens_context_gt_200k: '18' }

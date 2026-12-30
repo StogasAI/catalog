@@ -1,5 +1,5 @@
 name: Hy4
-groupIds: [hy]
+groupIds: [hy4]
 # Tencent Cloud TokenHub, which Tencent runs: 1,024,000 tokens in all, 960,000 input and 64,000 output.
 contextWindowTokens: 1024000
 maxInputTokens: 960000

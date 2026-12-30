@@ -1,0 +1,13 @@
+deployments:
+  openai-gpt-6-astra-healthcare:
+    # OpenAI's changelog names the Responses API alone, although Chat Completions answers too (capture
+    # openai/healthcare-models). It calls these prices promotional until December 31, 2026 at the
+    # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
+    routeIds: [openai-responses]
+    upstream: { model: gpt-6-astra-healthcare }
+    # OpenAI's price page gives a cache write of this model no price.
+    capabilities: { explicitPromptCaching: false }
+    pricing:
+      input_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '20' }
+      cached_input_tokens: { per_1m_tokens: '1', per_1m_tokens_context_gt_272k: '2' }
+      output_tokens: { per_1m_tokens: '50', per_1m_tokens_context_gt_272k: '75' }

@@ -4,9 +4,9 @@ shared:
   retirementDate: 2027-06-08
   promptCacheMinimumTokens: 1024
   pricing:
-    input_tokens: { per_mill_tokens: '1.75' }
-    cached_input_tokens: { per_mill_tokens: '0.175' }
-    output_tokens: { per_mill_tokens: '14' }
+    input_tokens: { per_1m_tokens: '1.75' }
+    cached_input_tokens: { per_1m_tokens: '0.175' }
+    output_tokens: { per_1m_tokens: '14' }
 deployments:
   azure-gpt-5.2-2025-12-11:
     upstream: { deploymentType: global_standard }

@@ -5,9 +5,9 @@ shared:
   routeIds: [google-cloud-agent-platform-generate-content]
   upstream: { model: gemini-3.5-flash-lite }
   pricing:
-    input_tokens: { per_mill_tokens: '0.3' }
-    cached_input_tokens: { per_mill_tokens: '0.03' }
-    output_tokens: { per_mill_tokens: '2.5' }
+    input_tokens: { per_1m_tokens: '0.3' }
+    cached_input_tokens: { per_1m_tokens: '0.03' }
+    output_tokens: { per_1m_tokens: '2.5' }
 deployments:
   google-cloud-gemini-3.5-flash-lite:
     upstream: { inferenceGeo: global }
@@ -20,15 +20,15 @@ deployments:
   google-cloud-gemini-3.5-flash-lite-fast-eu:
     upstream: { inferenceGeo: eu, serviceTier: fast }
     pricing:
-      input_tokens: { per_mill_tokens: '0.594' }
-      cached_input_tokens: { per_mill_tokens: '0.059' }
-      output_tokens: { per_mill_tokens: '4.95' }
+      input_tokens: { per_1m_tokens: '0.594' }
+      cached_input_tokens: { per_1m_tokens: '0.059' }
+      output_tokens: { per_1m_tokens: '4.95' }
   google-cloud-gemini-3.5-flash-lite-fast-us:
     upstream: { inferenceGeo: us, serviceTier: fast }
     pricing:
-      input_tokens: { per_mill_tokens: '0.594' }
-      cached_input_tokens: { per_mill_tokens: '0.059' }
-      output_tokens: { per_mill_tokens: '4.95' }
+      input_tokens: { per_1m_tokens: '0.594' }
+      cached_input_tokens: { per_1m_tokens: '0.059' }
+      output_tokens: { per_1m_tokens: '4.95' }
   google-cloud-gemini-3.5-flash-lite-flex:
     upstream: { inferenceGeo: global, serviceTier: flex }
     priceMultiplier: '0.5'

@@ -9,13 +9,11 @@
 # the same for every Mistral model (probed 2026-12-16, capture azure/mistral-output-limits).
 
 name: Mistral Large 4
-groupIds: [mistral-large, mistral-4]
+groupIds: [mistral-4, mistral-large]
 contextWindowTokens: 1048576
 maxOutputTokens: 262144
 inputModalities: [text, image]
 outputModalities: [text]
-capabilities:
-  customTools: false
 reasoning: required
 reasoningEfforts: [low, medium, high]
 openWeights: true

@@ -17,7 +17,6 @@ const capabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: false,
 	toolResultImages: true,
@@ -115,18 +114,30 @@ const route = {
 } satisfies Partial<ProviderRouteContract>;
 
 // The prices of each tier, in US dollars for a million input, cached input and output tokens, as
-// Google lists them once its introductory prices have ended.
-type Prices = readonly [input: string, cached: string, output: string];
+// Google lists them once its introductory prices have ended. A pair holds the price of a prompt of up
+// to 200,000 tokens and that of a longer one.
+type Price = string | readonly [upTo200k: string, above: string];
+type Prices = readonly [input: Price, cached: Price, output: Price];
+const rates = (price: Price) =>
+	typeof price === 'string'
+		? { per_1m_tokens: price }
+		: { per_1m_tokens: price[0], per_1m_tokens_context_gt_200k: price[1] };
 const ignoredSampling = ['temperature', 'topP', 'topK'];
-const models: (Pick<
-	ProviderDeploymentContract,
-	'promptCacheMinimumTokens' | 'withoutInputModalities' | 'withoutSampling'
+const models: (Partial<
+	Pick<
+		ProviderDeploymentContract,
+		| 'contextWindowTokens'
+		| 'promptCacheMinimumTokens'
+		| 'withoutHostedTools'
+		| 'withoutInputModalities'
+		| 'withoutSampling'
+	>
 > & {
 	model: string;
 	efforts: string[];
 	standard: Prices;
-	flex: Prices;
-	priority: Prices;
+	flex?: Prices;
+	priority?: Prices;
 	batch: Prices;
 	/** Google prices grounding with Search and Maps at Standard and Priority only. */
 	groundsAtTwoTiers?: true;
@@ -211,11 +222,65 @@ const models: (Pick<
 		// Audio costs twice the text price.
 		withoutInputModalities: ['audio', 'video'],
 		withoutSampling: ['topK']
+	},
+	// Google sells the version for custom tools at the prices of the model.
+	...['gemini-3.1-pro-preview', 'gemini-3.1-pro-preview-customtools'].map((model) => ({
+		model,
+		efforts: ['low', 'medium', 'high'],
+		standard: [
+			['2', '4'],
+			['0.2', '0.4'],
+			['12', '18']
+		] as const,
+		flex: [
+			['1', '2'],
+			['0.2', '0.4'],
+			['6', '9']
+		] as const,
+		priority: [
+			['3.6', '7.2'],
+			['0.36', '0.72'],
+			['21.6', '32.4']
+		] as const,
+		batch: [
+			['1', '2'],
+			['0.2', '0.4'],
+			['6', '9']
+		] as const,
+		// Agent Platform caches from 6,144 tokens.
+		promptCacheMinimumTokens: 4096,
+		withoutSampling: ['topK']
+	})),
+	{
+		model: 'gemini-3-flash-preview',
+		efforts: ['minimal', 'low', 'medium', 'high'],
+		standard: ['0.5', '0.05', '3'],
+		flex: ['0.25', '0.05', '1.5'],
+		priority: ['0.9', '0.09', '5.4'],
+		batch: ['0.25', '0.05', '1.5'],
+		// Audio costs twice the text price.
+		withoutInputModalities: ['audio', 'video'],
+		withoutSampling: ['topK']
+	},
+	{
+		// Google states no price for grounding with Maps.
+		model: 'gemini-robotics-er-2-preview',
+		contextWindowTokens: 131072,
+		efforts: ['minimal', 'low', 'medium', 'high'],
+		standard: ['2', '0.2', '10'],
+		batch: ['1', '0.1', '5'],
+		withoutHostedTools: ['google_maps'],
+		withoutSampling: ['topK']
 	}
 ];
 
-// The Free Tier leaves both out, so every request to them has the data terms of the Paid Tier.
-const paidOnly = ['gemini-4-carbon', 'gemini-4-neon'];
+// The Free Tier leaves them out, so every request to them has the data terms of the Paid Tier.
+const paidOnly = [
+	'gemini-3.1-pro-preview',
+	'gemini-3.1-pro-preview-customtools',
+	'gemini-4-carbon',
+	'gemini-4-neon'
+];
 const deployments = models.flatMap(
 	({ model, efforts, standard, flex, priority, batch, groundsAtTwoTiers, ...facts }) =>
 		(
@@ -225,39 +290,45 @@ const deployments = models.flatMap(
 				['-fast', 'fast', priority],
 				['-batch', 'standard', batch]
 			] as const
-		).map(([suffix, serviceTier, [input, cached, output]]): ProviderDeploymentContract => ({
-			...facts,
-			authorId: 'google',
-			capabilities: suffix === '-batch' ? batchCapabilities : capabilities,
-			contextWindowTokens: 1048576,
-			...(paidOnly.includes(model) && {
-				dataHandling: { ...freeTier, ...(suffix === '-batch' ? paidBatch : paidTier) }
-			}),
-			hosting: 'google',
-			id: `google-ai-studio-${model}${suffix}`,
-			inputModalities: ['text', 'image', 'audio', 'video'],
-			maxOutputTokens: 65536,
-			modelId: model,
-			modelReasoning: 'required',
-			modelReasoningEfforts: efforts,
-			outputModalities: ['text'],
-			pricing: {
-				input_tokens: { per_mill_tokens: input },
-				cached_input_tokens: { per_mill_tokens: cached },
-				output_tokens: { per_mill_tokens: output }
-			},
-			retirementDate: null,
-			routeIds: [
-				suffix === '-batch'
-					? 'google-ai-studio-batch-generate-content'
-					: 'google-ai-studio-generate-content'
-			],
-			upstream: { model, serviceTier },
-			...(groundsAtTwoTiers &&
-				(suffix === '-flex' || suffix === '-batch') && {
-					withoutHostedTools: ['web_search', 'google_maps']
-				})
-		}))
+		).flatMap(([suffix, serviceTier, prices]): ProviderDeploymentContract[] => {
+			if (!prices) return [];
+			const [input, cached, output] = prices;
+			return [
+				{
+					contextWindowTokens: 1048576,
+					...facts,
+					authorId: 'google',
+					capabilities: suffix === '-batch' ? batchCapabilities : capabilities,
+					...(paidOnly.includes(model) && {
+						dataHandling: { ...freeTier, ...(suffix === '-batch' ? paidBatch : paidTier) }
+					}),
+					hosting: 'google',
+					id: `google-ai-studio-${model}${suffix}`,
+					inputModalities: ['text', 'image', 'audio', 'video'],
+					maxOutputTokens: 65536,
+					modelId: model,
+					modelReasoning: 'required',
+					modelReasoningEfforts: efforts,
+					outputModalities: ['text'],
+					pricing: {
+						input_tokens: rates(input),
+						cached_input_tokens: rates(cached),
+						output_tokens: rates(output)
+					},
+					retirementDate: null,
+					routeIds: [
+						suffix === '-batch'
+							? 'google-ai-studio-batch-generate-content'
+							: 'google-ai-studio-generate-content'
+					],
+					upstream: { model, serviceTier },
+					...(groundsAtTwoTiers &&
+						(suffix === '-flex' || suffix === '-batch') && {
+							withoutHostedTools: ['web_search', 'google_maps']
+						})
+				}
+			];
+		})
 );
 
 describe('Google AI Studio onboarding', () => {

@@ -1,0 +1,18 @@
+# A preview that Google lets customers use in production, and its page applies the Cloud Data
+# Processing Addendum to it, so Google's audits cover it. Google sells it at the global endpoint only,
+# without Batch, Flex or Priority, and leaves it out of the models that take Web Grounding for
+# Enterprise. Google pays half of the price back as credits through December 31, 2026, so the list
+# price stands. Reviewed 2026-12-30:
+# https://docs.cloud.google.com/gemini/platform/models/gemini/robotics-er-2,
+# https://docs.cloud.google.com/gemini/platform/models/tools/grounding/web-grounding-enterprise and
+# https://cloud.google.com/model-garden/pricing
+
+deployments:
+  google-cloud-gemini-robotics-er-2-preview:
+    routeIds: [google-cloud-agent-platform-generate-content]
+    upstream: { model: gemini-robotics-er-2-preview, inferenceGeo: global }
+    hostedTools: { enterprise_web_search: false }
+    pricing:
+      input_tokens: { per_1m_tokens: '2' }
+      cached_input_tokens: { per_1m_tokens: '0.2' }
+      output_tokens: { per_1m_tokens: '10' }

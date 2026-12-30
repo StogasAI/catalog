@@ -18,6 +18,8 @@
 # of these Regions, and its other audits name the service without naming them. Reviewed 2026-12-23:
 # https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/ and
 # https://aws.amazon.com/compliance/services-in-scope/DoD/
+# The AWS European Sovereign Cloud is a third partition, with one Region in Germany, and audits of
+# its own. Reviewed 2026-12-30: https://aws.eu/compliance/
 
 name: AWS
 websiteUrl: https://aws.amazon.com

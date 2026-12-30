@@ -8,8 +8,6 @@ contextWindowTokens: 262144
 maxOutputTokens: 262144
 inputModalities: [text, image, video]
 outputModalities: [text]
-capabilities:
-  customTools: false
 reasoning: optional
 openWeights: true
 weightsUrl: https://huggingface.co/moonshotai/Kimi-K2.5

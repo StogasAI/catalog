@@ -4,7 +4,7 @@
 # https://qwenlm.github.io/blog/qwen3-coder/
 
 name: Qwen3 Coder 480B A35B Instruct
-groupIds: [qwen3]
+groupIds: [qwen3, qwen-coder]
 contextWindowTokens: 262144
 maxOutputTokens: 262144
 inputModalities: [text]

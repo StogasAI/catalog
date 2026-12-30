@@ -16,10 +16,10 @@ shared:
   # some of its models never see (capture aws/chat-completions-in-region-files).
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '1.68' }
-    cached_input_tokens: { per_mill_tokens: '0.312' }
-    cache_write_input_tokens: { per_mill_tokens: '2.1' }
-    output_tokens: { per_mill_tokens: '5.28' }
+    input_tokens: { per_1m_tokens: '1.68' }
+    cached_input_tokens: { per_1m_tokens: '0.312' }
+    cache_write_input_tokens: { per_1m_tokens: '2.1' }
+    output_tokens: { per_1m_tokens: '5.28' }
 deployments:
   aws-glm-5.3:
     upstream: { model: global.zai.glm-5.3, inferenceGeo: global }

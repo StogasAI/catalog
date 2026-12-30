@@ -192,11 +192,15 @@ otherTargets.push(
 	...(
 		[
 			['deepseek-v4-flash-0731', 'DeepSeek-V4-Flash-0731', 'DeepSeek', '2026-07-31'],
+			['deepseek-v4-pro-0813', 'DeepSeek-V4-Pro-0813', 'DeepSeek', '2026-08-13'],
 			['deepseek-v4.1-flash-0910', 'DeepSeek-V4.1-Flash', 'DeepSeek', '2026-09-10'],
 			['deepseek-v4.1-flash-1017', 'DeepSeek-V4.1-Flash-1017', 'DeepSeek', '2026-10-17'],
 			['kimi-k2.5', 'Kimi-K2.5', 'MoonshotAI', '1'],
 			['kimi-k2.6', 'Kimi-K2.6', 'MoonshotAI', '2026-04-20'],
-			['kimi-k2.7-code', 'Kimi-K2.7-Code', 'MoonshotAI', '2026-06-12']
+			['kimi-k2.7-code', 'Kimi-K2.7-Code', 'MoonshotAI', '2026-06-12'],
+			['muse-ember-1.1', 'muse-ember-1.1', 'Meta', '1'],
+			['muse-spark-1.3', 'muse-spark-1.3', 'Meta', '1'],
+			['muse-wonder-1.0', 'muse-wonder-1.0', 'Meta', '1']
 		] as const
 	).map(([modelId, model, modelFormat, modelVersion]) => ({
 		id: `azure-${modelId}${modelVersion === '1' ? '-v1' : ''}`,
@@ -258,6 +262,9 @@ otherTargets.push(
 	},
 	...(
 		[
+			['grok-4.20-non-reasoning', 'grok-4-20-non-reasoning', 'xAI', ['global', 'us']],
+			['grok-4.20-reasoning', 'grok-4-20-reasoning', 'xAI', ['global', 'us']],
+			['grok-4.3', 'grok-4.3', 'xAI', ['global', 'us']],
 			['grok-4.7', 'grok-4.7', 'xAI', ['global', 'us']],
 			['mistral-large-2512', 'Mistral-Large-3', 'Mistral AI', ['global', 'eu', 'us']],
 			['mistral-large-4', 'mistral-large-4-latest', 'Mistral AI', ['global', 'eu', 'us']],
@@ -303,24 +310,24 @@ function gptPricing(
 	const longWrite = scaled(scaled(rates[0]!, longWriteNumerator, denominator), 5n, 2n);
 	return {
 		cache_write_12h_input_tokens: {
-			per_mill_context_gt_272k: scaled(longWrite, 2n),
-			per_mill_tokens: longWrite
+			per_1m_tokens_context_gt_272k: scaled(longWrite, 2n),
+			per_1m_tokens: longWrite
 		},
 		cache_write_input_tokens: {
-			per_mill_context_gt_272k: scaled(write, 2n),
-			per_mill_tokens: write
+			per_1m_tokens_context_gt_272k: scaled(write, 2n),
+			per_1m_tokens: write
 		},
 		cached_input_tokens: {
-			per_mill_context_gt_272k: scaled(cached!, 2n),
-			per_mill_tokens: cached
+			per_1m_tokens_context_gt_272k: scaled(cached!, 2n),
+			per_1m_tokens: cached
 		},
 		input_tokens: {
-			per_mill_context_gt_272k: scaled(input!, 2n),
-			per_mill_tokens: input
+			per_1m_tokens_context_gt_272k: scaled(input!, 2n),
+			per_1m_tokens: input
 		},
 		output_tokens: {
-			per_mill_context_gt_272k: scaled(output!, 3n, 2n),
-			per_mill_tokens: output
+			per_1m_tokens_context_gt_272k: scaled(output!, 3n, 2n),
+			per_1m_tokens: output
 		}
 	};
 }
@@ -334,10 +341,10 @@ function claudePricing(
 	const adjustedOutput = options.dataZone ? scaled(output, 11n, 10n) : output;
 	const rate = (value: string) =>
 		options.longPromptMultiplier === undefined
-			? { per_mill_tokens: value }
+			? { per_1m_tokens: value }
 			: {
-					per_mill_context_gt_100k: scaled(value, options.longPromptMultiplier),
-					per_mill_tokens: value
+					per_1m_tokens_context_gt_100k: scaled(value, options.longPromptMultiplier),
+					per_1m_tokens: value
 				};
 	return {
 		cache_write_1h_input_tokens: rate(scaled(adjustedInput, 2n)),
@@ -467,12 +474,13 @@ describe('Azure provider onboarding contract', () => {
 			...gptTargets('gpt-6.3-astra', '2026-12-11', [...standardNodes, ['standard', 'apac']], {
 				pro: false
 			}),
-			// Azure Government offers GPT-5.1 and the GPT-5.6 models in its own Data Zone.
+			// Azure Government offers GPT-5.1, the GPT-5.6 models and GPT-6.2 Sol in its own Data Zone.
 			...[
 				['gpt-5.1-2025-11-13', 'gpt-5.1', '2025-11-13'],
 				['gpt-5.6-luna', 'gpt-5.6-luna', '2026-07-09'],
 				['gpt-5.6-sol', 'gpt-5.6-sol', '2026-07-09'],
-				['gpt-5.6-terra', 'gpt-5.6-terra', '2026-07-09']
+				['gpt-5.6-terra', 'gpt-5.6-terra', '2026-07-09'],
+				['gpt-6.2-sol', 'gpt-6.2-sol', '2026-11-17']
 			].map(([modelId, model, modelVersion]) => ({
 				id: `azure-${modelId}-us-gov`,
 				modelId,
@@ -753,11 +761,18 @@ describe('Azure provider onboarding contract', () => {
 			'claude-sonnet-4-6': '2027-02-10',
 			'claude-sonnet-5': '2027-06-30',
 			'deepseek-v4-flash-0731': '2027-03-06',
+			'deepseek-v4-pro-0813': '2027-03-06',
 			'deepseek-v4.1-flash-0910': '2027-03-06',
 			'deepseek-v4.1-flash-1017': '2027-03-06',
+			'grok-4.20-non-reasoning': '2027-04-06',
+			'grok-4.20-reasoning': '2027-04-06',
+			'grok-4.3': '2027-05-12',
 			'kimi-k2.5': '2027-01-26',
 			'kimi-k2.6': '2027-04-16',
-			'kimi-k2.7-code': '2027-04-16'
+			'kimi-k2.7-code': '2027-04-16',
+			'muse-ember-1.1': '2027-03-18',
+			'muse-spark-1.3': null,
+			'muse-wonder-1.0': '2027-03-18'
 		};
 		expect(
 			Object.fromEntries(
@@ -781,7 +796,7 @@ describe('Azure provider onboarding contract', () => {
 			if (deployment.upstream.serviceTier === 'fast') {
 				// Priority has short prompt meters only, at 2.5 times the Standard rates.
 				const rate = (value: string) => ({
-					per_mill_tokens: scaled(value, zoneTenths * 25n, 100n)
+					per_1m_tokens: scaled(value, zoneTenths * 25n, 100n)
 				});
 				expect(deployment.pricing).toEqual({
 					cached_input_tokens: rate('0.5'),
@@ -883,6 +898,8 @@ describe('Azure provider onboarding contract', () => {
 			'azure-deepseek-v4-pro-0423-us': ['1.91', '0.16', '3.83'],
 			'azure-deepseek-v4.1-flash-0910': ['0.3', '0.006', '1.2'],
 			'azure-deepseek-v4.1-flash-1017': ['0.3', '0.006', '1.2'],
+			'azure-grok-4.3-v1': ['1.25', '0.2', '2.5'],
+			'azure-grok-4.3-v1-us': ['1.375', '0.22', '2.75'],
 			'azure-grok-4.6-v1': ['2', '0.5', '6'],
 			'azure-kimi-k2.5-v1': ['0.6', '0.1', '3'],
 			'azure-kimi-k2.6': ['0.95', '0.16', '4'],
@@ -896,9 +913,9 @@ describe('Azure provider onboarding contract', () => {
 		const deployments = catalog.graph.deployments;
 		for (const [id, [input, cached, output]] of Object.entries(expected)) {
 			expect(deployments[id as keyof typeof deployments].pricing).toEqual({
-				cached_input_tokens: { per_mill_tokens: cached },
-				input_tokens: { per_mill_tokens: input },
-				output_tokens: { per_mill_tokens: output }
+				cached_input_tokens: { per_1m_tokens: cached },
+				input_tokens: { per_1m_tokens: input },
+				output_tokens: { per_1m_tokens: output }
 			});
 		}
 		// Azure publishes no cached input meter for gpt-oss-120b, and sells each version at the same
@@ -907,18 +924,22 @@ describe('Azure provider onboarding contract', () => {
 			expect(
 				deployments[`azure-gpt-oss-120b-v${version}` as keyof typeof deployments].pricing
 			).toEqual({
-				input_tokens: { per_mill_tokens: '0.15' },
-				output_tokens: { per_mill_tokens: '0.6' }
+				input_tokens: { per_1m_tokens: '0.15' },
+				output_tokens: { per_1m_tokens: '0.6' }
 			});
 			expect(
 				deployments[`azure-gpt-oss-120b-v${version}-us` as keyof typeof deployments].pricing
 			).toEqual({
-				input_tokens: { per_mill_tokens: '0.165' },
-				output_tokens: { per_mill_tokens: '0.66' }
+				input_tokens: { per_1m_tokens: '0.165' },
+				output_tokens: { per_1m_tokens: '0.66' }
 			});
 		}
-		// Nor for Mistral Large 3 and Mistral Medium 3.5.
+		// Nor for Grok 4.20, Mistral Large 3 and Mistral Medium 3.5.
 		for (const [id, input, output] of [
+			['azure-grok-4.20-non-reasoning-v1', '1.25', '2.5'],
+			['azure-grok-4.20-non-reasoning-v1-us', '1.375', '2.75'],
+			['azure-grok-4.20-reasoning-v1', '1.25', '2.5'],
+			['azure-grok-4.20-reasoning-v1-us', '1.375', '2.75'],
 			['azure-mistral-large-2512-v1', '0.5', '1.5'],
 			['azure-mistral-large-2512-v1-eu', '0.55', '1.65'],
 			['azure-mistral-large-2512-v1-us', '0.55', '1.65'],
@@ -927,10 +948,24 @@ describe('Azure provider onboarding contract', () => {
 			['azure-mistral-medium-3-5-v1-us', '1.65', '8.25']
 		] as const) {
 			expect(deployments[id].pricing).toEqual({
-				input_tokens: { per_mill_tokens: input },
-				output_tokens: { per_mill_tokens: output }
+				input_tokens: { per_1m_tokens: input },
+				output_tokens: { per_1m_tokens: output }
 			});
 		}
+		// Azure offers these models without a price, so Stogas serves none of them.
+		expect(
+			azureDeployments()
+				.filter(([, { pricing }]) => pricing === null)
+				.map(([id, { stogasByok, stogasManaged }]) => [id, stogasByok, stogasManaged])
+		).toEqual(
+			[
+				'azure-deepseek-v4-pro-0813',
+				'azure-gpt-6.2-sol-us-gov',
+				'azure-muse-ember-1.1-v1',
+				'azure-muse-spark-1.3-v1',
+				'azure-muse-wonder-1.0-v1'
+			].map((id) => [id, false, false])
+		);
 		// Grok 4.7 bills every token of a prompt above 200,000 tokens at twice the rate.
 		for (const [id, [input, cached, output]] of [
 			['azure-grok-4.7-v1', ['2', '0.5', '6']],
@@ -938,15 +973,16 @@ describe('Azure provider onboarding contract', () => {
 		] as const) {
 			const twice = (rate: string) => String(Number(rate) * 2);
 			expect(deployments[id].pricing).toEqual({
-				cached_input_tokens: { per_mill_tokens: cached, per_mill_context_gt_200k: twice(cached) },
-				input_tokens: { per_mill_tokens: input, per_mill_context_gt_200k: twice(input) },
-				output_tokens: { per_mill_tokens: output, per_mill_context_gt_200k: twice(output) }
+				cached_input_tokens: {
+					per_1m_tokens: cached,
+					per_1m_tokens_context_gt_200k: twice(cached)
+				},
+				input_tokens: { per_1m_tokens: input, per_1m_tokens_context_gt_200k: twice(input) },
+				output_tokens: { per_1m_tokens: output, per_1m_tokens_context_gt_200k: twice(output) }
 			});
 		}
 	});
 
-	// Azure's routes state custom tools for its GPT models, so a model of another author has to say that
-	// it takes none.
 	test("states custom tools only for OpenAI's models", () => {
 		const others = Object.entries(catalog.graph.deployments)
 			.filter(([, deployment]) => catalog.graph.models[deployment.modelId].authorId !== 'openai')
@@ -1028,15 +1064,25 @@ describe('Azure provider onboarding contract', () => {
 		// Microsoft's preview terms let it process and store data of these models in any country.
 		const previews = new Set([
 			'azure-deepseek-v4-flash-0731',
+			'azure-deepseek-v4-pro-0813',
 			'azure-deepseek-v4.1-flash-0910',
 			'azure-deepseek-v4.1-flash-1017',
+			'azure-grok-4.20-non-reasoning-v1',
+			'azure-grok-4.20-non-reasoning-v1-us',
+			'azure-grok-4.20-reasoning-v1',
+			'azure-grok-4.20-reasoning-v1-us',
+			'azure-grok-4.3-v1',
+			'azure-grok-4.3-v1-us',
 			'azure-kimi-k2.5-v1',
 			'azure-kimi-k2.6',
 			'azure-kimi-k2.7-code',
 			'azure-mistral-large-4-v1-eu',
 			'azure-mistral-large-4-v1-us',
 			'azure-mistral-medium-3-5-v1-eu',
-			'azure-mistral-medium-3-5-v1-us'
+			'azure-mistral-medium-3-5-v1-us',
+			'azure-muse-ember-1.1-v1',
+			'azure-muse-spark-1.3-v1',
+			'azure-muse-wonder-1.0-v1'
 		]);
 		for (const [id, deployment] of azureDeployments()) {
 			const { accountOptions, dataHandling: handling } = deployment;

@@ -10,8 +10,8 @@ type Facts = Record<string, any>;
 const PROVIDER = 'providers/host/provider.yaml';
 const DEPLOYMENTS = 'providers/host/deployments/one-1.yaml';
 const price = (input: string, output: string) => ({
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
 const sale = (input: string, output: string, name = 'Sale') => ({
 	name,
@@ -742,13 +742,13 @@ describe("the prices of a model's deployments", () => {
 
 	test('leave a malformed price for the schema to refuse', () => {
 		const file = deployments((file) => {
-			file.shared.pricing = { input_tokens: { per_mill_tokens: 'free' } };
+			file.shared.pricing = { input_tokens: { per_1m_tokens: 'free' } };
 			file.deployments['host-one-1-fast'].pricing = null;
 		});
 		expect(prices(file)).toEqual({
-			'host-one-1': { pricing: { input_tokens: { per_mill_tokens: 'free' } } },
+			'host-one-1': { pricing: { input_tokens: { per_1m_tokens: 'free' } } },
 			'host-one-1-fast': { pricing: null },
-			'host-one-1-flex': { pricing: { input_tokens: { per_mill_tokens: 'free' } } }
+			'host-one-1-flex': { pricing: { input_tokens: { per_1m_tokens: 'free' } } }
 		});
 	});
 });

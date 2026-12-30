@@ -25,6 +25,6 @@ deployments:
     # the first block on (capture google-cloud/chat-completions-caching).
     promptCacheMinimumTokens: 64
     pricing:
-      input_tokens: { per_mill_tokens: '1.4' }
-      cached_input_tokens: { per_mill_tokens: '0.14' }
-      output_tokens: { per_mill_tokens: '4.4' }
+      input_tokens: { per_1m_tokens: '1.4' }
+      cached_input_tokens: { per_1m_tokens: '0.14' }
+      output_tokens: { per_1m_tokens: '4.4' }

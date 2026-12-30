@@ -1,11 +1,11 @@
 shared:
   upstream: { model: gpt-6.2-sol }
   pricing:
-    input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
-    cached_input_tokens: { per_mill_tokens: '0.1', per_mill_context_gt_272k: '0.2' }
-    cache_write_input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
-    cache_write_12h_input_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '10' }
-    output_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '15' }
+    input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+    cache_write_input_tokens: { per_1m_tokens: '2.5', per_1m_tokens_context_gt_272k: '5' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '5', per_1m_tokens_context_gt_272k: '10' }
+    output_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '15' }
 deployments:
   openai-gpt-6.2-sol:
     routeIds: [openai-chat-completions, openai-responses]
@@ -47,11 +47,12 @@ deployments:
         end: 2027-03-01T08:00:00Z
         set:
           pricing:
-            input_tokens: { per_mill_tokens: '6', per_mill_context_gt_272k: '12' }
-            cached_input_tokens: { per_mill_tokens: '0.3', per_mill_context_gt_272k: '0.6' }
-            cache_write_input_tokens: { per_mill_tokens: '7.5', per_mill_context_gt_272k: '15' }
-            cache_write_12h_input_tokens: { per_mill_tokens: '15', per_mill_context_gt_272k: '30' }
-            output_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '45' }
+            input_tokens: { per_1m_tokens: '6', per_1m_tokens_context_gt_272k: '12' }
+            cached_input_tokens: { per_1m_tokens: '0.3', per_1m_tokens_context_gt_272k: '0.6' }
+            cache_write_input_tokens: { per_1m_tokens: '7.5', per_1m_tokens_context_gt_272k: '15' }
+            cache_write_12h_input_tokens:
+              { per_1m_tokens: '15', per_1m_tokens_context_gt_272k: '30' }
+            output_tokens: { per_1m_tokens: '30', per_1m_tokens_context_gt_272k: '45' }
   openai-gpt-6.2-sol-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }

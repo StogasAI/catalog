@@ -11,6 +11,6 @@ deployments:
     retirementDate: 2026-12-12
     maxOutputTokens: 65535
     pricing:
-      input_tokens: { per_mill_tokens: '0.54' }
-      cached_input_tokens: { per_mill_tokens: '0.054' }
-      output_tokens: { per_mill_tokens: '2.28' }
+      input_tokens: { per_1m_tokens: '0.54' }
+      cached_input_tokens: { per_1m_tokens: '0.054' }
+      output_tokens: { per_1m_tokens: '2.28' }

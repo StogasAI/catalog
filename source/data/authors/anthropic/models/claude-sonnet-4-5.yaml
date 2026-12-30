@@ -1,6 +1,6 @@
 name: Claude Sonnet 4.5
 aliases: [claude-sonnet-4-5-20250929]
-groupIds: [claude-sonnet-4]
+groupIds: [claude-4, claude-sonnet]
 contextWindowTokens: 200000
 maxOutputTokens: 64000
 inputModalities: [text, image]

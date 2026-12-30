@@ -1,0 +1,14 @@
+deployments:
+  openai-gpt-6.2-astra-law:
+    # OpenAI opens it to law firms that it approved, and no account of ours is one, so no request of
+    # ours has tested the record. OpenAI calls these prices promotional until December 31, 2026 at the
+    # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
+    routeIds: [openai-responses]
+    upstream: { model: gpt-6.2-astra-law }
+    requiredAccountOptions: [astra-for-law-access]
+    pricing:
+      input_tokens: { per_1m_tokens: '8', per_1m_tokens_context_gt_272k: '16' }
+      cached_input_tokens: { per_1m_tokens: '0.4', per_1m_tokens_context_gt_272k: '0.8' }
+      cache_write_input_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '20' }
+      cache_write_12h_input_tokens: { per_1m_tokens: '20', per_1m_tokens_context_gt_272k: '40' }
+      output_tokens: { per_1m_tokens: '40', per_1m_tokens_context_gt_272k: '60' }

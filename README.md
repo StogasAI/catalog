@@ -35,14 +35,14 @@ import { catalogAt, readGeneratedCatalog } from '@stogas/catalog';
 const { catalog } = readGeneratedCatalog({ unserved: true });
 const { deployments, models } = catalogAt(catalog);
 
-for (const [id, deployment] of Object.entries(deployments)) {
-	if (models[deployment.modelId].authorId !== 'anthropic') continue;
-	const { input_tokens, output_tokens } = deployment.pricing;
-	console.log(id, input_tokens.per_mill_tokens, output_tokens.per_mill_tokens);
+for (const [id, { modelId, pricing }] of Object.entries(deployments)) {
+	// `pricing` is null where the provider publishes no price in US dollars.
+	if (models[modelId].authorId !== 'anthropic' || !pricing) continue;
+	console.log(id, pricing.input_tokens.per_1m_tokens, pricing.output_tokens.per_1m_tokens);
 }
 ```
 
-A compiled deployment states every fact itself, so you resolve no inheritance: its limits, prices and upstream selector, and for each route its capabilities and data handling. Leave out `unserved` to read only what Stogas serves, and pass `at` to read the catalog of another moment.
+A compiled deployment states every fact itself, so you resolve no inheritance: its limits, prices, data handling and upstream selector, and for each route its capabilities. Leave out `unserved` to read only what Stogas serves, and pass `at` to read the catalog of another moment.
 
 ### Other languages
 

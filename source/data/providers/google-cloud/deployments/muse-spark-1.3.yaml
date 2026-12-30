@@ -8,6 +8,6 @@ deployments:
     routeIds: [google-cloud-agent-platform-meta-responses]
     upstream: { model: muse-spark-1.3, inferenceGeo: global }
     pricing:
-      input_tokens: { per_mill_tokens: '1.25' }
-      cached_input_tokens: { per_mill_tokens: '0.15' }
-      output_tokens: { per_mill_tokens: '4.25' }
+      input_tokens: { per_1m_tokens: '1.25' }
+      cached_input_tokens: { per_1m_tokens: '0.15' }
+      output_tokens: { per_1m_tokens: '4.25' }

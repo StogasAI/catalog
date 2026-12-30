@@ -23,12 +23,25 @@ shared:
   # The largest request body, images included.
   inputLimits: { requestBytes: 3500000 }
   pricing:
-    input_tokens: { per_mill_tokens: '0.14' }
-    output_tokens: { per_mill_tokens: '0.4' }
+    input_tokens: { per_1m_tokens: '0.14' }
+    output_tokens: { per_1m_tokens: '0.4' }
 deployments:
   aws-gemma-4-31b-eu-central-1:
     upstream: { inferenceGeo: eu-central-1, regions: [eu-central-1] }
     priceMultiplier: '1.2'
+  # The AWS European Sovereign Cloud, a partition of its own with separate accounts and hosts, whose
+  # price list is in euros. AWS's ISO certificates for it name Amazon Bedrock, and its SOC 2 report
+  # there is of Type 1. Reviewed 2026-12-30:
+  # https://pricing.eusc-de-east-1.amazonaws.eu/offers/v1.0/aws-eusc/AmazonBedrock/current/index.json,
+  # https://docs.aws.eu/bedrock/latest/userguide/model-card-google-gemma-4-31b.html and
+  # https://aws.eu/compliance/
+  aws-gemma-4-31b-eusc-de-east-1:
+    upstream: { inferenceGeo: eusc-de-east-1, regions: [eusc-de-east-1] }
+    dataHandling: { certifications: [iso-27001, iso-27017, iso-27018, iso-27701] }
+    pricing:
+      currency: EUR
+      input_tokens: { per_1m_tokens: '0.1657656' }
+      output_tokens: { per_1m_tokens: '0.473616' }
   aws-gemma-4-31b-us:
     upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }
   # Prices from the AWS Price List of us-gov-west-1 (AmazonBedrock,

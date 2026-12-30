@@ -3,11 +3,11 @@ shared:
   # Reviewed 2026-11-24: https://platform.claude.com/docs/en/about-claude/model-deprecations
   retirementDate: 2027-01-22
   pricing:
-    input_tokens: { per_mill_tokens: '5' }
-    cached_input_tokens: { per_mill_tokens: '0.5' }
-    cache_write_5m_input_tokens: { per_mill_tokens: '6.25' }
-    cache_write_1h_input_tokens: { per_mill_tokens: '10' }
-    output_tokens: { per_mill_tokens: '25' }
+    input_tokens: { per_1m_tokens: '5' }
+    cached_input_tokens: { per_1m_tokens: '0.5' }
+    cache_write_5m_input_tokens: { per_1m_tokens: '6.25' }
+    cache_write_1h_input_tokens: { per_1m_tokens: '10' }
+    output_tokens: { per_1m_tokens: '25' }
 deployments:
   aws-claude-opus-4-5-anthropic-hosted:
     routeIds: [aws-claude-platform-messages]

@@ -5,10 +5,10 @@
 
 shared:
   pricing:
-    input_tokens: { per_mill_tokens: '8', per_mill_context_gt_272k: '16' }
-    cached_input_tokens: { per_mill_tokens: '0.4', per_mill_context_gt_272k: '0.8' }
-    cache_write_input_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '20' }
-    output_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '60' }
+    input_tokens: { per_1m_tokens: '8', per_1m_tokens_context_gt_272k: '16' }
+    cached_input_tokens: { per_1m_tokens: '0.4', per_1m_tokens_context_gt_272k: '0.8' }
+    cache_write_input_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '20' }
+    output_tokens: { per_1m_tokens: '40', per_1m_tokens_context_gt_272k: '60' }
 deployments:
   aws-gpt-6.3-astra:
     routeIds: [aws-bedrock-runtime-openai-responses]

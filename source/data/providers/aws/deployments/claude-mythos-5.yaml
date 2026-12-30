@@ -13,8 +13,8 @@ deployments:
     requiredAccountOptions: [cyber-verification-program]
     dataHandling: { storageLocation: US }
     pricing:
-      input_tokens: { per_mill_tokens: '11' }
-      cached_input_tokens: { per_mill_tokens: '1.1' }
-      cache_write_5m_input_tokens: { per_mill_tokens: '13.75' }
-      cache_write_1h_input_tokens: { per_mill_tokens: '22' }
-      output_tokens: { per_mill_tokens: '55' }
+      input_tokens: { per_1m_tokens: '11' }
+      cached_input_tokens: { per_1m_tokens: '1.1' }
+      cache_write_5m_input_tokens: { per_1m_tokens: '13.75' }
+      cache_write_1h_input_tokens: { per_1m_tokens: '22' }
+      output_tokens: { per_1m_tokens: '55' }

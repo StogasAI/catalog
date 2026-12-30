@@ -25,7 +25,6 @@ capabilities:
   # https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
   explicitPromptCaching: false
   structuredOutputs: true
-  systemMessages: true
   toolChoice: true
   toolChoiceNone: true
   toolResultImages: true

@@ -1,21 +1,23 @@
 shared:
   routeIds: [azure-chat-completions, azure-responses]
   upstream: { model: gpt-6.2-sol, modelFormat: OpenAI, modelVersion: '2026-11-17' }
-  retirementDate: 2027-11-17
   pricing:
-    input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
-    cached_input_tokens: { per_mill_tokens: '0.1', per_mill_context_gt_272k: '0.2' }
-    cache_write_input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
-    cache_write_12h_input_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '10' }
-    output_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '15' }
+    input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+    cache_write_input_tokens: { per_1m_tokens: '2.5', per_1m_tokens_context_gt_272k: '5' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '5', per_1m_tokens_context_gt_272k: '10' }
+    output_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '15' }
 deployments:
   azure-gpt-6.2-sol:
     upstream: { deploymentType: global_standard }
+    retirementDate: 2027-11-17
   azure-gpt-6.2-sol-apac:
     upstream: { deploymentType: data_zone_standard_apac }
+    retirementDate: 2027-11-17
     priceMultiplier: '1.2'
   azure-gpt-6.2-sol-eu:
     upstream: { deploymentType: data_zone_standard_eu }
+    retirementDate: 2027-11-17
     hostedTools:
       file_search:
         pricing:
@@ -23,13 +25,31 @@ deployments:
     priceMultiplier: '1.2'
   azure-gpt-6.2-sol-flex:
     upstream: { deploymentType: global_standard, serviceTier: flex }
+    retirementDate: 2027-11-17
     priceMultiplier: '0.5'
   azure-gpt-6.2-sol-instant:
     upstream: { deploymentType: instant }
+    retirementDate: 2027-11-17
   azure-gpt-6.2-sol-us:
     upstream: { deploymentType: data_zone_standard_us }
+    retirementDate: 2027-11-17
     hostedTools:
       file_search:
         pricing:
           openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     priceMultiplier: '1.1'
+  # Azure Government offers the model in its US Gov Data Zone, by its own model list, and publishes
+  # neither a meter nor a retirement date for it. Reviewed 2026-12-30:
+  # https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20'usgovvirginia'
+  azure-gpt-6.2-sol-us-gov:
+    upstream: { deploymentType: data_zone_standard_us_gov }
+    # As for GPT-5.6 Sol there, nothing shows that these regions take cache settings or run a
+    # model's programs, and Microsoft names no web search, file search or image generation for them.
+    capabilities: { programmaticToolCalling: false, explicitPromptCaching: false }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4] }
+    hostedTools:
+      web_search: false
+      web_search_cached: false
+      file_search: false
+      image_generation: false
+    pricing: unknown

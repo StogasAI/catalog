@@ -24,7 +24,6 @@ package catalog
 	implicitPromptCaching:   bool
 	explicitPromptCaching:   bool
 	structuredOutputs:       bool
-	systemMessages:          bool
 	// The model calls the tool that tool_choice requires or names.
 	toolChoice: bool
 	// The model calls no tool and writes no call into its text under tool_choice none, also after
@@ -50,7 +49,6 @@ package catalog
 	implicitPromptCaching?:   false
 	explicitPromptCaching?:   false
 	structuredOutputs?:       false
-	systemMessages?:          false
 	toolChoice?:              false
 	toolChoiceNone?:          false
 	toolResultImages?:        false

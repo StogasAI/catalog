@@ -29,7 +29,6 @@ const capabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -48,9 +47,9 @@ const govCloudCertifications = [
 	'dod-il5'
 ];
 // The table leaves every Claude model out of the DoD Impact Level 4 and 5 authorizations and does
-// not name Claude Opus 5.6 and Sonnet 5.6.
+// not name Claude Haiku 4.5.
 const claudeGovCloudCertifications = (model: ClaudeModelId) =>
-	/^claude-(?:opus|sonnet)-5-6$/.test(model) ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
+	model === 'claude-haiku-4-5' ? [] : ['fedramp-moderate', 'fedramp-high', 'dod-il2'];
 // Anthropic runs Claude Platform on AWS under its own audits.
 const anthropicCertifications = ['soc2-type2', 'iso-27001', 'iso-42001'];
 const providerHandling: DataHandlingContract = {
@@ -174,7 +173,7 @@ const geographies: Partial<Record<ClaudeModelId, (keyof typeof GEOGRAPHY_PLACES)
 	'claude-opus-5-5': ['eu', 'jp', 'au'],
 	'claude-sonnet-4-6': ['eu', 'jp', 'au'],
 	'claude-sonnet-5': ['eu', 'au', 'in'],
-	'claude-sonnet-5-5': ['eu', 'au', 'ca'],
+	'claude-sonnet-5-5': ['eu', 'jp', 'au', 'ca'],
 	'claude-sonnet-5-6': ['in']
 };
 
@@ -188,6 +187,8 @@ const ownRegions: Partial<Record<ClaudeModelId, string[]>> = {
 	'claude-sonnet-5': ['ap-northeast-2', 'ap-southeast-1', 'eu-west-2'],
 	'claude-sonnet-5-5': ['eu-west-2']
 };
+// The profiles that a model card names and for which AWS states no price.
+const unpricedProfiles = ['aws-claude-haiku-4-5-us-gov', 'aws-claude-sonnet-5-5-jp'];
 const inOneRegion = (region: string, model: string) => ({
 	inferenceGeo: region,
 	model,
@@ -249,6 +250,7 @@ const mantleRegions: Partial<Record<ClaudeModelId, string[]>> = {
 const govCloud: ClaudeModelId[] = [
 	'claude-fable-5-1',
 	'claude-fable-5-2',
+	'claude-haiku-4-5',
 	'claude-haiku-5-5',
 	'claude-mythos-5-2',
 	'claude-opus-4-8',
@@ -299,7 +301,7 @@ function deployment(
 		dataHandling: { ...providerHandling, ...kept, ...dataHandling },
 		id,
 		modelId: model,
-		pricing,
+		pricing: unpricedProfiles.includes(id) ? null : pricing,
 		retirementDate: null,
 		routeIds: ['aws-bedrock-runtime-messages'],
 		hosting: 'amazon',
@@ -432,7 +434,7 @@ const half = (prices: Prices) =>
 	Object.fromEntries(
 		['input_tokens', 'output_tokens'].map((meter) => [
 			meter,
-			{ per_mill_tokens: String(Number(prices[meter]!.per_mill_tokens) / 2) }
+			{ per_1m_tokens: String(Number(prices[meter]!.per_1m_tokens) / 2) }
 		])
 	);
 for (const [model, geos] of Object.entries(batch) as [ClaudeModelId, string[]][]) {
@@ -544,10 +546,10 @@ const kimi = {
 	outputModalities: ['text']
 } as const;
 const kimiPrices = (input: string, cacheRead: string, cacheWrite: string, output: string) => ({
-	cache_write_input_tokens: { per_mill_tokens: cacheWrite },
-	cached_input_tokens: { per_mill_tokens: cacheRead },
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	cache_write_input_tokens: { per_1m_tokens: cacheWrite },
+	cached_input_tokens: { per_1m_tokens: cacheRead },
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
 for (const [model, profile, global, geographic] of [
 	[
@@ -599,9 +601,9 @@ const unconfirmedCapabilities = { ...chatCapabilities, toolResultImages: false }
 // price for a cache write.
 const responsesCapabilities = { ...unconfirmedCapabilities, explicitPromptCaching: false };
 const cacheReadPrices = (input: string, cacheRead: string, output: string) => ({
-	cached_input_tokens: { per_mill_tokens: cacheRead },
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	cached_input_tokens: { per_1m_tokens: cacheRead },
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
 for (const { profile, global, us, ...facts } of [
 	{
@@ -721,8 +723,8 @@ const inRegionCapabilities = {
 	toolResultImages: false
 };
 const tokens = (input: string, output: string) => ({
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
 /**
  * The offers that a table states, one on each line: the prices of input and output, then the
@@ -1525,14 +1527,13 @@ const gemma = {
 const grok = {
 	authorId: 'spacex',
 	capabilities: responsesCapabilities,
-	contextWindowTokens: 500000,
 	inputModalities: ['text', 'image'],
-	maxOutputTokens: 128000,
-	modelId: 'grok-4.6',
-	modelReasoning: 'required',
 	modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
 	reasoningDefault: 'low'
 } as const;
+// The AWS European Sovereign Cloud prices Bedrock in euros, under audits of its own.
+const sovereignRegion = 'eusc-de-east-1';
+const sovereignCertifications = ['iso-27001', 'iso-27017', 'iso-27018', 'iso-27701'];
 for (const { model, places, ...facts } of [
 	{
 		...gemma,
@@ -1543,7 +1544,8 @@ for (const { model, places, ...facts } of [
 		places: [
 			['us', tokens('0.14', '0.4')],
 			['eu-central-1', tokens('0.168', '0.48')],
-			['us-gov-west-1', tokens('0.168', '0.48')]
+			['us-gov-west-1', tokens('0.168', '0.48')],
+			[sovereignRegion, tokens('0.1657656', '0.473616')]
 		]
 	},
 	{
@@ -1555,7 +1557,8 @@ for (const { model, places, ...facts } of [
 		places: [
 			['us', tokens('0.13', '0.4')],
 			['eu-central-1', tokens('0.156', '0.48')],
-			['us-gov-west-1', tokens('0.156', '0.48')]
+			['us-gov-west-1', tokens('0.156', '0.48')],
+			[sovereignRegion, tokens('0.1539252', '0.473616')]
 		]
 	},
 	{
@@ -1568,12 +1571,31 @@ for (const { model, places, ...facts } of [
 		places: [
 			['us', tokens('0.04', '0.08')],
 			['eu-central-1', tokens('0.048', '0.096')],
-			['us-gov-west-1', tokens('0.048', '0.096')]
+			['us-gov-west-1', tokens('0.048', '0.096')],
+			[sovereignRegion, tokens('0.0473616', '0.0947232')]
 		]
 	},
 	{
 		...grok,
+		contextWindowTokens: 1000000,
+		maxOutputTokens: 1000000,
+		model: 'xai.grok-4.3',
+		modelId: 'grok-4.3',
+		modelReasoning: 'optional',
+		// Its card names no xhigh.
+		reasoningEfforts: ['low', 'medium', 'high'],
+		places: [
+			['us', cacheReadPrices('1.25', '0.2', '2.5')],
+			['us-gov-west-1', cacheReadPrices('1.5', '0.24', '3')]
+		]
+	},
+	{
+		...grok,
+		contextWindowTokens: 500000,
+		maxOutputTokens: 128000,
 		model: 'xai.grok-4.6',
+		modelId: 'grok-4.6',
+		modelReasoning: 'required',
 		places: [
 			['us-west-2', cacheReadPrices('2.2', '0.55', '6.6')],
 			['us-gov-east-1', cacheReadPrices('2.64', '0.66', '7.92')]
@@ -1582,6 +1604,7 @@ for (const { model, places, ...facts } of [
 ] as const)
 	for (const [place, pricing] of places) {
 		const government = place.startsWith('us-gov-');
+		const sovereign = place === sovereignRegion;
 		deployments.push({
 			...facts,
 			dataHandling: {
@@ -1592,12 +1615,13 @@ for (const { model, places, ...facts } of [
 				// authorizations.
 				...(government && {
 					certifications: govCloudCertifications.slice(0, facts.authorId === 'google' ? 3 : 5)
-				})
+				}),
+				...(sovereign && { certifications: sovereignCertifications })
 			},
 			hosting: 'amazon',
 			id: `aws-${facts.modelId}-${place}`,
 			outputModalities: ['text'],
-			pricing,
+			...(sovereign ? { pricing: null, localPricing: { currency: 'EUR', pricing } } : { pricing }),
 			retirementDate: null,
 			routeIds: ['aws-bedrock-mantle-responses'],
 			...(government && { stogasByok: false as const }),
@@ -1628,6 +1652,8 @@ type GPT = {
 	/** The geographies of its profiles, and the Regions of the second endpoint. */
 	profiles: string[];
 	regions: string[];
+	/** AWS states no price for its global profile. */
+	globalUnpriced?: true;
 	reasoning?: 'required';
 	/** Where the model runs at the Ultrafast tier too. */
 	ultrafast?: string[];
@@ -1647,7 +1673,8 @@ const gpt: GPT[] = [
 		modelId: 'gpt-5.4-2026-03-05',
 		upstream: 'openai.gpt-5.4',
 		prices: ['2.5', '0.25', '15'],
-		profiles: ['us', 'us-gov'],
+		profiles: ['global', 'us', 'us-gov'],
+		globalUnpriced: true,
 		regions: ['us-east-1', 'us-east-2', 'us-gov-west-1', 'us-west-2'],
 		facts: { modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'] }
 	},
@@ -1655,7 +1682,8 @@ const gpt: GPT[] = [
 		modelId: 'gpt-5.5-2026-04-23',
 		upstream: 'openai.gpt-5.5',
 		prices: ['5', '0.5', '30'],
-		profiles: ['us'],
+		profiles: ['global', 'us'],
+		globalUnpriced: true,
 		regions: ['us-east-1', 'us-east-2'],
 		facts: { modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'] }
 	},
@@ -1812,8 +1840,8 @@ function gptPrices(
 	const [input, cached, output] = prices.map(Number) as [number, number, number];
 	const rate = (usd: number) => String(Number((usd * factor).toFixed(6)));
 	const meter = (usd: number, long = 2) => ({
-		per_mill_tokens: rate(usd),
-		...(longPrompts && { per_mill_context_gt_272k: rate(usd * long) })
+		per_1m_tokens: rate(usd),
+		...(longPrompts && { per_1m_tokens_context_gt_272k: rate(usd * long) })
 	});
 	return {
 		input_tokens: meter(input),
@@ -1862,11 +1890,14 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 				.filter((part) => part && part !== 'global')
 				.join('-'),
 			modelId,
-			pricing: gptPrices(prices, place, {
-				cacheWrites: !early,
-				longPrompts: window.maxInputTokens > 272000,
-				scale: serviceTier === 'standard' ? 1 : 6
-			}),
+			pricing:
+				rest.globalUnpriced && place === 'global'
+					? null
+					: gptPrices(prices, place, {
+							cacheWrites: !early,
+							longPrompts: window.maxInputTokens > 272000,
+							scale: serviceTier === 'standard' ? 1 : 6
+						}),
 			routeIds: [
 				profile ? 'aws-bedrock-runtime-openai-responses' : 'aws-bedrock-mantle-openai-responses'
 			],

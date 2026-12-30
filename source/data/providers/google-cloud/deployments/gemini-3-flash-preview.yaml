@@ -1,0 +1,24 @@
+# A preview that Google lets customers use in production (https://cloud.google.com/terms/genai-preview-products),
+# and its page applies the Cloud Data Processing Addendum to it, so Google's audits cover it. Google sells
+# it at the global endpoint only. Prices from the Cloud Billing Catalog (Agent Platform, Gemini 3 Flash),
+# reviewed 2026-12-30: https://cloud.google.com/skus and
+# https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+# Google charges twice the text price for audio, which the catalog's one input price cannot state,
+# so the deployment takes no audio, nor a URL, which can hold audio or video.
+
+shared:
+  routeIds: [google-cloud-agent-platform-generate-content]
+  upstream: { model: gemini-3-flash-preview, inferenceGeo: global }
+  inputModalities: [text, image]
+  pricing:
+    input_tokens: { per_1m_tokens: '0.5' }
+    cached_input_tokens: { per_1m_tokens: '0.05' }
+    output_tokens: { per_1m_tokens: '3' }
+deployments:
+  google-cloud-gemini-3-flash-preview: {}
+  google-cloud-gemini-3-flash-preview-fast:
+    upstream: { serviceTier: fast }
+    priceMultiplier: '1.8'
+  google-cloud-gemini-3-flash-preview-flex:
+    upstream: { serviceTier: flex }
+    priceMultiplier: '0.5'

@@ -76,7 +76,8 @@ export type HostedToolContract = {
 		| 'vertex_ai_search'
 		| 'mcp'
 		| 'web_fetch'
-		| 'web_search';
+		| 'web_search'
+		| 'web_search_cached';
 };
 
 export type ProviderDeploymentContract = {
@@ -117,9 +118,11 @@ export type ProviderDeploymentContract = {
 	hosting: string;
 	/** The companies, other than the provider's and the hosting, that receive its requests. */
 	sharedWith?: string[];
-	note?: string;
 	outputModalities: string[];
-	pricing: Record<string, Record<string, string>>;
+	/** Null where the provider publishes no price in US dollars, and Stogas then serves no request. */
+	pricing: Record<string, Record<string, string>> | null;
+	/** The prices of a provider that publishes them in another currency alone. */
+	localPricing?: { currency: string; pricing: Record<string, Record<string, string>> };
 	reasoningEfforts?: string[];
 	reasoningEffortsByRoute?: Record<string, string[]>;
 	reasoningMaxTokens?: { maximum: number; minimum: number } | null;
@@ -232,8 +235,6 @@ export function assertProviderOnboardingContract(
 	expect(graph.providers[providerId]).toEqual(provider);
 
 	const routes = new Map(contract.routes.map((route) => [route.id, route]));
-	// A record without a note leaves the field out.
-	const noted = ({ note }: { note?: string }) => (note === undefined ? {} : { note });
 	// How a deployment on the route handles data, unless it states otherwise. No route's record states
 	// it.
 	const routeHandling = (route: ProviderRouteContract) => ({
@@ -295,7 +296,8 @@ export function assertProviderOnboardingContract(
 			endpoint: route.endpoint ?? null,
 			retirementDate: null,
 			...routeServing(route),
-			...noted(route)
+			// A route without a note leaves the field out.
+			...(route.note !== undefined && { note: route.note })
 		});
 	}
 
@@ -334,9 +336,9 @@ export function assertProviderOnboardingContract(
 		const source = cloudFast
 			? twicePriced(firstParty({ ...relayed.upstream, serviceTier: 'standard' })[0]!)
 			: sources[0]!;
-		// Route IDs and notes name the provider; everything else matches, except the data handling that
-		// the cloud changes, its own request limits and the account options, which are each provider's
-		// own, so only the need for one compares.
+		// Route IDs name the provider; everything else matches, except the data handling that the cloud
+		// changes, its own request limits and the account options, which are each provider's own, so
+		// only the need for one compares.
 		// A hosted tool keeps those certifications of the record that its list names, so each tool's
 		// list compares under the cloud's own. The MCP connector's versions are each platform's own,
 		// which the route's contract pins: Claude Platform on AWS runs the first alone.
@@ -350,7 +352,6 @@ export function assertProviderOnboardingContract(
 				...deployment,
 				accountOptions: undefined,
 				dataHandling: handling,
-				note: undefined,
 				requiredAccountOptions: (deployment.requiredAccountOptions as string[]).length > 0,
 				routes: Object.values(deployment.routes).map((route) => ({
 					...route,
@@ -461,6 +462,7 @@ export function assertProviderOnboardingContract(
 			hosting: expected.hosting,
 			outputModalities: expected.outputModalities,
 			pricing: expected.pricing,
+			...(expected.localPricing && { localPricing: expected.localPricing }),
 			// A deployment takes its model's minimum unless its provider states another, and has
 			// none where it caches no prompts.
 			promptCacheMinimumTokens:
@@ -484,11 +486,11 @@ export function assertProviderOnboardingContract(
 			...Object.fromEntries(
 				(['stogasByok', 'stogasManaged'] as const).map((mode) => [
 					mode,
-					expected[mode] !== false &&
+					expected.pricing !== null &&
+						expected[mode] !== false &&
 						expected.routeIds.every((routeId) => routeServing(routes.get(routeId)!)[mode])
 				])
 			),
-			...noted(expected),
 			upstream: expected.upstream,
 			weightPrecision: expected.weightPrecision ?? 'unknown'
 		};

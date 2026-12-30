@@ -8,6 +8,6 @@ deployments:
     weightPrecision: fp8
     contextWindowTokens: 262144
     pricing:
-      input_tokens: { per_mill_tokens: '0.225' }
-      cached_input_tokens: { per_mill_tokens: '0.05625' }
-      output_tokens: { per_mill_tokens: '1.88' }
+      input_tokens: { per_1m_tokens: '0.225' }
+      cached_input_tokens: { per_1m_tokens: '0.05625' }
+      output_tokens: { per_1m_tokens: '1.88' }

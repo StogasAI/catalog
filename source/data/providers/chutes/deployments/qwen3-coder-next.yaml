@@ -8,6 +8,6 @@ deployments:
     weightPrecision: fp4
     maxOutputTokens: 65536
     pricing:
-      input_tokens: { per_mill_tokens: '0.11' }
-      cached_input_tokens: { per_mill_tokens: '0.0495' }
-      output_tokens: { per_mill_tokens: '0.8' }
+      input_tokens: { per_1m_tokens: '0.11' }
+      cached_input_tokens: { per_1m_tokens: '0.0495' }
+      output_tokens: { per_1m_tokens: '0.8' }

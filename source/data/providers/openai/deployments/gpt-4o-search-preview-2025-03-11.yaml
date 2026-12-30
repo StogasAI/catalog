@@ -9,8 +9,8 @@ deployments:
     # images. Reviewed 2026-12-02: https://developers.openai.com/api/docs/guides/file-inputs
     documentFormats: { mediaTypes: [], extensions: [] }
     pricing:
-      input_tokens: { per_mill_tokens: '2.5' }
-      output_tokens: { per_mill_tokens: '10' }
+      input_tokens: { per_1m_tokens: '2.5' }
+      output_tokens: { per_1m_tokens: '10' }
       openai_chat_completion_search_preview_model_calls:
         per_1k_search_context_low_calls: '30'
         per_1k_search_context_medium_calls: '35'

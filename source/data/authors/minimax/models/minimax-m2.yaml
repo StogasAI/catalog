@@ -4,7 +4,7 @@
 # https://huggingface.co/MiniMaxAI/MiniMax-M2
 
 name: MiniMax M2
-groupIds: [minimax]
+groupIds: [minimax-m2]
 contextWindowTokens: 196608
 maxOutputTokens: 196608
 inputModalities: [text]

@@ -3,7 +3,7 @@
 # those of Gemini 3.8 Flash. Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/gemini/3-8-flash-cyber
 
 name: Gemini 3.8 Flash Cyber
-groupIds: [gemini-3-flash]
+groupIds: [gemini-3, gemini-flash]
 contextWindowTokens: 1048576
 maxOutputTokens: 65536
 inputModalities: [text, image, audio, video]
@@ -20,5 +20,6 @@ sampling:
   frequencyPenalty: false
   presencePenalty: false
 promptCacheMinimumTokens: 6144
+baseModelIds: [gemini-3.8-flash]
 # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/model-versions
 releaseDate: 2026-09-16

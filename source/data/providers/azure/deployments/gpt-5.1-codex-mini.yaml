@@ -7,9 +7,9 @@ shared:
   # azure/hosted-tool-models).
   hostedTools: { file_search: false, code_interpreter: false, image_generation: false }
   pricing:
-    input_tokens: { per_mill_tokens: '0.25' }
-    cached_input_tokens: { per_mill_tokens: '0.025' }
-    output_tokens: { per_mill_tokens: '2' }
+    input_tokens: { per_1m_tokens: '0.25' }
+    cached_input_tokens: { per_1m_tokens: '0.025' }
+    output_tokens: { per_1m_tokens: '2' }
 deployments:
   azure-gpt-5.1-codex-mini:
     upstream: { deploymentType: global_standard }

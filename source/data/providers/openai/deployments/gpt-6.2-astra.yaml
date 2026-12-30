@@ -1,11 +1,11 @@
 shared:
   upstream: { model: gpt-6.2-astra }
   pricing:
-    input_tokens: { per_mill_tokens: '8', per_mill_context_gt_272k: '16' }
-    cached_input_tokens: { per_mill_tokens: '0.4', per_mill_context_gt_272k: '0.8' }
-    cache_write_input_tokens: { per_mill_tokens: '10', per_mill_context_gt_272k: '20' }
-    cache_write_12h_input_tokens: { per_mill_tokens: '20', per_mill_context_gt_272k: '40' }
-    output_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '60' }
+    input_tokens: { per_1m_tokens: '8', per_1m_tokens_context_gt_272k: '16' }
+    cached_input_tokens: { per_1m_tokens: '0.4', per_1m_tokens_context_gt_272k: '0.8' }
+    cache_write_input_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '20' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '20', per_1m_tokens_context_gt_272k: '40' }
+    output_tokens: { per_1m_tokens: '40', per_1m_tokens_context_gt_272k: '60' }
 deployments:
   openai-gpt-6.2-astra:
     routeIds: [openai-chat-completions, openai-responses]
@@ -47,11 +47,12 @@ deployments:
         end: 2027-03-01T08:00:00Z
         set:
           pricing:
-            input_tokens: { per_mill_tokens: '24', per_mill_context_gt_272k: '48' }
-            cached_input_tokens: { per_mill_tokens: '1.2', per_mill_context_gt_272k: '2.4' }
-            cache_write_input_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '60' }
-            cache_write_12h_input_tokens: { per_mill_tokens: '60', per_mill_context_gt_272k: '120' }
-            output_tokens: { per_mill_tokens: '120', per_mill_context_gt_272k: '180' }
+            input_tokens: { per_1m_tokens: '24', per_1m_tokens_context_gt_272k: '48' }
+            cached_input_tokens: { per_1m_tokens: '1.2', per_1m_tokens_context_gt_272k: '2.4' }
+            cache_write_input_tokens: { per_1m_tokens: '30', per_1m_tokens_context_gt_272k: '60' }
+            cache_write_12h_input_tokens:
+              { per_1m_tokens: '60', per_1m_tokens_context_gt_272k: '120' }
+            output_tokens: { per_1m_tokens: '120', per_1m_tokens_context_gt_272k: '180' }
   openai-gpt-6.2-astra-us:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: us }

@@ -8,9 +8,9 @@
 shared:
   routeIds: [aws-bedrock-runtime-responses]
   pricing:
-    input_tokens: { per_mill_tokens: '2' }
-    cached_input_tokens: { per_mill_tokens: '0.5' }
-    output_tokens: { per_mill_tokens: '6' }
+    input_tokens: { per_1m_tokens: '2' }
+    cached_input_tokens: { per_1m_tokens: '0.5' }
+    output_tokens: { per_1m_tokens: '6' }
 deployments:
   aws-grok-4.7:
     upstream: { model: global.xai.grok-4.7, inferenceGeo: global }

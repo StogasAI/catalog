@@ -7,11 +7,11 @@
 
 shared:
   pricing:
-    input_tokens: { per_mill_tokens: '5' }
-    cached_input_tokens: { per_mill_tokens: '0.5' }
-    cache_write_5m_input_tokens: { per_mill_tokens: '6.25' }
-    cache_write_1h_input_tokens: { per_mill_tokens: '10' }
-    output_tokens: { per_mill_tokens: '25' }
+    input_tokens: { per_1m_tokens: '5' }
+    cached_input_tokens: { per_1m_tokens: '0.5' }
+    cache_write_5m_input_tokens: { per_1m_tokens: '6.25' }
+    cache_write_1h_input_tokens: { per_1m_tokens: '10' }
+    output_tokens: { per_1m_tokens: '25' }
 deployments:
   aws-claude-opus-5:
     routeIds: [aws-bedrock-runtime-messages]
@@ -53,8 +53,8 @@ deployments:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: global.anthropic.claude-opus-5, inferenceGeo: global }
     pricing:
-      input_tokens: { per_mill_tokens: '2.5' }
-      output_tokens: { per_mill_tokens: '12.5' }
+      input_tokens: { per_1m_tokens: '2.5' }
+      output_tokens: { per_1m_tokens: '12.5' }
   aws-claude-opus-5-batch-ap-northeast-2:
     routeIds: [aws-bedrock-batch-messages]
     upstream:
@@ -62,32 +62,32 @@ deployments:
       inferenceGeo: ap-northeast-2
       regions: [ap-northeast-2]
     pricing:
-      input_tokens: { per_mill_tokens: '2.75' }
-      output_tokens: { per_mill_tokens: '13.75' }
+      input_tokens: { per_1m_tokens: '2.75' }
+      output_tokens: { per_1m_tokens: '13.75' }
   aws-claude-opus-5-batch-au:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: au.anthropic.claude-opus-5, inferenceGeo: au }
     pricing:
-      input_tokens: { per_mill_tokens: '2.75' }
-      output_tokens: { per_mill_tokens: '13.75' }
+      input_tokens: { per_1m_tokens: '2.75' }
+      output_tokens: { per_1m_tokens: '13.75' }
   aws-claude-opus-5-batch-eu:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: eu.anthropic.claude-opus-5, inferenceGeo: eu }
     pricing:
-      input_tokens: { per_mill_tokens: '2.75' }
-      output_tokens: { per_mill_tokens: '13.75' }
+      input_tokens: { per_1m_tokens: '2.75' }
+      output_tokens: { per_1m_tokens: '13.75' }
   aws-claude-opus-5-batch-in:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: in.anthropic.claude-opus-5, inferenceGeo: in }
     pricing:
-      input_tokens: { per_mill_tokens: '2.75' }
-      output_tokens: { per_mill_tokens: '13.75' }
+      input_tokens: { per_1m_tokens: '2.75' }
+      output_tokens: { per_1m_tokens: '13.75' }
   aws-claude-opus-5-batch-us:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: us.anthropic.claude-opus-5, inferenceGeo: us }
     pricing:
-      input_tokens: { per_mill_tokens: '2.75' }
-      output_tokens: { per_mill_tokens: '13.75' }
+      input_tokens: { per_1m_tokens: '2.75' }
+      output_tokens: { per_1m_tokens: '13.75' }
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Batch"), reviewed
   # 2026-11-17:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
@@ -96,8 +96,8 @@ deployments:
     upstream: { model: us-gov.anthropic.claude-opus-5, inferenceGeo: us-gov }
     dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     pricing:
-      input_tokens: { per_mill_tokens: '3' }
-      output_tokens: { per_mill_tokens: '15' }
+      input_tokens: { per_1m_tokens: '3' }
+      output_tokens: { per_1m_tokens: '15' }
   aws-claude-opus-5-eu:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: eu.anthropic.claude-opus-5, inferenceGeo: eu }

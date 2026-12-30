@@ -1,0 +1,21 @@
+# A model for robots that reads what stands where in an image or a video, which Google built on Gemini
+# 3.5 Flash, so the facts that its pages leave out are those of Gemini 3.5 Flash. Reviewed
+# 2026-12-30: https://docs.cloud.google.com/gemini/platform/models/gemini/robotics-er-2 and
+# https://aistudio.google.com/docs/robotics-overview
+
+name: Gemini Robotics ER 2 Preview
+groupIds: [gemini-robotics-er]
+contextWindowTokens: 131072
+maxOutputTokens: 65536
+inputModalities: [text, image, audio, video]
+outputModalities: [text]
+# Reviewed 2026-12-30: https://aistudio.google.com/docs/thinking
+reasoning: required
+reasoningEfforts: [minimal, low, medium, high]
+reasoningDefault: high
+openWeights: false
+sampling:
+  topK: false
+promptCacheMinimumTokens: 4096
+baseModelIds: [gemini-3.5-flash]
+releaseDate: 2026-10-27

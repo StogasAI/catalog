@@ -15,7 +15,6 @@ const capabilities = {
 	explicitPromptCaching: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	// Chutes holds no model to tool_choice none.
 	toolChoiceNone: false,
@@ -36,6 +35,7 @@ const chuteIds: Record<string, string> = {
 	'chutes-glm-5.1': 'b048fe26-0352-5c46-acf7-335e527e7f3d',
 	'chutes-glm-5.2': '08901219-159f-55a7-87cf-9d0d02744668',
 	'chutes-glm-5.3-flash-uncensored-dealignai': 'c8fe05ec-7a34-571d-9808-4cd64fc8316e',
+	'chutes-glm-5.4': '8d10b640-00e1-509d-bee1-5f24e778d34a',
 	'chutes-gpt-oss-120b': '8f3bb827-b9e6-5487-88bc-ee8f0c6f5810',
 	'chutes-hy4.1-flash': '9cc337f5-986e-56da-9841-ef2be117bef7',
 	'chutes-inkling-2-mini': '05541a55-e5aa-5b4e-baaa-afe391d06f0a',
@@ -68,6 +68,7 @@ const gpuCounts: Record<string, number> = {
 	'chutes-glm-5.1': 8,
 	'chutes-glm-5.2': 8,
 	'chutes-glm-5.3-flash-uncensored-dealignai': 8,
+	'chutes-glm-5.4': 8,
 	'chutes-gpt-oss-120b': 1,
 	'chutes-hy4.1-flash': 8,
 	'chutes-inkling-2-mini': 1,
@@ -258,6 +259,29 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ maxOutputTokens: 1048576 }
 	),
+	{
+		...deployment(
+			'chutes-glm-5.4',
+			'glm-5.4',
+			'z-ai',
+			'zai-org/GLM-5.4-TEE',
+			262144,
+			131072,
+			'fp4',
+			'1.4',
+			'0.26',
+			'4.4',
+			true,
+			['text', 'image', 'video'],
+			'required',
+			['low', 'high', 'max'],
+			null,
+			{ contextWindowTokens: 1048576 }
+		),
+		// Z.ai's default is an effort, and no request has shown that efforts work on Chutes.
+		reasoningDefault: null,
+		reasoningEfforts: []
+	},
 	deployment(
 		'chutes-qwen3.6-27b',
 		'qwen3.6-27b',
@@ -1003,9 +1027,9 @@ function deployment(
 		modelReasoningMaxTokens,
 		outputModalities: ['text'],
 		pricing: {
-			cached_input_tokens: { per_mill_tokens: cachedInput },
-			input_tokens: { per_mill_tokens: input },
-			output_tokens: { per_mill_tokens: output }
+			cached_input_tokens: { per_1m_tokens: cachedInput },
+			input_tokens: { per_1m_tokens: input },
+			output_tokens: { per_1m_tokens: output }
 		},
 		retirementDate: null,
 		routeIds: ['chutes-chat-completions-tee'],
@@ -1054,9 +1078,9 @@ function standard(
 		modelReasoningEfforts: model.reasoningEfforts ?? [],
 		outputModalities: ['text'],
 		pricing: {
-			cached_input_tokens: { per_mill_tokens: cachedInput },
-			input_tokens: { per_mill_tokens: input },
-			output_tokens: { per_mill_tokens: output }
+			cached_input_tokens: { per_1m_tokens: cachedInput },
+			input_tokens: { per_1m_tokens: input },
+			output_tokens: { per_1m_tokens: output }
 		},
 		reasoningEfforts: [],
 		retirementDate: null,

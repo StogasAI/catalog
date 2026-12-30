@@ -1,5 +1,5 @@
 name: GPT-5.2-Codex
-groupIds: [gpt-5.2, gpt-5-codex]
+groupIds: [gpt-5.2, gpt-codex]
 contextWindowTokens: 400000
 maxInputTokens: 272000
 maxOutputTokens: 128000
@@ -18,6 +18,8 @@ openWeights: false
 sampling:
   temperature: false
   topP: false
+# Reviewed 2026-12-30: https://developers.openai.com/api/docs/models/gpt-5.2-codex
+baseModelIds: [gpt-5.2-2025-12-11]
 # OpenAI released it in Codex first and later in its API. Reviewed 2026-12-24:
 # https://openai.com/index/introducing-gpt-5-2-codex/
 releaseDate: 2025-12-18

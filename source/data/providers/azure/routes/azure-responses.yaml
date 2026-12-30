@@ -14,7 +14,6 @@ capabilities:
   implicitPromptCaching: true
   explicitPromptCaching: true
   structuredOutputs: true
-  systemMessages: true
   toolChoice: true
   toolChoiceNone: true
   toolResultImages: true
@@ -244,6 +243,19 @@ hostedTools:
   # https://learn.microsoft.com/en-us/web-iq/resources/pricing
   # and https://www.microsoft.com/en-us/webiq/webiq-legal
   - tool: web_search
+    pricing:
+      azure_web_search_calls:
+        per_1k_calls: '7'
+    dataHandling:
+      processingLocation: unknown
+      storageLocation: unknown
+      retentionDays: null
+      zeroDataRetention: false
+      certifications: []
+  # Azure opens no page live, whatever external_web_access says, so a cached search is the same
+  # search. Reviewed 2026-12-30:
+  # https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/web-search
+  - tool: web_search_cached
     pricing:
       azure_web_search_calls:
         per_1k_calls: '7'

@@ -26,5 +26,5 @@ deployments:
     # 2 leaves the model without an answer (capture google-cloud/chat-completions-fields).
     sampling: { frequencyPenalty: false, presencePenalty: false, repetitionPenalty: false }
     pricing:
-      input_tokens: { per_mill_tokens: '0.09' }
-      output_tokens: { per_mill_tokens: '0.36' }
+      input_tokens: { per_1m_tokens: '0.09' }
+      output_tokens: { per_1m_tokens: '0.36' }

@@ -22,5 +22,6 @@ sampling:
   presencePenalty: false
   seed: false
 promptCacheMinimumTokens: 4096
+baseModelIds: [gemini-4-neon]
 # Reviewed 2026-12-03: https://docs.cloud.google.com/gemini/platform/models/model-versions
 releaseDate: 2026-11-23

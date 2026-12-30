@@ -11,6 +11,6 @@ deployments:
     retirementDate: 2026-12-12
     contextWindowTokens: 262144
     pricing:
-      input_tokens: { per_mill_tokens: '0.45' }
-      cached_input_tokens: { per_mill_tokens: '0.045' }
-      output_tokens: { per_mill_tokens: '3' }
+      input_tokens: { per_1m_tokens: '0.45' }
+      cached_input_tokens: { per_1m_tokens: '0.045' }
+      output_tokens: { per_1m_tokens: '3' }

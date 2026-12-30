@@ -29,7 +29,6 @@ const capabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -275,7 +274,6 @@ const geminiCapabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	// Every Gemini model calls a function at mode NONE after an earlier call.
 	toolChoiceNone: false,
@@ -283,10 +281,19 @@ const geminiCapabilities = {
 	toolResultDocuments: true
 };
 const geminiPrices = (input: string, cacheRead: string, output: string) => ({
-	cached_input_tokens: { per_mill_tokens: cacheRead },
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	cached_input_tokens: { per_1m_tokens: cacheRead },
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
+// Gemini 3.1 Pro costs more for each token of a request with a prompt above 200,000 tokens.
+const geminiProPrices = (upTo200k: Prices, above: Prices): Prices =>
+	Object.fromEntries(
+		Object.entries(upTo200k).map(([meter, rates]) => [
+			meter,
+			{ ...rates, per_1m_tokens_context_gt_200k: above[meter]!.per_1m_tokens! }
+		])
+	);
+const geminiPro = geminiProPrices(geminiPrices('2', '0.2', '12'), geminiPrices('4', '0.4', '18'));
 // Google ignores custom sampling on Gemini 4 and states nothing about its penalties or seed.
 const gemini4Sampling = [
 	'temperature',
@@ -302,8 +309,9 @@ const gemini: {
 	model: string;
 	efforts: string[];
 	global: Prices;
-	regional: Prices;
-	priority: { global: Prices; regional: Prices };
+	/** Omitted for a preview, which Google sells at the global endpoint alone. */
+	regional?: Prices;
+	priority?: { global: Prices; regional?: Prices };
 	flex?: Prices;
 	requiredAccountOptions?: string[];
 	withoutSampling: string[];
@@ -445,6 +453,35 @@ const gemini: {
 		// arrives only in a URL, which can hold audio.
 		withoutInputModalities: ['audio', 'video']
 	},
+	{
+		model: 'gemini-3.1-pro-preview',
+		efforts: ['low', 'medium', 'high'],
+		global: geminiPro,
+		priority: {
+			global: geminiProPrices(
+				geminiPrices('3.6', '0.36', '21.6'),
+				geminiPrices('7.2', '0.72', '32.4')
+			)
+		},
+		flex: geminiProPrices(geminiPrices('1', '0.1', '6'), geminiPrices('2', '0.2', '9')),
+		withoutSampling: ['topK']
+	},
+	{
+		model: 'gemini-3.1-pro-preview-customtools',
+		efforts: ['low', 'medium', 'high'],
+		global: geminiPro,
+		withoutSampling: ['topK']
+	},
+	{
+		model: 'gemini-3-flash-preview',
+		efforts: ['minimal', 'low', 'medium', 'high'],
+		global: geminiPrices('0.5', '0.05', '3'),
+		priority: { global: geminiPrices('0.9', '0.09', '5.4') },
+		flex: geminiPrices('0.25', '0.025', '1.5'),
+		withoutSampling: ['topK'],
+		// Audio costs twice the text price here too.
+		withoutInputModalities: ['audio', 'video']
+	},
 	// Google's cyber models: each has an allowlist of its own, and Google's terms forbid
 	// integrating one into any third-party service, so Stogas serves none.
 	{
@@ -538,7 +575,7 @@ for (const {
 } of gemini) {
 	const tiers = [
 		['standard', global, regional],
-		['fast', priority.global, priority.regional],
+		...(priority ? [['fast', priority.global, priority.regional] as const] : []),
 		...(flex ? [['flex', flex, undefined] as const] : [])
 	] as const;
 	for (const [tier, globalPrices, regionalPrices] of tiers) {
@@ -575,6 +612,32 @@ for (const {
 		}
 	}
 }
+// The model for robots, a preview that Google sells at the global endpoint and at Standard alone,
+// without Web Grounding for Enterprise.
+deployments.push({
+	authorId: 'google',
+	capabilities: geminiCapabilities,
+	contextWindowTokens: 131072,
+	dataHandling: { ...providerHandling, retentionDays: 90 },
+	hosting: 'google',
+	id: 'google-cloud-gemini-robotics-er-2-preview',
+	inputModalities: ['text', 'image', 'audio', 'video'],
+	maxOutputTokens: 65536,
+	modelId: 'gemini-robotics-er-2-preview',
+	modelReasoning: 'required',
+	modelReasoningEfforts: ['minimal', 'low', 'medium', 'high'],
+	outputModalities: ['text'],
+	pricing: geminiPrices('2', '0.2', '10'),
+	retirementDate: null,
+	routeIds: ['google-cloud-agent-platform-generate-content'],
+	upstream: {
+		inferenceGeo: 'global',
+		model: 'gemini-robotics-er-2-preview',
+		serviceTier: 'standard'
+	},
+	withoutHostedTools: ['enterprise_web_search'],
+	withoutSampling: ['topK']
+});
 // Open and partner models that Google runs as managed APIs in OpenAI's Chat Completions format, at
 // the global endpoint only.
 const chatCompletionsCapabilities = {
@@ -587,7 +650,6 @@ const chatCompletionsCapabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -621,8 +683,8 @@ const openModels: Omit<
 		modelReasoning: 'required',
 		modelReasoningEfforts: ['low', 'medium', 'high'],
 		pricing: {
-			input_tokens: { per_mill_tokens: '0.09' },
-			output_tokens: { per_mill_tokens: '0.36' }
+			input_tokens: { per_1m_tokens: '0.09' },
+			output_tokens: { per_1m_tokens: '0.36' }
 		},
 		withoutSampling: penalties
 	},
@@ -716,8 +778,6 @@ for (const facts of openModels) {
 // SpaceXSI's Grok models, which Google runs as partner models on the same route. Both hold to
 // tool_choice none, take no top_k or repetition_penalty, and charge every token of a request with
 // more than 200,000 input tokens at the higher rates.
-const grokNote =
-	'Grok on Google Cloud applies max_tokens and max_completion_tokens to the answer alone and reasons past them, so a request can produce more tokens than its limit.';
 for (const modelId of ['grok-4.20-reasoning', 'grok-4.20-non-reasoning']) {
 	deployments.push({
 		authorId: 'spacex',
@@ -729,12 +789,11 @@ for (const modelId of ['grok-4.20-reasoning', 'grok-4.20-non-reasoning']) {
 		maxOutputTokens: 1000000,
 		modelId,
 		modelReasoning: modelId === 'grok-4.20-reasoning' ? 'required' : 'unsupported',
-		...(modelId === 'grok-4.20-reasoning' && { note: grokNote }),
 		outputModalities: ['text'],
 		pricing: {
-			cached_input_tokens: { per_mill_context_gt_200k: '0.4', per_mill_tokens: '0.2' },
-			input_tokens: { per_mill_context_gt_200k: '2.5', per_mill_tokens: '1.25' },
-			output_tokens: { per_mill_context_gt_200k: '5', per_mill_tokens: '2.5' }
+			cached_input_tokens: { per_1m_tokens_context_gt_200k: '0.4', per_1m_tokens: '0.2' },
+			input_tokens: { per_1m_tokens_context_gt_200k: '2.5', per_1m_tokens: '1.25' },
+			output_tokens: { per_1m_tokens_context_gt_200k: '5', per_1m_tokens: '2.5' }
 		},
 		retirementDate: null,
 		routeIds: ['google-cloud-agent-platform-chat-completions'],
@@ -742,6 +801,33 @@ for (const modelId of ['grok-4.20-reasoning', 'grok-4.20-non-reasoning']) {
 		withoutSampling: ['topK', 'repetitionPenalty']
 	});
 }
+// Grok 4.3, a preview whose window of 200,000 tokens ends where the higher rates would begin. It
+// answers in text under tool_choice required when the question needs no tool.
+deployments.push({
+	authorId: 'spacex',
+	capabilities: { ...chatCompletionsCapabilities, toolChoice: false },
+	contextWindowTokens: 200000,
+	hosting: 'google',
+	id: 'google-cloud-grok-4.3',
+	inputModalities: ['text', 'image'],
+	maxOutputTokens: 200000,
+	modelContextWindowTokens: 1000000,
+	modelId: 'grok-4.3',
+	modelMaxOutputTokens: 1000000,
+	modelReasoning: 'optional',
+	modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
+	outputModalities: ['text'],
+	pricing: {
+		cached_input_tokens: { per_1m_tokens: '0.2' },
+		input_tokens: { per_1m_tokens: '1.25' },
+		output_tokens: { per_1m_tokens: '2.5' }
+	},
+	reasoningDefault: 'low',
+	retirementDate: null,
+	routeIds: ['google-cloud-agent-platform-chat-completions'],
+	upstream: { inferenceGeo: 'global', model: 'xai/grok-4.3', serviceTier: 'standard' },
+	withoutSampling: ['topK', 'repetitionPenalty']
+});
 // Grok 4.6 and 4.7, at the global endpoint and the United States multi-region endpoint. Google
 // takes no xhigh effort for them, and Grok 4.6 calls the tool under tool_choice none.
 for (const [version, maxOutputTokens] of [
@@ -764,12 +850,11 @@ for (const [version, maxOutputTokens] of [
 			modelId: `grok-${version}`,
 			modelReasoning: 'required',
 			modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh'],
-			note: grokNote,
 			outputModalities: ['text'],
 			pricing: {
-				cached_input_tokens: { per_mill_context_gt_200k: '1', per_mill_tokens: '0.5' },
-				input_tokens: { per_mill_context_gt_200k: '4', per_mill_tokens: '2' },
-				output_tokens: { per_mill_context_gt_200k: '12', per_mill_tokens: '6' }
+				cached_input_tokens: { per_1m_tokens_context_gt_200k: '1', per_1m_tokens: '0.5' },
+				input_tokens: { per_1m_tokens_context_gt_200k: '4', per_1m_tokens: '2' },
+				output_tokens: { per_1m_tokens_context_gt_200k: '12', per_1m_tokens: '6' }
 			},
 			reasoningEfforts: ['low', 'medium', 'high'],
 			retirementDate: null,
@@ -789,7 +874,6 @@ const museCapabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -809,9 +893,9 @@ const muse: Pick<
 		modelId: 'muse-ember-1.0',
 		modelReasoningEfforts: [...museEfforts, 'max'],
 		pricing: {
-			cached_input_tokens: { per_mill_context_gt_200k: '0.012', per_mill_tokens: '0.004' },
-			input_tokens: { per_mill_context_gt_200k: '0.3', per_mill_tokens: '0.1' },
-			output_tokens: { per_mill_context_gt_200k: '1.5', per_mill_tokens: '0.5' }
+			cached_input_tokens: { per_1m_tokens_context_gt_200k: '0.012', per_1m_tokens: '0.004' },
+			input_tokens: { per_1m_tokens_context_gt_200k: '0.3', per_1m_tokens: '0.1' },
+			output_tokens: { per_1m_tokens_context_gt_200k: '1.5', per_1m_tokens: '0.5' }
 		}
 	},
 	{
@@ -867,7 +951,6 @@ const gptCapabilities = {
 	programmaticToolCalling: false,
 	streaming: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -878,12 +961,12 @@ const gptPrices = (
 	[longInput, longCacheRead, longCacheWrite, longOutput]: [string, string, string, string]
 ) => ({
 	cache_write_input_tokens: {
-		per_mill_context_gt_272k: longCacheWrite,
-		per_mill_tokens: cacheWrite
+		per_1m_tokens_context_gt_272k: longCacheWrite,
+		per_1m_tokens: cacheWrite
 	},
-	cached_input_tokens: { per_mill_context_gt_272k: longCacheRead, per_mill_tokens: cacheRead },
-	input_tokens: { per_mill_context_gt_272k: longInput, per_mill_tokens: input },
-	output_tokens: { per_mill_context_gt_272k: longOutput, per_mill_tokens: output }
+	cached_input_tokens: { per_1m_tokens_context_gt_272k: longCacheRead, per_1m_tokens: cacheRead },
+	input_tokens: { per_1m_tokens_context_gt_272k: longInput, per_1m_tokens: input },
+	output_tokens: { per_1m_tokens_context_gt_272k: longOutput, per_1m_tokens: output }
 });
 const astraPrices = {
 	global: gptPrices(['8', '0.4', '10', '40'], ['16', '0.8', '20', '60']),
@@ -894,6 +977,8 @@ const gpt: {
 	inputModalities?: string[];
 	prices: { global: Prices; us: Prices };
 	reasoning: 'optional' | 'required';
+	/** Google sells the model for tests and evaluation alone. */
+	stogasByok?: false;
 }[] = [
 	{
 		// Google takes no audio for the model, which reads it on OpenAI's own API.
@@ -926,14 +1011,33 @@ const gpt: {
 			us: gptPrices(['0.11', '0.011', '0.1375', '0.55'], ['0.22', '0.022', '0.275', '0.825'])
 		},
 		reasoning: 'optional'
+	},
+	{
+		modelId: 'gpt-6-astra',
+		prices: {
+			global: gptPrices(['10', '1', '12.5', '50'], ['20', '2', '25', '75']),
+			us: gptPrices(['11', '1.1', '13.75', '55'], ['22', '2.2', '27.5', '82.5'])
+		},
+		reasoning: 'required',
+		stogasByok: false
+	},
+	{
+		modelId: 'gpt-6.1-sol',
+		prices: {
+			global: gptPrices(['2', '0.1', '2.5', '10'], ['4', '0.2', '5', '15']),
+			us: gptPrices(['2.2', '0.11', '2.75', '11'], ['4.4', '0.22', '5.5', '16.5'])
+		},
+		reasoning: 'required',
+		stogasByok: false
 	}
 ];
-for (const { modelId, inputModalities, prices, reasoning } of gpt)
+for (const { modelId, inputModalities, prices, reasoning, ...facts } of gpt)
 	for (const [suffix, inferenceGeo] of [
 		['', 'global'],
 		['-us', 'us']
 	] as const)
 		deployments.push({
+			...facts,
 			authorId: 'openai',
 			capabilities: gptCapabilities,
 			contextWindowTokens: 1050000,

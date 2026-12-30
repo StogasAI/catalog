@@ -7,9 +7,9 @@ deployments:
       gpuCount: 8
     weightPrecision: fp8
     pricing:
-      input_tokens: { per_mill_tokens: '0.65' }
-      cached_input_tokens: { per_mill_tokens: '0.0065' }
-      output_tokens: { per_mill_tokens: '3.35' }
+      input_tokens: { per_1m_tokens: '0.65' }
+      cached_input_tokens: { per_1m_tokens: '0.0065' }
+      output_tokens: { per_1m_tokens: '3.35' }
   chutes-deepseek-v4.1-flash-1214-unknown-hosted:
     routeIds: [chutes-chat-completions]
     upstream:
@@ -25,6 +25,6 @@ deployments:
       repetitionPenalty: false
       seed: false
     pricing:
-      input_tokens: { per_mill_tokens: '0.2' }
-      cached_input_tokens: { per_mill_tokens: '0.005' }
-      output_tokens: { per_mill_tokens: '0.8' }
+      input_tokens: { per_1m_tokens: '0.2' }
+      cached_input_tokens: { per_1m_tokens: '0.005' }
+      output_tokens: { per_1m_tokens: '0.8' }

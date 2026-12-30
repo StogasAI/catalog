@@ -3,6 +3,6 @@ deployments:
     routeIds: [chutes-chat-completions]
     upstream: { model: Qwen/Qwen4-Max, chuteId: '8cadfde4-1604-5e13-a753-8a3941add625' }
     pricing:
-      input_tokens: { per_mill_tokens: '1.5' }
-      cached_input_tokens: { per_mill_tokens: '0.075' }
-      output_tokens: { per_mill_tokens: '4.5' }
+      input_tokens: { per_1m_tokens: '1.5' }
+      cached_input_tokens: { per_1m_tokens: '0.075' }
+      output_tokens: { per_1m_tokens: '4.5' }

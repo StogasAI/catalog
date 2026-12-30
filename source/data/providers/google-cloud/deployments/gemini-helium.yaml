@@ -11,9 +11,9 @@ shared:
   accountOptions: { google-zero-data-retention: false }
   dataHandling: { retentionDays: 30 }
   pricing:
-    input_tokens: { per_mill_tokens: '1.5' }
-    cached_input_tokens: { per_mill_tokens: '0.075' }
-    output_tokens: { per_mill_tokens: '7.5' }
+    input_tokens: { per_1m_tokens: '1.5' }
+    cached_input_tokens: { per_1m_tokens: '0.075' }
+    output_tokens: { per_1m_tokens: '7.5' }
   # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
   # Reviewed 2026-12-19:
   # https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
@@ -22,7 +22,7 @@ shared:
       start: 2027-01-12T08:00:00Z
       set:
         pricing:
-          cache_write_input_tokens: { per_mill_tokens: '1.875' }
+          cache_write_input_tokens: { per_1m_tokens: '1.875' }
 deployments:
   google-cloud-gemini-helium:
     upstream: { inferenceGeo: global }
@@ -32,24 +32,24 @@ deployments:
   google-cloud-gemini-helium-fast-us:
     upstream: { inferenceGeo: us, serviceTier: fast }
     pricing:
-      input_tokens: { per_mill_tokens: '2.97' }
-      cached_input_tokens: { per_mill_tokens: '0.148' }
-      output_tokens: { per_mill_tokens: '14.85' }
+      input_tokens: { per_1m_tokens: '2.97' }
+      cached_input_tokens: { per_1m_tokens: '0.148' }
+      output_tokens: { per_1m_tokens: '14.85' }
     periods:
       - name: Paid cache writes
         start: 2027-01-12T08:00:00Z
         set:
           pricing:
-            cache_write_input_tokens: { per_mill_tokens: '3.7125' }
+            cache_write_input_tokens: { per_1m_tokens: '3.7125' }
   google-cloud-gemini-helium-us:
     upstream: { inferenceGeo: us }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      cached_input_tokens: { per_mill_tokens: '0.082' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      cached_input_tokens: { per_1m_tokens: '0.082' }
+      output_tokens: { per_1m_tokens: '8.25' }
     periods:
       - name: Paid cache writes
         start: 2027-01-12T08:00:00Z
         set:
           pricing:
-            cache_write_input_tokens: { per_mill_tokens: '2.0625' }
+            cache_write_input_tokens: { per_1m_tokens: '2.0625' }

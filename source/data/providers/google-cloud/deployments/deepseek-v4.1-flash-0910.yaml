@@ -27,6 +27,6 @@ deployments:
     # Google takes every penalty without applying it to the model.
     sampling: { frequencyPenalty: false, presencePenalty: false, repetitionPenalty: false }
     pricing:
-      input_tokens: { per_mill_tokens: '0.3' }
-      cached_input_tokens: { per_mill_tokens: '0.03' }
-      output_tokens: { per_mill_tokens: '1.2' }
+      input_tokens: { per_1m_tokens: '0.3' }
+      cached_input_tokens: { per_1m_tokens: '0.03' }
+      output_tokens: { per_1m_tokens: '1.2' }

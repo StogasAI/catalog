@@ -57,7 +57,6 @@ const capabilityNames = [
 	'implicitPromptCaching',
 	'explicitPromptCaching',
 	'structuredOutputs',
-	'systemMessages',
 	'toolChoice',
 	'toolChoiceNone',
 	'toolResultImages',
@@ -121,6 +120,18 @@ const certificationIncludes = {
 	'dod-il4': 'dod-il2',
 	'dod-il5': 'dod-il4'
 };
+// The parts of a request that a business associate agreement can leave out, in canonical order. A
+// hosted tool is none of them, because it states its own certifications.
+const requestFeatureRanks = new Map(
+	[
+		'async_tools',
+		'browser_toolset',
+		'context_management',
+		'diagnostics',
+		'thinking_titles',
+		'tool_search'
+	].map((value, index) => [value, index])
+);
 // Hosted tools in canonical order, and the call meters that each may charge. Content that a tool
 // adds to the context bills as input tokens, so only the searches that also charge for each call
 // have call meters. What a provider charges beyond that, such as the time of a container or the
@@ -130,6 +141,7 @@ const certificationIncludes = {
 // each request that Gemini grounds with a data store.
 const hostedToolIds = [
 	'web_search',
+	'web_search_cached',
 	'web_fetch',
 	'mcp',
 	'file_search',
@@ -152,6 +164,8 @@ const openaiWebSearchMeters = [
 	'openai_responses_web_search_preview_calls',
 	'openai_responses_web_search_preview_non_reasoning_calls'
 ];
+// OpenAI's older web search tool always reads the live web, so a cached search bills no preview.
+const openaiCachedSearchMeters = ['openai_responses_web_search_calls'];
 const openaiFileSearchMeters = ['openai_responses_file_search_calls'];
 const hostedToolMeters = {
 	web_search: [
@@ -160,6 +174,7 @@ const hostedToolMeters = {
 		...googleSearchMeters,
 		...openaiWebSearchMeters
 	],
+	web_search_cached: [...azureWebSearchMeters, ...openaiCachedSearchMeters],
 	web_fetch: [],
 	mcp: [],
 	file_search: openaiFileSearchMeters,
@@ -303,6 +318,9 @@ const OPENAI_RESIDENCY_LOCATIONS = {
 	jp: 'JP',
 	us: 'US'
 };
+// The only regions of OpenAI's data residency that run its hosted tools too. Reviewed 2026-12-30:
+// https://developers.openai.com/api/docs/guides/data-residency
+const OPENAI_TOOL_REGIONS = new Set(['eu', 'us']);
 
 // Where Microsoft keeps processing and storage for an Azure deployment that it runs, by the place
 // that ends the deployment type: a Data Zone, as us in data_zone_batch_us and us-gov in
@@ -592,7 +610,23 @@ function validateCheckpoints(graph) {
 				`${ungrouped}: name the group ${name}, which holds every checkpoint of this name`
 			);
 		}
+		if (graph.groups[name].type !== 'checkpoints')
+			throw new Error(
+				`Group ${name}: state the type checkpoints, because ${ids.join(' and ')} are checkpoints of this name`
+			);
 	}
+	for (const [id, { groupIds }] of Object.entries(graph.models))
+		for (const groupId of groupIds) {
+			if (graph.groups[groupId].type !== 'checkpoints') continue;
+			if (modelIdParts(graph, id).name !== groupId)
+				throw new Error(
+					`${id}: leave out the group ${groupId}, which holds only the checkpoints of its name`
+				);
+			if (named.get(groupId).length < 2)
+				throw new Error(
+					`Group ${groupId}: leave it out until ${id} is one of several checkpoints of this name`
+				);
+		}
 	for (const [deploymentId, { modelId, upstream }] of Object.entries(graph.deployments)) {
 		const { name, checkpoint } = modelIdParts(graph, modelId);
 		const checkpoints = named.get(name) ?? [];
@@ -634,10 +668,11 @@ function validateUnversioned(graph, modelId, checkpoints) {
 		(field) => model[field] !== null
 	);
 	if (own) throw new Error(`${modelId}: leave out ${own}, which only a known checkpoint has`);
-	const [earliest] = checkpoints.map((id) => graph.models[id].releaseDate).sort();
-	if (model.releaseDate !== earliest)
+	const dates = checkpoints.map((id) => graph.models[id].releaseDate).sort();
+	const first = dates.includes(null) ? null : dates[0];
+	if (model.releaseDate !== first)
 		throw new Error(
-			`${modelId}: state the release date of the earliest checkpoint of its name, ${earliest}`
+			`${modelId}: state the release date of the earliest checkpoint of its name, ${first ?? 'unknown'}`
 		);
 	const open = checkpoints.every((id) => graph.models[id].openWeights === true);
 	if ((model.openWeights === true) !== open)
@@ -680,6 +715,11 @@ function weightsNames(modelId, { authorId, weightsUrl }, authors) {
 	return [
 		...new Set([repository, weights, author ? weights.slice(author.length + 1) : weights])
 	].map((name) => name + end);
+}
+
+/** Whether a date is after another one, where both are known. */
+function after(date, other) {
+	return date !== null && other !== null && date > other;
 }
 
 function validDate(value) {
@@ -836,6 +876,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					...model,
 					groupIds: [...(model.groupIds ?? [])].sort(),
 					maxInputTokens: model.maxInputTokens ?? model.contextWindowTokens,
+					releaseDate: model.releaseDate === 'unknown' ? null : model.releaseDate,
 					aliases: modelAliases(id, model),
 					capabilities: model.capabilities ?? {},
 					knowledgeCutoff: model.knowledgeCutoff ?? null,
@@ -850,6 +891,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					...origins.get(id),
 					derivedModelIds: [...(derived.get(id) ?? [])].sort(),
 					refusalsRemoved: model.refusalsRemoved === true,
+					reasonsPastOutputLimit: model.reasonsPastOutputLimit === true,
 					inputLimits: model.inputLimits ?? {},
 					minimumRetentionDays: model.minimumRetentionDays ?? null,
 					accountOptions: model.accountOptions ?? {},
@@ -948,6 +990,16 @@ function validateCertifications(owner, certifications) {
 		if (included && !certifications.includes(included))
 			throw new Error(`${owner}: certifications lists ${id}, which includes ${included}`);
 	}
+}
+
+// What the agreement behind hipaa-eligible leaves out, which only a record that lists it states.
+function validateHipaaExcludes(owner, { certifications, hipaaExcludes }) {
+	if (hipaaExcludes === undefined) return;
+	validateCanonicalList(hipaaExcludes, requestFeatureRanks, `${owner}: hipaaExcludes`);
+	if (!certifications.includes('hipaa-eligible'))
+		throw new Error(
+			`${owner}: hipaaExcludes names what the agreement behind hipaa-eligible leaves out, and certifications does not list it`
+		);
 }
 
 function isCompany(companies, id) {
@@ -1330,8 +1382,16 @@ function servedFacts(graph, model, deployment, hosting) {
 		// and https://docs.cloud.google.com/gemini/platform/models/partner-models/claude/web-search
 		const versions = (offer) =>
 			offer.versions && hosting !== 'anthropic' ? offer.versions.slice(0, 1) : offer.versions;
+		const { inferenceGeo, modelFormat } = deployment.upstream;
+		// Azure serves the models of every author on one API, where only those of OpenAI's format take
+		// custom tools (capture openai/custom-tools).
+		const lacks = (name) => name === 'customTools' && modelFormat && modelFormat !== 'OpenAI';
+		const runsTools =
+			deployment.hostedTools !== false &&
+			!(route.providerId === 'openai' && inferenceGeo && !OPENAI_TOOL_REGIONS.has(inferenceGeo));
 		const offers = route.hostedTools.filter(
 			(offer) =>
+				runsTools &&
 				deployment.hostedTools?.[offer.tool] !== false &&
 				!(
 					offer.tool === 'code_interpreter' &&
@@ -1355,12 +1415,16 @@ function servedFacts(graph, model, deployment, hosting) {
 						name,
 						route.capabilities[name] &&
 							model.capabilities[name] !== false &&
-							deployment.capabilities?.[name] !== false
+							deployment.capabilities?.[name] !== false &&
+							!lacks(name)
 					])
 				),
 				dataHandling: Object.fromEntries(
 					dataHandlingFields.map((field) => [field, dataHandling[field]])
 				),
+				hipaaExcludes: dataHandling.certifications.includes('hipaa-eligible')
+					? [...route.hipaaExcludes]
+					: [],
 				documentFormats: Object.fromEntries(
 					['extensions', 'mediaTypes'].map((field) => [
 						field,
@@ -1423,6 +1487,7 @@ function servedFacts(graph, model, deployment, hosting) {
 		maxOutputTokens: deployment.maxOutputTokens ?? model.maxOutputTokens,
 		outputModalities: [...(deployment.outputModalities ?? model.outputModalities)],
 		pricing: structuredClone(deployment.pricing),
+		...(deployment.localPricing && { localPricing: structuredClone(deployment.localPricing) }),
 		promptCacheMinimumTokens: !cachesPrompts
 			? null
 			: deployment.promptCacheMinimumTokens === undefined
@@ -1442,14 +1507,15 @@ function servedFacts(graph, model, deployment, hosting) {
 }
 
 /**
- * What a deployment serves, with its terms once: how a request's content is handled, and which
- * account options change that. One offer has one price and one set of terms, whichever of its APIs a
- * request uses, so its routes never differ in them.
+ * What a deployment serves, with its terms once: how a request's content is handled, what its
+ * agreement leaves out, and which account options change that. One offer has one price and one set
+ * of terms, whichever of its APIs a request uses, so its routes never differ in them.
  */
 function withTerms(deploymentId, { routes, ...served }) {
-	const [[firstId, { accountOptions, dataHandling }], ...others] = Object.entries(routes);
+	const [[firstId, { accountOptions, dataHandling, hipaaExcludes }], ...others] =
+		Object.entries(routes);
 	for (const [routeId, route] of others)
-		for (const [field, value] of Object.entries({ accountOptions, dataHandling }))
+		for (const [field, value] of Object.entries({ accountOptions, dataHandling, hipaaExcludes }))
 			if (!same(route[field], value))
 				throw new Error(
 					`${deploymentId}: ${firstId} and ${routeId} differ in ${field}, so state what holds on both or list one of them`
@@ -1458,12 +1524,13 @@ function withTerms(deploymentId, { routes, ...served }) {
 		...served,
 		accountOptions,
 		dataHandling,
+		...(hipaaExcludes.length > 0 && { hipaaExcludes }),
 		routes: Object.fromEntries(
 			Object.entries(routes).map(
-				([routeId, { accountOptions: _options, dataHandling: _handling, ...route }]) => [
+				([
 					routeId,
-					route
-				]
+					{ accountOptions: _options, dataHandling: _handling, hipaaExcludes: _excludes, ...route }
+				]) => [routeId, route]
 			)
 		)
 	};
@@ -1587,6 +1654,10 @@ function validateServedFacts(
 		if (!hostedToolRanks.has(tool)) throw new Error(`${owner}: unknown tool`);
 		if (value !== false) validateToolPricing(owner, tool, value.pricing);
 	}
+	// A tool that a route gains later would reach a deployment that only lists the others.
+	const offered = deployment.routeIds.flatMap((routeId) => graph.routes[routeId].hostedTools);
+	if (offered.length > 0 && offered.every(({ tool }) => deployment.hostedTools?.[tool] === false))
+		throw new Error(`${deploymentId}: write hostedTools: false, because it runs no hosted tool`);
 	if (deployment.documentFormats) {
 		const owner = deploymentId;
 		validateDocumentFormats(deployment.documentFormats, owner);
@@ -1717,15 +1788,15 @@ function validateServedFacts(
 			throw new Error(
 				`${deploymentId} on ${routeId}: OpenAI reads a PDF only for a model that takes images`
 			);
-		// Only OpenAI's Responses API has hosted shells and image generation. Claude's wire also runs remote
-		// MCP and code, and Gemini's generateContent also runs file search and code.
+		// Only OpenAI's Responses API has cached searches, hosted shells and image generation. Claude's
+		// wire also runs remote MCP and code, and Gemini's generateContent also runs file search and code.
 		const geminiWire = graph.routes[routeId].interface === 'generate_content';
-		for (const tool of ['file_search', 'shell', 'image_generation']) {
+		for (const tool of ['web_search_cached', 'file_search', 'shell', 'image_generation']) {
 			if (anthropicWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Claude's wire has no ${tool}`);
 			}
 		}
-		for (const tool of ['mcp', 'shell', 'image_generation']) {
+		for (const tool of ['web_search_cached', 'mcp', 'shell', 'image_generation']) {
 			if (geminiWire && route.hostedTools[tool]) {
 				throw new Error(`${deploymentId} on ${routeId}: Gemini's wire has no ${tool}`);
 			}
@@ -1738,15 +1809,17 @@ function validateServedFacts(
 		// Each wire charges a search on its own meters, and Azure on its own for OpenAI's wire, so an
 		// offer must price exactly those, and no call bills at zero. Google bills no call of a file
 		// search, only the tokens that it found.
+		const azureWire = graph.routes[routeId].providerId === 'azure';
 		const searchMeters = anthropicWire
 			? anthropicWebSearchMeters
 			: geminiWire
 				? googleSearchMeters
-				: graph.routes[routeId].providerId === 'azure'
+				: azureWire
 					? azureWebSearchMeters
 					: openaiWebSearchMeters;
 		for (const [tool, required] of [
 			['web_search', searchMeters],
+			['web_search_cached', azureWire ? azureWebSearchMeters : openaiCachedSearchMeters],
 			['enterprise_web_search', googleEnterpriseSearchMeters],
 			['google_maps', googleMapsMeters],
 			['vertex_ai_search', googleDataStoreSearchMeters],
@@ -1760,22 +1833,23 @@ function validateServedFacts(
 			}
 		}
 	}
-	if (served.pricing === null) return;
+	const prices = served.pricing ?? served.localPricing?.pricing ?? {};
+	if (Object.keys(prices).length === 0) return;
 	// A cached token costs its own price, which the gateway requires of a route that caches, and a
 	// deployment whose routes cache nothing has no cached token to price.
 	const caches = Object.values(served.routes).some(
 		(route) => route.capabilities.implicitPromptCaching || route.capabilities.explicitPromptCaching
 	);
-	if (caches !== Object.hasOwn(served.pricing, 'cached_input_tokens')) {
+	if (caches !== Object.hasOwn(prices, 'cached_input_tokens')) {
 		throw new Error(
 			caches
 				? `${deploymentId} caches prompts, so it prices cached_input_tokens`
 				: `${deploymentId}.pricing.cached_input_tokens prices a cache that no route of it has`
 		);
 	}
-	for (const [meter, rates] of Object.entries(served.pricing)) {
+	for (const [meter, rates] of Object.entries(prices)) {
 		for (const rate of Object.keys(rates)) {
-			const cutoff = /^per_mill_context_gt_([1-9][0-9]*)k$/.exec(rate)?.[1];
+			const cutoff = /^per_1m_tokens_context_gt_([1-9][0-9]*)k$/.exec(rate)?.[1];
 			if (cutoff && Number(cutoff) * 1000 >= served.maxInputTokens) {
 				throw new Error(`${deploymentId}.pricing.${meter}.${rate} must be below the input limit`);
 			}
@@ -1817,7 +1891,7 @@ function statedFacts(deployment) {
 	return inheritedFields.flatMap((field) => {
 		const value = deployment[field];
 		if (value === undefined) return [];
-		if (keyedFields.has(field))
+		if (keyedFields.has(field) && value !== false)
 			return Object.entries(value).map(([key, fact]) => ({ path: [field, key], value: fact }));
 		if (field !== 'inputLimits') return [{ path: [field], value }];
 		return Object.entries(value).flatMap(([kind, limit]) =>
@@ -2001,6 +2075,11 @@ export function buildCatalog(source) {
 	for (const { start, graph } of states) {
 		const next = compileGraph(graph, places, companies, current);
 		const changed = changedNodes(current.graph, next.graph);
+		// A record has one answer for every date to whether Stogas serves it, because its part does. A
+		// period that makes a price known or unknown would give it another.
+		for (const [id, deployment] of Object.entries(changed.deployments ?? {}))
+			if (STOGAS_MODES.some((mode) => deployment[mode] !== compiled.graph.deployments[id][mode]))
+				throw new Error(`${id}: a period changes from ${start} on whether Stogas can serve it`);
 		// A period can change a source fact that every record which reads it replaces.
 		if (Object.keys(changed).length) schedule.push({ start, graph: changed });
 		current = next;
@@ -2194,6 +2273,24 @@ function changedNodes(before, after) {
 	return changed;
 }
 
+// The types of group that can hold a group of each type, and how many do at most.
+const groupParents = {
+	family: { holders: [], most: 0 },
+	generation: { holders: ['family', 'generation'], most: 1 },
+	line: { holders: ['family'], most: 1 },
+	checkpoints: { holders: ['family', 'generation', 'line'], most: Infinity }
+};
+
+/** A record names the groups that hold it directly, so none that holds another one it names. */
+function validateDirectGroups(owner, groups, groupIds) {
+	for (const groupId of groupIds) {
+		const outer = ancestorGroupIds(groups, [groupId]).find(
+			(id) => id !== groupId && groupIds.includes(id)
+		);
+		if (outer) throw new Error(`${owner}: leave out the group ${outer}, which holds ${groupId}`);
+	}
+}
+
 /**
  * The compiled graph of a source graph, with what compiling a dated state after it reuses. Given
  * the state before it as `before`, a deployment that reads only records which did not change keeps
@@ -2204,16 +2301,25 @@ function compileGraph(source, places, companies, before) {
 	orderModelGroups(sourceGraph.groups);
 	for (const [id, group] of Object.entries(sourceGraph.groups)) {
 		requireNode(sourceGraph.authors, group.authorId, id);
-		if ((group.type === 'family') !== (group.parentIds.length === 0))
-			throw new Error(`Group ${id}: a family has no parent, and every other group has one`);
+		const { holders, most } = groupParents[group.type];
+		if (group.parentIds.length > most)
+			throw new Error(
+				most === 0
+					? `Group ${id}: a family has no parent`
+					: `Group ${id}: a ${group.type} has one parent, and a model that belongs to two groups names both`
+			);
+		if (group.parentIds.length === 0 && most === 1)
+			throw new Error(`Group ${id}: name the parent of the ${group.type}`);
 		for (const parentId of group.parentIds) {
 			const parent = sourceGraph.groups[parentId];
 			if (parent.authorId !== group.authorId)
 				throw new Error(`Group ${id}: parent ${parentId} belongs to another author`);
-			// A line inside a generation holds no whole generation.
-			if (group.type === 'generation' && parent.type === 'line')
-				throw new Error(`Group ${id}: the parent ${parentId} of a generation is a line`);
+			if (!holders.includes(parent.type))
+				throw new Error(
+					`Group ${id}: the parent ${parentId} is of the type ${parent.type}, which holds no ${group.type}`
+				);
 		}
+		validateDirectGroups(`Group ${id}`, sourceGraph.groups, group.parentIds);
 	}
 	for (const [id, model] of Object.entries(sourceGraph.models)) {
 		requireNode(sourceGraph.authors, model.authorId, id);
@@ -2223,6 +2329,7 @@ function compileGraph(source, places, companies, before) {
 		for (const groupId of model.groupIds)
 			if (requireNode(sourceGraph.groups, groupId, id).authorId !== model.authorId)
 				throw new Error(`Model ${id}: group ${groupId} belongs to another author`);
+		validateDirectGroups(`Model ${id}`, sourceGraph.groups, model.groupIds);
 	}
 	// Who runs the models of each route unless a deployment names another hosting. A deployment's
 	// record states its hosting, so a route's record does not.
@@ -2280,6 +2387,7 @@ function compileGraph(source, places, companies, before) {
 				validateInputLimits(routeId, route.inputLimits);
 				const { dataHandling } = route;
 				validateDataHandling(routeId, dataHandling, places, companies);
+				validateHipaaExcludes(routeId, dataHandling);
 				const hostedTools = compileHostedTools(
 					routeId,
 					route.interface,
@@ -2314,10 +2422,11 @@ function compileGraph(source, places, companies, before) {
 					dataHandling: Object.fromEntries(
 						dataHandlingFields.map((field) => [field, dataHandling[field]])
 					),
+					hipaaExcludes: [...(dataHandling.hipaaExcludes ?? [])],
 					hostedTools,
 					retirementDate,
 					...modes,
-					...ownNote(route)
+					...(route.note !== undefined && { note: route.note })
 				};
 				// A route states its facts for every model on it, so none that no model on it could use.
 				const unusable = unusableFacts(record, hostedTools.length > 0);
@@ -2450,7 +2559,7 @@ function compileGraph(source, places, companies, before) {
 		for (const [index, baseId] of stated.entries()) {
 			if (stated.indexOf(baseId) !== index)
 				throw new Error(`${modelId}: baseModelIds names ${baseId} twice`);
-			if (graph.models[baseId].releaseDate > model.releaseDate)
+			if (after(graph.models[baseId].releaseDate, model.releaseDate))
 				throw new Error(
 					`${modelId}: ${baseId} was released later, so these weights were not made from it`
 				);
@@ -2477,7 +2586,6 @@ function compileGraph(source, places, companies, before) {
 			canonicalModalityRanks,
 			`${modelId}: outputModalities`
 		);
-		if (!validDate(model.releaseDate)) throw new Error(`${modelId}: releaseDate is invalid`);
 		if (
 			modelIdParts(graph, modelId).checkpoint !== unversioned &&
 			(model.openWeights === true) !== (model.weightsUrl !== null)
@@ -2490,7 +2598,7 @@ function compileGraph(source, places, companies, before) {
 			const earlier = Object.entries(graph.models).find(
 				([, other]) =>
 					other.authorId === model.authorId &&
-					other.releaseDate < model.releaseDate &&
+					after(model.releaseDate, other.releaseDate) &&
 					lines.has(modelLine(other.name))
 			);
 			if (earlier) {
@@ -2499,19 +2607,23 @@ function compileGraph(source, places, companies, before) {
 				);
 			}
 		} else {
-			const earlier = graph.models[model.succeeds];
-			// A version follows an earlier one of its author, so the links form no loop.
+			// A version follows an earlier one of its author, so the links form no loop. A version without
+			// a release date stands between the dated ones around it.
+			const line = [];
+			for (let id = model.succeeds; id && !line.includes(id); id = graph.models[id]?.succeeds)
+				line.push(id);
+			const dated = line.map((id) => graph.models[id]?.releaseDate).find(Boolean) ?? null;
 			if (
-				!earlier ||
-				earlier.authorId !== model.authorId ||
-				!(earlier.releaseDate < model.releaseDate)
+				graph.models[model.succeeds]?.authorId !== model.authorId ||
+				line.includes(modelId) ||
+				(dated !== null && model.releaseDate !== null && !after(model.releaseDate, dated))
 			) {
 				throw new Error(
 					`${modelId}: succeeds must name a model of the same author that was released earlier`
 				);
 			}
 		}
-		for (const field of ['snapshot', 'knowledgeCutoff']) {
+		for (const field of ['releaseDate', 'snapshot', 'knowledgeCutoff']) {
 			if (model[field] !== null && !validDate(model[field])) {
 				throw new Error(`${modelId}: ${field} is invalid`);
 			}
@@ -2571,6 +2683,8 @@ function compileGraph(source, places, companies, before) {
 		) {
 			throw new Error(`${modelId}: unsupported reasoning cannot expose controls`);
 		}
+		if (model.reasoning === 'unsupported' && model.reasonsPastOutputLimit)
+			throw new Error(`${modelId}: a model without reasoning cannot reason past an output limit`);
 		if (
 			model.reasoningMaxTokens &&
 			(model.reasoningMaxTokens.minimum <= 0 ||
@@ -2635,7 +2749,11 @@ function compileGraph(source, places, companies, before) {
 			continue;
 		}
 		const deployment = structuredClone(sourceDeployment);
-		if (deployment.pricing === 'unknown') deployment.pricing = null;
+		// Prices in another currency than US dollars stand apart, so that no reader compares or bills
+		// them as dollars.
+		const { currency, ...pricing } = deployment.pricing;
+		if (currency !== undefined) deployment.localPricing = { currency, pricing };
+		if (deployment.pricing === 'unknown' || deployment.localPricing) deployment.pricing = null;
 		const model = requireNode(graph.models, deployment.modelId, deploymentId);
 		const providerId = providerForDeployment(graph, deploymentId, deployment);
 		// A deployment has one route for each provider API. Another route can accept the same client
@@ -2668,7 +2786,7 @@ function compileGraph(source, places, companies, before) {
 				? null
 				: routeDates.reduce((later, date) => (date > later ? date : later))
 		);
-		if (retirementDate !== null && retirementDate < model.releaseDate) {
+		if (after(model.releaseDate, retirementDate)) {
 			throw new Error(`${deploymentId}: retirementDate precedes model releaseDate`);
 		}
 		// A deployment's token prices hold on all of its routes, and a batch API bills its own, so a
@@ -2678,8 +2796,8 @@ function compileGraph(source, places, companies, before) {
 			throw new Error(`${deploymentId}: split the batch routes from the others`);
 		}
 		// Stogas serves a deployment in the same ways on every route, so the gateway loads whole
-		// records, and a deployment withdraws only a way that its routes offer. It serves none whose
-		// price is unknown, because it could not say what a request costs.
+		// records, and a deployment withdraws only a way that its routes offer. It serves none without
+		// a price in US dollars, because it could not say what a request costs.
 		const modes = Object.fromEntries(
 			STOGAS_MODES.map((mode) => {
 				const offered = new Set(deployment.routeIds.map((routeId) => graph.routes[routeId][mode]));
@@ -3017,7 +3135,6 @@ function compileGraph(source, places, companies, before) {
 				weightPrecision: deployment.weightPrecision ?? 'unknown',
 				retirementDate,
 				...modes,
-				...ownNote(deployment),
 				...withTerms(deploymentId, served)
 			},
 			{ deployment, hosting, served }
@@ -3107,17 +3224,13 @@ function compileGraph(source, places, companies, before) {
 			])
 		),
 		routes: Object.fromEntries(
-			Object.entries(graph.routes).map(([id, { dataHandling: _handling, ...route }]) => [id, route])
+			Object.entries(graph.routes).map(
+				([id, { dataHandling: _handling, hipaaExcludes: _excludes, ...route }]) => [id, route]
+			)
 		),
 		deployments
 	};
 	return { source, graph: compiled, servedDeployments };
-}
-
-// A record states every fact, even an empty one, so that a missing field is an error. A note is no
-// fact: a route or a deployment without one leaves the field out.
-function ownNote({ note }) {
-	return note === undefined ? {} : { note };
 }
 
 function writeIfChanged(path, content) {

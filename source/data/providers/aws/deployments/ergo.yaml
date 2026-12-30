@@ -13,10 +13,10 @@ shared:
   # of its models never see (capture aws/chat-completions-in-region-files).
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '1' }
-    cached_input_tokens: { per_mill_tokens: '0.03' }
-    cache_write_input_tokens: { per_mill_tokens: '1.25' }
-    output_tokens: { per_mill_tokens: '3' }
+    input_tokens: { per_1m_tokens: '1' }
+    cached_input_tokens: { per_1m_tokens: '0.03' }
+    cache_write_input_tokens: { per_1m_tokens: '1.25' }
+    output_tokens: { per_1m_tokens: '3' }
 deployments:
   aws-ergo:
     upstream: { model: global.amazon.ergo-1.0, inferenceGeo: global }

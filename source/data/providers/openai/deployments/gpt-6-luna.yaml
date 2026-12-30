@@ -1,11 +1,11 @@
 shared:
   upstream: { model: gpt-6-luna }
   pricing:
-    input_tokens: { per_mill_tokens: '0.1', per_mill_context_gt_272k: '0.2' }
-    cached_input_tokens: { per_mill_tokens: '0.01', per_mill_context_gt_272k: '0.02' }
-    cache_write_input_tokens: { per_mill_tokens: '0.125', per_mill_context_gt_272k: '0.25' }
-    cache_write_12h_input_tokens: { per_mill_tokens: '0.25', per_mill_context_gt_272k: '0.5' }
-    output_tokens: { per_mill_tokens: '0.5', per_mill_context_gt_272k: '0.75' }
+    input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+    cached_input_tokens: { per_1m_tokens: '0.01', per_1m_tokens_context_gt_272k: '0.02' }
+    cache_write_input_tokens: { per_1m_tokens: '0.125', per_1m_tokens_context_gt_272k: '0.25' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '0.25', per_1m_tokens_context_gt_272k: '0.5' }
+    output_tokens: { per_1m_tokens: '0.5', per_1m_tokens_context_gt_272k: '0.75' }
 deployments:
   openai-gpt-6-luna:
     routeIds: [openai-chat-completions, openai-responses]
@@ -13,13 +13,6 @@ deployments:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: au }
     stogasByok: false
-    hostedTools:
-      web_search: false
-      mcp: false
-      file_search: false
-      code_interpreter: false
-      shell: false
-      image_generation: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-background-2h:
     routeIds: [openai-responses]
@@ -55,25 +48,11 @@ deployments:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: in }
     stogasByok: false
-    hostedTools:
-      web_search: false
-      mcp: false
-      file_search: false
-      code_interpreter: false
-      shell: false
-      image_generation: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-jp:
     routeIds: [openai-chat-completions, openai-responses]
     upstream: { inferenceGeo: jp }
     stogasByok: false
-    hostedTools:
-      web_search: false
-      mcp: false
-      file_search: false
-      code_interpreter: false
-      shell: false
-      image_generation: false
     priceMultiplier: '1.1'
   openai-gpt-6-luna-pro:
     routeIds: [openai-responses]

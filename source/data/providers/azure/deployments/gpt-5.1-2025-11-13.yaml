@@ -2,9 +2,9 @@ shared:
   upstream: { model: gpt-5.1, modelFormat: OpenAI, modelVersion: '2025-11-13' }
   retirementDate: 2027-07-13
   pricing:
-    input_tokens: { per_mill_tokens: '1.25' }
-    cached_input_tokens: { per_mill_tokens: '0.125' }
-    output_tokens: { per_mill_tokens: '10' }
+    input_tokens: { per_1m_tokens: '1.25' }
+    cached_input_tokens: { per_1m_tokens: '0.125' }
+    output_tokens: { per_1m_tokens: '10' }
 deployments:
   azure-gpt-5.1-2025-11-13:
     routeIds: [azure-chat-completions, azure-responses]
@@ -69,5 +69,9 @@ deployments:
     # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
     # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
     # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
-    hostedTools: { web_search: false, file_search: false, image_generation: false }
+    hostedTools:
+      web_search: false
+      web_search_cached: false
+      file_search: false
+      image_generation: false
     priceMultiplier: '1.375'

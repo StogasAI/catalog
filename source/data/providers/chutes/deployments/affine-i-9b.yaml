@@ -7,6 +7,6 @@ deployments:
       gpuCount: 1
     weightPrecision: bf16
     pricing:
-      input_tokens: { per_mill_tokens: '0.0306' }
-      cached_input_tokens: { per_mill_tokens: '0.00306' }
-      output_tokens: { per_mill_tokens: '0.1223' }
+      input_tokens: { per_1m_tokens: '0.0306' }
+      cached_input_tokens: { per_1m_tokens: '0.00306' }
+      output_tokens: { per_1m_tokens: '0.1223' }

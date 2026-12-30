@@ -1,5 +1,5 @@
 name: GPT-6.1 Terra
-groupIds: [gpt-6.1, gpt-6-terra]
+groupIds: [gpt-6.1, gpt-terra]
 contextWindowTokens: 1050000
 maxInputTokens: 922000
 maxOutputTokens: 128000

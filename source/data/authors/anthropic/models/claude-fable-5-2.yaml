@@ -1,5 +1,5 @@
 name: Claude Fable 5.2
-groupIds: [claude-fable-5]
+groupIds: [claude-5, claude-fable]
 contextWindowTokens: 1000000
 maxOutputTokens: 128000
 inputModalities: [text, image]

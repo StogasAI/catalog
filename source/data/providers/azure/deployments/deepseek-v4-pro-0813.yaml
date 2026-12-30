@@ -1,0 +1,26 @@
+# A preview that Azure's model list offers and that Microsoft's page of the models sold by Azure and
+# its price list leave out, so nothing states its price. The limits and features are those of the
+# April release, which Azure sells beside it. Reviewed 2026-12-30:
+# https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#deepseek-models-sold-by-azure
+# and https://prices.azure.com/api/retail/prices
+
+deployments:
+  azure-deepseek-v4-pro-0813:
+    routeIds: [azure-chat-completions]
+    upstream:
+      model: DeepSeek-V4-Pro-0813
+      modelFormat: DeepSeek
+      modelVersion: '2026-08-13'
+      deploymentType: global_standard
+    preview: true
+    # Azure Resource Manager still offers the model and names this date, while Microsoft's schedule
+    # of retirements says December 15, 2026. Reviewed 2026-12-30:
+    # https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule
+    retirementDate: 2027-03-06
+    contextWindowTokens: 1000000
+    capabilities:
+      explicitPromptCaching: false
+      # No recorded exchange shows this model answering in text under tool_choice none.
+      toolChoiceNone: false
+    documentFormats: { mediaTypes: [], extensions: [] }
+    pricing: unknown

@@ -9,9 +9,9 @@ deployments:
     upstream: { model: zai-org/GLM-5.3, chuteId: '1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603' }
     # Reviewed 2026-11-30: https://api.chutes.ai/chutes/1ebb4c96-21fb-5c6f-b5ab-d4aeaa869603
     pricing:
-      input_tokens: { per_mill_tokens: '1.225' }
-      cached_input_tokens: { per_mill_tokens: '0.245' }
-      output_tokens: { per_mill_tokens: '3.85' }
+      input_tokens: { per_1m_tokens: '1.225' }
+      cached_input_tokens: { per_1m_tokens: '0.245' }
+      output_tokens: { per_1m_tokens: '3.85' }
   chutes-glm-5.3-unknown-hosted-fast:
     upstream:
       model: zai-org/GLM-5.3-Prime
@@ -25,6 +25,6 @@ deployments:
       presencePenalty: false
       repetitionPenalty: false
     pricing:
-      input_tokens: { per_mill_tokens: '1.867' }
-      cached_input_tokens: { per_mill_tokens: '0.374' }
-      output_tokens: { per_mill_tokens: '5.867' }
+      input_tokens: { per_1m_tokens: '1.867' }
+      cached_input_tokens: { per_1m_tokens: '0.374' }
+      output_tokens: { per_1m_tokens: '5.867' }

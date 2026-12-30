@@ -25,8 +25,8 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '1.5' }
-    output_tokens: { per_mill_tokens: '7.5' }
+    input_tokens: { per_1m_tokens: '1.5' }
+    output_tokens: { per_1m_tokens: '7.5' }
 deployments:
   azure-mistral-medium-3-5-v1:
     upstream: { deploymentType: global_standard }

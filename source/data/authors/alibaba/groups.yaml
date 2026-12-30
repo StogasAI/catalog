@@ -1,7 +1,9 @@
 qwen: { name: Qwen, type: family }
+qwen-coder: { name: Qwen Coder, type: line, parentIds: [qwen] }
+qwen-flash: { name: Qwen Flash, type: line, parentIds: [qwen] }
 qwen-max: { name: Qwen Max, type: line, parentIds: [qwen] }
+qwen-vl: { name: Qwen VL, type: line, parentIds: [qwen] }
 qwen3: { name: Qwen3, type: generation, parentIds: [qwen] }
-qwen3-max: { name: Qwen3 Max, type: line, parentIds: [qwen3, qwen-max] }
 qwen3.5: { name: Qwen3.5, type: generation, parentIds: [qwen3] }
 qwen3.6: { name: Qwen3.6, type: generation, parentIds: [qwen3] }
 qwen3.8: { name: Qwen3.8, type: generation, parentIds: [qwen3] }

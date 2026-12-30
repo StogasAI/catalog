@@ -6,8 +6,8 @@ import {
 } from '../source/scripts/price-lists.mjs';
 
 const rates = (input: string, output: string) => ({
-	input_tokens: { per_mill_tokens: input },
-	output_tokens: { per_mill_tokens: output }
+	input_tokens: { per_1m_tokens: input },
+	output_tokens: { per_1m_tokens: output }
 });
 
 describe('price lists', () => {
@@ -47,11 +47,18 @@ describe('price lists', () => {
 		['another meter', { ...rates('1', '2'), extra: { per_1k_calls: '1' } }, rates('1', '2'), null],
 		[
 			'another meter of the same number',
-			{ input_tokens: { per_mill_tokens: '1' }, extra: { per_1k_calls: '1' } },
+			{ input_tokens: { per_1m_tokens: '1' }, extra: { per_1k_calls: '1' } },
 			rates('1', '2'),
 			null
 		],
-		['what is no price', rates('free', '2'), rates('1', '2'), null]
+		['what is no price', rates('free', '2'), rates('1', '2'), null],
+		[
+			'two lists in one other currency',
+			{ currency: 'EUR', ...rates('1.1', '2.2') },
+			{ currency: 'EUR', ...rates('1', '2') },
+			'1.1'
+		],
+		['a list in another currency', { currency: 'EUR', ...rates('1', '2') }, rates('1', '2'), null]
 	])('finds the factor of %s', (_name, prices, list, factor) => {
 		expect(priceFactor(prices, list)).toBe(factor);
 		if (factor !== null) expect(multipliedPrices(list, factor)).toEqual(prices);

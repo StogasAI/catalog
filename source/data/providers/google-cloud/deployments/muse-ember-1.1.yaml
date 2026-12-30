@@ -15,6 +15,6 @@ deployments:
       # google-cloud/responses-tools).
       toolChoiceNone: false
     pricing:
-      input_tokens: { per_mill_tokens: '0.07' }
-      cached_input_tokens: { per_mill_tokens: '0.002' }
-      output_tokens: { per_mill_tokens: '0.35' }
+      input_tokens: { per_1m_tokens: '0.07' }
+      cached_input_tokens: { per_1m_tokens: '0.002' }
+      output_tokens: { per_1m_tokens: '0.35' }

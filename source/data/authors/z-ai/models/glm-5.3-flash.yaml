@@ -5,7 +5,7 @@
 # https://huggingface.co/zai-org/GLM-5.3-Flash and https://docs.z.ai/release-notes/new-released
 
 name: GLM-5.3 Flash
-groupIds: [glm-5]
+groupIds: [glm-5, glm-flash]
 contextWindowTokens: 1048576
 maxOutputTokens: 131072
 inputModalities: [text, image, video]

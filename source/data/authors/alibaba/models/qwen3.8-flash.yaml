@@ -5,7 +5,7 @@
 # https://www.alibabacloud.com/help/en/model-studio/deep-thinking and https://huggingface.co/Qwen
 
 name: Qwen3.8 Flash
-groupIds: [qwen3.8]
+groupIds: [qwen3.8, qwen-flash]
 contextWindowTokens: 1000000
 maxInputTokens: 991808
 maxOutputTokens: 131072

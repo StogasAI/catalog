@@ -8,9 +8,9 @@ shared:
   retirementDate: 2027-10-26
   promptCacheMinimumTokens: 1024
   pricing:
-    input_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '10' }
-    cached_input_tokens: { per_mill_tokens: '0.5', per_mill_context_gt_272k: '1' }
-    output_tokens: { per_mill_tokens: '30', per_mill_context_gt_272k: '45' }
+    input_tokens: { per_1m_tokens: '5', per_1m_tokens_context_gt_272k: '10' }
+    cached_input_tokens: { per_1m_tokens: '0.5', per_1m_tokens_context_gt_272k: '1' }
+    output_tokens: { per_1m_tokens: '30', per_1m_tokens_context_gt_272k: '45' }
 deployments:
   azure-gpt-5.5-2026-04-23:
     upstream: { deploymentType: global_standard }
@@ -31,9 +31,9 @@ deployments:
     upstream: { deploymentType: global_standard, serviceTier: fast }
     contextWindowTokens: 272000
     pricing:
-      input_tokens: { per_mill_tokens: '12.5' }
-      cached_input_tokens: { per_mill_tokens: '1.25' }
-      output_tokens: { per_mill_tokens: '75' }
+      input_tokens: { per_1m_tokens: '12.5' }
+      cached_input_tokens: { per_1m_tokens: '1.25' }
+      output_tokens: { per_1m_tokens: '75' }
   azure-gpt-5.5-2026-04-23-fast-us:
     upstream: { deploymentType: data_zone_standard_us, serviceTier: fast }
     contextWindowTokens: 272000
@@ -42,9 +42,9 @@ deployments:
         pricing:
           openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
-      input_tokens: { per_mill_tokens: '13.75' }
-      cached_input_tokens: { per_mill_tokens: '1.375' }
-      output_tokens: { per_mill_tokens: '82.5' }
+      input_tokens: { per_1m_tokens: '13.75' }
+      cached_input_tokens: { per_1m_tokens: '1.375' }
+      output_tokens: { per_1m_tokens: '82.5' }
   azure-gpt-5.5-2026-04-23-instant:
     upstream: { deploymentType: instant }
     contextWindowTokens: 922000

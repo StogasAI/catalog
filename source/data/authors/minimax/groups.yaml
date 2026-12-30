@@ -1,1 +1,2 @@
 minimax: { name: MiniMax, type: family }
+minimax-m2: { name: MiniMax M2, type: generation, parentIds: [minimax] }

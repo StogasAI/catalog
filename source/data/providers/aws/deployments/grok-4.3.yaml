@@ -1,0 +1,24 @@
+# Prices, Regions, API support, limits, efforts and features from the model card, reviewed
+# 2026-12-30: https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-xai-grok-4-3.html
+# Bedrock runs Grok 4.3 only at its second endpoint, bedrock-mantle, which keeps a request in the
+# Region that it goes to. It serves the model on the Responses and Chat Completions APIs and returns
+# its reasoning only on Responses, encrypted.
+
+shared:
+  routeIds: [aws-bedrock-mantle-responses]
+  upstream: { model: xai.grok-4.3 }
+  # The model card names the efforts none, low, medium and high, and no xhigh, which SpaceXSI
+  # documents.
+  reasoningEfforts: [low, medium, high]
+  pricing:
+    input_tokens: { per_1m_tokens: '1.25' }
+    cached_input_tokens: { per_1m_tokens: '0.2' }
+    output_tokens: { per_1m_tokens: '2.5' }
+deployments:
+  aws-grok-4.3-us:
+    upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }
+  aws-grok-4.3-us-gov-west-1:
+    upstream: { inferenceGeo: us-gov-west-1, regions: [us-gov-west-1] }
+    stogasByok: false
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2, dod-il4, dod-il5] }
+    priceMultiplier: '1.2'

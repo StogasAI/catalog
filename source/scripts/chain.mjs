@@ -2,12 +2,12 @@
 // whose value applies to the path. The deployment holds what it serves on the route, which the
 // compiler resolved from the model, the route and the deployment's own facts, so the model and
 // the route keep only what the deployment does not state. A route's retirement date is its own:
-// the deployment's date covers all its routes, so the route keeps an earlier date of its own, and
-// so are the notes of the two. Group membership, the model's efforts for each interface, its
-// successors, the models made from it and the account options that do not reach the record are not
-// facts of the path, so a new model or option elsewhere keeps the hash. Nor are the other routes
-// that an option covers and what the root derives for it from the other deployments that it
-// reaches: its retirement date and whether Stogas serves any of them.
+// the deployment's date covers all its routes, so the route keeps an earlier date of its own. Group
+// membership, the model's efforts for each interface, its successors, the models made from it and
+// the account options that do not reach the record are not facts of the path, so a new model or
+// option elsewhere keeps the hash. Nor are the other routes that an option covers and what the root
+// derives for it from the other deployments that it reaches: its retirement date and whether Stogas
+// serves any of them.
 export function catalogChain(graph, deploymentId, routeId) {
 	const { routes, ...deployment } = requireNode(graph.deployments, deploymentId);
 	const served = { ...deployment, ...requireNode(routes, routeId) };
@@ -28,8 +28,7 @@ export function catalogChain(graph, deploymentId, routeId) {
 			id: routeId,
 			data: {
 				...unstated(route, served),
-				...(Object.hasOwn(route, 'retirementDate') && { retirementDate: route.retirementDate }),
-				...(Object.hasOwn(route, 'note') && { note: route.note })
+				...(Object.hasOwn(route, 'retirementDate') && { retirementDate: route.retirementDate })
 			}
 		},
 		provider: {

@@ -74,7 +74,12 @@ describe('catalog editor graph', () => {
 					root: { authorId: 'author', name: 'Root', parentIds: [], type: 'family' },
 					left: { authorId: 'author', name: 'Left', parentIds: ['root'], type: 'generation' },
 					right: { authorId: 'author', name: 'Right', parentIds: ['root'], type: 'line' },
-					leaf: { authorId: 'author', name: 'Leaf', parentIds: ['left', 'right'], type: 'line' }
+					leaf: {
+						authorId: 'author',
+						name: 'Leaf',
+						parentIds: ['left', 'right'],
+						type: 'checkpoints'
+					}
 				},
 				models: { model: { authorId: 'author', name: 'Model', groupIds: ['leaf'] } },
 				providers: { provider: { name: 'Provider' } },
@@ -336,7 +341,6 @@ describe('catalog editor graph', () => {
 			'group:gpt-5',
 			'group:gpt-sol',
 			'group:gpt-5.6',
-			'group:gpt-5-sol',
 			model,
 			deployment,
 			route,
@@ -348,7 +352,6 @@ describe('catalog editor graph', () => {
 			'group:gpt-5',
 			'group:gpt-sol',
 			'group:gpt-5.6',
-			'group:gpt-5-sol',
 			model
 		]);
 		expect(completeUnambiguousGraphSelection(chains, ['model:missing'])).toEqual(['model:missing']);
@@ -446,7 +449,6 @@ describe('catalog editor graph', () => {
 			{ type: 'group', id: 'gpt-5' },
 			{ type: 'group', id: 'gpt-sol' },
 			{ type: 'group', id: 'gpt-5.6' },
-			{ type: 'group', id: 'gpt-5-sol' },
 			{ type: 'model', id: 'gpt-5.6-sol' }
 		]);
 		expect(lineageForSelection(catalog, 'author:openai', {})).toMatchObject([

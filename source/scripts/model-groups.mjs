@@ -1,5 +1,5 @@
-// What the models of a group have in common.
-export const modelGroupTypes = ['family', 'generation', 'line'];
+// What the name of a group stands for.
+export const modelGroupTypes = ['family', 'generation', 'line', 'checkpoints'];
 
 // Groups describe an author's naming structure. They never supply execution facts.
 export function orderModelGroups(groups) {

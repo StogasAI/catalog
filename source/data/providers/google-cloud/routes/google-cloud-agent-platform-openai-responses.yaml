@@ -39,7 +39,6 @@ capabilities:
   # of December 2026. A refused mark fails the whole request, and implicit caching needs none.
   explicitPromptCaching: false
   structuredOutputs: true
-  systemMessages: true
   toolChoice: true
   toolChoiceNone: true
   toolResultImages: true

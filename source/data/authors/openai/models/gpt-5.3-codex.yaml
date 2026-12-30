@@ -1,5 +1,5 @@
 name: GPT-5.3-Codex
-groupIds: [gpt-5-codex]
+groupIds: [gpt-5, gpt-codex]
 contextWindowTokens: 400000
 maxInputTokens: 272000
 maxOutputTokens: 128000

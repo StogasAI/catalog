@@ -1,22 +1,22 @@
 package catalog
 
-// A per_mill_context_gt_<N>k rate replaces per_mill_tokens for every token of
+// A per_1m_tokens_context_gt_<N>k rate replaces per_1m_tokens for every token of
 // its meter, output included, when the request's prompt, counting cached and
 // cache write tokens, has more than N thousand tokens. The largest cutoff below
 // the prompt applies.
 #TokenRate: close({
-	per_mill_tokens:                          #USD
-	[=~"^per_mill_context_gt_[1-9][0-9]*k$"]: #USD
+	per_1m_tokens:                                 #Price
+	[=~"^per_1m_tokens_context_gt_[1-9][0-9]*k$"]: #Price
 })
 
 #CallRate: close({
-	per_1k_calls: #USD
+	per_1k_calls: #Price
 })
 
 #SearchContextCallRate: close({
-	per_1k_search_context_low_calls:    #USD
-	per_1k_search_context_medium_calls: #USD
-	per_1k_search_context_high_calls:   #USD
+	per_1k_search_context_low_calls:    #Price
+	per_1k_search_context_medium_calls: #Price
+	per_1k_search_context_high_calls:   #Price
 })
 
 // Every price list states what input and output cost.
@@ -49,10 +49,16 @@ package catalog
 	openai_responses_file_search_calls?:                      #CallRate
 })
 
+// The currencies other than US dollars in which a provider prices a listed deployment.
+#Currency: "EUR"
+
 // Search models charge for the search that every request makes, so their
 // call meters belong to the deployment.
 #DeploymentPricing: close({
 	#TokenPricing...
+
+	// Omitted for US dollars.
+	currency?:                                          #Currency
 	openai_chat_completion_search_model_calls?:         #CallRate
 	openai_chat_completion_search_preview_model_calls?: #SearchContextCallRate
 })

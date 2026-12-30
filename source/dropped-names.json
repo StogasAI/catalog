@@ -270,6 +270,174 @@
 		"reason": "OpenAI opened GPT-6 Cyber to every Daybreak Red organization, so the option daybreak-red opens it."
 	},
 	{
+		"kind": "group",
+		"name": "claude-fable-5",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-5 and in claude-fable."
+	},
+	{
+		"kind": "group",
+		"name": "claude-haiku-4",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-4 and in claude-haiku."
+	},
+	{
+		"kind": "group",
+		"name": "claude-haiku-5",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-5 and in claude-haiku."
+	},
+	{
+		"kind": "group",
+		"name": "claude-mythos-5",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-5 and in claude-mythos."
+	},
+	{
+		"kind": "group",
+		"name": "claude-opus-4",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-4 and in claude-opus."
+	},
+	{
+		"kind": "group",
+		"name": "claude-opus-5",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-5 and in claude-opus."
+	},
+	{
+		"kind": "group",
+		"name": "claude-sonnet-4",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-4 and in claude-sonnet."
+	},
+	{
+		"kind": "group",
+		"name": "claude-sonnet-5",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in claude-5 and in claude-sonnet."
+	},
+	{
+		"kind": "group",
+		"name": "gemini-3-flash",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gemini-3 and in gemini-flash."
+	},
+	{
+		"kind": "group",
+		"name": "gemini-3-flash-lite",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gemini-3 and in gemini-flash-lite."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-4o-mini",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-4o and in gpt-mini."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-4o-search",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-4o and in gpt-search."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-cyber",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-cyber."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-luna",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-luna."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-mini",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-mini."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-nano",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-nano."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-pro",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-pro."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-sol",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-sol."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-5-terra",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-5 and in gpt-terra."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-6-astra",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-6 and in gpt-astra."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-6-sol",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-6 and in gpt-sol."
+	},
+	{
+		"kind": "group",
+		"name": "gpt-6-terra",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in gpt-6 and in gpt-terra."
+	},
+	{
+		"kind": "group",
+		"name": "kimi-k2-code",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in kimi-code and in kimi-k2."
+	},
+	{
+		"kind": "group",
+		"name": "kimi-k3-pro",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in kimi-k3 and in kimi-pro."
+	},
+	{
+		"kind": "group",
+		"name": "mistral-medium-3",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in mistral-3 and in mistral-medium."
+	},
+	{
+		"kind": "group",
+		"name": "mistral-nemo",
+		"lastRelease": 78,
+		"reason": "The name belongs to one model, mistral-nemo-instruct-2407, and a group holds several versions."
+	},
+	{
+		"kind": "group",
+		"name": "nemotron-3-nano",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in nemotron-3 and in nemotron-nano."
+	},
+	{
+		"kind": "group",
+		"name": "qwen3-max",
+		"lastRelease": 78,
+		"reason": "A group stands for one version or one line, and a model names both: its models are the ones in qwen-max and in qwen3."
+	},
+	{
 		"kind": "model",
 		"name": "deepseek-v4-pro",
 		"lastRelease": 78,

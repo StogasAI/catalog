@@ -10,9 +10,12 @@ package catalog
 	// Independent input ceiling; omitted when no narrower ceiling is documented.
 	maxInputTokens?: int & >0
 	// Maximum generated output inside contextWindowTokens; it does not extend the window.
-	maxOutputTokens:  int & >0
-	inputModalities:  [#Modality, ...#Modality]
-	outputModalities: [#Modality, ...#Modality]
+	maxOutputTokens: int & >0
+	// The author's server counts the answer alone against the output limit of a request and reasons
+	// past it, so a reply can hold more tokens than its request allows. Omitted otherwise.
+	reasonsPastOutputLimit?: true
+	inputModalities:         [#Modality, ...#Modality]
+	outputModalities:        [#Modality, ...#Modality]
 	// Features the model lacks on every route.
 	capabilities?: #UnsupportedCapabilities
 	reasoning:     #Reasoning
@@ -35,11 +38,12 @@ package catalog
 	// The author's page for the published weights. Stated exactly when openWeights is true, except for
 	// an unversioned model, because nobody says which of the checkpoints' weights run.
 	weightsUrl?: =~"^https://[^\\s]+$"
-	// The listed models that these weights were made from, by training them further, editing them or
-	// merging them, as the author states. Omitted for a model that its author trained from the start,
-	// and for one made only from the author's own models that the catalog does not list. A model by
-	// another author is always listed here, so the catalog lists that model too, even where nobody
-	// serves it: the build derives from these links whose weights a model contains.
+	// The listed models that the author says this one was made from: by training their weights
+	// further, by editing or merging them, or by running them with instructions, tools or compute of
+	// its own. Omitted for a model that its author trained from the start, and for one made only from
+	// the author's own models that the catalog does not list. A model by another author is always
+	// listed here, so the catalog lists that model too, even where nobody serves it: the build
+	// derives from these links whose weights a model contains.
 	baseModelIds?: [#Id, ...#Id]
 	// The refusals that the original weights were trained with were removed, by an edit of the weights
 	// or by training, here or already in a base model, and the author says so. Omitted otherwise.
@@ -62,8 +66,9 @@ package catalog
 	accountOptions?: close({[#Id]: bool})
 	// The date of the immutable checkpoint that the model's ID pins, which the owner states or
 	// writes into a dated ID whose date it documents as the snapshot's. Omitted otherwise.
-	snapshot?:   #Date
-	releaseDate: #Date
+	snapshot?: #Date
+	// unknown where the author states none. Stogas serves the model all the same.
+	releaseDate: "unknown" | #Date
 	// The listed model that this one follows in its line, by the author's version names: the
 	// version before it that the catalog lists. Omitted for the first listed version of a line.
 	succeeds?: #Id

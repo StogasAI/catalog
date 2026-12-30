@@ -35,7 +35,7 @@ package catalog
 // A number, or a date that Azure writes with hyphens or, for Claude, as eight digits.
 #AzureModelVersion: =~"^(?:[1-9][0-9]{0,2}|[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
 
-#AzureModelFormat: "Anthropic" | "DeepSeek" | "Fireworks" | "Mistral AI" | "MoonshotAI" | "OpenAI" | "OpenAI-OSS" | "xAI"
+#AzureModelFormat: "Anthropic" | "DeepSeek" | "Fireworks" | "Meta" | "Mistral AI" | "MoonshotAI" | "OpenAI" | "OpenAI-OSS" | "xAI"
 
 // The type of Azure deployment that a customer creates. Data Zone types keep processing and
 // storage in their zone, a regional Standard type in the Azure geography that ends it, and the
@@ -72,8 +72,9 @@ package catalog
 	serviceTier?:  "ultrafast"
 })
 
-// An AWS Region, such as eu-west-2 or, in GovCloud, us-gov-west-1.
-#AWSRegion: =~"^[a-z]{2}(-gov)?-[a-z]+-[1-9]$"
+// An AWS Region, such as eu-west-2, us-gov-west-1 in GovCloud or eusc-de-east-1 in the European
+// Sovereign Cloud.
+#AWSRegion: =~"^([a-z]{2}(-gov)?|eusc-[a-z]{2})-[a-z]+-[1-9]$"
 
 // Every inference geography: Bedrock's inference profiles name global, those that keep
 // inference in one country or union, which include each geography that Anthropic and Google
@@ -144,7 +145,6 @@ package catalog
 	// the same ways.
 	stogasByok?:    false
 	stogasManaged?: false
-	note?:          #Note
 	// Where the provider's offer differs from what the deployment inherits from its model and its
 	// routes, it states the fact below, for all of its routes, and the build refuses one that changes
 	// nothing. Limits, modalities, document formats, capabilities, sampling, efforts and hosted tools
@@ -179,13 +179,14 @@ package catalog
 	inputLimits?:              #InputLimits
 	dataHandling?:             #DeploymentDataHandling
 	// Hosted tools of its routes that the provider does not run for this deployment, as false, or whose
-	// calls cost another price there, as in an Azure Data Zone.
-	hostedTools?: close({[#HostedToolId]: false | close({pricing: #HostedToolPricing})})
+	// calls cost another price there, as in an Azure Data Zone. false alone where it runs none, so
+	// that a tool which a route gains later does not reach the deployment.
+	hostedTools?: false | close({[#HostedToolId]: false | close({pricing: #HostedToolPricing})})
 	// Account options of its provider that do not reach this deployment although they cover
 	// its routes.
 	accountOptions?: close({[#Id]: false})
-	// unknown where the provider publishes no price. Stogas serves no such deployment, because it
-	// could not say what a request costs.
+	// unknown where the provider publishes no price. Stogas serves no such deployment, nor one whose
+	// prices are in another currency than US dollars, because it could not say what a request costs.
 	pricing:  "unknown" | #DeploymentPricing
 	periods?: [#Period, ...#Period]
 })

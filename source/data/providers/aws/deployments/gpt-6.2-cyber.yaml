@@ -13,10 +13,10 @@ shared:
   requiredAccountOptions: [gpt-6.2-cyber-access]
   dataHandling: { certifications: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '40', per_mill_context_gt_272k: '80' }
-    cached_input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
-    cache_write_input_tokens: { per_mill_tokens: '50', per_mill_context_gt_272k: '100' }
-    output_tokens: { per_mill_tokens: '200', per_mill_context_gt_272k: '300' }
+    input_tokens: { per_1m_tokens: '40', per_1m_tokens_context_gt_272k: '80' }
+    cached_input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+    cache_write_input_tokens: { per_1m_tokens: '50', per_1m_tokens_context_gt_272k: '100' }
+    output_tokens: { per_1m_tokens: '200', per_1m_tokens_context_gt_272k: '300' }
 deployments:
   aws-gpt-6.2-cyber:
     routeIds: [aws-bedrock-runtime-openai-responses]

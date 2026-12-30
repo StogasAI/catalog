@@ -5,13 +5,11 @@
 # https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart
 
 name: Kimi K3.1 Pro
-groupIds: [kimi-k3.1, kimi-k3-pro]
+groupIds: [kimi-k3.1, kimi-pro]
 contextWindowTokens: 1048576
 maxOutputTokens: 1048576
 inputModalities: [text, image, video]
 outputModalities: [text]
-capabilities:
-  customTools: false
 reasoning: required
 reasoningEfforts: [low, high, max]
 openWeights: true

@@ -5,9 +5,9 @@
 shared:
   upstream: { model: gemini-4-hydrogen }
   pricing:
-    input_tokens: { per_mill_tokens: '1.5' }
-    cached_input_tokens: { per_mill_tokens: '0.075' }
-    output_tokens: { per_mill_tokens: '7.5' }
+    input_tokens: { per_1m_tokens: '1.5' }
+    cached_input_tokens: { per_1m_tokens: '0.075' }
+    output_tokens: { per_1m_tokens: '7.5' }
   # Google bills cache writes from January 12, 2027, Pacific time, at 1.25 times the input price.
   # Reviewed 2026-12-16: https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes
   periods:
@@ -15,7 +15,7 @@ shared:
       start: 2027-01-12T08:00:00Z
       set:
         pricing:
-          cache_write_input_tokens: { per_mill_tokens: '1.875' }
+          cache_write_input_tokens: { per_1m_tokens: '1.875' }
 deployments:
   google-ai-studio-gemini-4-hydrogen:
     routeIds: [google-ai-studio-generate-content]
@@ -23,9 +23,9 @@ deployments:
     routeIds: [google-ai-studio-batch-generate-content]
     hostedTools: { web_search: false, google_maps: false }
     pricing:
-      input_tokens: { per_mill_tokens: '0.75' }
-      cached_input_tokens: { per_mill_tokens: '0.0375' }
-      output_tokens: { per_mill_tokens: '3.75' }
+      input_tokens: { per_1m_tokens: '0.75' }
+      cached_input_tokens: { per_1m_tokens: '0.0375' }
+      output_tokens: { per_1m_tokens: '3.75' }
   google-ai-studio-gemini-4-hydrogen-fast:
     routeIds: [google-ai-studio-generate-content]
     upstream: { serviceTier: fast }

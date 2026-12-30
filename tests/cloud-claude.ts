@@ -183,8 +183,8 @@ export function tokenPrices(
 		[input, cached, write5m, write1h, output].map((price, index) => [
 			meters[index]!,
 			{
-				per_mill_tokens: price,
-				...(over100k ? { per_mill_context_gt_100k: over100k[index]! } : {})
+				per_1m_tokens: price,
+				...(over100k ? { per_1m_tokens_context_gt_100k: over100k[index]! } : {})
 			}
 		])
 	);

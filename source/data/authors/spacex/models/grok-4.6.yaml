@@ -2,7 +2,9 @@
 # and xhigh with high as the default, and no output ceiling or way to turn reasoning off, so the
 # output limit is the 128,000 tokens that Microsoft lists. Grok refuses presence_penalty,
 # frequency_penalty and logit_bias, as Azure did for Grok 4.7 (capture
-# azure/other-model-formats-sampling). Reviewed 2026-11-19: https://docs.x.ai/docs/models/4.6 and
+# azure/other-model-formats-sampling). It reasons past the output limit of a request at Azure and at
+# Google Cloud (captures azure/other-model-formats-output-limits and
+# google-cloud/chat-completions-grok-4). Reviewed 2026-11-19: https://docs.x.ai/docs/models/4.6 and
 # https://x.ai/news/grok-4-6
 
 name: Grok 4.6
@@ -11,14 +13,14 @@ contextWindowTokens: 500000
 maxOutputTokens: 128000
 inputModalities: [text, image]
 outputModalities: [text]
-capabilities:
-  customTools: false
 reasoning: required
 reasoningEfforts: [low, medium, high, xhigh]
 reasoningDefault: high
+reasonsPastOutputLimit: true
 sampling:
   frequencyPenalty: false
   presencePenalty: false
   logitBias: false
 openWeights: false
 releaseDate: 2026-08-12
+succeeds: grok-4.3

@@ -7,7 +7,7 @@
 # and https://developers.openai.com/api/docs/guides/daybreak
 
 name: 'Daybreak Blue: GPT-6 Luna'
-groupIds: [gpt-6]
+groupIds: [gpt-6, gpt-daybreak-blue]
 contextWindowTokens: 1050000
 maxInputTokens: 922000
 maxOutputTokens: 128000
@@ -18,5 +18,6 @@ reasoningEfforts: [low, medium, high, xhigh, max]
 reasoningDefault: medium
 openWeights: false
 promptCacheMinimumTokens: 1024
+baseModelIds: [gpt-6-luna]
 releaseDate: 2026-12-01
 knowledgeCutoff: 2026-05-18

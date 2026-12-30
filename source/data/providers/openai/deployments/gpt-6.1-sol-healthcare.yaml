@@ -1,0 +1,13 @@
+deployments:
+  openai-gpt-6.1-sol-healthcare:
+    # OpenAI's changelog names the Responses API alone, although Chat Completions answers too (capture
+    # openai/healthcare-models). It calls these prices promotional until December 31, 2026 at the
+    # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
+    routeIds: [openai-responses]
+    upstream: { model: gpt-6.1-sol-healthcare }
+    # OpenAI's price page gives a cache write of this model no price.
+    capabilities: { explicitPromptCaching: false }
+    pricing:
+      input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+      cached_input_tokens: { per_1m_tokens: '0.1', per_1m_tokens_context_gt_272k: '0.2' }
+      output_tokens: { per_1m_tokens: '10', per_1m_tokens_context_gt_272k: '15' }

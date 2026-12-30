@@ -23,7 +23,6 @@ const capabilities = {
 	implicitPromptCaching: true,
 	explicitPromptCaching: true,
 	structuredOutputs: true,
-	systemMessages: true,
 	toolChoice: true,
 	toolChoiceNone: true,
 	toolResultImages: true,
@@ -70,6 +69,14 @@ function openaiWebSearch(price: string) {
 			openai_responses_web_search_preview_calls: { per_1k_calls: price },
 			openai_responses_web_search_preview_non_reasoning_calls: { per_1k_calls: price }
 		}
+	} as Record<string, unknown>;
+}
+
+/** Web search in the pages that OpenAI holds already, with the call meter of its wire. */
+function openaiCachedSearch(price: string) {
+	return {
+		tool: 'web_search_cached',
+		pricing: { openai_responses_web_search_calls: { per_1k_calls: price } }
 	} as Record<string, unknown>;
 }
 
@@ -152,9 +159,9 @@ function sourceFixture() {
 					hosting: undefined as string | undefined,
 					upstream: { model: 'gpt-test' } as Record<string, unknown>,
 					pricing: {
-						input_tokens: { per_mill_tokens: '1' },
-						cached_input_tokens: { per_mill_tokens: '0.5' },
-						output_tokens: { per_mill_tokens: '2' }
+						input_tokens: { per_1m_tokens: '1' },
+						cached_input_tokens: { per_1m_tokens: '0.5' },
+						output_tokens: { per_1m_tokens: '2' }
 					}
 				}
 			}
@@ -228,7 +235,7 @@ function dateCheckpoint(source: Source) {
 		Record<string, Record<string, unknown>>
 	>;
 	Object.assign(source.graph, {
-		groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test', type: 'family' } }
+		groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test', type: 'checkpoints' } }
 	});
 	models!['gpt-test-0102'] = { ...models!['gpt-test']!, groupIds: ['gpt-test'] };
 	deployments!['openai-gpt-test-0102'] = {
@@ -480,7 +487,7 @@ function asBedrock(
 		}
 	};
 	for (const [country, name, ...inCountry] of [
-		['DE', 'Germany', 'eu-central-1'],
+		['DE', 'Germany', 'eu-central-1', 'eusc-de-east-1'],
 		['ES', 'Spain', 'eu-south-2'],
 		['FR', 'France', 'eu-west-3'],
 		['GB', 'United Kingdom', 'eu-west-2'],
@@ -522,59 +529,73 @@ describe('catalog source compiler invariants', () => {
 		}
 	});
 
-	test('compiles nested groups with shared ancestors without changing execution identity', () => {
+	test('compiles the groups of a version and of a line without changing execution identity', () => {
 		const source = sourceFixture();
 		const original = buildCatalog(source);
 		source.graph.groups = {
 			root: { authorId: 'openai', name: 'Root', type: 'family' },
-			left: { authorId: 'openai', name: 'Left', type: 'generation', parentIds: ['root'] },
-			right: { authorId: 'openai', name: 'Right', type: 'line', parentIds: ['root'] },
-			leaf: { authorId: 'openai', name: 'Leaf', type: 'line', parentIds: ['right', 'left'] }
+			version: { authorId: 'openai', name: 'Version', type: 'generation', parentIds: ['root'] },
+			minor: { authorId: 'openai', name: 'Minor', type: 'generation', parentIds: ['version'] },
+			line: { authorId: 'openai', name: 'Line', type: 'line', parentIds: ['root'] }
 		};
-		source.graph.models['gpt-test'].groupIds = ['leaf'];
+		source.graph.models['gpt-test'].groupIds = ['minor', 'line'];
 		const grouped = buildCatalog(source);
-		expect(grouped.graph.groups.leaf).toEqual({
+		expect(grouped.graph.groups.minor).toEqual({
 			authorId: 'openai',
-			name: 'Leaf',
-			type: 'line',
-			parentIds: ['left', 'right']
+			name: 'Minor',
+			type: 'generation',
+			parentIds: ['version']
 		});
-		expect(grouped.graph.models['gpt-test'].groupIds).toEqual(['leaf']);
+		expect(grouped.graph.models['gpt-test'].groupIds).toEqual(['line', 'minor']);
 		expect(chainHash(grouped)).toBe(chainHash(original));
 		for (const [mutate, message] of [
 			[
 				(value) => {
-					value.graph.groups.root.parentIds = ['leaf'];
+					value.graph.groups.root.parentIds = ['line'];
 				},
 				'acyclic'
 			],
 			[
 				(value) => {
-					value.graph.groups.left.type = 'family';
+					value.graph.groups.version.type = 'family';
 				},
-				'Group left: a family has no parent, and every other group has one'
+				'Group version: a family has no parent'
 			],
 			[
 				(value) => {
 					value.graph.groups.root.type = 'line';
 				},
-				'Group root: a family has no parent, and every other group has one'
+				'Group root: name the parent of the line'
 			],
+			// Every pair of a version and a line would need a group of its own, and each new model an
+			// entry in it that nothing asks for.
 			[
 				(value) => {
-					value.graph.groups.leaf.type = 'generation';
+					value.graph.groups.line.parentIds = ['root', 'version'];
 				},
-				'Group leaf: the parent right of a generation is a line'
+				'Group line: a line has one parent, and a model that belongs to two groups names both'
 			],
 			[
 				(value) => {
-					value.graph.groups.leaf.parentIds = ['missing'];
+					value.graph.groups.line.parentIds = ['version'];
+				},
+				'Group line: the parent version is of the type generation, which holds no line'
+			],
+			[
+				(value) => {
+					value.graph.groups.version.parentIds = ['line'];
+				},
+				'Group version: the parent line is of the type line, which holds no generation'
+			],
+			[
+				(value) => {
+					value.graph.groups.line.parentIds = ['missing'];
 				},
 				'missing parent'
 			],
 			[
 				(value) => {
-					value.graph.groups.leaf.parentIds = ['left', 'left'];
+					value.graph.groups.line.parentIds = ['root', 'root'];
 				},
 				'unique list'
 			],
@@ -586,8 +607,20 @@ describe('catalog source compiler invariants', () => {
 			],
 			[
 				(value) => {
+					value.graph.models['gpt-test'].groupIds = ['minor', 'version'];
+				},
+				'Model gpt-test: leave out the group version, which holds minor'
+			],
+			[
+				(value) => {
+					value.graph.groups.minor.type = 'checkpoints';
+				},
+				'gpt-test: leave out the group minor, which holds only the checkpoints of its name'
+			],
+			[
+				(value) => {
 					value.graph.authors.other = { name: 'Other', companyId: 'openai' };
-					value.graph.groups.leaf.authorId = 'other';
+					value.graph.groups.line.authorId = 'other';
 				},
 				'another author'
 			]
@@ -763,10 +796,10 @@ describe('catalog source compiler invariants', () => {
 		'preserves exact rate %s USD',
 		(rate) => {
 			const source = sourceFixture();
-			source.graph.deployments['openai-gpt-test'].pricing.output_tokens.per_mill_tokens = rate;
+			source.graph.deployments['openai-gpt-test'].pricing.output_tokens.per_1m_tokens = rate;
 			expect(
 				buildCatalog(source).graph.deployments['openai-gpt-test'].pricing.output_tokens
-					.per_mill_tokens
+					.per_1m_tokens
 			).toBe(rate);
 		}
 	);
@@ -796,19 +829,28 @@ describe('catalog source compiler invariants', () => {
 		});
 	});
 
-	test('keeps a note on the route or the deployment that states it, and nowhere else', () => {
-		const source = changed(addPlainDeployment);
+	test('keeps the note of a route on the route and in its chains, and nowhere else', () => {
+		const source = changed(addSecondOpenAIRoute);
+		source.graph.deployments['openai-gpt-test'].routeIds.push('openai-chat-completions');
 		Object.assign(source.graph.routes['openai-responses'], { note: 'Of the route.' });
-		Object.assign(source.graph.deployments['openai-gpt-test-us'], { note: 'Of the deployment.' });
 		const { graph } = buildCatalog(source);
 		expect(graph.routes['openai-responses'].note).toBe('Of the route.');
-		expect(graph.deployments['openai-gpt-test-us'].note).toBe('Of the deployment.');
-		expect(graph.deployments['openai-gpt-test']).not.toHaveProperty('note');
-		const { deployment, route } = catalogChain(graph, 'openai-gpt-test-us', 'openai-responses');
-		expect([route.data.note, deployment.data.note]).toEqual([
-			'Of the route.',
-			'Of the deployment.'
-		]);
+		expect(graph.routes['openai-chat-completions']).not.toHaveProperty('note');
+		expect(JSON.stringify(graph.deployments)).not.toContain('Of the route.');
+		const { route } = catalogChain(graph, 'openai-gpt-test', 'openai-responses');
+		expect(route.data.note).toBe('Of the route.');
+	});
+
+	test('states of every model whether it reasons past the output limit of a request', () => {
+		const source = changed((source) => {
+			madeFrom(source, 'other', 'openai');
+			Object.assign(source.graph.models['gpt-test'], { reasonsPastOutputLimit: true });
+		});
+		const { graph } = buildCatalog(source);
+		expect(graph.models['gpt-test'].reasonsPastOutputLimit).toBe(true);
+		expect(graph.models.other!.reasonsPastOutputLimit).toBe(false);
+		const { model } = catalogChain(graph, 'openai-gpt-test', 'openai-responses');
+		expect(model.data.reasonsPastOutputLimit).toBe(true);
 	});
 
 	test('accepts aliases that add or remove the snapshot date, or name a group', () => {
@@ -1342,6 +1384,42 @@ describe('catalog source compiler invariants', () => {
 				'succeeds must name a model of the same author that was released earlier'
 			],
 			[
+				'models without a release date that succeed each other',
+				(source: Source) => {
+					Object.assign(source.graph.models['gpt-test'], {
+						releaseDate: 'unknown',
+						succeeds: 'other'
+					});
+					madeFrom(source, 'other', 'openai');
+					Object.assign(source.graph.models, {
+						other: { ...source.graph.models['gpt-test'], name: 'Other', succeeds: 'gpt-test' }
+					});
+				},
+				'succeeds must name a model of the same author that was released earlier'
+			],
+			[
+				'a model older than the version before one without a release date',
+				(source: Source) => {
+					const { models } = source.graph as unknown as Record<string, Record<string, object>>;
+					const version = models!['gpt-test']!;
+					Object.assign(models!, {
+						middle: { ...version, name: 'Middle', releaseDate: 'unknown', succeeds: 'gpt-test' },
+						latest: { ...version, name: 'Latest', releaseDate: '2026-01-01', succeeds: 'middle' }
+					});
+				},
+				'latest: succeeds must name a model of the same author that was released earlier'
+			],
+			[
+				'a model that reasons past an output limit without reasoning',
+				(source: Source) =>
+					Object.assign(source.graph.models['gpt-test'], {
+						reasoning: 'unsupported',
+						reasoningEfforts: undefined,
+						reasonsPastOutputLimit: true
+					}),
+				'gpt-test: a model without reasoning cannot reason past an output limit'
+			],
+			[
 				'a model that succeeds a missing model',
 				(source: Source) =>
 					Object.assign(source.graph.models['gpt-test'], { succeeds: 'gpt-none' }),
@@ -1458,6 +1536,43 @@ describe('catalog source compiler invariants', () => {
 				'gpt-test-0813: name the group gpt-test, which holds every checkpoint of this name'
 			],
 			[
+				'a group of several checkpoints of one name with another type',
+				(source: Source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+					Object.assign(source.graph, {
+						groups: { 'gpt-test': { authorId: 'openai', name: 'GPT Test', type: 'family' } }
+					});
+				},
+				'Group gpt-test: state the type checkpoints, because gpt-test-0102 and gpt-test-0813 are checkpoints of this name'
+			],
+			[
+				'a group of checkpoints whose name one checkpoint alone has',
+				(source: Source) => dateCheckpoint(source),
+				'Group gpt-test: leave it out until gpt-test-0102 is one of several checkpoints of this name'
+			],
+			[
+				'a group of checkpoints that repeats the group above its version',
+				(source: Source) => {
+					dateCheckpoint(source);
+					addCheckpoint(source, 'gpt-test-0813');
+					const group = { authorId: 'openai', name: 'GPT' };
+					Object.assign(source.graph, {
+						groups: {
+							gpt: { ...group, type: 'family' },
+							'gpt-1': { ...group, name: 'GPT-1', type: 'generation', parentIds: ['gpt'] },
+							'gpt-test': {
+								...group,
+								name: 'GPT Test',
+								type: 'checkpoints',
+								parentIds: ['gpt', 'gpt-1']
+							}
+						}
+					});
+				},
+				'Group gpt-test: leave out the group gpt, which holds gpt-1'
+			],
+			[
 				'a deployment that does not name which checkpoint of its name it runs',
 				(source: Source) => {
 					dateCheckpoint(source);
@@ -1515,6 +1630,16 @@ describe('catalog source compiler invariants', () => {
 							: `gpt-test-unversioned: leave out ${field}, which only a known checkpoint has`
 					] as const
 			),
+			[
+				'an unversioned model with a release date, where that of one checkpoint is unknown',
+				(source: Source) => {
+					unversionedOffer(source);
+					Object.assign((source.graph.models as Record<string, object>)['gpt-test-0813']!, {
+						releaseDate: 'unknown'
+					});
+				},
+				'gpt-test-unversioned: state the release date of the earliest checkpoint of its name, unknown'
+			],
 			[
 				'an unversioned model with the release date of a later checkpoint',
 				(source: Source) => unversionedOffer(source, { releaseDate: '2026-08-13' }),
@@ -1933,12 +2058,12 @@ describe('catalog source compiler invariants', () => {
 				name: 'November output discount',
 				start: '2026-11-01T00:00:00Z',
 				end: '2026-12-01T00:00:00Z',
-				set: { pricing: { output_tokens: { per_mill_tokens: '1' } } }
+				set: { pricing: { output_tokens: { per_1m_tokens: '1' } } }
 			},
 			{
 				name: 'Lower input price',
 				start: '2026-12-01T00:00:00Z',
-				set: { pricing: { input_tokens: { per_mill_tokens: '0.5' } } }
+				set: { pricing: { input_tokens: { per_1m_tokens: '0.5' } } }
 			}
 		]);
 		setPeriods(source.graph.models['gpt-test'], [
@@ -1964,9 +2089,9 @@ describe('catalog source compiler invariants', () => {
 		const baseDeployment = base.graph.deployments['openai-gpt-test'];
 		expect(Object.keys(promotion.graph)).toEqual(['deployments']);
 		expect(promotion.graph.deployments['openai-gpt-test'].pricing).toEqual({
-			input_tokens: { per_mill_tokens: '1' },
-			cached_input_tokens: { per_mill_tokens: '0.5' },
-			output_tokens: { per_mill_tokens: '1' }
+			input_tokens: { per_1m_tokens: '1' },
+			cached_input_tokens: { per_1m_tokens: '0.5' },
+			output_tokens: { per_1m_tokens: '1' }
 		});
 		expect(limited.graph.models['gpt-test']).toMatchObject({
 			maxOutputTokens: 100,
@@ -1974,7 +2099,7 @@ describe('catalog source compiler invariants', () => {
 		});
 		expect(limited.graph.deployments['openai-gpt-test']).toMatchObject({
 			maxOutputTokens: 100,
-			pricing: { output_tokens: { per_mill_tokens: '1' } },
+			pricing: { output_tokens: { per_1m_tokens: '1' } },
 			routes: { 'openai-responses': { reasoningEfforts: ['low'] } }
 		});
 		// The test's end returns the model, and leaves the promotion that goes on.
@@ -1983,9 +2108,9 @@ describe('catalog source compiler invariants', () => {
 			models: { 'gpt-test': base.graph.models['gpt-test'] }
 		});
 		expect(raised.graph.deployments['openai-gpt-test'].pricing).toEqual({
-			input_tokens: { per_mill_tokens: '0.5' },
-			cached_input_tokens: { per_mill_tokens: '0.5' },
-			output_tokens: { per_mill_tokens: '2' }
+			input_tokens: { per_1m_tokens: '0.5' },
+			cached_input_tokens: { per_1m_tokens: '0.5' },
+			output_tokens: { per_1m_tokens: '2' }
 		});
 		// The promotion changes the price and nothing else.
 		expect({
@@ -2039,7 +2164,7 @@ describe('catalog source compiler invariants', () => {
 		);
 		expect(at('2026-11-19T23:59:59Z').models['gpt-test'].maxOutputTokens).toBe(100);
 		expect(at('2027-01-01T00:00:00Z').deployments['openai-gpt-test'].pricing).toMatchObject({
-			input_tokens: { per_mill_tokens: '0.5' }
+			input_tokens: { per_1m_tokens: '0.5' }
 		});
 	});
 
@@ -2049,7 +2174,7 @@ describe('catalog source compiler invariants', () => {
 		const dated = (name: string, start: string, end?: string) => {
 			const source = sourceFixture();
 			setPeriods(source.graph.deployments['openai-gpt-test'], [
-				{ name, start, end, set: { pricing: { output_tokens: { per_mill_tokens: '1' } } } }
+				{ name, start, end, set: { pricing: { output_tokens: { per_1m_tokens: '1' } } } }
 			]);
 			const catalog = buildCatalog(source);
 			return {
@@ -2073,7 +2198,7 @@ describe('catalog source compiler invariants', () => {
 
 		// The same price written into the source has the hash that the period gave it.
 		const source = sourceFixture();
-		source.graph.deployments['openai-gpt-test'].pricing.output_tokens.per_mill_tokens = '1';
+		source.graph.deployments['openai-gpt-test'].pricing.output_tokens.per_1m_tokens = '1';
 		expect(chainHash(buildCatalog(source))).toBe(during);
 	});
 
@@ -2083,22 +2208,22 @@ describe('catalog source compiler invariants', () => {
 			{
 				name: 'New output price',
 				start: '2026-11-15T00:00:00Z',
-				set: { pricing: { output_tokens: { per_mill_tokens: '3' } } }
+				set: { pricing: { output_tokens: { per_1m_tokens: '3' } } }
 			},
 			{
 				name: 'Launch discount',
 				start: '2026-11-01T00:00:00Z',
 				end: '2026-12-01T00:00:00Z',
-				set: { pricing: { input_tokens: { per_mill_tokens: '0.5' } } }
+				set: { pricing: { input_tokens: { per_1m_tokens: '0.5' } } }
 			}
 		]);
 		const catalog = buildCatalog(source);
 		const pricing = (time: string) =>
 			catalogAt(catalog, new Date(time)).deployments['openai-gpt-test'].pricing;
 		const prices = (input: string, output: string) => ({
-			input_tokens: { per_mill_tokens: input },
-			cached_input_tokens: { per_mill_tokens: '0.5' },
-			output_tokens: { per_mill_tokens: output }
+			input_tokens: { per_1m_tokens: input },
+			cached_input_tokens: { per_1m_tokens: '0.5' },
+			output_tokens: { per_1m_tokens: output }
 		});
 		expect(pricing('2026-11-01T00:00:00Z')).toEqual(prices('0.5', '2'));
 		expect(pricing('2026-11-15T00:00:00Z')).toEqual(prices('0.5', '3'));
@@ -2138,7 +2263,7 @@ describe('catalog source compiler invariants', () => {
 		during(models['gpt-test'], 11, 25, { maxOutputTokens: 100 });
 		during(providers.openai, 12, null, { name: 'Another provider name' });
 		during(deployments['openai-gpt-other'], 13, 22, {
-			pricing: { output_tokens: { per_mill_tokens: '1' } }
+			pricing: { output_tokens: { per_1m_tokens: '1' } }
 		});
 		during(routes['openai-responses'], 14, 20, {
 			dataHandling: { retentionDays: 10 },
@@ -2219,7 +2344,7 @@ describe('catalog source compiler invariants', () => {
 			{
 				name: 'Last price',
 				start: '2026-05-01T00:00:00Z',
-				set: { pricing: { input_tokens: { per_mill_tokens: '0.5' } } }
+				set: { pricing: { input_tokens: { per_1m_tokens: '0.5' } } }
 			}
 		]);
 		const catalog = buildCatalog(source);
@@ -2321,10 +2446,10 @@ describe('catalog source compiler invariants', () => {
 					{
 						name: 'Test',
 						start: '2026-11-01T00:00:00Z',
-						set: { pricing: { input_tokens: { per_mill_tokens: '1' } } }
+						set: { pricing: { input_tokens: { per_1m_tokens: '1' } } }
 					}
 				]),
-			'sets pricing.input_tokens.per_mill_tokens to the value it already has'
+			'sets pricing.input_tokens.per_1m_tokens to the value it already has'
 		],
 		[
 			'rejects a period that moves a node',
@@ -2377,10 +2502,10 @@ describe('catalog source compiler invariants', () => {
 					{
 						name: 'Test',
 						start: '2026-11-01T00:00:00Z',
-						set: { pricing: { input_tokens: { per_mill_context_gt_1k: '2' } } }
+						set: { pricing: { input_tokens: { per_1m_tokens_context_gt_1k: '2' } } }
 					}
 				]),
-			'openai-gpt-test.pricing.input_tokens.per_mill_context_gt_1k must be below the input limit'
+			'openai-gpt-test.pricing.input_tokens.per_1m_tokens_context_gt_1k must be below the input limit'
 		]
 	]);
 
@@ -2434,7 +2559,7 @@ describe('catalog source compiler invariants', () => {
 					outputModalities: ['text'],
 					reasoning: 'unsupported',
 					reasoningEfforts: [],
-					hostedTools: { web_search: false }
+					hostedTools: false
 				});
 			});
 			const deployment = buildCatalog(valid).graph.deployments['openai-gpt-test'];
@@ -2445,6 +2570,30 @@ describe('catalog source compiler invariants', () => {
 				routes: { 'openai-responses': { inputModalities: ['text'], reasoningEfforts: [] } }
 			});
 			expect(deployment.routes['openai-responses'].hostedTools).toEqual({});
+		});
+
+		test('runs none of the tools that its route has or gains', () => {
+			const toolless = changed((source) => {
+				source.graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				addPlainDeployment(source);
+				Object.assign(source.graph.deployments['openai-gpt-test'], { hostedTools: false });
+			});
+			const tools = (source: Source) =>
+				Object.fromEntries(
+					Object.entries(buildCatalog(source).graph.deployments).map(([id, { routes }]) => [
+						id,
+						Object.keys(routes['openai-responses'].hostedTools)
+					])
+				);
+			expect(tools(toolless)).toEqual({
+				'openai-gpt-test': [],
+				'openai-gpt-test-us': ['web_search']
+			});
+			toolless.graph.routes['openai-responses'].hostedTools.push(openaiCachedSearch('10'));
+			expect(tools(toolless)).toEqual({
+				'openai-gpt-test': [],
+				'openai-gpt-test-us': ['web_search', 'web_search_cached']
+			});
 		});
 
 		test("states another price for a tool's calls than its route", () => {
@@ -2644,6 +2793,25 @@ describe('catalog source compiler invariants', () => {
 						hostedTools: { web_fetch: false }
 					}),
 				'openai-gpt-test.hostedTools.web_fetch does not change what the deployment serves'
+			],
+			[
+				'lack of every tool on a route that runs none',
+				(source: Source) =>
+					Object.assign(source.graph.deployments['openai-gpt-test'], { hostedTools: false }),
+				'openai-gpt-test.hostedTools does not change what the deployment serves'
+			],
+			[
+				'list of every tool of its route as one that it lacks',
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [
+						openaiWebSearch('10'),
+						openaiCachedSearch('10')
+					];
+					Object.assign(source.graph.deployments['openai-gpt-test'], {
+						hostedTools: { web_search: false, web_search_cached: false }
+					});
+				},
+				'openai-gpt-test: write hostedTools: false, because it runs no hosted tool'
 			],
 			[
 				'price of a tool that the route states already',
@@ -3077,6 +3245,65 @@ describe('catalog source compiler invariants', () => {
 		expect(offer().dataHandling.retentionDays).toBe(30);
 	});
 
+	test('serves a model whose author states no release date', () => {
+		const catalog = buildCatalog(
+			changed(({ graph }) => {
+				graph.providers.openai.stogasManaged = true;
+				Object.assign(graph.models['gpt-test'], { releaseDate: 'unknown' });
+			})
+		);
+		expect(catalog.graph.models['gpt-test'].releaseDate).toBeNull();
+		expect(catalog.graph.deployments['openai-gpt-test']).toMatchObject({
+			stogasByok: true,
+			stogasManaged: true
+		});
+		const root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		expect(root.summaries.models['gpt-test'].releaseDate).toBeNull();
+		expect(partsInEffect(root)).toContain(root.summaries.models['gpt-test'].part);
+	});
+
+	test('lists an offer that its provider prices in euros, apart from every price in US dollars', () => {
+		const list = {
+			input_tokens: { per_1m_tokens: '0.1657656' },
+			cached_input_tokens: { per_1m_tokens: '0.0828828' },
+			output_tokens: { per_1m_tokens: '0.473616' }
+		};
+		const inEuros = (prices: object, mutate?: Mutator) =>
+			changed((source) => {
+				addPlainDeployment(source);
+				source.graph.providers.openai.stogasManaged = true;
+				Object.assign(source.graph.deployments['openai-gpt-test-us'], {
+					pricing: { currency: 'EUR', ...prices }
+				});
+				mutate?.(source);
+			});
+		const { deployments } = buildCatalog(inEuros(list)).graph;
+		expect(deployments['openai-gpt-test-us']).toMatchObject({
+			pricing: null,
+			localPricing: { currency: 'EUR', pricing: list },
+			stogasByok: false,
+			stogasManaged: false
+		});
+		expect(deployments['openai-gpt-test']).toMatchObject({ stogasByok: true, stogasManaged: true });
+		expect(deployments['openai-gpt-test']).not.toHaveProperty('localPricing');
+		// Its prices follow the rules of every other price list.
+		const { cached_input_tokens: _cached, ...uncached } = list;
+		expect(() => buildCatalog(inEuros(uncached))).toThrow(
+			'openai-gpt-test-us caches prompts, so it prices cached_input_tokens'
+		);
+		expect(() =>
+			buildCatalog(
+				inEuros(list, ({ graph }) =>
+					setPeriods(graph.deployments['openai-gpt-test'], [
+						{ name: 'Euros', start: '2027-01-01T00:00:00Z', set: { pricing: { currency: 'EUR' } } }
+					])
+				)
+			)
+		).toThrow(
+			'openai-gpt-test: a period changes from 2027-01-01T00:00:00Z on whether Stogas can serve it'
+		);
+	});
+
 	describe('lists an offer whose price its provider does not publish', () => {
 		const unpriced = (mutate?: Mutator) =>
 			changed((source) => {
@@ -3129,7 +3356,7 @@ describe('catalog source compiler invariants', () => {
 						{ name: 'Launch', start: '2027-01-01T00:00:00Z', set: { pricing } }
 					]);
 				},
-				'cannot change whether the price is known'
+				'openai-gpt-test: a period changes from 2027-01-01T00:00:00Z on whether Stogas can serve it'
 			]
 		]);
 	});
@@ -3176,9 +3403,9 @@ describe('catalog source compiler invariants', () => {
 					hosting: undefined,
 					upstream: { model: 'org/gpt-test', chuteId, ...upstream } as never,
 					pricing: {
-						input_tokens: { per_mill_tokens: '1' },
-						cached_input_tokens: { per_mill_tokens: '0.5' },
-						output_tokens: { per_mill_tokens: '2' }
+						input_tokens: { per_1m_tokens: '1' },
+						cached_input_tokens: { per_1m_tokens: '0.5' },
+						output_tokens: { per_1m_tokens: '2' }
 					}
 				};
 			});
@@ -3361,6 +3588,36 @@ describe('catalog source compiler invariants', () => {
 				'openai-gpt-test on openai-responses: web_search needs exactly the meters openai_responses_web_search_calls'
 			],
 			[
+				'cached web search on the meters of the older search tool',
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [
+						{ ...openaiWebSearch('10'), tool: 'web_search_cached' }
+					];
+				},
+				'openai-responses.hostedTools[0]: web_search_cached has no call meter openai_responses_web_search_preview_calls'
+			],
+			[
+				"Azure's cached web search on OpenAI's call meter",
+				(source: Source) => {
+					asAzure(source);
+					source.graph.routes['azure-responses'].hostedTools = [openaiCachedSearch('7')];
+				},
+				'azure-gpt-test on azure-responses: web_search_cached needs exactly the meters azure_web_search_calls'
+			],
+			[
+				"cached web search on Claude's wire",
+				(source: Source) => {
+					source.graph.routes['openai-responses'].hostedTools = [openaiCachedSearch('10')];
+					asAnthropic(source);
+				},
+				"anthropic-gpt-test-us on anthropic-messages: Claude's wire has no web_search_cached"
+			],
+			[
+				"cached web search on Gemini's wire",
+				(source: Source) => asGoogleAIStudio(source, [openaiCachedSearch('10')]),
+				"google-ai-studio-gpt-test on google-ai-studio-generate-content: Gemini's wire has no web_search_cached"
+			],
+			[
 				'file search without its call meter',
 				(source: Source) => {
 					source.graph.routes['openai-responses'].hostedTools = [
@@ -3471,9 +3728,9 @@ describe('catalog source compiler invariants', () => {
 				'long prompt price that no prompt can reach',
 				(source: Source) =>
 					Object.assign(source.graph.deployments['openai-gpt-test'].pricing.input_tokens, {
-						per_mill_context_gt_1k: '2'
+						per_1m_tokens_context_gt_1k: '2'
 					}),
-				'openai-gpt-test.pricing.input_tokens.per_mill_context_gt_1k must be below the input limit'
+				'openai-gpt-test.pricing.input_tokens.per_1m_tokens_context_gt_1k must be below the input limit'
 			],
 			[
 				'wrong selector shape',
@@ -4008,15 +4265,58 @@ describe('catalog source compiler invariants', () => {
 			];
 			expect(fetched()).toEqual({ certifications: [] });
 		});
+
+		test('names what the agreement behind hipaa-eligible leaves out of a request', () => {
+			const source = (dataHandling: object, deployment = {}) =>
+				changed((candidate) => {
+					Object.assign(candidate.graph.routes['openai-responses'].dataHandling, dataHandling);
+					Object.assign(candidate.graph.deployments['openai-gpt-test'], deployment);
+				});
+			const excludes = (candidate: Source) => {
+				const { graph } = buildCatalog(candidate);
+				expect(graph.routes['openai-responses']).not.toHaveProperty('hipaaExcludes');
+				const { hipaaExcludes, routes, dataHandling } = graph.deployments['openai-gpt-test'];
+				expect(dataHandling).not.toHaveProperty('hipaaExcludes');
+				expect(routes['openai-responses']).not.toHaveProperty('hipaaExcludes');
+				return hipaaExcludes;
+			};
+			const certifications = ['soc2-type2', 'hipaa-eligible'];
+			const hipaaExcludes = ['async_tools', 'tool_search'];
+			expect(excludes(source({ certifications, hipaaExcludes }))).toEqual(hipaaExcludes);
+			expect(excludes(source({ certifications }))).toBeUndefined();
+			// A deployment that the agreement does not cover has nothing for it to leave out.
+			expect(
+				excludes(
+					source(
+						{ certifications, hipaaExcludes },
+						{ dataHandling: { certifications: ['soc2-type2'] } }
+					)
+				)
+			).toBeUndefined();
+			for (const [stated, message] of [
+				[{ hipaaExcludes }, 'names what the agreement behind hipaa-eligible leaves out'],
+				[{ certifications, hipaaExcludes: [] }, 'must not be empty'],
+				[
+					{ certifications, hipaaExcludes: ['tool_search', 'async_tools'] },
+					'must use canonical order without repeats'
+				],
+				[{ certifications, hipaaExcludes: ['web_fetch'] }, 'must use canonical order']
+			] as const)
+				expect(() => buildCatalog(source(stated))).toThrow(
+					new RegExp(`^openai-responses: hipaaExcludes ${message}`)
+				);
+		});
 	});
 
 	test('keeps Azure rules structural instead of model-name allowlists', () => {
-		for (const modelFormat of ['OpenAI', 'OpenAI-OSS', 'DeepSeek']) {
+		for (const modelFormat of ['OpenAI', 'OpenAI-OSS', 'DeepSeek', 'Meta']) {
 			const source = changed(asAzure);
 			source.graph.deployments['azure-gpt-test'].upstream.modelFormat = modelFormat;
-			expect(buildCatalog(source).graph.deployments['azure-gpt-test'].upstream.modelFormat).toBe(
-				modelFormat
-			);
+			source.graph.routes['azure-responses'].capabilities.customTools = true;
+			const { routes, upstream } = buildCatalog(source).graph.deployments['azure-gpt-test'];
+			expect(upstream.modelFormat).toBe(modelFormat);
+			// Only the models of OpenAI's own format take custom tools on an API that serves them all.
+			expect(routes['azure-responses'].capabilities.customTools).toBe(modelFormat === 'OpenAI');
 		}
 		const fast = changed((source) => {
 			asAzure(source);
@@ -4756,6 +5056,7 @@ describe('catalog source compiler invariants', () => {
 		test.each([
 			['eu-west-3', ['eu-west-3'], 'aws-eu-west-3'],
 			['us-gov-west-1', ['us-gov-west-1'], 'aws-us-gov-west-1'],
+			['eusc-de-east-1', ['eusc-de-east-1'], 'aws-eusc-de-east-1'],
 			['eu', ['eu-central-1', 'eu-south-1', 'eu-west-1'], 'eu']
 		])('Bedrock in %s without an inference profile', (geo, regions, processingLocation) => {
 			const source = changed((source) => asBedrock(source, geo, regions));
@@ -4763,6 +5064,39 @@ describe('catalog source compiler invariants', () => {
 				processingLocation,
 				storageLocation: 'unknown'
 			});
+		});
+
+		// OpenAI runs its tools only in the United States and Europe.
+		test('a region of OpenAI’s data residency decides whether its tools run', () => {
+			const source = changed(({ locations, graph }) => {
+				locations.JP = { name: 'Japan', kind: 'country' };
+				graph.routes['openai-responses'].hostedTools = [openaiWebSearch('10')];
+				const deployment = graph.deployments['openai-gpt-test'];
+				for (const inferenceGeo of ['eu', 'jp', 'us'])
+					graph.deployments[`openai-gpt-test-${inferenceGeo}`] = {
+						...structuredClone(deployment),
+						upstream: { model: 'gpt-test', inferenceGeo }
+					};
+			});
+			const { deployments } = buildCatalog(source).graph;
+			expect(
+				Object.fromEntries(
+					Object.entries(deployments).map(([id, { routes }]) => [
+						id,
+						Object.keys(routes['openai-responses'].hostedTools)
+					])
+				)
+			).toEqual({
+				'openai-gpt-test': ['web_search'],
+				'openai-gpt-test-eu': ['web_search'],
+				'openai-gpt-test-jp': [],
+				'openai-gpt-test-us': ['web_search']
+			});
+			// The region decides it, so no deployment there states it again.
+			Object.assign(source.graph.deployments['openai-gpt-test-jp'], { hostedTools: false });
+			expect(() => buildCatalog(source)).toThrow(
+				'openai-gpt-test-jp.hostedTools does not change what the deployment serves'
+			);
 		});
 
 		test('an Azure Data Zone that Microsoft runs keeps processing and storage in its zone', () => {

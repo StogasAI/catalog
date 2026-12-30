@@ -1,10 +1,23 @@
+shared:
+  # No request has shown that an effort changes how long GLM-5.4 reasons on Chutes.
+  reasoningEfforts: []
+  reasoningDefault: null
 deployments:
+  chutes-glm-5.4:
+    routeIds: [chutes-chat-completions-tee]
+    upstream:
+      model: zai-org/GLM-5.4-TEE
+      chuteId: 8d10b640-00e1-509d-bee1-5f24e778d34a
+      gpuCount: 8
+    weightPrecision: fp4
+    contextWindowTokens: 262144
+    pricing:
+      input_tokens: { per_1m_tokens: '1.4' }
+      cached_input_tokens: { per_1m_tokens: '0.26' }
+      output_tokens: { per_1m_tokens: '4.4' }
   chutes-glm-5.4-unknown-hosted:
     routeIds: [chutes-chat-completions]
     upstream: { model: zai-org/GLM-5.4, chuteId: baa5d71d-e46a-5001-9b04-2cf713522492 }
-    # No request has shown that an effort changes how long GLM-5.4 reasons on Chutes.
-    reasoningEfforts: []
-    reasoningDefault: null
     capabilities: { structuredOutputs: false }
     sampling:
       topK: false
@@ -12,6 +25,6 @@ deployments:
       presencePenalty: false
       repetitionPenalty: false
     pricing:
-      input_tokens: { per_mill_tokens: '1.307' }
-      cached_input_tokens: { per_mill_tokens: '0.261' }
-      output_tokens: { per_mill_tokens: '4.107' }
+      input_tokens: { per_1m_tokens: '1.307' }
+      cached_input_tokens: { per_1m_tokens: '0.261' }
+      output_tokens: { per_1m_tokens: '4.107' }

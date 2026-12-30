@@ -2,9 +2,9 @@ shared:
   upstream: { model: gpt-5.4-mini, modelFormat: OpenAI, modelVersion: '2026-03-17' }
   retirementDate: 2027-09-21
   pricing:
-    input_tokens: { per_mill_tokens: '0.75' }
-    cached_input_tokens: { per_mill_tokens: '0.075' }
-    output_tokens: { per_mill_tokens: '4.5' }
+    input_tokens: { per_1m_tokens: '0.75' }
+    cached_input_tokens: { per_1m_tokens: '0.075' }
+    output_tokens: { per_1m_tokens: '4.5' }
 deployments:
   azure-gpt-5.4-mini-2026-03-17:
     routeIds: [azure-chat-completions, azure-responses]

@@ -1,11 +1,11 @@
 shared:
   upstream: { model: gpt-5.6-terra, modelFormat: OpenAI, modelVersion: '2026-07-09' }
   pricing:
-    input_tokens: { per_mill_tokens: '2', per_mill_context_gt_272k: '4' }
-    cached_input_tokens: { per_mill_tokens: '0.2', per_mill_context_gt_272k: '0.4' }
-    cache_write_input_tokens: { per_mill_tokens: '2.5', per_mill_context_gt_272k: '5' }
-    cache_write_12h_input_tokens: { per_mill_tokens: '5', per_mill_context_gt_272k: '10' }
-    output_tokens: { per_mill_tokens: '12', per_mill_context_gt_272k: '18' }
+    input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_272k: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_272k: '0.4' }
+    cache_write_input_tokens: { per_1m_tokens: '2.5', per_1m_tokens_context_gt_272k: '5' }
+    cache_write_12h_input_tokens: { per_1m_tokens: '5', per_1m_tokens_context_gt_272k: '10' }
+    output_tokens: { per_1m_tokens: '12', per_1m_tokens_context_gt_272k: '18' }
 deployments:
   azure-gpt-5.6-terra:
     routeIds: [azure-chat-completions, azure-responses]
@@ -25,11 +25,11 @@ deployments:
         pricing:
           openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
-      input_tokens: { per_mill_tokens: '2.2', per_mill_context_gt_272k: '4.4' }
-      cached_input_tokens: { per_mill_tokens: '0.22', per_mill_context_gt_272k: '0.44' }
-      cache_write_input_tokens: { per_mill_tokens: '2.75', per_mill_context_gt_272k: '5.5' }
-      cache_write_12h_input_tokens: { per_mill_tokens: '6', per_mill_context_gt_272k: '12' }
-      output_tokens: { per_mill_tokens: '13.2', per_mill_context_gt_272k: '19.8' }
+      input_tokens: { per_1m_tokens: '2.2', per_1m_tokens_context_gt_272k: '4.4' }
+      cached_input_tokens: { per_1m_tokens: '0.22', per_1m_tokens_context_gt_272k: '0.44' }
+      cache_write_input_tokens: { per_1m_tokens: '2.75', per_1m_tokens_context_gt_272k: '5.5' }
+      cache_write_12h_input_tokens: { per_1m_tokens: '6', per_1m_tokens_context_gt_272k: '12' }
+      output_tokens: { per_1m_tokens: '13.2', per_1m_tokens_context_gt_272k: '19.8' }
   azure-gpt-5.6-terra-fast:
     routeIds: [azure-chat-completions, azure-responses]
     upstream: { deploymentType: global_standard, serviceTier: fast }
@@ -62,11 +62,11 @@ deployments:
         pricing:
           openai_responses_file_search_calls: { per_1k_calls: '2.75' }
     pricing:
-      input_tokens: { per_mill_tokens: '2.2', per_mill_context_gt_272k: '4.4' }
-      cached_input_tokens: { per_mill_tokens: '0.22', per_mill_context_gt_272k: '0.44' }
-      cache_write_input_tokens: { per_mill_tokens: '2.75', per_mill_context_gt_272k: '5.5' }
-      cache_write_12h_input_tokens: { per_mill_tokens: '6', per_mill_context_gt_272k: '12' }
-      output_tokens: { per_mill_tokens: '13.2', per_mill_context_gt_272k: '19.8' }
+      input_tokens: { per_1m_tokens: '2.2', per_1m_tokens_context_gt_272k: '4.4' }
+      cached_input_tokens: { per_1m_tokens: '0.22', per_1m_tokens_context_gt_272k: '0.44' }
+      cache_write_input_tokens: { per_1m_tokens: '2.75', per_1m_tokens_context_gt_272k: '5.5' }
+      cache_write_12h_input_tokens: { per_1m_tokens: '6', per_1m_tokens_context_gt_272k: '12' }
+      output_tokens: { per_1m_tokens: '13.2', per_1m_tokens_context_gt_272k: '19.8' }
   azure-gpt-5.6-terra-pro-fast:
     routeIds: [azure-responses]
     upstream: { deploymentType: global_standard, reasoningMode: pro, serviceTier: fast }
@@ -115,8 +115,12 @@ deployments:
     # run, and its price page gives a file search no price there. Reviewed 2026-12-29:
     # https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/azure-government and
     # https://azure.microsoft.com/en-us/pricing/details/azure-openai/
-    hostedTools: { web_search: false, file_search: false, image_generation: false }
+    hostedTools:
+      web_search: false
+      web_search_cached: false
+      file_search: false
+      image_generation: false
     pricing:
-      input_tokens: { per_mill_tokens: '2.75', per_mill_context_gt_272k: '5.5' }
-      cached_input_tokens: { per_mill_tokens: '0.275', per_mill_context_gt_272k: '0.55' }
-      output_tokens: { per_mill_tokens: '16.5', per_mill_context_gt_272k: '24.75' }
+      input_tokens: { per_1m_tokens: '2.75', per_1m_tokens_context_gt_272k: '5.5' }
+      cached_input_tokens: { per_1m_tokens: '0.275', per_1m_tokens_context_gt_272k: '0.55' }
+      output_tokens: { per_1m_tokens: '16.5', per_1m_tokens_context_gt_272k: '24.75' }

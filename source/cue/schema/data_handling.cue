@@ -35,7 +35,16 @@ package catalog
 	// The audits and authorizations that cover the service, each from a page of the company that
 	// runs it which names the service. Omitted when no such page exists.
 	certifications?: [#Certification, ...#Certification]
+	// What the business associate agreement behind hipaa-eligible leaves out of the parts of a
+	// request that have no record of their own. A hosted tool says so in its certifications.
+	hipaaExcludes?: [#RequestFeature, ...#RequestFeature]
 })
+
+// A part of a request that a company names apart from the rest of its API: calls that run on while
+// the model answers (async_tools), Claude's browser use tool (browser_toolset), compaction and
+// context editing (context_management), what a request reads of the prompt cache (diagnostics), the
+// titles of thinking (thinking_titles), and a search through the request's own tools (tool_search).
+#RequestFeature: "async_tools" | "browser_toolset" | "context_management" | "diagnostics" | "thinking_titles" | "tool_search"
 
 // An independent audit or a government authorization of the service that processes requests, or
 // the company's offer to sign a HIPAA business associate agreement for it. A record lists one only

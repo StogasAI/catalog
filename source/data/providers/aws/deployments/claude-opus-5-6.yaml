@@ -7,18 +7,18 @@
 # completions inside AWS for up to 30 days and may review them.
 # AWS offers this model there only with zero data retention, to accounts that are eligible for
 # Anthropic's Enterprise Frontier Safeguards.
-# AWS's table of Bedrock models does not name this model in its FedRAMP and DoD authorizations, and
-# AWS's other audits name the service without naming the GovCloud Regions, so the record lists none.
-# Certifications reviewed 2026-12-22:
+# AWS's table of audited Bedrock models names this model in GovCloud. AWS's other audits name the
+# service without naming the GovCloud Regions, so the records there list none of them. Reviewed
+# 2026-12-30:
 # https://aws.amazon.com/compliance/services-in-scope/FedRAMP/amazon-bedrock-models/
 
 shared:
   pricing:
-    input_tokens: { per_mill_tokens: '4' }
-    cached_input_tokens: { per_mill_tokens: '0.2' }
-    cache_write_5m_input_tokens: { per_mill_tokens: '5' }
-    cache_write_1h_input_tokens: { per_mill_tokens: '8' }
-    output_tokens: { per_mill_tokens: '20' }
+    input_tokens: { per_1m_tokens: '4' }
+    cached_input_tokens: { per_1m_tokens: '0.2' }
+    cache_write_5m_input_tokens: { per_1m_tokens: '5' }
+    cache_write_1h_input_tokens: { per_1m_tokens: '8' }
+    output_tokens: { per_1m_tokens: '20' }
 deployments:
   aws-claude-opus-5-6:
     routeIds: [aws-bedrock-runtime-messages]
@@ -43,14 +43,14 @@ deployments:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: global.anthropic.claude-opus-5-6, inferenceGeo: global }
     pricing:
-      input_tokens: { per_mill_tokens: '2' }
-      output_tokens: { per_mill_tokens: '10' }
+      input_tokens: { per_1m_tokens: '2' }
+      output_tokens: { per_1m_tokens: '10' }
   aws-claude-opus-5-6-batch-us:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: us.anthropic.claude-opus-5-6, inferenceGeo: us }
     pricing:
-      input_tokens: { per_mill_tokens: '2.2' }
-      output_tokens: { per_mill_tokens: '11' }
+      input_tokens: { per_1m_tokens: '2.2' }
+      output_tokens: { per_1m_tokens: '11' }
   # Prices from the AWS Price List of us-gov-west-1 and us-gov-east-1 ("Batch"), reviewed
   # 2026-12-22:
   # https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrockFoundationModels/current/us-gov-west-1/index.json
@@ -58,10 +58,10 @@ deployments:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: us-gov.anthropic.claude-opus-5-6, inferenceGeo: us-gov }
     requiredAccountOptions: [bedrock-zero-data-retention]
-    dataHandling: { certifications: [] }
+    dataHandling: { certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     pricing:
-      input_tokens: { per_mill_tokens: '2.4' }
-      output_tokens: { per_mill_tokens: '12' }
+      input_tokens: { per_1m_tokens: '2.4' }
+      output_tokens: { per_1m_tokens: '12' }
   aws-claude-opus-5-6-us:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: us.anthropic.claude-opus-5-6, inferenceGeo: us }
@@ -75,5 +75,5 @@ deployments:
     upstream: { model: us-gov.anthropic.claude-opus-5-6, inferenceGeo: us-gov }
     requiredAccountOptions: [bedrock-zero-data-retention]
     stogasByok: false
-    dataHandling: { storageLocation: US, certifications: [] }
+    dataHandling: { storageLocation: US, certifications: [fedramp-moderate, fedramp-high, dod-il2] }
     priceMultiplier: '1.2'

@@ -1,5 +1,5 @@
 name: Claude Mythos 5.1
-groupIds: [claude-mythos-5]
+groupIds: [claude-5, claude-mythos]
 contextWindowTokens: 1000000
 maxOutputTokens: 128000
 inputModalities: [text, image]

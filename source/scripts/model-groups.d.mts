@@ -1,9 +1,9 @@
-export const modelGroupTypes: readonly ['family', 'generation', 'line'];
+export const modelGroupTypes: readonly ['family', 'generation', 'line', 'checkpoints'];
 export type ModelGroup = {
 	authorId: string;
 	name: string;
 	parentIds: string[];
-	/** What the models of the group have in common. */
+	/** What the name of the group stands for. */
 	type: (typeof modelGroupTypes)[number];
 };
 

@@ -10,11 +10,11 @@
 
 shared:
   pricing:
-    input_tokens: { per_mill_tokens: '3' }
-    cached_input_tokens: { per_mill_tokens: '0.3' }
-    cache_write_5m_input_tokens: { per_mill_tokens: '3.75' }
-    cache_write_1h_input_tokens: { per_mill_tokens: '6' }
-    output_tokens: { per_mill_tokens: '15' }
+    input_tokens: { per_1m_tokens: '3' }
+    cached_input_tokens: { per_1m_tokens: '0.3' }
+    cache_write_5m_input_tokens: { per_1m_tokens: '3.75' }
+    cache_write_1h_input_tokens: { per_1m_tokens: '6' }
+    output_tokens: { per_1m_tokens: '15' }
 deployments:
   aws-claude-sonnet-4-6:
     routeIds: [aws-bedrock-runtime-messages]
@@ -42,38 +42,38 @@ deployments:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: global.anthropic.claude-sonnet-4-6, inferenceGeo: global }
     pricing:
-      input_tokens: { per_mill_tokens: '1.5' }
-      output_tokens: { per_mill_tokens: '7.5' }
+      input_tokens: { per_1m_tokens: '1.5' }
+      output_tokens: { per_1m_tokens: '7.5' }
   aws-claude-sonnet-4-6-batch-au:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: au.anthropic.claude-sonnet-4-6, inferenceGeo: au }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-eu:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: eu.anthropic.claude-sonnet-4-6, inferenceGeo: eu }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-eu-west-2:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: anthropic.claude-sonnet-4-6, inferenceGeo: eu-west-2, regions: [eu-west-2] }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-jp:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: jp.anthropic.claude-sonnet-4-6, inferenceGeo: jp }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-batch-us:
     routeIds: [aws-bedrock-batch-messages]
     upstream: { model: us.anthropic.claude-sonnet-4-6, inferenceGeo: us }
     pricing:
-      input_tokens: { per_mill_tokens: '1.65' }
-      output_tokens: { per_mill_tokens: '8.25' }
+      input_tokens: { per_1m_tokens: '1.65' }
+      output_tokens: { per_1m_tokens: '8.25' }
   aws-claude-sonnet-4-6-eu:
     routeIds: [aws-bedrock-runtime-messages]
     upstream: { model: eu.anthropic.claude-sonnet-4-6, inferenceGeo: eu }

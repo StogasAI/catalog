@@ -1,0 +1,22 @@
+# Agent Platform's global endpoint, the only one that Google lists for the model, as a preview with
+# a context length of 200,000 tokens. Vertex AI lists no SKUs for Grok models, so these prices come
+# from the partner model pricing page, whose higher rates begin where that context ends.
+# Reviewed 2026-12-30: https://cloud.google.com/model-garden/partner-models/pricing and
+# https://docs.cloud.google.com/gemini/platform/models/partner-models/grok/grok-4-3
+
+deployments:
+  google-cloud-grok-4.3:
+    routeIds: [google-cloud-agent-platform-chat-completions]
+    upstream: { model: xai/grok-4.3, inferenceGeo: global }
+    contextWindowTokens: 200000
+    maxOutputTokens: 200000
+    # The model answered in text under tool_choice required when the question needed no tool. This
+    # capture shows the efforts, penalties and the answers under tool_choice none too:
+    # google-cloud/chat-completions-grok-4.3.
+    capabilities: { toolChoice: false }
+    # Google answers 200 for top_k and repetition_penalty, which SpaceXSI's API does not have.
+    sampling: { topK: false, repetitionPenalty: false }
+    pricing:
+      input_tokens: { per_1m_tokens: '1.25' }
+      cached_input_tokens: { per_1m_tokens: '0.2' }
+      output_tokens: { per_1m_tokens: '2.5' }

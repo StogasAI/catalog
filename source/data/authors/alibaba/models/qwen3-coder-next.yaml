@@ -3,7 +3,7 @@
 # the date that models.dev states. Reviewed 2026-12-04: https://huggingface.co/Qwen/Qwen3-Coder-Next
 
 name: Qwen3 Coder Next
-groupIds: [qwen3]
+groupIds: [qwen3, qwen-coder]
 contextWindowTokens: 262144
 maxOutputTokens: 262144
 inputModalities: [text]

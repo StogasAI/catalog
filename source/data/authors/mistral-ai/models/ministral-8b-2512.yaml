@@ -5,7 +5,7 @@
 # https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512
 
 name: Ministral 3 8B
-groupIds: [ministral, mistral-3]
+groupIds: [mistral-3, ministral]
 contextWindowTokens: 262144
 maxOutputTokens: 131072
 inputModalities: [text, image]

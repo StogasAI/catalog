@@ -19,8 +19,8 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '0.2' }
-    output_tokens: { per_mill_tokens: '0.2' }
+    input_tokens: { per_1m_tokens: '0.2' }
+    output_tokens: { per_1m_tokens: '0.2' }
 deployments:
   aws-ministral-14b-2512-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]

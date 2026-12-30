@@ -18,21 +18,21 @@ shared:
   sampling: { logitBias: false }
   documentFormats: { mediaTypes: [], extensions: [] }
   pricing:
-    input_tokens: { per_mill_tokens: '0.09' }
-    output_tokens: { per_mill_tokens: '0.29' }
+    input_tokens: { per_1m_tokens: '0.09' }
+    output_tokens: { per_1m_tokens: '0.29' }
 deployments:
   aws-gemma-3-12b-ap-northeast-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: ap-northeast-1, regions: [ap-northeast-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.11' }
-      output_tokens: { per_mill_tokens: '0.35' }
+      input_tokens: { per_1m_tokens: '0.11' }
+      output_tokens: { per_1m_tokens: '0.35' }
   aws-gemma-3-12b-ap-south-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: ap-south-1, regions: [ap-south-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.11' }
-      output_tokens: { per_mill_tokens: '0.34' }
+      input_tokens: { per_1m_tokens: '0.11' }
+      output_tokens: { per_1m_tokens: '0.34' }
   # The AWS Price List has no row for this Region, so the prices come from the Bedrock pricing page,
   # reviewed 2026-12-23: https://aws.amazon.com/bedrock/pricing/
   aws-gemma-3-12b-ap-southeast-2:
@@ -47,8 +47,8 @@ deployments:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: eu, regions: [eu-south-1, eu-west-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.11' }
-      output_tokens: { per_mill_tokens: '0.34' }
+      input_tokens: { per_1m_tokens: '0.11' }
+      output_tokens: { per_1m_tokens: '0.34' }
   aws-gemma-3-12b-eu-central-1:
     routeIds: [aws-bedrock-mantle-chat-completions]
     upstream: { inferenceGeo: eu-central-1, regions: [eu-central-1] }
@@ -61,14 +61,14 @@ deployments:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: eu-west-2, regions: [eu-west-2] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.14' }
-      output_tokens: { per_mill_tokens: '0.45' }
+      input_tokens: { per_1m_tokens: '0.14' }
+      output_tokens: { per_1m_tokens: '0.45' }
   aws-gemma-3-12b-sa-east-1:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: sa-east-1, regions: [sa-east-1] }
     pricing:
-      input_tokens: { per_mill_tokens: '0.11' }
-      output_tokens: { per_mill_tokens: '0.35' }
+      input_tokens: { per_1m_tokens: '0.11' }
+      output_tokens: { per_1m_tokens: '0.35' }
   aws-gemma-3-12b-us:
     routeIds: [aws-bedrock-runtime-chat-completions]
     upstream: { inferenceGeo: us, regions: [us-east-1, us-east-2, us-west-2] }

@@ -27,5 +27,6 @@ sampling:
   presencePenalty: false
   seed: false
 promptCacheMinimumTokens: 4096
+baseModelIds: [gemini-helium]
 # Reviewed 2026-12-23: https://docs.cloud.google.com/gemini/platform/models/model-versions
 releaseDate: 2026-12-23

@@ -67,6 +67,19 @@ services:
       trainingUse: false
       isolatedPromptCache: true
       certifications: [soc2-type2, iso-27001, iso-42001, hipaa-eligible]
+      # Both hostings need Anthropic's agreement, which leaves out the same as for its own API.
+      # Reviewed 2026-12-30:
+      # https://platform.claude.com/docs/en/manage-claude/microsoft-foundry-data-handling#hipaa-readiness
+      # and https://platform.claude.com/docs/en/manage-claude/api-and-data-retention#feature-eligibility
+      hipaaExcludes:
+        [
+          async_tools,
+          browser_toolset,
+          context_management,
+          diagnostics,
+          thinking_titles,
+          tool_search
+        ]
 # Microsoft approves a subscription for modified abuse monitoring, and then stores no prompt or
 # completion for human review. It covers the models that Azure sells, runs and made available
 # before January 15, 2027. Microsoft has not described how it keeps the content of later models,
