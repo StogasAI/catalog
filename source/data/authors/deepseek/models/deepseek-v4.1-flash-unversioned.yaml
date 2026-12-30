@@ -9,4 +9,3 @@ models:
   reasoning: optional
   openWeights: true
   releaseDate: 2026-09-10
-  notes: The provider does not say which release of DeepSeek V4.1 Flash runs.

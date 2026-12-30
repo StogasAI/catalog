@@ -70,7 +70,6 @@ export type HostedToolContract = {
 	/** What the provider charges for the tool beyond its pricing. */
 	notes?: string;
 	tool:
-		| 'advisor'
 		| 'code_interpreter'
 		| 'enterprise_web_search'
 		| 'google_maps'
@@ -187,18 +186,11 @@ const samplingNames = [
 	'logitBias'
 ];
 
-/** The deployment on Fast: at twice its prices, which have at most six decimals, without an advisor. */
-function onFast<Deployment extends { routes: Record<string, object> }>(deployment: Deployment) {
-	const { pricing } = deployment as unknown as { pricing: Record<string, Record<string, string>> };
+/** The deployment at twice its prices, which have at most six decimals. */
+function twicePriced<Deployment extends Record<string, unknown>>(deployment: Deployment) {
+	const pricing = deployment.pricing as Record<string, Record<string, string>>;
 	return {
 		...deployment,
-		routes: Object.fromEntries(
-			Object.entries(deployment.routes).map(([id, route]) => {
-				const { advisor: _, ...hostedTools } = (route as { hostedTools: Record<string, object> })
-					.hostedTools;
-				return [id, { ...route, hostedTools }];
-			})
-		),
 		pricing: Object.fromEntries(
 			Object.entries(pricing).map(([meter, rates]) => [
 				meter,
@@ -345,7 +337,7 @@ export function assertProviderOnboardingContract(
 		const sources = firstParty(relayed.upstream);
 		expect([id, sources.length]).toEqual([id, cloudFast ? 0 : 1]);
 		const source = cloudFast
-			? onFast(firstParty({ ...relayed.upstream, serviceTier: 'standard' })[0]!)
+			? twicePriced(firstParty({ ...relayed.upstream, serviceTier: 'standard' })[0]!)
 			: sources[0]!;
 		// Route IDs and notes name the provider; everything that the routes serve matches, except the
 		// data handling that the cloud changes, its own request limits and the account options, which

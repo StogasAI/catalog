@@ -14,7 +14,6 @@ import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
 import { catalogAt } from '../source/scripts/schedule.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
 import {
-	claudeAdvisorOffer,
 	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeWebFetchVersions,
@@ -581,15 +580,15 @@ describe('compiled catalog', () => {
 				}
 			},
 			claudeMCPOffer,
-			// Anthropic's business associate agreement covers neither code execution nor the advisor.
-			...[claudeCodeExecutionOffer, claudeAdvisorOffer].map((offer) => ({
-				...offer,
-				notes: [{ kind: 'route', id: 'anthropic-messages', text: offer.notes }],
+			// Anthropic's business associate agreement does not cover code execution.
+			{
+				...claudeCodeExecutionOffer,
+				notes: [{ kind: 'route', id: 'anthropic-messages', text: claudeCodeExecutionOffer.notes }],
 				dataHandling: {
-					...offer.dataHandling,
+					...claudeCodeExecutionOffer.dataHandling,
 					certifications: ['soc2-type2', 'iso-27001', 'iso-42001']
 				}
-			}))
+			}
 		]);
 		const servedOpus =
 			catalog.graph.deployments['anthropic-claude-opus-5-us'].routes['anthropic-messages'];
@@ -601,28 +600,17 @@ describe('compiled catalog', () => {
 		});
 		expect(servedOpus.hostedTools.web_search.pricing).toHaveProperty('anthropic_web_search_calls');
 		expect(Object.keys(servedOpus.hostedTools)).toEqual([
-			'advisor',
 			'code_interpreter',
 			'mcp',
 			'web_fetch',
 			'web_search'
 		]);
 		// Code execution and a web tool's later versions run only where Anthropic hosts the model:
-		// Microsoft's own hosting on Azure runs the basic web search alone. Three older models take no
-		// advisor, and Anthropic states no price for one beside Fast.
-		const beforeAdvisor = ['claude-opus-4-1', 'claude-opus-4-5', 'claude-sonnet-4-5'];
+		// Microsoft's own hosting on Azure runs the basic web search alone.
 		for (const [id, deployment] of Object.entries(catalog.graph.deployments)) {
 			for (const [routeId, served] of Object.entries(deployment.routes)) {
 				const route = catalog.graph.routes[routeId];
 				if (route.interface !== 'messages') continue;
-				const advised = route.hostedTools?.some((offer) => offer.tool === 'advisor');
-				expect([id, routeId, served.hostedTools?.advisor !== undefined]).toEqual([
-					id,
-					routeId,
-					Boolean(advised) &&
-						deployment.upstream.serviceTier !== 'fast' &&
-						!beforeAdvisor.includes(deployment.modelId)
-				]);
 				const offered = route.hostedTools?.some((offer) => offer.tool === 'code_interpreter');
 				expect([id, routeId, served.hostedTools?.code_interpreter !== undefined]).toEqual([
 					id,

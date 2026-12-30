@@ -2,7 +2,6 @@ import { describe, test } from 'bun:test';
 import {
 	anthropicHosted,
 	claudeCapabilities,
-	claudeAdvisorOffer,
 	claudeCodeExecutionOffer,
 	claudeMCPOffer,
 	claudeModels,
@@ -1034,7 +1033,7 @@ const googleClaudeHostedTools: ProviderRouteContract['hostedTools'] = [
 	}
 ];
 
-// Only Anthropic's own offering runs Claude's tools beside the basic web search.
+// Only Anthropic's own offering runs web fetch and the MCP connector.
 const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 	{
 		dataHandling: { processingLocation: 'unknown' },
@@ -1055,14 +1054,13 @@ const anthropicHostedTools: ProviderRouteContract['hostedTools'] = [
 		versions: claudeWebFetchVersions
 	},
 	claudeMCPOffer,
-	claudeCodeExecutionOffer,
-	claudeAdvisorOffer
+	claudeCodeExecutionOffer
 ];
-// Anthropic's business associate agreement covers neither web fetch, code execution nor the advisor,
-// so on a messages route that it covers each keeps the route's certifications but hipaa-eligible.
+// Anthropic's business associate agreement covers neither web fetch nor code execution, so on a
+// messages route that it covers each keeps the route's certifications but hipaa-eligible.
 const anthropicHostedToolsUnderAgreement: ProviderRouteContract['hostedTools'] =
 	anthropicHostedTools.map((offer) =>
-		['web_fetch', 'code_interpreter', 'advisor'].includes(offer.tool)
+		offer.tool === 'web_fetch' || offer.tool === 'code_interpreter'
 			? {
 					...offer,
 					dataHandling: { ...offer.dataHandling, certifications: anthropicCertifications }

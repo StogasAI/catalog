@@ -1,10 +1,9 @@
 package catalog
 
-// advisor is another Claude model that Claude asks while it writes.
 // enterprise_web_search, google_maps and vertex_ai_search are Google's Web
 // Grounding for Enterprise, Grounding with Google Maps and grounding with a
 // data store of Agent Search, which only Gemini runs.
-#HostedToolId: "web_search" | "web_fetch" | "mcp" | "file_search" | "code_interpreter" | "shell" | "image_generation" | "advisor" | "enterprise_web_search" | "google_maps" | "vertex_ai_search"
+#HostedToolId: "web_search" | "web_fetch" | "mcp" | "file_search" | "code_interpreter" | "shell" | "image_generation" | "enterprise_web_search" | "google_maps" | "vertex_ai_search"
 
 // Where the tool's own processing sends request content, and what it keeps.
 // The gateway joins these facts with the deployment's for each request that
@@ -41,7 +40,7 @@ package catalog
 	// mcp: the request names the server, so the build states every fact of it as unknown and
 	// no certification as covering it.
 	dataHandling?: #HostedToolDataHandling
-	// What the provider charges for the tool beyond pricing.
+	// What the provider charges for the tool beyond pricing, which no reply reports.
 	notes?: #Note
 })
 
