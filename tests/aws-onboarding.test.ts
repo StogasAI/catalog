@@ -187,8 +187,8 @@ const ownRegions: Partial<Record<ClaudeModelId, string[]>> = {
 	'claude-sonnet-5': ['ap-northeast-2', 'ap-southeast-1', 'eu-west-2'],
 	'claude-sonnet-5-5': ['eu-west-2']
 };
-// The profiles that a model card names and for which AWS states no price.
-const unpricedProfiles = ['aws-claude-haiku-4-5-us-gov', 'aws-claude-sonnet-5-5-jp'];
+// The profile that a model card names and for which AWS states no price.
+const unpricedProfile = 'aws-claude-haiku-4-5-us-gov';
 const inOneRegion = (region: string, model: string) => ({
 	inferenceGeo: region,
 	model,
@@ -301,7 +301,7 @@ function deployment(
 		dataHandling: { ...providerHandling, ...kept, ...dataHandling },
 		id,
 		modelId: model,
-		pricing: unpricedProfiles.includes(id) ? null : pricing,
+		pricing: id === unpricedProfile ? null : pricing,
 		retirementDate: null,
 		routeIds: ['aws-bedrock-runtime-messages'],
 		hosting: 'amazon',
@@ -1662,6 +1662,7 @@ type GPT = {
 	facts?: Partial<ProviderDeploymentContract>;
 };
 const wholeWindow = { contextWindowTokens: 1050000, maxInputTokens: 922000 };
+const shortWindow = { contextWindowTokens: 400000, maxInputTokens: 272000 };
 // AWS approves an account for OpenAI's Daybreak models, which are a preview outside the scope of
 // its audits. GovCloud's authorizations name GPT-5.6 Cyber.
 const daybreak = (...requiredAccountOptions: string[]) => ({
@@ -1780,7 +1781,7 @@ const gpt: GPT[] = [
 		prices: ['12.5', '1.25', '75'],
 		profiles: ['global', 'us', 'us-gov'],
 		regions: ['us-east-2', 'us-gov-east-1'],
-		facts: { ...daybreak('daybreak-red'), contextWindowTokens: 400000, maxInputTokens: 272000 }
+		facts: { ...daybreak('daybreak-red'), ...shortWindow }
 	},
 	{
 		modelId: 'gpt-6-cyber',
@@ -1863,7 +1864,14 @@ for (const { modelId, upstream, prices, profiles, regions, ultrafast = [], ...re
 		const early = /^gpt-5\.[45]-/.test(modelId);
 		const shortened = government && early;
 		const facts = rest.facts ?? {};
-		const window = { ...wholeWindow, ...(shortened && { maxInputTokens: 272000 }), ...facts };
+		const window = {
+			...wholeWindow,
+			...(shortened && {
+				...shortWindow,
+				modelContextWindowTokens: wholeWindow.contextWindowTokens
+			}),
+			...facts
+		};
 		deployments.push({
 			authorId: 'openai',
 			capabilities: { ...gptCapabilities, explicitPromptCaching: !early },
