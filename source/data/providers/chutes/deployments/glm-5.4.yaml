@@ -1,7 +1,3 @@
-shared:
-  # No request has shown that an effort changes how long GLM-5.4 reasons on Chutes.
-  reasoningEfforts: []
-  reasoningDefault: null
 deployments:
   chutes-glm-5.4:
     routeIds: [chutes-chat-completions-tee]
@@ -13,11 +9,14 @@ deployments:
     contextWindowTokens: 262144
     pricing:
       input_tokens: { per_1m_tokens: '1.4' }
-      cached_input_tokens: { per_1m_tokens: '0.26' }
+      cached_input_tokens: { per_1m_tokens: '0.25998' }
       output_tokens: { per_1m_tokens: '4.4' }
   chutes-glm-5.4-unknown-hosted:
     routeIds: [chutes-chat-completions]
     upstream: { model: zai-org/GLM-5.4, chuteId: baa5d71d-e46a-5001-9b04-2cf713522492 }
+    # No request has shown that an effort changes how long GLM-5.4 reasons at this operator.
+    reasoningEfforts: []
+    reasoningDefault: null
     capabilities: { structuredOutputs: false }
     sampling:
       topK: false

@@ -261,29 +261,25 @@ const deployments: ProviderDeploymentContract[] = [
 		null,
 		{ maxOutputTokens: 1048576 }
 	),
-	{
-		...deployment(
-			'chutes-glm-5.4',
-			'glm-5.4',
-			'z-ai',
-			'zai-org/GLM-5.4-TEE',
-			262144,
-			131072,
-			'fp4',
-			'1.4',
-			'0.26',
-			'4.4',
-			true,
-			['text', 'image', 'video'],
-			'required',
-			['low', 'high', 'max'],
-			null,
-			{ contextWindowTokens: 1048576 }
-		),
-		// Z.ai's default is an effort, and no request has shown that efforts work on Chutes.
-		reasoningDefault: null,
-		reasoningEfforts: []
-	},
+	// Chutes passes the effort to Z.ai's chat template (capture chutes/glm-5.4).
+	deployment(
+		'chutes-glm-5.4',
+		'glm-5.4',
+		'z-ai',
+		'zai-org/GLM-5.4-TEE',
+		262144,
+		131072,
+		'fp4',
+		'1.4',
+		'0.25998',
+		'4.4',
+		true,
+		['text', 'image', 'video'],
+		'required',
+		['low', 'high', 'max'],
+		null,
+		{ contextWindowTokens: 1048576 }
+	),
 	deployment(
 		'chutes-qwen3.6-27b',
 		'qwen3.6-27b',
@@ -894,7 +890,7 @@ const deployments: ProviderDeploymentContract[] = [
 			['1.307', '0.261', '4.107'],
 			{ structuredOutputs: false }
 		),
-		// Z.ai's default is an effort, and no request has shown that efforts work on Chutes.
+		// Z.ai's default is an effort, and no request has shown that efforts work at this operator.
 		reasoningDefault: null,
 		withoutSampling: withoutPenalties
 	},
