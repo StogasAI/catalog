@@ -9,7 +9,6 @@
 service: api
 endpoint: https://api.openai.com/v1/batches
 interface: responses
-acceptedInterfaces: [responses]
 batch: true
 inputModalities: [text, image]
 capabilities:

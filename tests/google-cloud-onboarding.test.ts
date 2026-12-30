@@ -1365,8 +1365,7 @@ describe('Google Cloud onboarding contract', () => {
 					id: 'google-cloud-agent-platform-messages',
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
-					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
+					interface: 'messages'
 				},
 				{
 					capabilities: { programmaticToolCalling: true, asyncTools: true },
@@ -1386,8 +1385,7 @@ describe('Google Cloud onboarding contract', () => {
 					id: 'google-cloud-anthropic-managed-messages',
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
-					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
+					interface: 'messages'
 				},
 				{
 					capabilities: { programmaticToolCalling: true, streaming: false },
@@ -1402,7 +1400,6 @@ describe('Google Cloud onboarding contract', () => {
 					id: 'google-cloud-anthropic-managed-message-batches',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				},
 				{
@@ -1426,7 +1423,6 @@ describe('Google Cloud onboarding contract', () => {
 					postQuantumTls: true,
 					inputModalities: ['text', 'image', 'audio', 'video'],
 					interface: 'generate_content',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty', 'seed']
 				},
 				{
@@ -1438,7 +1434,6 @@ describe('Google Cloud onboarding contract', () => {
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'responses',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP']
 				},
 				{
@@ -1451,7 +1446,6 @@ describe('Google Cloud onboarding contract', () => {
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'responses',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: ['temperature', 'topP', 'frequencyPenalty', 'presencePenalty']
 				},
 				{
@@ -1463,7 +1457,6 @@ describe('Google Cloud onboarding contract', () => {
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: [
 						'temperature',
 						'topP',

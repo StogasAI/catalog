@@ -26,8 +26,7 @@ package catalog
 	// Omitted when the model has no effort levels.
 	reasoningEfforts?: [#ReasoningEffort, ...#ReasoningEffort]
 	// The model's shorter effort list on one provider API, such as GPT on Chat
-	// Completions, which lacks max. It applies on routes that serve only that
-	// interface, because they send requests to the provider unchanged.
+	// Completions, which lacks max. It applies on each route of that API.
 	reasoningEffortsByInterface?: close({[#Interface]: [#ReasoningEffort, ...#ReasoningEffort]})
 	// Effort levels that the model lacks and that its author's API or tools run as another of its
 	// levels, or as no reasoning, each with what it runs as. Stated only where that is not the

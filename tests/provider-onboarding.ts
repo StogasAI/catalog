@@ -46,8 +46,6 @@ export type ProviderRouteContract = {
 	inputModalities: string[];
 	/** The provider's API at the route. */
 	interface: string;
-	/** The client APIs whose requests the gateway takes on the route. */
-	acceptedInterfaces: string[];
 	/** The sampling parameters that the route's API takes, where they differ from the provider's. */
 	sampling?: string[];
 	/** The route is a batch API. */
@@ -287,7 +285,6 @@ export function assertProviderOnboardingContract(
 			),
 			inputModalities: route.inputModalities,
 			interface: route.interface,
-			acceptedInterfaces: route.acceptedInterfaces,
 			batch: route.batch === true,
 			supportsCancellation: route.supportsCancellation === true,
 			postQuantumTls: route.postQuantumTls === true,

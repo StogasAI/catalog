@@ -84,7 +84,6 @@ export type ModelSummary = Summary & {
 	succeeds: string | null;
 };
 export type RouteSummary = Summary & {
-	acceptedInterfaces: string[];
 	interface: string;
 	providerId: string;
 };

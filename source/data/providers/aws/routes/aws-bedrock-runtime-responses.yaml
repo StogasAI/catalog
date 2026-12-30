@@ -9,7 +9,6 @@
 
 service: bedrock
 interface: responses
-acceptedInterfaces: [chat_completions, responses]
 inputModalities: [text, image]
 # AWS calls it OpenAI's Responses API and lists client-side tools, and the model cards implicit
 # caching and, for Grok 4.7, structured outputs. No page names images or files in a function

@@ -16,7 +16,6 @@
 
 service: bedrock
 interface: chat_completions
-acceptedInterfaces: [chat_completions, responses]
 inputModalities: [text, image]
 # A tool message carries an image that the model reads, and Bedrock refuses a file there
 # (capture aws/chat-completions-files). An explicit cache mark is OpenAI's

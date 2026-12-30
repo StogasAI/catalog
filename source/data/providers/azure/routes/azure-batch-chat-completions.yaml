@@ -7,7 +7,6 @@
 
 service: foundry-models
 interface: chat_completions
-acceptedInterfaces: [chat_completions]
 batch: true
 inputModalities: [text, image]
 capabilities:

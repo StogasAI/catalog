@@ -51,7 +51,6 @@ const inputLimits = {
 	video: { count: 10, seconds: 10800 }
 };
 const route = {
-	acceptedInterfaces: ['chat_completions', 'responses'],
 	documentFormats: {
 		extensions: [
 			'.css',

@@ -14,7 +14,6 @@
 
 service: agent-platform
 interface: chat_completions
-acceptedInterfaces: [chat_completions, responses]
 postQuantumTls: true
 inputModalities: [text, image]
 # Google caches a repeated prompt by itself for the models that it names, and a tool message

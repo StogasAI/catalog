@@ -4,7 +4,6 @@
 
 service: foundry-models
 interface: chat_completions
-acceptedInterfaces: [chat_completions, responses]
 inputModalities: [text, image, audio]
 capabilities:
   streaming: true

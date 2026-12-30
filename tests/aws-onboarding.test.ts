@@ -1979,8 +1979,7 @@ const bedrockMessages: ProviderRouteContract = {
 	dataHandling: kept,
 	id: 'aws-bedrock-runtime-messages',
 	inputModalities: ['text', 'image'],
-	interface: 'messages',
-	acceptedInterfaces: ['chat_completions', 'responses', 'messages']
+	interface: 'messages'
 };
 const bedrockResponses: ProviderRouteContract = {
 	capabilities: responsesCapabilities,
@@ -1989,7 +1988,6 @@ const bedrockResponses: ProviderRouteContract = {
 	id: 'aws-bedrock-runtime-responses',
 	inputModalities: ['text', 'image'],
 	interface: 'responses',
-	acceptedInterfaces: ['chat_completions', 'responses'],
 	sampling: ['temperature', 'topP']
 };
 // Bedrock keeps nothing of a request to OpenAI's models but what its classifiers flag.
@@ -2000,7 +1998,6 @@ const bedrockOpenAIResponses: ProviderRouteContract = {
 	id: 'aws-bedrock-runtime-openai-responses',
 	inputModalities: ['text', 'image'],
 	interface: 'responses',
-	acceptedInterfaces: ['chat_completions', 'responses'],
 	sampling: ['temperature', 'topP', 'frequencyPenalty', 'presencePenalty']
 };
 // OpenAI decides whether an account may use its models for security work.
@@ -2173,7 +2170,6 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-bedrock-mantle-chat-completions',
 					inputModalities: ['text', 'image'],
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					postQuantumTls: true,
 					sampling: ['temperature', 'topP', 'topK', 'frequencyPenalty', 'presencePenalty', 'seed']
 				},
@@ -2204,7 +2200,6 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-bedrock-runtime-chat-completions',
 					inputModalities: ['text', 'image'],
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					sampling: [
 						'temperature',
 						'topP',
@@ -2221,7 +2216,6 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-bedrock-batch-messages',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				},
 				{
@@ -2241,8 +2235,7 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-claude-platform-messages',
 					postQuantumTls: true,
 					inputModalities: ['text', 'image'],
-					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages']
+					interface: 'messages'
 				},
 				{
 					capabilities: { programmaticToolCalling: true, streaming: false },
@@ -2253,7 +2246,6 @@ describe('AWS onboarding contract', () => {
 					id: 'aws-claude-platform-message-batches',
 					inputModalities: ['text', 'image'],
 					interface: 'messages',
-					acceptedInterfaces: ['chat_completions', 'responses', 'messages'],
 					batch: true
 				}
 			],

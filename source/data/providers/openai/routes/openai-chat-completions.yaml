@@ -3,7 +3,6 @@ endpoint: https://api.openai.com/v1/chat/completions
 interface: chat_completions
 # A Responses request reaches the models that OpenAI serves on Chat Completions alone, the
 # search models, through this route. Every other model takes it on its Responses route.
-acceptedInterfaces: [chat_completions, responses]
 postQuantumTls: true
 # OpenAI's Chat Completions API takes audio only for its audio models, which the catalog does not
 # list, and refuses it for a model that reads audio on the Responses API (capture

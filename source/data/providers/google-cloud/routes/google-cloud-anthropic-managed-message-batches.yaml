@@ -11,7 +11,6 @@
 
 service: anthropic-managed
 interface: messages
-acceptedInterfaces: [chat_completions, responses, messages]
 batch: true
 inputModalities: [text, image]
 capabilities:

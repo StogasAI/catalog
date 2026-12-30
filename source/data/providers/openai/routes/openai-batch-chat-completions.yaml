@@ -9,7 +9,6 @@
 service: api
 endpoint: https://api.openai.com/v1/batches
 interface: chat_completions
-acceptedInterfaces: [chat_completions]
 batch: true
 inputModalities: [text, image]
 capabilities:

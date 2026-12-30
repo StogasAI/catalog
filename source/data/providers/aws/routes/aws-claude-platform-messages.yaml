@@ -12,7 +12,6 @@
 
 service: claude-platform
 interface: messages
-acceptedInterfaces: [chat_completions, responses, messages]
 # Each of the 19 regional hosts selected X25519MLKEM768 for a client that offered only
 # post-quantum hybrids. Bedrock's runtime has none in me-central-1, so its routes state
 # nothing. Probed 2026-12-14.

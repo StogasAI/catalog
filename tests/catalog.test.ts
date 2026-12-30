@@ -71,7 +71,6 @@ describe('compiled catalog', () => {
 		}
 		for (const [routeId, route] of Object.entries(catalog.graph.routes)) {
 			expect(catalog.graph.providers[route.providerId]).toBeDefined();
-			expect(route.acceptedInterfaces.length).toBeGreaterThan(0);
 			expect(routeId).not.toBe('');
 		}
 		for (const deployment of Object.values(catalog.graph.deployments)) {

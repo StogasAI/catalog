@@ -41,11 +41,13 @@ const canonicalModalityOrder = ['text', 'image', 'audio', 'video'];
 const canonicalModalityRanks = new Map(
 	canonicalModalityOrder.map((modality, index) => [modality, index])
 );
-const canonicalInterfaceRanks = new Map(
-	['chat_completions', 'responses', 'messages'].map((value, index) => [value, index])
-);
-// The APIs that a provider serves at a route: the client APIs, and Gemini's own.
-const providerInterfaces = new Set([...canonicalInterfaceRanks.keys(), 'generate_content']);
+// The APIs that a provider serves at a route.
+const providerInterfaces = new Set([
+	'chat_completions',
+	'responses',
+	'messages',
+	'generate_content'
+]);
 const reasoningValues = new Set(['unsupported', 'optional', 'required']);
 const capabilityNames = [
 	'streaming',
@@ -1425,7 +1427,7 @@ function validateReasoningDefault(owner, value, reasoning, efforts) {
 // What a deployment serves: facts that hold on all its routes, its prices among them, and for
 // each route the facts that combine the route with the model and deployment, such as the hosted
 // tools that the route runs for it, with their call prices. Facts of the route alone, such as its
-// interfaces, stay on the route. A capability needs the route, the model and the deployment.
+// interface, stay on the route. A capability needs the route, the model and the deployment.
 function servedFacts(graph, model, deployment, hosting) {
 	const window = deployment.contextWindowTokens ?? model.contextWindowTokens;
 	const maxInputTokens = Math.min(deployment.maxInputTokens ?? model.maxInputTokens, window);
@@ -2446,17 +2448,6 @@ function compileGraph(source, places, companies, before) {
 				const provider = requireNode(sourceGraph.providers, route.providerId, routeId);
 				if (!providerInterfaces.has(route.interface))
 					throw new Error(`${routeId}: interface must be a provider API`);
-				// A route takes requests of its own API whenever clients can call that API.
-				if (
-					canonicalInterfaceRanks.has(route.interface) &&
-					!route.acceptedInterfaces.includes(route.interface)
-				)
-					throw new Error(`${routeId}: acceptedInterfaces must list ${route.interface}`);
-				validateCanonicalList(
-					route.acceptedInterfaces,
-					canonicalInterfaceRanks,
-					`${routeId}: acceptedInterfaces`
-				);
 				validateCanonicalList(
 					route.inputModalities,
 					canonicalModalityRanks,
@@ -2511,7 +2502,6 @@ function compileGraph(source, places, companies, before) {
 					providerId: route.providerId,
 					endpoint: route.endpoint ?? null,
 					interface: route.interface,
-					acceptedInterfaces: [...route.acceptedInterfaces],
 					batch: route.batch === true,
 					supportsCancellation: route.supportsCancellation === true,
 					postQuantumTls: route.postQuantumTls === true,

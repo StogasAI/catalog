@@ -9,7 +9,6 @@
 service: api
 endpoint: https://api.anthropic.com/v1/messages/batches
 interface: messages
-acceptedInterfaces: [chat_completions, responses, messages]
 batch: true
 inputModalities: [text, image]
 capabilities:

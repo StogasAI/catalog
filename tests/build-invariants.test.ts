@@ -144,7 +144,6 @@ function sourceFixture() {
 				'openai-responses': {
 					providerId: 'openai',
 					interface: 'responses',
-					acceptedInterfaces: ['responses'],
 					inputModalities: ['text', 'image'],
 					capabilities: structuredClone(capabilities),
 					sampling: structuredClone(sampling),
@@ -200,7 +199,6 @@ function addSecondOpenAIRoute(source: Source) {
 	source.graph.routes['openai-chat-completions'] = {
 		providerId: 'openai',
 		interface: 'chat_completions',
-		acceptedInterfaces: ['chat_completions'],
 		inputModalities: ['text', 'image'],
 		capabilities: structuredClone(capabilities),
 		sampling: structuredClone(sampling),
@@ -403,8 +401,7 @@ function asAnthropic(source: Source) {
 	source.graph.routes['anthropic-messages'] = {
 		...source.graph.routes['openai-responses'],
 		providerId: 'anthropic',
-		interface: 'messages',
-		acceptedInterfaces: ['responses', 'messages']
+		interface: 'messages'
 	};
 	delete source.graph.routes['openai-responses'];
 	source.graph.deployments['anthropic-gpt-test-us'] = {
@@ -422,7 +419,6 @@ function asGoogleAIStudio(source: Source, hostedTools: Array<Record<string, unkn
 		...source.graph.routes['openai-responses'],
 		providerId: 'google-ai-studio',
 		interface: 'generate_content',
-		acceptedInterfaces: ['chat_completions', 'responses'],
 		hostedTools
 	};
 	delete source.graph.routes['openai-responses'];
@@ -440,8 +436,7 @@ function asAzureClaude(source: Source) {
 	source.graph.models['gpt-test'].authorId = 'anthropic';
 	source.graph.routes['azure-anthropic-messages'] = {
 		...source.graph.routes['azure-responses'],
-		interface: 'messages',
-		acceptedInterfaces: ['chat_completions', 'responses', 'messages']
+		interface: 'messages'
 	};
 	delete source.graph.routes['azure-responses'];
 	source.graph.deployments['azure-gpt-test'].routeIds = ['azure-anthropic-messages'];
@@ -472,8 +467,7 @@ function asBedrock(
 	source.graph.routes[routeId] = {
 		...source.graph.routes['openai-responses'],
 		providerId: 'aws',
-		interface: 'chat_completions',
-		acceptedInterfaces: ['chat_completions']
+		interface: 'chat_completions'
 	};
 	delete source.graph.routes['openai-responses'];
 	// The ID of an inference profile names its geography, so its deployment does not.
@@ -3154,15 +3148,8 @@ describe('catalog source compiler invariants', () => {
 				'openai-responses': ['low']
 			});
 
-			// A route that accepts another API keeps the list of its own.
-			source.graph.deployments['openai-gpt-test'].routeIds = ['openai-responses'];
-			source.graph.routes['openai-responses'].acceptedInterfaces = [
-				'chat_completions',
-				'responses'
-			];
-			expect(efforts()).toEqual({ 'openai-responses': ['low'] });
-
 			// A route of an API that the model names no list for keeps the deployment's list.
+			source.graph.deployments['openai-gpt-test'].routeIds = ['openai-responses'];
 			source.graph.routes['openai-responses'].interface = 'generate_content';
 			expect(efforts()).toEqual({ 'openai-responses': ['low', 'high'] });
 
@@ -3532,7 +3519,6 @@ describe('catalog source compiler invariants', () => {
 				source.graph.routes['chutes-chat-completions-tee'] = {
 					providerId: 'chutes',
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions'],
 					inputModalities: ['text'],
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
@@ -3543,7 +3529,6 @@ describe('catalog source compiler invariants', () => {
 					providerId: 'chutes',
 					hosting: 'unknown',
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions'],
 					inputModalities: ['text'],
 					capabilities: { ...structuredClone(capabilities), toolResultImages: false },
 					sampling: structuredClone(sampling),
@@ -3613,10 +3598,7 @@ describe('catalog source compiler invariants', () => {
 		test('rejects a deployment whose routes take different selectors', () => {
 			const source = chutesSource('chutes-chat-completions-tee', { gpuCount: 8 });
 			// Both routes are Chat Completions, so the deployment needs a route of another interface.
-			Object.assign(source.graph.routes['chutes-chat-completions'], {
-				interface: 'responses',
-				acceptedInterfaces: ['responses']
-			});
+			source.graph.routes['chutes-chat-completions'].interface = 'responses';
 			const deployment = source.graph.deployments['chutes-gpt-test'];
 			deployment.routeIds.push('chutes-chat-completions');
 			// The routes name different hostings, so the deployment must name its own.
@@ -3632,15 +3614,6 @@ describe('catalog source compiler invariants', () => {
 
 	describe('accepts only canonical interfaces', () => {
 		testRejections([
-			...[[], ['responses', 'responses'], ['responses', 'chat_completions'], ['future']].map(
-				(interfaces): RejectionCase => [
-					`rejects accepted interfaces ${JSON.stringify(interfaces)}`,
-					(source) => {
-						source.graph.routes['openai-responses'].acceptedInterfaces = interfaces;
-					},
-					'acceptedInterfaces must'
-				]
-			),
 			[
 				'rejects an interface that is no provider API',
 				(source) => {
@@ -5285,7 +5258,7 @@ describe('catalog source compiler invariants', () => {
 				source.graph.authors.anthropic = { name: 'Anthropic', companyId: 'anthropic' };
 				source.graph.models['gpt-test'].authorId = 'anthropic';
 				const route = source.graph.routes[routeId];
-				Object.assign(route, { interface: 'messages', acceptedInterfaces: ['messages'] });
+				route.interface = 'messages';
 				Object.assign(route.capabilities, { asyncTools: true });
 			});
 			const id = `aws-gpt-test-${geo}`;
@@ -5603,8 +5576,7 @@ describe('catalog source compiler invariants', () => {
 					asAzureClaude(source);
 					source.graph.routes['azure-responses'] = {
 						...source.graph.routes['azure-anthropic-messages'],
-						interface: 'responses',
-						acceptedInterfaces: ['responses']
+						interface: 'responses'
 					};
 					source.graph.deployments['azure-gpt-test'].routeIds = ['azure-responses'];
 				},
@@ -5756,59 +5728,23 @@ describe('catalog source compiler invariants', () => {
 			buildCatalog(
 				changed((candidate) => {
 					candidate.graph.routes['openai-responses'].interface = 'chat_completions';
-					candidate.graph.routes['openai-responses'].acceptedInterfaces = ['chat_completions'];
 					candidate.graph.deployments['openai-gpt-test'].upstream.reasoningMode = 'pro';
 				})
 			)
 		).toThrow('fixed reasoning mode requires Responses routes');
-
-		// A Responses route that accepts Chat Completions is still a Responses route.
-		expect(
-			buildCatalog(
-				changed((candidate) => {
-					const route = candidate.graph.routes['openai-responses'];
-					route.acceptedInterfaces = ['chat_completions', 'responses'];
-					const deployment = candidate.graph.deployments['openai-gpt-test'];
-					deployment.upstream.reasoningMode = 'pro';
-					candidate.graph.deployments = { 'openai-gpt-test-pro': deployment };
-				})
-			).graph.deployments['openai-gpt-test-pro']
-		).toBeDefined();
 	});
 
-	test('lets a second route of a deployment accept the interface of the first', () => {
-		const route = (source: Source) => {
-			addSecondOpenAIRoute(source);
-			source.graph.deployments['openai-gpt-test'].routeIds = [
+	test('rejects a deployment on two routes of one API', () => {
+		const source = changed((candidate) => {
+			addSecondOpenAIRoute(candidate);
+			candidate.graph.deployments['openai-gpt-test'].routeIds = [
 				'openai-chat-completions',
 				'openai-responses'
 			];
-			return source.graph.routes['openai-responses'];
-		};
-		const accepting = changed((candidate) => {
-			route(candidate).acceptedInterfaces = ['chat_completions', 'responses'];
 		});
-		expect(buildCatalog(accepting).graph.routes['openai-responses']).toMatchObject({
-			interface: 'responses',
-			acceptedInterfaces: ['chat_completions', 'responses']
-		});
-		expect(() =>
-			buildCatalog(
-				changed((candidate) => {
-					const accepting = route(candidate);
-					accepting.interface = 'chat_completions';
-					accepting.acceptedInterfaces = ['chat_completions'];
-				})
-			)
-		).toThrow('routes must have different interfaces');
-		// A route takes requests of its own API.
-		expect(() =>
-			buildCatalog(
-				changed((candidate) => {
-					route(candidate).interface = 'chat_completions';
-				})
-			)
-		).toThrow('openai-responses: acceptedInterfaces must list chat_completions');
+		expect(() => buildCatalog(source)).not.toThrow();
+		source.graph.routes['openai-responses'].interface = 'chat_completions';
+		expect(() => buildCatalog(source)).toThrow('routes must have different interfaces');
 	});
 
 	test('allows fixed reasoning mode for an Azure-hosted OpenAI-author model', () => {

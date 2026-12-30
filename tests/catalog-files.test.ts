@@ -112,7 +112,6 @@ function synthetic(
 				providers.map((index) => [
 					`route-${index}`,
 					{
-						acceptedInterfaces: ['responses'],
 						interface: 'responses',
 						providerId: `provider-${index}`,
 						stogasByok: true,

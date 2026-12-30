@@ -9,7 +9,6 @@
 
 service: claude-platform
 interface: messages
-acceptedInterfaces: [chat_completions, responses, messages]
 batch: true
 inputModalities: [text, image]
 capabilities:

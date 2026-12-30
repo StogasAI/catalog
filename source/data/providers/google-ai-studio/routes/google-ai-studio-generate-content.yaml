@@ -6,7 +6,6 @@
 
 service: gemini-api
 interface: generate_content
-acceptedInterfaces: [chat_completions, responses]
 postQuantumTls: true
 inputModalities: [text, image, audio, video]
 # An explicit context cache is a resource that a request names. A tool result can hold every kind

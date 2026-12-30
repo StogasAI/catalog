@@ -10,7 +10,6 @@
 
 service: bedrock
 interface: responses
-acceptedInterfaces: [chat_completions, responses]
 # The host of each of its 16 Regions selected X25519MLKEM768 for a client that offered only
 # that hybrid. Probed 2026-12-23.
 postQuantumTls: true

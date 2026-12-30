@@ -9,8 +9,8 @@
 # the gateway sends it to: any US Region for us, Frankfurt, Stockholm, Milan, Spain, Ireland or
 # Paris for eu, Tokyo or Osaka for jp, Sydney or Melbourne for au, Mumbai or Hyderabad for in, and
 # Canada (Central) or Calgary for ca. London and Zurich add their own Region to eu. A deployment
-# that runs in the Region of each request lists its `regions`. An account must turn Europe (Milan),
-# Asia Pacific (Jakarta) and Asia Pacific (Melbourne) on before it can use them.
+# without a profile names its one Region, or the Regions that share its price. An account must turn
+# Europe (Milan), Asia Pacific (Jakarta) and Asia Pacific (Melbourne) on before it can use them.
 # The AWS GovCloud (US) Regions are a partition of their own, with separate accounts and hosts, and
 # their profile, us-gov, runs only in those two. AWS's table of Bedrock models says which models its
 # FedRAMP High authorization there covers, and which of them its DoD Impact Level 4 and 5

@@ -968,7 +968,6 @@ describe('Chutes provider onboarding contract', () => {
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],
 					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions', 'responses'],
 					supportsCancellation: true,
 					note: "Independent network operators supply GPUs. Chutes' evidence does not identify the container image or the model weights that an instance runs. A model on several Hopper GPUs sends data between them over NVLink without encryption, through switches that the evidence does not cover."
 				},
@@ -978,8 +977,7 @@ describe('Chutes provider onboarding contract', () => {
 					endpoint: 'https://llm.chutes.ai/v1/chat/completions',
 					documentFormats: { extensions: [], mediaTypes: [] },
 					inputModalities: ['text'],
-					interface: 'chat_completions',
-					acceptedInterfaces: ['chat_completions', 'responses']
+					interface: 'chat_completions'
 				}
 			]
 		});

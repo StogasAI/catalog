@@ -16,7 +16,6 @@
 
 service: bedrock
 interface: responses
-acceptedInterfaces: [chat_completions, responses]
 # Bedrock takes text and images for every model that reads images, GPT-6.3 Astra included, which
 # reads audio on OpenAI's own API. AWS names input_file as the way to send a document and no
 # format, and a PDF is the one that each of OpenAI's models reads.
