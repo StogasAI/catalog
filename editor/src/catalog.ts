@@ -1,4 +1,4 @@
-import type { Edge, Node } from '@xyflow/svelte';
+import type { Edge } from '@xyflow/svelte';
 import { isRetired } from '../../source/scripts/catalog-files.mjs';
 import {
 	ancestorGroupIds,
