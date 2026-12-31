@@ -355,7 +355,6 @@
 						nodesFocusable={false}
 						nodesConnectable={false}
 						elementsSelectable={false}
-						onlyRenderVisibleElements
 						forceColorMode={uiTheme}
 						{...flowEvents}
 					>
