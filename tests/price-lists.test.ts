@@ -29,9 +29,7 @@ describe('price lists', () => {
 
 	test('leaves what is no price as it is, for the schema to refuse', () => {
 		const malformed = { a: 'free', b: 5, c: null, d: '-1', e: '1.10', f: '01', g: ['2'], h: '' };
-		const copy = multipliedPrices(malformed, '2');
-		expect(copy).toEqual(malformed);
-		expect(copy.g).not.toBe(malformed.g);
+		expect(multipliedPrices(malformed, '2')).toEqual(malformed);
 	});
 
 	test.each([

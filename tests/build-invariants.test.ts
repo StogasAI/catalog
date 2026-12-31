@@ -201,6 +201,14 @@ function chainHash(
 	return chainHashes(catalog).graph[id][routeId];
 }
 
+function frozen<Value>(value: Value): Value {
+	if (value !== null && typeof value === 'object') {
+		Object.values(value).forEach(frozen);
+		Object.freeze(value);
+	}
+	return value;
+}
+
 function setPeriods(node: object, periods: unknown[]) {
 	Object.assign(node, { periods });
 }
@@ -2423,12 +2431,18 @@ describe('catalog source compiler invariants', () => {
 			sampling: { seed: false }
 		});
 		during(group, 15, 18, { name: 'Another group name' });
-		const catalog = buildCatalog(source);
-		const { states } = periodStates(source.graph);
+		// Compiled records share values with their source and with the states before them, so a build
+		// that writes into one throws here.
+		const catalog = buildCatalog(frozen(source));
+		const { base, states } = periodStates(source.graph);
 		expect(states).toHaveLength(11);
-		for (const { start, graph } of states)
+		const facts = {
+			graph: base,
+			schedule: states.map(({ start, changed }) => ({ start, graph: changed }))
+		};
+		for (const { start } of states)
 			expect(catalogAt(catalog, Date.parse(start)), start).toEqual(
-				buildCatalog({ ...source, graph } as Source).graph
+				buildCatalog({ ...source, graph: catalogAt(facts, Date.parse(start)) } as Source).graph
 			);
 	});
 
@@ -2911,6 +2925,32 @@ describe('catalog source compiler invariants', () => {
 			expect(
 				structuredOutputs(['openai-gpt-test'], ['openai-gpt-test-flex', 'openai-gpt-test-us'])
 			).toMatchObject({ 'openai-gpt-test': false, 'openai-gpt-test-us': false });
+		});
+
+		test('is a tool that two deployments lack beside one that runs no tool', () => {
+			const { deployments } = buildCatalog(
+				changed((source) => {
+					const files = threeDeployments(source);
+					for (const route of Object.values(source.graph.routes))
+						route.hostedTools = { ...openaiWebSearch('10'), ...openaiCachedSearch('10') };
+					Object.assign(files['openai-gpt-test-us']!, { hostedTools: false });
+					for (const id of ['openai-gpt-test', 'openai-gpt-test-flex'])
+						Object.assign(files[id]!, { hostedTools: { web_search_cached: false } });
+				})
+			).graph;
+			const tools = Object.fromEntries(
+				Object.entries(deployments).map(([id, { routes }]) => [
+					id,
+					(Object.values(routes) as Array<{ hostedTools: object }>).flatMap(({ hostedTools }) =>
+						Object.keys(hostedTools)
+					)
+				])
+			);
+			expect(tools).toEqual({
+				'openai-gpt-test': ['web_search'],
+				'openai-gpt-test-flex': ['web_search'],
+				'openai-gpt-test-us': []
+			});
 		});
 
 		testRejections([

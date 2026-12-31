@@ -1,5 +1,4 @@
 import { canonicalJson } from './canonical-json.mjs';
-import { withChanges } from './schedule.mjs';
 
 const nodeKinds = ['authors', 'groups', 'models', 'providers', 'routes', 'deployments'];
 
@@ -36,11 +35,9 @@ const structuralFields = new Set([
 ]);
 
 /**
- * Splits source periods into the base graph, which has no periods, and one complete graph
- * for each instant at which a period starts or ends. A state lasts until the next one, and
- * shares with the state before it, or with the base graph, every node that the instant does not
- * change, so that later steps tell the changed ones by identity.
- * The index names each period and its node, which the states alone cannot say.
+ * Splits source periods into the base graph, which has no periods, and what each instant at which
+ * a period starts or ends changes: the nodes with other facts, each as it is until the next change
+ * of it. The index names each period and its node, which the changes alone cannot say.
  */
 export function periodStates(graph) {
 	const base = {};
@@ -61,7 +58,6 @@ export function periodStates(graph) {
 			}
 		}
 	}
-	let current = base;
 	const states = [...changes.keys()]
 		.sort((left, right) => left - right)
 		.map((at) => {
@@ -70,8 +66,7 @@ export function periodStates(graph) {
 				(changed[kind] ??= {})[id] = nodePeriods
 					.filter(({ start, end }) => start <= at && at < end)
 					.reduce(applyPeriod, base[kind][id]);
-			current = withChanges(current, changed);
-			return { start: timestamp(at), graph: current };
+			return { start: timestamp(at), changed };
 		});
 	const index = periods
 		.sort(
@@ -160,7 +155,7 @@ function applyPeriod(node, { set }) {
 }
 
 function withFacts(current, facts) {
-	if (!isObject(current) || !isObject(facts)) return structuredClone(facts);
+	if (!isObject(current) || !isObject(facts)) return facts;
 	return {
 		...current,
 		...Object.fromEntries(

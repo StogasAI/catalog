@@ -17,9 +17,7 @@ export function multipliedPrices(prices, factor) {
 			Object.entries(prices).map(([key, value]) => [key, multipliedPrices(value, factor)])
 		);
 	const [price, times] = [decimal(prices), decimal(factor)];
-	return price && times
-		? format(price.digits * times.digits, price.places + times.places)
-		: structuredClone(prices);
+	return price && times ? format(price.digits * times.digits, price.places + times.places) : prices;
 }
 
 /** The one factor that turns every price of `list` into that of `prices`, or null without one. */

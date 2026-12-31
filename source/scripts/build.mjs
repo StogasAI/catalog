@@ -14,6 +14,7 @@ import {
 import { availableParallelism, homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual as same } from 'node:util';
 import { BEDROCK_SOURCE_REGIONS } from './bedrock.mjs';
 import { canonicalJson } from './canonical-json.mjs';
 import { STOGAS_MODES } from './catalog-files.mjs';
@@ -202,7 +203,7 @@ const unknownDestination = {
 function toolFacts({ certifications: covering, ...facts }, certifications) {
 	const kept = covering && certifications.filter((id) => covering.includes(id));
 	return {
-		...structuredClone(facts),
+		...facts,
 		...(kept && kept.length < certifications.length && { certifications: kept })
 	};
 }
@@ -456,19 +457,28 @@ function azureBatchType(deploymentType) {
 	return /^(?:global|data_zone)_batch(?:_|$)/.test(deploymentType ?? '');
 }
 
+/** Deployments under their providers, as CUE reads them. */
+function byProvider(deployments, deploymentProviders) {
+	const providers = {};
+	for (const [id, deployment] of deployments)
+		(providers[deploymentProviders.get(id)] ??= {})[id] = deployment;
+	return providers;
+}
+
 /**
  * The records as the parts that CUE checks apart: every record but the deployments, and batches of
  * deployments under their providers, since no constraint relates two deployments.
  */
 function checkedParts({ graph: { deployments, ...graph }, ...lists }, deploymentProviders) {
-	const ids = Object.keys(deployments);
+	const entries = Object.entries(deployments);
 	const parts = [{ ...lists, ...graph }];
-	for (let start = 0; start < ids.length; start += CUE_DEPLOYMENT_BATCH) {
-		const deploymentsByProvider = {};
-		for (const id of ids.slice(start, start + CUE_DEPLOYMENT_BATCH))
-			(deploymentsByProvider[deploymentProviders.get(id)] ??= {})[id] = deployments[id];
-		parts.push({ deploymentsByProvider });
-	}
+	for (let start = 0; start < entries.length; start += CUE_DEPLOYMENT_BATCH)
+		parts.push({
+			deploymentsByProvider: byProvider(
+				entries.slice(start, start + CUE_DEPLOYMENT_BATCH),
+				deploymentProviders
+			)
+		});
 	return parts;
 }
 
@@ -585,10 +595,6 @@ async function resolveCueCommand() {
 		return [cachedCue];
 	}
 	throw new Error('CUE is required. Install CUE or Go, or set CUE_BIN.');
-}
-
-function same(left, right) {
-	return canonicalJson(left) === canonicalJson(right);
 }
 
 /**
@@ -789,9 +795,9 @@ function isPlainObject(value) {
 // What a record states, in place of what it inherits: missing values inherit, objects merge
 // recursively, and every present scalar, array, or null replaces the inherited value.
 function mergeFacts(inherited, stated) {
-	if (stated === undefined) return structuredClone(inherited);
-	if (!isPlainObject(inherited) || !isPlainObject(stated)) return structuredClone(stated);
-	const merged = structuredClone(inherited);
+	if (stated === undefined) return inherited;
+	if (!isPlainObject(inherited) || !isPlainObject(stated)) return stated;
+	const merged = { ...inherited };
 	for (const [key, value] of Object.entries(stated)) {
 		merged[key] = mergeFacts(inherited[key], value);
 	}
@@ -872,21 +878,25 @@ function accountOptionRoutes({ providers, routes, deployments }, providerId, opt
 	return covered.sort();
 }
 
-function normalizeSourceGraph(sourceGraph, companies) {
-	// An author and a provider take their headquarters from their company. An author whose company
-	// no source names has unknown headquarters; the schema refuses a provider without a company.
-	const headquarteredCountry = (kind, id, companyId) => {
-		if (companyId === 'unknown') return 'unknown';
-		if (!Object.hasOwn(companies, companyId))
-			throw new Error(`${kind} ${id}: companies does not list ${companyId}`);
-		return companies[companyId].headquarteredCountry;
-	};
+/**
+ * The headquarters of an author or a provider, which are its company's. An author whose company no
+ * source names has unknown headquarters; the schema refuses a provider without a company.
+ */
+function companyCountry(companies, kind, id, companyId) {
+	if (companyId === 'unknown') return 'unknown';
+	if (!Object.hasOwn(companies, companyId))
+		throw new Error(`${kind} ${id}: companies does not list ${companyId}`);
+	return companies[companyId].headquarteredCountry;
+}
+
+/** The authors, groups and models of a source graph, each with every fact that it can state. */
+function normalizeModels(sourceGraph, companies) {
 	const authors = Object.fromEntries(
 		Object.entries(sourceGraph.authors).map(([id, author]) => [
 			id,
 			{
 				...author,
-				headquarteredCountry: headquarteredCountry('author', id, author.companyId),
+				headquarteredCountry: companyCountry(companies, 'author', id, author.companyId),
 				aliases: [...(author.aliases ?? [])]
 			}
 		])
@@ -952,22 +962,34 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					weightsUrl: model.weightsUrl ?? null
 				}
 			])
-		),
+		)
+	};
+}
+
+/**
+ * The providers and routes of a source graph, each with every fact that it can state. The routes of
+ * a provider's account options follow from its record and from what its deployments require, which
+ * no date changes, so a provider keeps its record from the state `before` until its own changes.
+ */
+function normalizeProviders(sourceGraph, companies, before) {
+	return {
 		providers: Object.fromEntries(
 			Object.entries(sourceGraph.providers).map(([id, provider]) => [
 				id,
-				{
-					...provider,
-					headquarteredCountry: headquarteredCountry('provider', id, provider.companyId),
-					aliases: [...(provider.aliases ?? [])],
-					accountOptions: (provider.accountOptions ?? []).map(({ services, ...option }) => ({
-						...option,
-						routes: accountOptionRoutes(sourceGraph, id, { services, ...option }),
-						group: option.group ?? null,
-						dataHandling: option.dataHandling ?? {},
-						grants: option.grants ?? []
-					}))
-				}
+				provider === before?.source.providers[id]
+					? before.providers[id]
+					: {
+							...provider,
+							headquarteredCountry: companyCountry(companies, 'provider', id, provider.companyId),
+							aliases: [...(provider.aliases ?? [])],
+							accountOptions: (provider.accountOptions ?? []).map(({ services, ...option }) => ({
+								...option,
+								routes: accountOptionRoutes(sourceGraph, id, { services, ...option }),
+								group: option.group ?? null,
+								dataHandling: option.dataHandling ?? {},
+								grants: option.grants ?? []
+							}))
+						}
 			])
 		),
 		routes: Object.fromEntries(
@@ -992,8 +1014,7 @@ function normalizeSourceGraph(sourceGraph, companies) {
 					}
 				}
 			])
-		),
-		deployments: sourceGraph.deployments
+		)
 	};
 }
 
@@ -1516,7 +1537,7 @@ function servedFacts(graph, model, deployment, hosting) {
 								tool === 'mcp' ? unknownDestination : offer.dataHandling,
 								dataHandling.certifications
 							),
-							pricing: structuredClone(forType(offer)?.pricing ?? offer.pricing ?? {}),
+							pricing: forType(offer)?.pricing ?? offer.pricing ?? {},
 							...(offer.unreportedCharges && { unreportedCharges: true })
 						}
 					])
@@ -1554,8 +1575,8 @@ function servedFacts(graph, model, deployment, hosting) {
 		maxInputTokens,
 		maxOutputTokens,
 		outputModalities: [...(deployment.outputModalities ?? model.outputModalities)],
-		pricing: structuredClone(deployment.pricing),
-		...(deployment.localPricing && { localPricing: structuredClone(deployment.localPricing) }),
+		pricing: deployment.pricing,
+		...(deployment.localPricing && { localPricing: deployment.localPricing }),
 		promptCacheMinimumTokens: !cachesPrompts
 			? null
 			: deployment.promptCacheMinimumTokens === undefined
@@ -1672,7 +1693,7 @@ function compileHostedTools(routeId, routeInterface, source, places, companies, 
 				tool,
 				{
 					...(offer.versions && { versions: [...offer.versions] }),
-					...(offer.pricing && { pricing: structuredClone(offer.pricing) }),
+					...(offer.pricing && { pricing: offer.pricing }),
 					...(offer.deploymentTypes && { deploymentTypes: offer.deploymentTypes }),
 					dataHandling: toolFacts(
 						tool === 'mcp' ? unknownDestination : (offer.dataHandling ?? {}),
@@ -1980,9 +2001,9 @@ function statedFacts(deployment) {
 
 /** Whether a deployment serves the same with the value at the path of its facts, or without one. */
 function servesTheSame(graph, { deployment, hosting, served }, path, value) {
-	const changed = structuredClone(deployment);
+	const changed = { ...deployment };
 	let target = changed;
-	for (const key of path.slice(0, -1)) target = target[key] ??= {};
+	for (const key of path.slice(0, -1)) target = target[key] = { ...target[key] };
 	if (value === undefined) delete target[path.at(-1)];
 	else target[path.at(-1)] = value;
 	return same(servedFacts(graph, graph.models[deployment.modelId], changed, hosting), served);
@@ -2149,9 +2170,22 @@ export function buildCatalog(source) {
 	const { base, states, periods } = periodStates(source.graph);
 	const compiled = compileGraph(base, places, companies);
 	const schedule = [];
-	let current = compiled;
-	for (const { start, graph } of states) {
-		const next = compileGraph(graph, places, companies, current);
+	const ofModel = Map.groupBy(Object.keys(base.deployments), (id) => base.deployments[id].modelId);
+	// The state that each date brings forward. Copies of all deployments for every date would cost
+	// more than what the dates change.
+	const deployments = { ...compiled.graph.deployments };
+	const sources = { ...base.deployments };
+	const servedDeployments = new Map(compiled.servedDeployments);
+	const stateOf = (part) => ({
+		...part,
+		source: { ...part.source, deployments: sources },
+		graph: { ...part.graph, deployments },
+		servedDeployments
+	});
+	let current = stateOf(compiled);
+	for (const { start, changed: source } of states) {
+		const part = reachedPart(current.source, source, ofModel);
+		const next = compileGraph(part, places, companies, current);
 		const changed = changedNodes(current.graph, next.graph);
 		// A record has one answer for every date to whether Stogas serves it, because its part does. A
 		// period that makes a price known or unknown would give it another.
@@ -2160,7 +2194,10 @@ export function buildCatalog(source) {
 				throw new Error(`${id}: a period changes from ${start} on whether Stogas can serve it`);
 		// A period can change a source fact that every record which reads it replaces.
 		if (Object.keys(changed).length) schedule.push({ start, graph: changed });
-		current = next;
+		Object.assign(deployments, next.graph.deployments);
+		Object.assign(sources, next.source.deployments);
+		for (const [id, served] of next.servedDeployments) servedDeployments.set(id, served);
+		current = stateOf(next);
 	}
 	const graphs = [compiled.graph, ...schedule.map(({ graph }) => graph)];
 	requireNamedCompanies(companies, graphs);
@@ -2361,13 +2398,43 @@ export function catalogArtifacts(catalog) {
 	};
 }
 
+/**
+ * The part of a dated state that a date's changes reach: every record but the deployments, and all
+ * deployments of each model that changes or that a changed record serves, because the checks compare
+ * a deployment with the others of its model. A kind without a change stays the same object.
+ * `ofModel` holds the IDs of each model's deployments.
+ */
+function reachedPart(
+	{ deployments, ...source },
+	{ deployments: changed = {}, ...others },
+	ofModel
+) {
+	const models = new Set([
+		...Object.keys(others.models ?? {}),
+		...Object.values(changed).map(({ modelId }) => modelId)
+	]);
+	const reaches = (routeId) =>
+		others.routes?.[routeId] ?? others.providers?.[source.routes[routeId].providerId];
+	if (others.routes ?? others.providers)
+		for (const [modelId, ids] of ofModel)
+			if (ids.some((id) => deployments[id].routeIds.some(reaches))) models.add(modelId);
+	const reached = [...models].flatMap((id) => ofModel.get(id) ?? []);
+	for (const [kind, nodes] of Object.entries(others)) source[kind] = { ...source[kind], ...nodes };
+	return {
+		...source,
+		deployments: Object.fromEntries(reached.map((id) => [id, changed[id] ?? deployments[id]]))
+	};
+}
+
 /** The nodes of a state that differ from the state before it. Periods never add or remove one. */
 function changedNodes(before, after) {
 	const changed = {};
-	for (const [kind, nodes] of Object.entries(after))
+	for (const [kind, nodes] of Object.entries(after)) {
+		if (nodes === before[kind]) continue;
 		for (const [id, node] of Object.entries(nodes))
 			if (node !== before[kind][id] && !same(node, before[kind][id]))
 				(changed[kind] ??= {})[id] = node;
+	}
 	return changed;
 }
 
@@ -2390,15 +2457,39 @@ function validateDirectGroups(owner, groups, groupIds) {
 }
 
 /**
- * The compiled graph of a source graph, with what compiling a dated state after it reuses. Given
- * the state before it as `before`, a deployment that reads only records which did not change keeps
- * its compiled record, so a dated state costs what it changes.
+ * A model's line: its name, or an alias, without the version number. A parameter count, such as
+ * 27B or A3B, is a size and stays.
  */
-function compileGraph(source, places, companies, before) {
-	const sourceGraph = normalizeSourceGraph(source, companies);
-	orderModelGroups(sourceGraph.groups);
-	for (const [id, group] of Object.entries(sourceGraph.groups)) {
-		requireNode(sourceGraph.authors, group.authorId, id);
+function modelLine(name) {
+	return name
+		.split(/[\s-]+/)
+		.flatMap((word) => {
+			if (/^(\d+(\.\d+)*[bkt]|a\d+b)$/i.test(word)) return [word.toLowerCase()];
+			const rest = word.replace(/\d+(\.\d+)*$/, '');
+			return rest ? [rest.toLowerCase()] : [];
+		})
+		.join(' ');
+}
+
+/** Adds a name of a record to those of its kind, each of which finds one however it is spelled. */
+function addSelector(names, kind, selector, id) {
+	if (selector.trim() !== selector || selector.includes('/')) {
+		throw new Error(`${kind} ${id}: selector ${selector} is not canonical`);
+	}
+	const owner = names.get(selectorKey(selector));
+	if (owner) throw new Error(`${selector} selects both ${owner} and ${kind}:${id}`);
+	names.set(selectorKey(selector), `${kind}:${id}`);
+}
+
+/**
+ * The authors, groups and models of a source graph, once their names, versions and facts agree with
+ * one another and with what its deployments call the models. They read no provider and no route.
+ */
+function compileModels(source, companies) {
+	const graph = normalizeModels(source, companies);
+	orderModelGroups(graph.groups);
+	for (const [id, group] of Object.entries(graph.groups)) {
+		requireNode(graph.authors, group.authorId, id);
 		const { holders, most } = groupParents[group.type];
 		if (group.parentIds.length > most)
 			throw new Error(
@@ -2409,7 +2500,7 @@ function compileGraph(source, places, companies, before) {
 		if (group.parentIds.length === 0 && most === 1)
 			throw new Error(`Group ${id}: name the parent of the ${group.type}`);
 		for (const parentId of group.parentIds) {
-			const parent = sourceGraph.groups[parentId];
+			const parent = graph.groups[parentId];
 			if (parent.authorId !== group.authorId)
 				throw new Error(`Group ${id}: parent ${parentId} belongs to another author`);
 			if (!holders.includes(parent.type))
@@ -2417,180 +2508,28 @@ function compileGraph(source, places, companies, before) {
 					`Group ${id}: the parent ${parentId} is of the type ${parent.type}, which holds no ${group.type}`
 				);
 		}
-		validateDirectGroups(`Group ${id}`, sourceGraph.groups, group.parentIds);
+		validateDirectGroups(`Group ${id}`, graph.groups, group.parentIds);
 	}
-	for (const [id, model] of Object.entries(sourceGraph.models)) {
-		requireNode(sourceGraph.authors, model.authorId, id);
+	for (const [id, model] of Object.entries(graph.models)) {
+		requireNode(graph.authors, model.authorId, id);
 		if (new Set(model.groupIds).size !== model.groupIds.length) {
 			throw new Error(`Model ${id}: groupIds must be unique`);
 		}
 		for (const groupId of model.groupIds)
-			if (requireNode(sourceGraph.groups, groupId, id).authorId !== model.authorId)
+			if (requireNode(graph.groups, groupId, id).authorId !== model.authorId)
 				throw new Error(`Model ${id}: group ${groupId} belongs to another author`);
-		validateDirectGroups(`Model ${id}`, sourceGraph.groups, model.groupIds);
+		validateDirectGroups(`Model ${id}`, graph.groups, model.groupIds);
 	}
-	// Who runs the models of each route unless a deployment names another hosting. A deployment's
-	// record states its hosting, so a route's record does not.
-	const hostings = new Map();
-	const graph = {
-		...sourceGraph,
-		routes: Object.fromEntries(
-			Object.entries(sourceGraph.routes).map(([routeId, route]) => {
-				const provider = requireNode(sourceGraph.providers, route.providerId, routeId);
-				if (!providerInterfaces.has(route.interface))
-					throw new Error(`${routeId}: interface must be a provider API`);
-				validateCanonicalList(
-					route.inputModalities,
-					canonicalModalityRanks,
-					`${routeId}: inputModalities`
-				);
-				validateDocumentFormats(route.documentFormats, routeId);
-				validateRetirementDate(routeId, route.retirementDate);
-				// A route retires on the date that its provider names for it or for itself.
-				const retirementDate = earliest(
-					route.retirementDate ?? null,
-					provider.retirementDate ?? null
-				);
-				// A route offers each way of serving that its provider offers and it does not withdraw.
-				// The gateway has no batch API, so a batch route offers none and states neither.
-				for (const mode of STOGAS_MODES)
-					if (route[mode] === false && (provider[mode] !== true || route.batch === true))
-						throw new Error(`${routeId}: ${mode} is false already`);
-				const modes = Object.fromEntries(
-					STOGAS_MODES.map((mode) => [
-						mode,
-						provider[mode] === true && route[mode] !== false && route.batch !== true
-					])
-				);
-				const { capabilities, sampling } = route;
-				// A batch runs a file of requests as one job and returns none of them as a stream.
-				if (route.batch === true && capabilities.streaming === true)
-					throw new Error(`${routeId}: a batch route cannot stream`);
-				// The statement is what the gateway requires of its own connections to the route.
-				if (route.postQuantumTls === true && !STOGAS_MODES.some((mode) => modes[mode]))
-					throw new Error(
-						`${routeId}: postQuantumTls is stated for a route that Stogas does not serve`
-					);
-				validateInputLimits(routeId, route.inputLimits);
-				const { dataHandling } = route;
-				validateDataHandling(routeId, dataHandling, places, companies);
-				validateHipaaExcludes(routeId, dataHandling);
-				const hostedTools = compileHostedTools(
-					routeId,
-					route.interface,
-					route.hostedTools,
-					places,
-					companies,
-					dataHandling.certifications
-				);
-				// The provider's company runs the models of a route that names no other hosting.
-				if (route.hosting === provider.companyId)
-					throw new Error(`${routeId}.hosting redundantly repeats its provider's company`);
-				if (route.hosting !== undefined && !isCompany(companies, route.hosting))
-					throw new Error(`${routeId}: companies does not list the hosting ${route.hosting}`);
-				hostings.set(routeId, route.hosting ?? provider.companyId);
-				const record = {
-					providerId: route.providerId,
-					endpoint: route.endpoint ?? null,
-					interface: route.interface,
-					batch: route.batch === true,
-					supportsCancellation: route.supportsCancellation === true,
-					postQuantumTls: route.postQuantumTls === true,
-					inputModalities: [...route.inputModalities],
-					documentFormats: structuredClone(route.documentFormats),
-					inputLimits: narrowestInputLimits(route.inputLimits),
-					capabilities: Object.fromEntries(
-						capabilityNames.map((name) => [name, capabilities[name] === true])
-					),
-					sampling: Object.fromEntries(
-						samplingNames.map((name) => [name, sampling[name] === true])
-					),
-					dataHandling: Object.fromEntries(
-						dataHandlingFields.map((field) => [field, dataHandling[field]])
-					),
-					hipaaExcludes: [...(dataHandling.hipaaExcludes ?? [])],
-					hostedTools,
-					retirementDate,
-					...modes,
-					...(route.note !== undefined && { note: route.note })
-				};
-				// A route states its facts for every model on it, so none that no model on it could use.
-				const unusable = unusableFacts(record, Object.keys(hostedTools).length > 0);
-				if (unusable.length > 0)
-					throw new Error(
-						`${routeId}: ${unusable.join(', ')} needs content or a tool that the route does not take`
-					);
-				return [routeId, record];
-			})
-		)
-	};
-	// Every reference states the kind of its record or stands for a model, so each kind has its own
-	// names. A request that sends `auto` names no model, so no model takes that name.
-	const selectors = {
-		model: new Map([['auto', 'any model']]),
-		deployment: new Map(),
-		group: new Map(),
-		route: new Map()
-	};
-	const deployments = {};
-	const modelDeployments = new Map();
-	// What each deployment serves, by ID, before its record takes its final form.
-	const servedDeployments = new Map();
-	// A deployment reads its own source, its model and its routes with their provider.
-	const isUnchanged = (deploymentId, { modelId, routeIds }) =>
-		before !== undefined &&
-		[
-			['deployments', deploymentId],
-			['models', modelId],
-			...routeIds.flatMap((routeId) => [
-				['routes', routeId],
-				['providers', graph.routes[routeId].providerId]
-			])
-		].every(([kind, id]) => source[kind][id] === before.source[kind][id]);
-
-	/**
-	 * A model's line: its name, or an alias, without the version number. A parameter count, such as
-	 * 27B or A3B, is a size and stays.
-	 */
-	function modelLine(name) {
-		return name
-			.split(/[\s-]+/)
-			.flatMap((word) => {
-				if (/^(\d+(\.\d+)*[bkt]|a\d+b)$/i.test(word)) return [word.toLowerCase()];
-				const rest = word.replace(/\d+(\.\d+)*$/, '');
-				return rest ? [rest.toLowerCase()] : [];
-			})
-			.join(' ');
-	}
-
-	// Among the records of a kind, each name finds one, however a request spells it.
-	function addSelector(kind, selector, id) {
-		if (selector.trim() !== selector || selector.includes('/')) {
-			throw new Error(`${kind} ${id}: selector ${selector} is not canonical`);
-		}
-		const owner = selectors[kind].get(selectorKey(selector));
-		if (owner) throw new Error(`${selector} selects both ${owner} and ${kind}:${id}`);
-		selectors[kind].set(selectorKey(selector), `${kind}:${id}`);
-	}
-
 	requireDistinctNames('author', graph.authors);
-	requireDistinctNames('provider', graph.providers);
-	for (const [id, { headquarteredCountry: country }] of Object.entries(companies))
-		if (!COUNTRY_ID.test(country) || !places.within.has(country))
-			throw new Error(`Company ${id}: headquarteredCountry is not a country that locations lists`);
-	for (const [providerId, provider] of Object.entries(graph.providers)) {
-		const accountLocations = provider.accountLocations ?? [];
-		if (
-			accountLocations.some(
-				(location, index) => !places.within.has(location) || location <= accountLocations[index - 1]
-			)
-		)
-			throw new Error(
-				`${providerId}: accountLocations must list places that locations lists, in order, once each`
-			);
-		validateRetirementDate(providerId, provider.retirementDate);
-	}
-
+	const groupNames = new Map();
+	for (const groupId of Object.keys(graph.groups))
+		addSelector(groupNames, 'group', groupId, groupId);
+	// A request that sends `auto` names no model, so no model takes that name.
+	const names = new Map([['auto', 'any model']]);
+	const lines = Map.groupBy(
+		Object.entries(graph.models),
+		([, { authorId, name }]) => `${authorId} ${modelLine(name)}`
+	);
 	const repositories = Map.groupBy(
 		Object.entries(graph.models).flatMap(([modelId, model]) =>
 			weightsNames(modelId, model, graph.authors).map((name) => ({ name, modelId }))
@@ -2659,13 +2598,9 @@ function compileGraph(source, places, companies, before) {
 		}
 		if (model.succeeds === null) {
 			// The author's names say what a model follows, so a later version of a line states it.
-			const lines = new Set([model.name, ...model.aliases].map(modelLine));
-			const earlier = Object.entries(graph.models).find(
-				([, other]) =>
-					other.authorId === model.authorId &&
-					after(model.releaseDate, other.releaseDate) &&
-					lines.has(modelLine(other.name))
-			);
+			const earlier = [model.name, ...model.aliases]
+				.flatMap((name) => lines.get(`${model.authorId} ${modelLine(name)}`) ?? [])
+				.find(([, other]) => after(model.releaseDate, other.releaseDate));
 			if (earlier) {
 				throw new Error(
 					`${modelId}: state succeeds, because ${earlier[0]} is an earlier version of its line`
@@ -2760,7 +2695,7 @@ function compileGraph(source, places, companies, before) {
 		) {
 			throw new Error(`${modelId}: invalid manual reasoning token bounds`);
 		}
-		addSelector('model', modelId, modelId);
+		addSelector(names, 'model', modelId, modelId);
 		const listed = source.models[modelId].aliases ?? [];
 		const fromWeights = new Set(model.aliases.slice(listed.length).map(selectorKey));
 		for (const alias of listed) {
@@ -2789,18 +2724,160 @@ function compileGraph(source, places, companies, before) {
 				);
 			}
 		}
-		for (const alias of model.aliases) addSelector('model', alias, modelId);
+		for (const alias of model.aliases) addSelector(names, 'model', alias, modelId);
 	}
-	validateCheckpoints(graph);
-	for (const groupId of Object.keys(graph.groups)) {
-		addSelector('group', groupId, groupId);
-	}
-	for (const routeId of Object.keys(graph.routes)) {
-		addSelector('route', routeId, routeId);
+	validateCheckpoints({ ...graph, deployments: source.deployments });
+	return graph;
+}
+
+/**
+ * The compiled graph of a source graph, with what compiling a dated state after it reuses. Given
+ * the state before it as `before`, the source holds all deployments of each model that the date's
+ * changes reach, and no others (`reachedPart`). A record whose sources did not change keeps what it
+ * compiled to.
+ */
+function compileGraph(source, places, companies, before) {
+	const sameModels = ['authors', 'groups', 'models'].every(
+		(kind) => source[kind] === before?.source[kind]
+	);
+	const named = sameModels ? before.named : compileModels(source, companies);
+	const sourceGraph = { ...named, ...normalizeProviders(source, companies, before) };
+	// Who runs the models of each route unless a deployment names another hosting. A deployment's
+	// record states its hosting, so a route's record does not.
+	const hostings = new Map();
+	const graph = {
+		...sourceGraph,
+		deployments: source.deployments,
+		routes: Object.fromEntries(
+			Object.entries(sourceGraph.routes).map(([routeId, route]) => {
+				const provider = requireNode(sourceGraph.providers, route.providerId, routeId);
+				if (!providerInterfaces.has(route.interface))
+					throw new Error(`${routeId}: interface must be a provider API`);
+				validateCanonicalList(
+					route.inputModalities,
+					canonicalModalityRanks,
+					`${routeId}: inputModalities`
+				);
+				validateDocumentFormats(route.documentFormats, routeId);
+				validateRetirementDate(routeId, route.retirementDate);
+				// A route retires on the date that its provider names for it or for itself.
+				const retirementDate = earliest(
+					route.retirementDate ?? null,
+					provider.retirementDate ?? null
+				);
+				// A route offers each way of serving that its provider offers and it does not withdraw.
+				// The gateway has no batch API, so a batch route offers none and states neither.
+				for (const mode of STOGAS_MODES)
+					if (route[mode] === false && (provider[mode] !== true || route.batch === true))
+						throw new Error(`${routeId}: ${mode} is false already`);
+				const modes = Object.fromEntries(
+					STOGAS_MODES.map((mode) => [
+						mode,
+						provider[mode] === true && route[mode] !== false && route.batch !== true
+					])
+				);
+				const { capabilities, sampling } = route;
+				// A batch runs a file of requests as one job and returns none of them as a stream.
+				if (route.batch === true && capabilities.streaming === true)
+					throw new Error(`${routeId}: a batch route cannot stream`);
+				// The statement is what the gateway requires of its own connections to the route.
+				if (route.postQuantumTls === true && !STOGAS_MODES.some((mode) => modes[mode]))
+					throw new Error(
+						`${routeId}: postQuantumTls is stated for a route that Stogas does not serve`
+					);
+				validateInputLimits(routeId, route.inputLimits);
+				const { dataHandling } = route;
+				validateDataHandling(routeId, dataHandling, places, companies);
+				validateHipaaExcludes(routeId, dataHandling);
+				const hostedTools = compileHostedTools(
+					routeId,
+					route.interface,
+					route.hostedTools,
+					places,
+					companies,
+					dataHandling.certifications
+				);
+				// The provider's company runs the models of a route that names no other hosting.
+				if (route.hosting === provider.companyId)
+					throw new Error(`${routeId}.hosting redundantly repeats its provider's company`);
+				if (route.hosting !== undefined && !isCompany(companies, route.hosting))
+					throw new Error(`${routeId}: companies does not list the hosting ${route.hosting}`);
+				hostings.set(routeId, route.hosting ?? provider.companyId);
+				const record = {
+					providerId: route.providerId,
+					endpoint: route.endpoint ?? null,
+					interface: route.interface,
+					batch: route.batch === true,
+					supportsCancellation: route.supportsCancellation === true,
+					postQuantumTls: route.postQuantumTls === true,
+					inputModalities: [...route.inputModalities],
+					documentFormats: route.documentFormats,
+					inputLimits: narrowestInputLimits(route.inputLimits),
+					capabilities: Object.fromEntries(
+						capabilityNames.map((name) => [name, capabilities[name] === true])
+					),
+					sampling: Object.fromEntries(
+						samplingNames.map((name) => [name, sampling[name] === true])
+					),
+					dataHandling: Object.fromEntries(
+						dataHandlingFields.map((field) => [field, dataHandling[field]])
+					),
+					hipaaExcludes: [...(dataHandling.hipaaExcludes ?? [])],
+					hostedTools,
+					retirementDate,
+					...modes,
+					...(route.note !== undefined && { note: route.note })
+				};
+				// A route states its facts for every model on it, so none that no model on it could use.
+				const unusable = unusableFacts(record, Object.keys(hostedTools).length > 0);
+				if (unusable.length > 0)
+					throw new Error(
+						`${routeId}: ${unusable.join(', ')} needs content or a tool that the route does not take`
+					);
+				return [routeId, record];
+			})
+		)
+	};
+	const deploymentNames = new Map();
+	const deployments = {};
+	const modelDeployments = new Map();
+	// What each deployment serves, by ID, before its record takes its final form.
+	const servedDeployments = new Map();
+	// A deployment reads its own source, its model and its routes with their provider.
+	const isUnchanged = (deploymentId, { modelId, routeIds }) =>
+		before !== undefined &&
+		[
+			['deployments', deploymentId],
+			['models', modelId],
+			...routeIds.flatMap((routeId) => [
+				['routes', routeId],
+				['providers', graph.routes[routeId].providerId]
+			])
+		].every(([kind, id]) => source[kind][id] === before.source[kind][id]);
+
+	requireDistinctNames('provider', graph.providers);
+	for (const [id, { headquarteredCountry: country }] of Object.entries(companies))
+		if (!COUNTRY_ID.test(country) || !places.within.has(country))
+			throw new Error(`Company ${id}: headquarteredCountry is not a country that locations lists`);
+	for (const [providerId, provider] of Object.entries(graph.providers)) {
+		const accountLocations = provider.accountLocations ?? [];
+		if (
+			accountLocations.some(
+				(location, index) => !places.within.has(location) || location <= accountLocations[index - 1]
+			)
+		)
+			throw new Error(
+				`${providerId}: accountLocations must list places that locations lists, in order, once each`
+			);
+		validateRetirementDate(providerId, provider.retirementDate);
 	}
 
+	const routeNames = new Map();
+	for (const routeId of Object.keys(graph.routes))
+		addSelector(routeNames, 'route', routeId, routeId);
+
 	const addDeployment = (deploymentId, record, served) => {
-		addSelector('deployment', deploymentId, deploymentId);
+		addSelector(deploymentNames, 'deployment', deploymentId, deploymentId);
 		deployments[deploymentId] = record;
 		servedDeployments.set(deploymentId, served);
 		if (!modelDeployments.has(record.modelId)) modelDeployments.set(record.modelId, []);
@@ -2815,7 +2892,7 @@ function compileGraph(source, places, companies, before) {
 			);
 			continue;
 		}
-		const deployment = structuredClone(sourceDeployment);
+		const deployment = { ...sourceDeployment, upstream: { ...sourceDeployment.upstream } };
 		// Prices in another currency than US dollars stand apart, so that no reader compares or bills
 		// them as dollars.
 		const { currency, ...pricing } = deployment.pricing;
@@ -3195,14 +3272,16 @@ function compileGraph(source, places, companies, before) {
 		if (records.some(([id, record]) => before?.servedDeployments.get(id) !== record))
 			validateStatedFacts(graph, file, records);
 	validateAccountOptions(graph, deployments, places, companies, before !== undefined);
-	// A value that no deployment has would say nothing.
+	// A value that no deployment has would say nothing. The deployments of an unchanged provider or
+	// route have not changed the values that they have, and a dated state holds only some of them.
 	const isUsed = (field, value, applies) =>
 		[...servedDeployments.values()].some(
 			({ deployment }) =>
 				deployment.upstream[field] === value &&
 				deployment.routeIds.some((routeId) => applies(graph.routes[routeId], routeId))
 		);
-	for (const [providerId, { unserved = {} }] of Object.entries(graph.providers)) {
+	for (const [providerId, { unserved = {} }] of Object.entries(source.providers)) {
+		if (source.providers[providerId] === before?.source.providers[providerId]) continue;
 		const applies = (route) =>
 			route.providerId === providerId && STOGAS_MODES.some((mode) => route[mode]);
 		for (const [field, values] of Object.entries(unserved))
@@ -3210,13 +3289,15 @@ function compileGraph(source, places, companies, before) {
 				if (!isUsed(field, value, applies))
 					throw new Error(`${providerId}.unserved.${field}: ${value} withdraws no deployment`);
 	}
-	for (const [routeId, { hostedTools }] of Object.entries(graph.routes))
+	for (const [routeId, { hostedTools }] of Object.entries(graph.routes)) {
+		if (source.routes[routeId] === before?.source.routes[routeId]) continue;
 		for (const [tool, { deploymentTypes = {} }] of Object.entries(hostedTools))
 			for (const type of Object.keys(deploymentTypes))
 				if (!isUsed('deploymentType', type, (_route, id) => id === routeId))
 					throw new Error(
 						`${routeId}.hostedTools.${tool}: no deployment on the route has the type ${type}`
 					);
+	}
 	rejectUnlikeSiblings(graph, servedDeployments);
 
 	// A requested tier moves a model selector to, and the gateway bills a Fast or Ultrafast request
@@ -3283,12 +3364,14 @@ function compileGraph(source, places, companies, before) {
 			})
 		),
 		// Which account options reach a model is on the records that list them.
-		models: Object.fromEntries(
-			Object.entries(sourceGraph.models).map(([id, { accountOptions: _reach, ...model }]) => [
-				id,
-				model
-			])
-		),
+		models: sameModels
+			? before.graph.models
+			: Object.fromEntries(
+					Object.entries(named.models).map(([id, { accountOptions: _reach, ...model }]) => [
+						id,
+						model
+					])
+				),
 		routes: Object.fromEntries(
 			Object.entries(graph.routes).map(
 				([id, { dataHandling: _handling, hipaaExcludes: _excludes, hostedTools, ...route }]) => [
@@ -3307,7 +3390,13 @@ function compileGraph(source, places, companies, before) {
 		),
 		deployments
 	};
-	return { source, graph: compiled, servedDeployments };
+	return {
+		source,
+		named,
+		providers: sourceGraph.providers,
+		graph: compiled,
+		servedDeployments
+	};
 }
 
 function writeIfChanged(path, content) {
@@ -3373,24 +3462,17 @@ export async function main(argv = process.argv.slice(2)) {
 		);
 		// Each dated state must satisfy the same schema as the source. A state differs from the one
 		// before it only in the records that its date changes, so CUE reads those alone.
-		const { base, states } = periodStates(source.graph);
 		await runLimited(
-			states.map((state, index) => () => {
-				const before = index === 0 ? base : states[index - 1].graph;
-				const changed = {};
-				for (const [kind, nodes] of Object.entries(state.graph))
-					for (const [id, node] of Object.entries(nodes)) {
-						if (node === before[kind][id]) continue;
-						const records =
-							kind === 'deployments'
-								? ((changed.deploymentsByProvider ??= {})[deploymentProviders.get(id)] ??= {})
-								: (changed[kind] ??= {});
-						records[id] = node;
-					}
-				return checkRecords(`state-${index}`, changed).catch((error) => {
-					throw new Error(`The catalog state from ${state.start} is invalid\n${error.message}`);
-				});
-			}),
+			periodStates(source.graph).states.map(
+				({ start, changed: { deployments = {}, ...changed } }, index) =>
+					() =>
+						checkRecords(`state-${index}`, {
+							...changed,
+							deploymentsByProvider: byProvider(Object.entries(deployments), deploymentProviders)
+						}).catch((error) => {
+							throw new Error(`The catalog state from ${start} is invalid\n${error.message}`);
+						})
+			),
 			cueRuns
 		);
 		const { rootJson, files } = catalogArtifacts(buildCatalog(source));
