@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { openCatalogRoot } from './catalog-files.mjs';
 import { droppedNames, reviewDroppedNames } from './published-names.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -37,14 +38,18 @@ try {
 			throw new Error('This checkout has no earlier catalog-v* tag. Fetch the tags and run again.');
 		}
 		const release = Number(tag.slice('catalog-v'.length));
-		const readJson = async (path) =>
-			JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+		const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+		const readRoot = (text) => {
+			const root = JSON.parse(text);
+			// Release 78 and those before it summarize each deployment by ID.
+			return root.summaries.deployments ? root : openCatalogRoot(root, Buffer.byteLength(text));
+		};
 		const { refused, unused } = reviewDroppedNames(
 			droppedNames(
-				JSON.parse(git('show', `${tag}:generated/catalog.json`)),
-				await readJson('../../generated/catalog.json')
+				readRoot(git('show', `${tag}:generated/catalog.json`)),
+				readRoot(await read('../../generated/catalog.json'))
 			),
-			await readJson('../dropped-names.json'),
+			JSON.parse(await read('../dropped-names.json')),
 			release
 		);
 		for (const { kind, name, problem } of refused) console.log(`${kind} ${name}: ${problem}`);

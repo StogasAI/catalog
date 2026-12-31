@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -41,18 +41,22 @@ function catalogApi(base: string): Plugin {
 	return {
 		name: 'stogas-catalog-api',
 		configureServer(server) {
-			server.middlewares.use(`${apiBase}/sources`, async (req, res) => {
-				if (req.method !== 'GET') {
-					sendJson(res, { error: 'Method not allowed' }, 405);
+			server.middlewares.use(`${apiBase}/source`, async (req, res) => {
+				if (req.method === 'GET') {
+					const { searchParams } = new URL(req.url ?? '', 'http://localhost');
+					const absolute = safeCatalogPath(searchParams.get('path') ?? '');
+					if (absolute) sendJson(res, { content: readFileSync(absolute, 'utf8') });
+					else
+						sendJson(
+							res,
+							{
+								error:
+									'The source no longer has this file. Build the catalog and reload the page to update the graph.'
+							},
+							404
+						);
 					return;
 				}
-				try {
-					sendJson(res, readSources());
-				} catch (error) {
-					sendJson(res, { error: errorMessage(error) }, 500);
-				}
-			});
-			server.middlewares.use(`${apiBase}/source`, async (req, res) => {
 				if (req.method !== 'PUT') {
 					sendJson(res, { error: 'Method not allowed' }, 405);
 					return;
@@ -77,12 +81,7 @@ function catalogApi(base: string): Plugin {
 					return;
 				}
 				const { path, content } = input;
-				if (
-					typeof path !== 'string' ||
-					!path ||
-					typeof content !== 'string' ||
-					!sourcePattern.test(path)
-				) {
+				if (typeof path !== 'string' || typeof content !== 'string') {
 					sendJson(res, { error: 'Expected YAML path and content' }, 400);
 					return;
 				}
@@ -126,31 +125,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Every source file, by its path below source/data/. */
-function readSources() {
-	return {
-		files: walk(dataRoot)
-			.filter((path) => sourcePattern.test(path))
-			.map((path) => ({ path: relative(dataRoot, path), content: readFileSync(path, 'utf8') }))
-	};
-}
-
-function walk(dir: string): string[] {
-	return readdirSync(dir)
-		.flatMap((entry) => {
-			const path = join(dir, entry);
-			const stat = lstatSync(path);
-			if (stat.isSymbolicLink()) throw new Error('Catalog data must not contain symbolic links');
-			if (stat.isDirectory()) return walk(path);
-			if (!stat.isFile()) throw new Error('Catalog data must contain only regular files');
-			if (sourcePattern.test(path) && stat.size > MAX_SOURCE_FILE_BYTES) {
-				throw new Error(`Catalog source exceeds ${MAX_SOURCE_FILE_BYTES} bytes`);
-			}
-			return [path];
-		})
-		.sort();
-}
-
+/**
+ * The place of a source file at a path below source/data/, or null for a path that leaves it, that
+ * goes through a symbolic link or that no source file has.
+ */
 function safeCatalogPath(path: string) {
 	try {
 		const absolute = resolve(dataRoot, path);
@@ -159,7 +137,8 @@ function safeCatalogPath(path: string) {
 			!pathFromRoot ||
 			pathFromRoot.startsWith(`..${sep}`) ||
 			pathFromRoot === '..' ||
-			resolve(dataRoot, pathFromRoot) !== absolute
+			resolve(dataRoot, pathFromRoot) !== absolute ||
+			!sourcePattern.test(pathFromRoot)
 		) {
 			return null;
 		}

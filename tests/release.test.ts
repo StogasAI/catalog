@@ -496,6 +496,7 @@ describe('catalog release repair', () => {
 		writeFileSync(join(release, 'blobs/sha512', `${digest(bytes)}.json`), bytes);
 		rooted(release, (root) =>
 			root.parts.push({
+				deployments: [],
 				sha512: digest(bytes),
 				size: bytes.byteLength,
 				through: null,

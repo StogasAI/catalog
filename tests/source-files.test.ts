@@ -2,8 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CatalogSummaries } from '../source/scripts/catalog-files.mjs';
 import { recordPath, sourceFile, sourceGraph } from '../source/scripts/source-files.mjs';
-import { catalog } from './generated-catalog';
+import { catalogRoot } from './generated-catalog';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Source files of any shape, which these tests read and change in place.
 type Facts = Record<string, any>;
@@ -247,12 +248,12 @@ describe('the files of the catalog source', () => {
 		const files = readdirSync(data, { recursive: true, withFileTypes: true })
 			.filter((entry) => entry.isFile())
 			.map((entry) => relative(data, join(entry.parentPath, entry.name)));
-		const { graph } = catalog as unknown as { graph: Parameters<typeof recordPath>[0] };
+		const summaries = catalogRoot.summaries as unknown as CatalogSummaries;
 		const holding = new Set(
 			(['authors', 'groups', 'models', 'providers', 'routes', 'deployments'] as const).flatMap(
 				(kind) =>
-					Object.keys(graph[kind]).map((id) => {
-						const path = recordPath(graph, kind, id);
+					Object.keys(summaries[kind]).map((id) => {
+						const path = recordPath(summaries, kind, id);
 						const held = readFileSync(join(data, path), 'utf8');
 						if (kind === 'groups' || kind === 'deployments')
 							expect(held).toMatch(new RegExp(`^ *${RegExp.escape(id)}:`, 'm'));

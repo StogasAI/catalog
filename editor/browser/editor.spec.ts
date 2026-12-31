@@ -1,3 +1,5 @@
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -59,6 +61,57 @@ test('a file of several deployments opens at the selected one', async ({ page })
 		);
 		await expect.poll(() => showsLineOf(id)).toBe(true);
 	}
+});
+
+test('a deployment shows what the build compiled of it, on the route that the selection names', async ({
+	page
+}) => {
+	await page.goto('/');
+	const compiled = page.getByRole('region', { name: 'Compiled deployment' });
+	await expect(compiled).toHaveCount(0);
+	const id = 'openai-gpt-5.6-sol';
+	await page.getByRole('searchbox', { name: 'Search catalog' }).fill(id);
+	const picker = page.getByRole('combobox', { name: 'Node on this page' });
+	const shown = async () => JSON.parse(await compiled.locator('code').innerText());
+	await picker.selectOption(`deployment:${id}`);
+	await expect.poll(async () => (await shown()).modelId).toBe('gpt-5.6-sol');
+	const routes = Object.keys((await shown()).routes);
+	expect(routes.length).toBeGreaterThan(1);
+	await picker.selectOption(`route:${routes[1]}`);
+	await expect.poll(async () => Object.keys((await shown()).routes)).toEqual([routes[1]]);
+});
+
+test('a source file that is gone says what to do, and no path leads out of the source', async ({
+	page,
+	request
+}) => {
+	const file = 'authors/anthropic/author.yaml';
+	const path = join(process.env.CATALOG_BROWSER_CHECKOUT!, 'source/data', file);
+	const content = readFileSync(path);
+	await page.goto('/');
+	const picker = page.getByRole('combobox', { name: 'Node on this page' });
+	const editor = page.getByRole('textbox', { name: 'Raw catalog source' });
+	rmSync(path);
+	try {
+		await picker.selectOption('author:anthropic');
+		await expect(page.getByRole('alert')).toHaveText(
+			'The source no longer has this file. Build the catalog and reload the page to update the graph.'
+		);
+		await expect(editor).toHaveCount(0);
+	} finally {
+		writeFileSync(path, content);
+	}
+	// The next selection reads it again.
+	await picker.selectOption('provider:anthropic');
+	await expect(editor).not.toHaveValue('');
+	await picker.selectOption('author:anthropic');
+	await expect(editor).toHaveValue(String(content));
+
+	const read = (at: string) =>
+		request.get(`/api/catalog/source?${new URLSearchParams({ path: at })}`);
+	expect(await (await read(file)).json()).toEqual({ content: String(content) });
+	for (const outside of ['', '.', 'authors', '../scripts/build.mjs', '../../package.json', path])
+		expect((await read(outside)).status(), outside).toBe(outside === path ? 200 : 404);
 });
 
 test.describe('touch editing', () => {

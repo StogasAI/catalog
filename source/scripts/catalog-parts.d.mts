@@ -1,4 +1,4 @@
-import type { CatalogFile, CatalogKind, CatalogRoot, Companies } from './catalog-files.mjs';
+import type { CatalogFile, CatalogKind, CatalogRootFile, Companies } from './catalog-files.mjs';
 import type { Locations } from './locations.mjs';
 
 /** What the records of a part take on average, in bytes, without the facts that they share. */
@@ -20,7 +20,7 @@ export function partitionCatalog(catalog: {
 	graph: Graph;
 	schedule: { start: string; graph: Graph }[];
 	periods: object[];
-}): { root: CatalogRoot; parts: BuiltFile[]; chains: BuiltFile };
+}): { root: CatalogRootFile; parts: BuiltFile[]; chains: BuiltFile };
 
 /** Each record's retirement date, by kind and ID, or null. */
 export function retirementDates(graph: Graph): Record<CatalogKind, Record<string, string | null>>;

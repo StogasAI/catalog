@@ -1,7 +1,6 @@
 import { CATALOG_CHAINS_SCHEMA, stogasServes } from './catalog-files.mjs';
 import { canonicalJsonValue } from './canonical-json.mjs';
-import { deploymentsWithChanges, resolvedCatalogChains } from './resolved-chains.mjs';
-import { withChanges } from './schedule.mjs';
+import { catalogStates, resolvedCatalogChains } from './resolved-chains.mjs';
 
 /**
  * The file of chain hashes of a catalog: for each deployment that Stogas serves, the hash of its
@@ -9,19 +8,18 @@ import { withChanges } from './schedule.mjs';
  * then on.
  */
 export function chainHashes(catalog) {
-	const base = hashes(catalog.graph, Object.keys(catalog.graph.deployments));
-	const current = { ...base };
+	let base;
+	const current = {};
 	const schedule = [];
-	let { graph } = catalog;
-	for (const entry of catalog.schedule) {
-		graph = withChanges(graph, entry.graph);
+	for (const { start, graph, deploymentIds } of catalogStates(catalog)) {
 		const changed = Object.fromEntries(
-			Object.entries(hashes(graph, deploymentsWithChanges(graph, entry.graph))).filter(
-				([id, routes]) => canonicalJsonValue(routes) !== canonicalJsonValue(current[id])
+			Object.entries(hashes(graph, deploymentIds)).filter(
+				([id, routes]) => canonicalJsonValue(routes) !== canonicalJsonValue(current[id] ?? {})
 			)
 		);
-		if (Object.keys(changed).length) schedule.push({ start: entry.start, graph: changed });
 		Object.assign(current, changed);
+		if (start === null) base = changed;
+		else if (Object.keys(changed).length) schedule.push({ start, graph: changed });
 	}
 	return { schema: CATALOG_CHAINS_SCHEMA, graph: base, schedule };
 }

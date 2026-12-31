@@ -37,9 +37,9 @@ export function sourceFile(path) {
 	throw new Error(`${path}: the catalog has no source file at this path`);
 }
 
-/** The path below source/data/ of the file that holds a record of the compiled graph. */
-export function recordPath(graph, kind, id) {
-	const record = graph[kind][id];
+/** The path below source/data/ of the file that holds a record, from what the root says of it. */
+export function recordPath(summaries, kind, id) {
+	const record = summaries[kind][id];
 	switch (kind) {
 		case 'authors':
 			return `authors/${id}/author.yaml`;
@@ -51,10 +51,8 @@ export function recordPath(graph, kind, id) {
 			return `providers/${id}/provider.yaml`;
 		case 'routes':
 			return `providers/${record.providerId}/routes/${id}.yaml`;
-		case 'deployments': {
-			const [routeId] = Object.keys(record.routes);
-			return deploymentsPath(graph.routes[routeId].providerId, record.modelId);
-		}
+		case 'deployments':
+			return deploymentsPath(summaries.routes[record.routeIds[0]].providerId, record.modelId);
 	}
 }
 

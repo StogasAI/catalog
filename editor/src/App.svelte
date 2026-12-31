@@ -9,30 +9,29 @@
 		type NodeTypes
 	} from '@xyflow/svelte';
 	import '@xyflow/svelte/style.css';
-	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
+	import { MediaQuery } from 'svelte/reactivity';
 	import CatalogNode from './CatalogNode.svelte';
 	import PanelResizer from './PanelResizer.svelte';
 	import SourceEditor from './SourceEditor.svelte';
 	import { setNodeSelection } from './node-selection';
 	import { isRecord, requestJson } from './api';
 	import {
-		compiledDeploymentValue,
-		completeUnambiguousGraphSelection,
+		completeGraphSelection,
 		decorateFlow,
 		extendGraphSelection,
 		filterFlow,
 		GRAPH_PAGE_SIZE,
-		indexGraphPaths,
+		graphPaths,
 		lineageForSelection,
 		nodeKey,
 		pageGraph,
 		parseNodeKey
 	} from './catalog';
-	import { generatedCatalog } from './generated-catalog';
+	import { compiledDeployment, summaries } from './generated-catalog';
 	import { recordPath } from '../../source/scripts/source-files.mjs';
-	import { parseCatalog, type LineageNode, type NodeType, type Sources } from './types';
+	import type { NodeType } from './types';
 
-	const catalog = parseCatalog(generatedCatalog);
+	const paths = graphPaths(summaries);
 	const nodeTypes: NodeTypes = { catalog: CatalogNode };
 	const compact = new MediaQuery('(max-width: 640px)');
 	setNodeSelection(selectGraphNode);
@@ -65,17 +64,13 @@
 		deployment: true
 	});
 	let inspectorWidth = $state(500);
-	let sources = $state.raw<Sources | null>(null);
-	let sourceStatus = $state('');
 	let buildStatus = $state('');
 	let building = $state(false);
 	let buildFailed = $state(false);
 
 	const selected = $derived(parseNodeKey(selectedKey));
-	const graphIndex = $derived(indexGraphPaths(catalog));
-	const graphChains = $derived(graphIndex.paths);
 	const graphPage = $derived(
-		pageGraph(catalog, graphIndex, {
+		pageGraph(summaries, paths, {
 			page: graphPageNumber,
 			query: nodeFilter,
 			visibleTypes: visibleNodeTypes,
@@ -84,19 +79,15 @@
 	);
 	const flow = $derived(graphPage.flow);
 	const lineage = $derived(
-		lineageForSelection(catalog, selectedKey, {
+		lineageForSelection(summaries, selectedKey, {
 			routeId: contextRouteId,
 			deploymentId: contextDeploymentId
 		})
 	);
-	const visibleLineage = $derived(dedupedVisibleLineage(lineage));
-	const compiledValue = $derived(
-		compiledDeploymentValue(catalog, contextDeploymentId, contextRouteId)
-	);
 	const decoratedFlow = $derived(
-		decorateFlow(flow, selectedKey, selectedEdgeId, selectedGraphKeys, graphChains)
+		decorateFlow(flow, graphPage.chains, selectedKey, selectedEdgeId, selectedGraphKeys)
 	);
-	const filteredFlow = $derived(filterFlow(decoratedFlow, visibleNodeTypes, ''));
+	const filteredFlow = $derived(filterFlow(decoratedFlow, visibleNodeTypes));
 	const editorNodes = $derived(
 		filteredFlow.nodes.map((node) => ({
 			...node,
@@ -109,7 +100,7 @@
 	);
 	const visiblePageKey = $derived(filteredFlow.nodes.map((node) => node.id).join('|'));
 	const sourcePath = $derived(
-		selected ? recordPath(catalog.graph, `${selected.type}s`, selected.id) : ''
+		selected ? recordPath(summaries, `${selected.type}s`, selected.id) : ''
 	);
 	const flowEvents = {
 		onedgeclick: selectEdge,
@@ -135,19 +126,6 @@
 		} catch {
 			// Retain the current in-memory preference.
 		}
-	});
-
-	$effect(() => {
-		const controller = new AbortController();
-		requestJson('api/catalog/sources', { signal: controller.signal })
-			.then((payload) => {
-				sources = parseSources(payload);
-			})
-			.catch((error) => {
-				if (!controller.signal.aborted)
-					sourceStatus = error instanceof Error ? error.message : String(error);
-			});
-		return () => controller.abort();
 	});
 
 	function selectChainNode(type: NodeType, id: string) {
@@ -188,7 +166,7 @@
 			setCurrentKey(key);
 			return;
 		}
-		const nextSelection = extendGraphSelection(flow, graphChains, selectedGraphKeys, key);
+		const nextSelection = extendGraphSelection(summaries, paths, flow, selectedGraphKeys, key);
 		if (nextSelection) {
 			setGraphSelection(nextSelection);
 			setCurrentKey(key);
@@ -198,7 +176,7 @@
 	}
 
 	function setGraphSelection(keys: string[]) {
-		selectedGraphKeys = completeUnambiguousGraphSelection(graphChains, keys);
+		selectedGraphKeys = completeGraphSelection(summaries, paths, keys);
 		syncGraphContext(selectedGraphKeys);
 		if (compatibleOnly) graphPageNumber = 0;
 	}
@@ -245,17 +223,6 @@
 		}
 	}
 
-	function parseSources(value: unknown): Sources {
-		const files = isRecord(value) && Array.isArray(value.files) ? value.files : [null];
-		return new Map(
-			files.map((file) => {
-				if (!isRecord(file) || typeof file.path !== 'string' || typeof file.content !== 'string')
-					throw new Error('Catalog editor API returned invalid source data');
-				return [file.path, file.content];
-			})
-		);
-	}
-
 	function parseBuildResult(value: unknown): { ok: boolean; output: string } {
 		if (!isRecord(value) || typeof value.ok !== 'boolean' || typeof value.output !== 'string') {
 			throw new Error('Catalog editor API returned an invalid build result');
@@ -273,18 +240,6 @@
 	function nodeTypeLabel(type: NodeType) {
 		return attributeLabel(type);
 	}
-
-	function dedupedVisibleLineage(nodes: LineageNode[]) {
-		const seen = new SvelteSet<string>();
-		const visible: LineageNode[] = [];
-		for (const node of nodes) {
-			const key = nodeKey(node.type, node.id);
-			if (seen.has(key)) continue;
-			seen.add(key);
-			visible.push(node);
-		}
-		return visible;
-	}
 </script>
 
 <main
@@ -297,9 +252,8 @@
 			<div>
 				<h1>Catalog Graph</h1>
 				<p>
-					{Object.keys(catalog.graph.deployments).length} deployments, {Object.keys(
-						catalog.graph.routes
-					).length} routes
+					{Object.keys(summaries.deployments).length} deployments, {Object.keys(summaries.routes)
+						.length} routes
 				</p>
 			</div>
 			<div class="legend" aria-label="Node type legend">
@@ -458,12 +412,12 @@
 				<div>
 					<span>Context</span>
 					<strong>
-						{visibleLineage.length ? `${visibleLineage.length} nodes` : 'No selection'}
+						{lineage.length ? `${lineage.length} nodes` : 'No selection'}
 					</strong>
 				</div>
 			</div>
 			<div class="chain-row">
-				{#each visibleLineage as node (nodeKey(node.type, node.id))}
+				{#each lineage as node (nodeKey(node.type, node.id))}
 					<button
 						type="button"
 						class="chain-node"
@@ -478,7 +432,7 @@
 			</div>
 		</section>
 
-		{#if compiledValue}
+		{#if contextDeploymentId}
 			<section class="compiled-card" aria-label="Compiled deployment">
 				<div class="section-head">
 					<div>
@@ -486,15 +440,16 @@
 						<strong>{contextRouteId || 'All routes'}</strong>
 					</div>
 				</div>
-				<pre class="compiled-json"><code>{JSON.stringify(compiledValue, null, 2)}</code></pre>
+				{#await compiledDeployment(contextDeploymentId, contextRouteId) then deployment}
+					<pre class="compiled-json"><code>{JSON.stringify(deployment, null, 2)}</code></pre>
+				{:catch}
+					<p class="status error" role="alert">
+						The build no longer has this deployment. Reload the page to update the graph.
+					</p>
+				{/await}
 			</section>
 		{/if}
 
-		<SourceEditor
-			{sources}
-			path={sourcePath}
-			recordId={selected?.id ?? ''}
-			loadError={sourceStatus}
-		/>
+		<SourceEditor path={sourcePath} recordId={selected?.id ?? ''} />
 	</aside>
 </main>

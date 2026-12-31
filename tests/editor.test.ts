@@ -1,52 +1,63 @@
 import { describe, expect, test } from 'bun:test';
-import { catalog as generated } from './generated-catalog';
+import { catalogRoot } from './generated-catalog';
 import {
 	buildFlow,
-	completeUnambiguousGraphSelection,
-	concreteGraphChains,
+	completeGraphSelection,
 	decorateFlow,
 	extendGraphSelection,
 	filterFlow,
 	GRAPH_PAGE_SIZE,
-	indexGraphPaths,
+	graphPaths,
 	lineageForSelection,
 	pageGraph,
 	parseNodeKey,
-	retiredIn
+	pathChain
 } from '../editor/src/catalog';
 import { readBoundedResponseText } from '../editor/src/http';
-import { parseCatalog } from '../editor/src/types';
+import type { CatalogGraph, NodeType } from '../editor/src/types';
 
-const catalog = parseCatalog(generated);
+const graph = catalogRoot.summaries as unknown as CatalogGraph;
+const paths = graphPaths(graph);
+const chains = paths.map((path) => pathChain(graph, path));
+const allTypes: Record<NodeType, boolean> = {
+	author: true,
+	group: true,
+	model: true,
+	deployment: true,
+	route: true,
+	provider: true
+};
 
-// Summaries that give no record a retirement date.
-const summaries = Object.fromEntries(
-	['authors', 'groups', 'models', 'providers', 'routes', 'deployments'].map((kind) => [kind, {}])
-);
+const noRecords = {
+	authors: {},
+	groups: {},
+	models: {},
+	providers: {},
+	routes: {},
+	deployments: {}
+};
+/** A graph of the given records, each with what the root always says beside what a test needs. */
+const graphOf = (records: Partial<Record<keyof CatalogGraph, Record<string, object>>>) =>
+	({ ...noRecords, ...records }) as unknown as CatalogGraph;
+const edgesOf = (flow: ReturnType<typeof buildFlow>) =>
+	flow.edges.map((edge) => `${edge.source}->${edge.target}`).sort();
 
 describe('catalog editor graph', () => {
 	test('links a model without a group to its author', () => {
 		const model = { authorId: 'one', name: 'Model' };
-		const fixture = parseCatalog({
-			schema: 'stogas.catalog.v1',
-			summaries,
-			graph: {
-				authors: { one: { name: 'One' }, two: { name: 'Two' } },
-				groups: {
-					brand: { authorId: 'one', name: 'Brand', parentIds: [], type: 'family' },
-					version: { authorId: 'one', name: 'Version', parentIds: [], type: 'generation' }
-				},
-				models: {
-					grouped: { ...model, groupIds: ['brand', 'version'] },
-					plain: { ...model, authorId: 'two', groupIds: [] }
-				},
-				providers: {},
-				routes: {},
-				deployments: {}
+		const fixture = graphOf({
+			authors: { one: { name: 'One' }, two: { name: 'Two' } },
+			groups: {
+				brand: { authorId: 'one', name: 'Brand', parentIds: [], type: 'family' },
+				version: { authorId: 'one', name: 'Version', parentIds: [], type: 'generation' }
+			},
+			models: {
+				grouped: { ...model, groupIds: ['brand', 'version'] },
+				plain: { ...model, authorId: 'two', groupIds: [] }
 			}
 		});
-		const flow = buildFlow(fixture.graph);
-		expect(flow.edges.map((edge) => `${edge.source}->${edge.target}`).sort()).toEqual([
+		const flow = buildFlow(fixture);
+		expect(edgesOf(flow)).toEqual([
 			'author:one->group:brand',
 			'author:one->group:version',
 			'author:two->model:plain',
@@ -54,41 +65,41 @@ describe('catalog editor graph', () => {
 			'group:version->model:grouped'
 		]);
 		// Every path uses edges of the flow, and together they use them all.
-		const { paths } = indexGraphPaths(fixture);
-		expect(new Set(paths.flatMap((path) => path.edgeIds))).toEqual(
-			new Set(flow.edges.map((edge) => edge.id))
-		);
+		expect(
+			new Set(graphPaths(fixture).flatMap((path) => pathChain(fixture, path).edgeIds))
+		).toEqual(new Set(flow.edges.map((edge) => edge.id)));
 		const lineage = (key: string) => lineageForSelection(fixture, key, {}).map((node) => node.id);
 		expect(lineage('group:brand')).toEqual(['one', 'brand']);
 		expect(lineage('model:plain')).toEqual(['two', 'plain']);
 		expect(lineage('model:grouped')).toEqual(['one', 'brand', 'version', 'grouped']);
 	});
 
+	const served = {
+		providers: { provider: { name: 'Provider' } },
+		routes: { route: { providerId: 'provider' } }
+	};
+
 	test('keeps a nested group diamond as real edges and one execution choice', () => {
-		const fixture = parseCatalog({
-			schema: 'stogas.catalog.v1',
-			summaries,
-			graph: {
-				authors: { author: { name: 'Author' } },
-				groups: {
-					root: { authorId: 'author', name: 'Root', parentIds: [], type: 'family' },
-					left: { authorId: 'author', name: 'Left', parentIds: ['root'], type: 'generation' },
-					right: { authorId: 'author', name: 'Right', parentIds: ['root'], type: 'line' },
-					leaf: {
-						authorId: 'author',
-						name: 'Leaf',
-						parentIds: ['left', 'right'],
-						type: 'checkpoints'
-					}
-				},
-				models: { model: { authorId: 'author', name: 'Model', groupIds: ['leaf'] } },
-				providers: { provider: { name: 'Provider' } },
-				routes: { route: { providerId: 'provider' } },
-				deployments: { deployment: { modelId: 'model', routes: { route: {} } } }
-			}
+		const group = (name: string, parentIds: string[], type: string) => ({
+			authorId: 'author',
+			name,
+			parentIds,
+			type
 		});
-		const flow = buildFlow(fixture.graph);
-		expect(flow.edges.map((edge) => `${edge.source}->${edge.target}`).sort()).toEqual(
+		const fixture = graphOf({
+			...served,
+			authors: { author: { name: 'Author' } },
+			groups: {
+				root: group('Root', [], 'family'),
+				left: group('Left', ['root'], 'generation'),
+				right: group('Right', ['root'], 'line'),
+				leaf: group('Leaf', ['left', 'right'], 'checkpoints')
+			},
+			models: { model: { authorId: 'author', name: 'Model', groupIds: ['leaf'] } },
+			deployments: { deployment: { modelId: 'model', routeIds: ['route'] } }
+		});
+		const flow = buildFlow(fixture);
+		expect(edgesOf(flow)).toEqual(
 			[
 				'author:author->group:root',
 				'group:root->group:left',
@@ -105,9 +116,12 @@ describe('catalog editor graph', () => {
 		expect(positions.get('group:left')!.x).toBe(positions.get('group:right')!.x);
 		expect(positions.get('group:left')!.y).not.toBe(positions.get('group:right')!.y);
 		expect(positions.get('group:leaf')!.x).toBeGreaterThan(positions.get('group:left')!.x);
-		const paths = concreteGraphChains(fixture);
-		expect(paths).toHaveLength(1);
-		expect(new Set(paths[0].edgeIds)).toEqual(new Set(flow.edges.map((edge) => edge.id)));
+		const [path, ...others] = graphPaths(fixture);
+		expect(path).toEqual({ type: 'deployment', id: 'deployment', routeId: 'route' });
+		expect(others).toEqual([]);
+		expect(new Set(pathChain(fixture, path!).edgeIds)).toEqual(
+			new Set(flow.edges.map((edge) => edge.id))
+		);
 		expect(lineageForSelection(fixture, 'model:model', {}).map((node) => node.id)).toEqual([
 			'author',
 			'root',
@@ -117,65 +131,31 @@ describe('catalog editor graph', () => {
 			'model'
 		]);
 	});
+
 	test('marks each record that has retired by the date that the root gives it', () => {
-		const fixture = parseCatalog({
-			schema: 'stogas.catalog.v1',
-			summaries: {
-				...summaries,
-				models: { model: { retirementDate: '2027-01-01' } },
-				deployments: { deployment: { retirementDate: '2027-01-01' } }
+		const fixture = graphOf({
+			...served,
+			authors: { author: { name: 'Author' } },
+			models: {
+				model: {
+					authorId: 'author',
+					name: 'Model',
+					groupIds: [],
+					retirementDate: '2027-01-01'
+				}
 			},
-			graph: {
-				authors: { author: { name: 'Author' } },
-				groups: {},
-				models: { model: { authorId: 'author', name: 'Model', groupIds: [] } },
-				providers: { provider: { name: 'Provider' } },
-				routes: { route: { providerId: 'provider' } },
-				deployments: { deployment: { modelId: 'model', routes: { route: {} } } }
+			deployments: {
+				deployment: { modelId: 'model', routeIds: ['route'], retirementDate: '2027-01-01' }
 			}
 		});
 		const marked = (at: string) =>
-			buildFlow(fixture.graph, retiredIn(fixture, Date.parse(at)))
+			buildFlow(fixture, Date.parse(at))
 				.nodes.filter((node) => node.data.subtitle === 'Retired')
 				.map((node) => node.id)
 				.sort();
 		// A record serves until its date has ended everywhere on Earth.
 		expect(marked('2027-01-02T11:59:59Z')).toEqual([]);
 		expect(marked('2027-01-02T12:00:00Z')).toEqual(['deployment:deployment', 'model:model']);
-	});
-
-	test('rejects malformed generated catalog collections', () => {
-		expect(() => parseCatalog(null)).toThrow('generated catalog is invalid');
-		expect(() => parseCatalog({ graph: {}, summaries, schema: 'wrong' })).toThrow(
-			'generated catalog is invalid'
-		);
-		expect(() => parseCatalog({ graph: {}, schema: 'stogas.catalog.v1' })).toThrow(
-			'generated catalog is invalid'
-		);
-		expect(() =>
-			parseCatalog({ graph: { groups: {} }, summaries, schema: 'stogas.catalog.v1' })
-		).toThrow('authors collection');
-		expect(() =>
-			parseCatalog({
-				graph: { authors: [], groups: {}, deployments: {}, models: {}, providers: {}, routes: {} },
-				summaries,
-				schema: 'stogas.catalog.v1'
-			})
-		).toThrow('authors collection');
-		expect(() =>
-			parseCatalog({
-				graph: {
-					authors: { bad: [] },
-					groups: {},
-					deployments: {},
-					models: {},
-					providers: {},
-					routes: {}
-				},
-				summaries,
-				schema: 'stogas.catalog.v1'
-			})
-		).toThrow('authors.bad entry');
 	});
 
 	test('rejects incomplete graph node keys', () => {
@@ -199,7 +179,7 @@ describe('catalog editor graph', () => {
 	});
 
 	test('keeps every route node visible when routes serve the same deployments', () => {
-		const flow = buildFlow(catalog.graph);
+		const flow = buildFlow(graph);
 		const chat = flow.nodes.find((node) => node.id === 'route:azure-chat-completions');
 		const responses = flow.nodes.find((node) => node.id === 'route:azure-responses');
 
@@ -215,7 +195,7 @@ describe('catalog editor graph', () => {
 	});
 
 	test('places every node in a lane without overlap, including informational models', () => {
-		const flow = buildFlow(catalog.graph);
+		const flow = buildFlow(graph);
 		for (const type of ['author', 'model', 'deployment', 'route', 'provider']) {
 			const nodes = flow.nodes.filter((node) => node.data.type === type);
 			expect(new Set(nodes.map((node) => node.position.y)).size, type).toBe(nodes.length);
@@ -225,15 +205,13 @@ describe('catalog editor graph', () => {
 		}
 	});
 
-	test('enumerates one complete chain for every deployment route', () => {
-		const chains = concreteGraphChains(catalog);
-		const routeReferences = Object.values(catalog.graph.deployments).reduce(
-			(total, deployment) => total + Object.keys(deployment.routes as object).length,
-			0
-		);
-		expect(chains).toHaveLength(routeReferences);
-		for (const chain of chains) {
+	test('finds one path for every deployment on each of its routes', () => {
+		const references = Object.values(graph.deployments).flatMap(({ routeIds }) => routeIds);
+		const served = chains.filter((_, index) => paths[index]!.type === 'deployment');
+		expect(served).toHaveLength(references.length);
+		for (const chain of served)
 			expect(chain.nodeKeys.filter((key) => !key.startsWith('group:'))).toHaveLength(5);
+		for (const chain of chains) {
 			expect(new Set(chain.nodeKeys).size).toBe(chain.nodeKeys.length);
 			for (const edge of chain.edgeIds)
 				for (const key of edge.split('>')) expect(chain.nodeKeys).toContain(key);
@@ -241,196 +219,184 @@ describe('catalog editor graph', () => {
 	});
 
 	test('bounds graph pages without losing nodes, paths, or unused resources', () => {
-		const fixture = structuredClone(catalog);
-		fixture.graph.providers.unused = { name: 'Unused provider' };
-		fixture.graph.routes.unused = { providerId: 'unused' };
-		fixture.graph.authors.unused = { name: 'Unused author' };
-		const index = indexGraphPaths(fixture);
-		const options = {
-			page: 0,
-			query: '',
-			selectedKeys: [],
-			visibleTypes: {
-				author: true,
-				group: true,
-				model: true,
-				deployment: true,
-				route: true,
-				provider: true
-			}
-		};
-		const first = pageGraph(fixture, index, options);
+		const fixture = graphOf({
+			...graph,
+			providers: { ...graph.providers, unused: { name: 'Unused provider' } },
+			routes: { ...graph.routes, unused: { providerId: 'unused' } },
+			authors: { ...graph.authors, unused: { name: 'Unused author' } }
+		});
+		const all = graphPaths(fixture);
+		const page = (page: number) => pageGraph(fixture, all, { page, query: '' });
+		const { pageCount, total } = page(0);
+		expect(total).toBe(all.length);
 		const nodes = new Set<string>();
 		const edges = new Set<string>();
-		for (let page = 0; page < first.pageCount; page++) {
-			const result = pageGraph(fixture, index, { ...options, page });
-			expect(
-				result.flow.nodes.filter((node) => node.data.type === 'deployment').length
-			).toBeLessThanOrEqual(GRAPH_PAGE_SIZE);
-			const pageNodes = new Set(result.flow.nodes.map((node) => node.id));
+		for (let index = 0; index < pageCount; index++) {
+			const { chains, flow } = page(index);
+			expect(chains.length).toBeLessThanOrEqual(GRAPH_PAGE_SIZE);
+			const pageNodes = new Set(flow.nodes.map((node) => node.id));
 			for (const id of pageNodes) nodes.add(id);
-			for (const edge of result.flow.edges) {
+			for (const edge of flow.edges) {
 				expect(pageNodes.has(edge.source)).toBe(true);
 				expect(pageNodes.has(edge.target)).toBe(true);
 				edges.add(edge.id);
 			}
+			expect(new Set(chains.flatMap(({ edgeIds }) => edgeIds))).toEqual(
+				new Set(flow.edges.map((edge) => edge.id))
+			);
 		}
-		const complete = buildFlow(fixture.graph);
+		const complete = buildFlow(fixture);
 		expect(nodes).toEqual(new Set(complete.nodes.map((node) => node.id)));
 		expect(edges).toEqual(new Set(complete.edges.map((edge) => edge.id)));
-		expect(fixture.graph.deployments).toEqual(catalog.graph.deployments);
 	});
 
 	test('searches all graph pages, preserves context, and clamps empty or narrowed results', () => {
-		const index = indexGraphPaths(catalog);
-		const options = {
-			page: 999,
-			query: 'DEEPSEEK-AI',
-			selectedKeys: [],
-			visibleTypes: {
-				author: true,
-				group: true,
-				model: true,
-				deployment: true,
-				route: true,
-				provider: true
-			}
-		};
-		const result = pageGraph(catalog, index, options);
+		const result = pageGraph(graph, paths, { page: 999, query: ' DEEPSEEK-AI ' });
 		expect(result.total).toBeGreaterThan(0);
 		expect(result.page).toBe(result.pageCount - 1);
 		expect(result.flow.nodes.some((node) => node.data.type === 'deployment')).toBe(true);
 		expect(result.flow.nodes.some((node) => node.data.type === 'provider')).toBe(true);
-		const missing = pageGraph(catalog, index, { ...options, query: 'missing-catalog-entry' });
-		expect(missing).toEqual({ flow: { nodes: [], edges: [] }, total: 0, page: 0, pageCount: 1 });
-		const incompatible = pageGraph(catalog, index, {
-			...options,
+		const missing = pageGraph(graph, paths, { page: 999, query: 'missing-catalog-entry' });
+		expect(missing).toEqual({
+			flow: { nodes: [], edges: [] },
+			chains: [],
+			total: 0,
+			page: 0,
+			pageCount: 1
+		});
+		const incompatible = pageGraph(graph, paths, {
+			page: 0,
 			query: '',
 			selectedKeys: ['provider:chutes', 'model:gpt-5.6-sol']
 		});
 		expect(incompatible.total).toBe(0);
-		const hidden = pageGraph(catalog, index, {
-			...options,
-			visibleTypes: {
-				author: false,
-				model: false,
-				deployment: false,
-				route: false,
-				provider: false
-			}
+		const none = { author: false, group: false, model: false, deployment: false, route: false };
+		const hidden = pageGraph(graph, paths, {
+			page: 0,
+			query: 'deepseek-ai',
+			visibleTypes: { ...none, provider: false }
 		});
 		expect(hidden.total).toBe(0);
 	});
 
+	test('finds a path by the text of any visible record on it, as a search of every record does', () => {
+		const texts = (type: NodeType, id: string) => {
+			const { name, aliases = [] } = graph[`${type}s`][id] as {
+				name?: string;
+				aliases?: string[];
+			};
+			return [type, id, name, ...aliases].join(' ').toLowerCase();
+		};
+		const models = { ...allTypes, author: false, group: false, deployment: false };
+		for (const [query, visibleTypes, finds] of [
+			['claude', allTypes, true],
+			['sol', models, true],
+			['azure', { ...allTypes, provider: false, deployment: false }, true],
+			['gpt-5', { ...allTypes, group: false }, true],
+			['bedrock', allTypes, true],
+			// Only routes have the word in their names.
+			['bedrock', { ...allTypes, route: false }, false]
+		] as const) {
+			const found = chains.filter(({ nodeKeys }) =>
+				nodeKeys.some((key) => {
+					const { type, id } = parseNodeKey(key)!;
+					return visibleTypes[type] && texts(type, id).includes(query);
+				})
+			);
+			expect(found.length > 0, query).toBe(finds);
+			const { chains: shown, total } = pageGraph(graph, paths, { page: 0, query, visibleTypes });
+			expect(total, query).toBe(found.length);
+			expect(shown, query).toEqual(found.slice(0, GRAPH_PAGE_SIZE));
+		}
+	});
+
 	test('extends and completes only compatible graph selections', () => {
-		const flow = buildFlow(catalog.graph);
-		const chains = concreteGraphChains(catalog);
+		const flow = buildFlow(graph);
 		const model = 'model:gpt-5.6-sol';
 		const deployment = 'deployment:openai-gpt-5.6-sol';
 		const route = 'route:openai-responses';
 		const selected = [model];
+		const extend = (keys: string[], key: string) =>
+			extendGraphSelection(graph, paths, flow, keys, key);
 
-		expect(extendGraphSelection(flow, chains, [], model)).toEqual([model]);
-		expect(extendGraphSelection(flow, chains, selected, model)).toBe(selected);
-		expect(extendGraphSelection(flow, chains, [model], 'model:missing')).toBeNull();
-		expect(extendGraphSelection(flow, chains, [model], 'provider:chutes')).toBeNull();
-		expect(extendGraphSelection(flow, chains, [model], route)).toEqual([model, deployment, route]);
-		expect(completeUnambiguousGraphSelection(chains, [deployment, route])).toEqual([
-			'author:openai',
-			'group:gpt',
-			'group:gpt-5',
-			'group:gpt-sol',
-			'group:gpt-5.6',
-			model,
-			deployment,
-			route,
-			'provider:openai'
-		]);
-		expect(completeUnambiguousGraphSelection(chains, [model])).toEqual([
+		expect(extend([], model)).toEqual([model]);
+		expect(extend(selected, model)).toBe(selected);
+		expect(extend([model], 'model:missing')).toBeNull();
+		expect(extend([model], 'provider:chutes')).toBeNull();
+		expect(extend([model], route)).toEqual([model, deployment, route]);
+		const above = [
 			'author:openai',
 			'group:gpt',
 			'group:gpt-5',
 			'group:gpt-sol',
 			'group:gpt-5.6',
 			model
-		]);
-		expect(completeUnambiguousGraphSelection(chains, ['model:missing'])).toEqual(['model:missing']);
+		];
+		const complete = (keys: string[]) => completeGraphSelection(graph, paths, keys);
+		expect(complete([])).toEqual([]);
+		expect(complete([deployment, route])).toEqual([...above, deployment, route, 'provider:openai']);
+		expect(complete([model])).toEqual(above);
+		expect(complete(['model:missing'])).toEqual(['model:missing']);
 	});
 
 	test('decorates and filters compatible graph state without dangling edges', () => {
-		const flow = buildFlow(catalog.graph);
-		const chains = concreteGraphChains(catalog);
-		const visibleTypes = {
-			author: true,
-			group: true,
-			model: true,
-			deployment: true,
-			route: true,
-			provider: true
-		};
-		const undecorated = decorateFlow(flow, '', '', [], chains);
+		const flow = buildFlow(graph);
+		const undecorated = decorateFlow(flow, chains, '');
 		expect(undecorated.edges.every((edge) => !edge.hidden)).toBe(true);
 
 		const selected = ['deployment:chutes-glm-5.2'];
-		const decorated = decorateFlow(flow, selected[0], '', selected, chains);
+		const decorated = decorateFlow(flow, chains, selected[0], '', selected);
 		expect(decorated.nodes.find((node) => node.id === selected[0])?.class).toContain(
 			'catalog-node-current'
 		);
 		expect(decorated.edges.some((edge) => edge.hidden)).toBe(true);
-		const otherEdgeId = chains.find((chain) => !chain.nodeKeys.includes(selected[0]))?.edgeIds[0];
+		const others = chains.filter((chain) => !chain.nodeKeys.includes(selected[0]!));
+		const otherEdgeId = others[0]?.edgeIds[0];
 		expect(otherEdgeId).toBeDefined();
-		const forced = decorateFlow(flow, selected[0], otherEdgeId, selected, chains);
+		const forced = decorateFlow(flow, chains, selected[0], otherEdgeId, selected);
 		expect(forced.edges.find((edge) => edge.id === otherEdgeId)).toMatchObject({
 			hidden: false
 		});
 		expect(forced.edges.find((edge) => edge.id === otherEdgeId)?.class).toContain(
 			'catalog-edge-current'
 		);
+		// A page that no path of the selection reaches shows its own edges.
+		const elsewhere = pageGraph(graph, paths, {
+			page: 0,
+			query: '',
+			selectedKeys: ['provider:openai']
+		});
+		const unreached = decorateFlow(elsewhere.flow, elsewhere.chains, selected[0], '', selected);
+		expect(unreached.edges.length).toBeGreaterThan(0);
+		expect(unreached.edges.every((edge) => !edge.hidden)).toBe(true);
 
-		const activeEdge = flow.edges[0];
-		const active = decorateFlow(
-			flow,
-			'',
-			'',
-			[String(activeEdge.source), String(activeEdge.target)],
-			chains
-		);
+		const activeEdge = flow.edges[0]!;
+		const active = decorateFlow(flow, chains, '', '', [activeEdge.source, activeEdge.target]);
 		expect(active.edges.find((edge) => edge.id === activeEdge.id)?.class).toContain(
 			'catalog-edge-active'
 		);
 
-		const unfiltered = filterFlow(flow, visibleTypes, '', [], chains);
+		const unfiltered = filterFlow(flow, allTypes);
 		expect(unfiltered.nodes).toHaveLength(flow.nodes.length);
 		expect(unfiltered.edges).toHaveLength(flow.edges.length);
-		const providersHidden = filterFlow(flow, { ...visibleTypes, provider: false }, '', [], chains);
-		expect(providersHidden.nodes.some((node) => node.data.type === 'provider')).toBe(false);
-		const providersOnly = filterFlow(flow, visibleTypes, 'provider', [], chains);
-		expect(providersOnly.nodes.every((node) => node.data.type === 'provider')).toBe(true);
-		expect(providersOnly.edges).toHaveLength(0);
-		const incompatible = filterFlow(
-			flow,
-			visibleTypes,
-			'',
-			['model:gpt-5.6-sol', 'provider:chutes'],
-			chains
-		);
-		expect(incompatible).toEqual({ nodes: [], edges: [] });
-
-		const filtered = filterFlow(decorated, visibleTypes, 'GLM', selected, chains);
+		const filtered = filterFlow(decorated, { ...allTypes, provider: false });
+		expect(filtered.nodes.some((node) => node.data.type === 'provider')).toBe(false);
+		expect(filtered.edges.length).toBeGreaterThan(0);
 		const nodeIds = new Set(filtered.nodes.map((node) => node.id));
 		for (const edge of filtered.edges) {
-			expect(nodeIds.has(String(edge.source))).toBe(true);
-			expect(nodeIds.has(String(edge.target))).toBe(true);
+			expect(edge.hidden).toBe(false);
+			expect(nodeIds.has(edge.source)).toBe(true);
+			expect(nodeIds.has(edge.target)).toBe(true);
 		}
 	});
 
 	test('returns direct lineage only for existing catalog nodes', () => {
 		expect(
-			lineageForSelection(catalog, 'deployment:chutes-glm-5.2', {
+			lineageForSelection(graph, 'deployment:chutes-glm-5.2', {
 				deploymentId: 'chutes-glm-5.2',
 				routeId: 'chutes-chat-completions-tee'
 			})
-		).toMatchObject([
+		).toEqual([
 			{ type: 'author', id: 'z-ai' },
 			{ type: 'group', id: 'glm' },
 			{ type: 'group', id: 'glm-5' },
@@ -439,11 +405,11 @@ describe('catalog editor graph', () => {
 			{ type: 'route', id: 'chutes-chat-completions-tee' },
 			{ type: 'provider', id: 'chutes' }
 		]);
-		expect(lineageForSelection(catalog, 'route:openai-responses', {})).toMatchObject([
+		expect(lineageForSelection(graph, 'route:openai-responses', {})).toEqual([
 			{ type: 'route', id: 'openai-responses' },
 			{ type: 'provider', id: 'openai' }
 		]);
-		expect(lineageForSelection(catalog, 'model:gpt-5.6-sol', {})).toMatchObject([
+		expect(lineageForSelection(graph, 'model:gpt-5.6-sol', {})).toEqual([
 			{ type: 'author', id: 'openai' },
 			{ type: 'group', id: 'gpt' },
 			{ type: 'group', id: 'gpt-5' },
@@ -451,31 +417,31 @@ describe('catalog editor graph', () => {
 			{ type: 'group', id: 'gpt-5.6' },
 			{ type: 'model', id: 'gpt-5.6-sol' }
 		]);
-		expect(lineageForSelection(catalog, 'author:openai', {})).toMatchObject([
+		expect(lineageForSelection(graph, 'author:openai', {})).toEqual([
 			{ type: 'author', id: 'openai' }
 		]);
-		expect(lineageForSelection(catalog, 'provider:chutes', {})).toMatchObject([
+		expect(lineageForSelection(graph, 'provider:chutes', {})).toEqual([
 			{ type: 'provider', id: 'chutes' }
 		]);
-		expect(lineageForSelection(catalog, 'invalid', {})).toEqual([]);
-		expect(lineageForSelection(catalog, 'model:missing', {})).toEqual([]);
-		expect(lineageForSelection(catalog, 'provider:missing', {})).toEqual([]);
+		expect(lineageForSelection(graph, 'invalid', {})).toEqual([]);
+		expect(lineageForSelection(graph, 'model:missing', {})).toEqual([]);
+		expect(lineageForSelection(graph, 'provider:missing', {})).toEqual([]);
 	});
 
 	test('rejects lineage for a route that is not attached to the deployment', () => {
 		for (const deploymentId of ['chutes-glm-5.2', 'openai-gpt-5.6-sol']) {
 			expect(
-				lineageForSelection(catalog, `deployment:${deploymentId}`, {
+				lineageForSelection(graph, `deployment:${deploymentId}`, {
 					deploymentId,
 					routeId: 'azure-responses'
 				})
 			).toEqual([]);
 		}
-		expect(lineageForSelection(catalog, 'deployment:missing', { deploymentId: 'missing' })).toEqual(
+		expect(lineageForSelection(graph, 'deployment:missing', { deploymentId: 'missing' })).toEqual(
 			[]
 		);
-		const isolated = structuredClone(catalog);
-		isolated.graph.deployments['chutes-glm-5.2'].routes = {};
+		const deployment = { ...graph.deployments['chutes-glm-5.2'], routeIds: [] };
+		const isolated = graphOf({ ...graph, deployments: { 'chutes-glm-5.2': deployment } });
 		expect(
 			lineageForSelection(isolated, 'deployment:chutes-glm-5.2', {
 				deploymentId: 'chutes-glm-5.2'

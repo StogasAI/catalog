@@ -8,7 +8,7 @@ import {
 	CATALOG_LIMIT,
 	CATALOG_ROOT_LIMIT,
 	catalogFiles,
-	checkCatalogRoot
+	openCatalogRoot
 } from './catalog-files.mjs';
 
 export { canonicalJsonValue, canonicalJson } from './canonical-json.mjs';
@@ -37,8 +37,7 @@ function checkSize(name, bytes, limit) {
  */
 export function catalogFileList(rootBytes) {
 	const size = Buffer.byteLength(rootBytes);
-	const root = JSON.parse(Buffer.from(rootBytes).toString('utf8'));
-	checkCatalogRoot(root, size);
+	const root = openCatalogRoot(JSON.parse(Buffer.from(rootBytes).toString('utf8')), size);
 	const files = catalogFiles(root).map(({ sha512: digest, size: bytes }) => ({
 		sha512: digest,
 		size: bytes

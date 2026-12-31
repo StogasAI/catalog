@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assembleCatalog, partsInEffect, stogasServes } from './catalog-files.mjs';
+import { assembleCatalog, openCatalogRoot, partsInEffect, stogasServes } from './catalog-files.mjs';
 import { CATALOG_PARTS_DIRECTORY, CATALOG_ROOT } from './release-format.mjs';
 
 const generated = fileURLToPath(new URL('../../generated', import.meta.url));
@@ -12,7 +12,7 @@ const generated = fileURLToPath(new URL('../../generated', import.meta.url));
  * only with `unserved`.
  */
 export function readGeneratedCatalog({ directory = generated, at, unserved = false } = {}) {
-	const root = read(directory, CATALOG_ROOT);
+	const root = readRoot(directory);
 	const wanted = new Set(
 		at === undefined
 			? [...root.parts.keys()].filter((index) => unserved || stogasServes(root.parts[index]))
@@ -31,8 +31,13 @@ export function readGeneratedCatalog({ directory = generated, at, unserved = fal
 
 /** A build's file of chain hashes. */
 export function readGeneratedChains({ directory = generated } = {}) {
-	const { chains } = read(directory, CATALOG_ROOT);
+	const { chains } = readRoot(directory);
 	return read(directory, CATALOG_PARTS_DIRECTORY, `${chains.sha512}.json`);
+}
+
+function readRoot(directory) {
+	const file = readFileSync(join(directory, CATALOG_ROOT));
+	return openCatalogRoot(JSON.parse(file.toString('utf8')), file.length);
 }
 
 function read(...path) {

@@ -7,10 +7,13 @@
  * route or deployment summary names the part that holds its record, with the record's scheduled
  * versions.
  *
- * Many deployments repeat the same price list, data handling or document formats. A part holds each
- * distinct value of these facts once, in `facts`, and its deployments name it by its position there
- * (SHARED_FACTS), so a file that lists a hundred deployments of a provider states what they share
- * once. A reader puts the values back as it opens the part, so nothing else meets a position.
+ * Nearly every record is a deployment, and what a file repeats for each of them is most of the
+ * file, so each file states once what its deployments share. The root lists the deployments beside
+ * the part that holds them, those with the same routes and retirement date together, by model
+ * (`deployments`). A part holds each distinct price list, data handling or document formats once,
+ * in `facts`, and its deployments name it by its position there (SHARED_FACTS). A reader puts both
+ * back as it opens a file (openCatalogRoot, partRecords), so nothing else meets a list or a
+ * position.
  *
  * A summary gives the record's retirement date when it has one. The provider can name one for a
  * deployment, a route or itself; a provider's date ends each of its routes, and a deployment also
@@ -80,8 +83,8 @@ export const SHARED_FACTS = Object.freeze([
 /**
  * The largest root, part and file of chain hashes, and the largest root with every file that it
  * names, in bytes. The build rejects larger ones, so readers can refuse them before they download
- * them. A root reaches its limit first, at about 100,000 deployments: a reader with the memory of a
- * Cloudflare Worker, 128 MB, could not parse a much larger one.
+ * them, and a Cloudflare Worker, with its 128 MB of memory, can hold the largest root. The chain
+ * hashes reach their limit first, at about 185,000 deployments, and a root at about 236,000.
  */
 export const CATALOG_ROOT_LIMIT = 16 * 1024 * 1024;
 export const CATALOG_PART_LIMIT = 1024 * 1024;
@@ -173,10 +176,13 @@ export function catalogFiles(root) {
 }
 
 /**
- * Checks a root of `rootSize` bytes before a reader downloads the files that it names: each name,
- * size and date, and the size of the root with every file. Throws when one fails.
+ * The root that a file of `rootSize` bytes holds, with a summary of each deployment by its ID, as of
+ * every other record. The deployments come in the order of their parts, and those of one model that
+ * a part lists together share a summary. It throws unless every file that the root names has a valid
+ * name, size and date and the root with every file stays within its limit, so a reader opens a root
+ * before it downloads what it names.
  */
-export function checkCatalogRoot(root, rootSize) {
+export function openCatalogRoot(root, rootSize) {
 	if (
 		root?.schema !== CATALOG_SCHEMA ||
 		!Array.isArray(root.parts) ||
@@ -187,22 +193,45 @@ export function checkCatalogRoot(root, rootSize) {
 		throw new Error('The catalog root is invalid.');
 	if (!(Number.isSafeInteger(rootSize) && rootSize > 0 && rootSize <= CATALOG_ROOT_LIMIT))
 		throw new Error(`The catalog root is ${rootSize} bytes; the limit is ${CATALOG_ROOT_LIMIT}.`);
-	for (const part of root.parts)
+	const deployments = {};
+	const parts = root.parts.map((listed, part) => {
 		if (
-			!hasKeys(part, ['sha512', 'size', 'through', ...STOGAS_MODES]) ||
-			STOGAS_MODES.some((mode) => typeof part[mode] !== 'boolean') ||
-			!(part.through === null || isDate(part.through)) ||
-			!isFile(part, CATALOG_PART_LIMIT)
+			!hasKeys(listed, ['deployments', 'sha512', 'size', 'through', ...STOGAS_MODES]) ||
+			STOGAS_MODES.some((mode) => typeof listed[mode] !== 'boolean') ||
+			!(listed.through === null || isDate(listed.through)) ||
+			!isFile(listed, CATALOG_PART_LIMIT)
 		)
 			throw new Error('The catalog names an invalid part.');
+		const { deployments: lists, ...file } = listed;
+		summarizeDeployments(lists, part, deployments);
+		return file;
+	});
 	if (!hasKeys(root.chains, ['sha512', 'size']) || !isFile(root.chains, CATALOG_CHAINS_LIMIT))
 		throw new Error('The catalog names an invalid file of chain hashes.');
-	const files = catalogFiles(root);
+	const opened = { ...root, parts, summaries: { ...root.summaries, deployments } };
+	const files = catalogFiles(opened);
 	if (new Set(files.map(({ sha512 }) => sha512)).size !== files.length)
 		throw new Error('The catalog names a file twice.');
 	const bytes = files.reduce((total, { size }) => total + size, rootSize);
 	if (bytes > CATALOG_LIMIT)
 		throw new Error(`The catalog with its files is ${bytes} bytes; the limit is ${CATALOG_LIMIT}.`);
+	return opened;
+}
+
+/** Adds the summaries of the deployments that a root lists beside a part to those by ID. */
+function summarizeDeployments(lists, part, deployments) {
+	if (!Array.isArray(lists)) throw new Error('The catalog names an invalid part.');
+	for (const { models, routeIds, retirementDate } of lists) {
+		const shared = { part, ...(retirementDate && { retirementDate }), routeIds };
+		for (const [modelId, ids] of Object.entries(models)) {
+			const summary = { ...shared, modelId };
+			for (const id of ids) {
+				if (Object.hasOwn(deployments, id))
+					throw new Error(`The catalog lists the deployment ${id} twice.`);
+				deployments[id] = summary;
+			}
+		}
+	}
 }
 
 /**
@@ -431,19 +460,24 @@ function rootChecks(root) {
 /** Throws unless the summary repeats the record's fields, and a deployment's own date. */
 function requireSummary(kind, id, record, summary) {
 	const { retirementDate } = kind === 'deployments' ? record : summary;
-	const expected = recordSummary(kind, record, { part: summary.part, retirementDate });
-	if (canonical(expected) !== canonical(summary))
+	if (!same(recordSummary(kind, record, { part: summary.part, retirementDate }), summary))
 		throw new Error(`${kind} ${id} differs from its summary.`);
 }
 
-function canonical(value) {
-	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-	if (isObject(value))
-		return `{${Object.keys(value)
-			.sort()
-			.map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
-			.join(',')}}`;
-	return JSON.stringify(value);
+/** Whether two JSON values are equal, in whatever order their keys stand. */
+function same(left, right) {
+	if (left === right) return true;
+	if (Array.isArray(left))
+		return (
+			Array.isArray(right) &&
+			left.length === right.length &&
+			left.every((value, index) => same(value, right[index]))
+		);
+	return (
+		isObject(left) &&
+		hasKeys(right, Object.keys(left)) &&
+		Object.keys(left).every((key) => same(left[key], right[key]))
+	);
 }
 
 /** Whether a file has a SHA-512 in hex and a size of at most `limit` bytes. */

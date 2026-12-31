@@ -102,21 +102,22 @@ deployments:
 
 `generated/catalog.json` is the root, and it names every other file in `generated/catalog.parts/` by SHA-512 and size. A page that shows one model reads one part.
 
-| Member                   | Contents                                                                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `summaries`              | Every record by kind and ID. Authors, groups and providers are whole. A model, route or deployment has its `part` and the fields that list, link, and resolve it |
-| `parts`                  | Each part's file, the latest retirement date of its records as `through`, `null` when one of them has none, and how Stogas serves them                           |
-| `chains`                 | The file of chain hashes                                                                                                                                         |
-| `locations`, `companies` | Every place and company that a record names                                                                                                                      |
-| `periods`, `schedule`    | The dated periods, and each time at which one changes a record, with the summaries that change then                                                              |
+| Member                   | Contents                                                                                                                                                                      |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `summaries`              | Every author, group, model, provider and route by ID. Authors, groups and providers are whole. A model or route has its `part` and the fields that list, link, and resolve it |
+| `parts`                  | Each part's file, the latest retirement date of its records as `through`, `null` when one of them has none, how Stogas serves them, and the IDs of its `deployments`          |
+| `chains`                 | The file of chain hashes                                                                                                                                                      |
+| `locations`, `companies` | Every place and company that a record names                                                                                                                                   |
+| `periods`, `schedule`    | The dated periods, and each time at which one changes a record, with the summaries that change then                                                                           |
 
 - A summary states `retirementDate` only when the record has one. `part` is a position in `parts`.
+- The `deployments` of a part stand in lists. Those of one list have the same `routeIds` and the same `retirementDate`, or none, and the list gives their IDs by model in `models`. `openCatalogRoot`, which `readGeneratedCatalog` calls, turns the lists into a summary of each deployment by its ID.
 - A part holds the records of models, routes and deployments in `graph`, and those that change at a later time in `schedule`.
 - An entry of a `schedule` lists what changes at its `start`, as it is from then on. The catalog at a time is the root and the parts with each entry that has started, in order, which `catalogAt` returns.
 - Deployments that share a fact name one copy of it. A part lists each distinct value of `accountOptions`, `capabilities`, `dataHandling`, `documentFormats`, `hostedTools`, `inputLimits`, `inputModalities`, `pricing`, `reasoningEfforts` and `sampling` once in `facts`, and a deployment, or its record on a route, gives the position of its value there. `readGeneratedCatalog` and `assembleCatalog` put the values back.
 - A chain is one path from an author to a provider: a deployment on one of its routes, with the facts that apply to it. The gateway logs the SHA-512 of the chain that served each request. The file of chain hashes lists it for each deployment that Stogas serves, by deployment and route, and those that change at a later time in `schedule`. Only the gateway needs this file.
 - A chain states the facts in effect, so its hash changes when they do: when a period starts and when it ends, and not when the catalog adds or removes the period. Equal facts have one hash, so the end of a promotional price brings back the hash from before it. To follow a deployment through such changes, use its ID, which never changes.
-- The root holds at most 16 MiB, which about 100,000 deployments fill, a part 1 MiB, the file of chain hashes 32 MiB, and the root with every file 256 MiB. A build that passes a limit fails.
+- The root holds at most 16 MiB, a part 1 MiB, the file of chain hashes 32 MiB, and the root with every file 256 MiB. A build that passes a limit fails. About 185,000 deployments fill the file of chain hashes, which reaches its limit first.
 
 ## Retirement
 

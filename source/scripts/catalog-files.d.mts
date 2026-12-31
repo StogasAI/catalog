@@ -1,4 +1,5 @@
 import type { Locations } from './locations.mjs';
+import type { ModelGroup } from './model-groups.mjs';
 
 export const CATALOG_SCHEMA: 'stogas.catalog.v1';
 export const CATALOG_PART_SCHEMA: 'stogas.catalog.part.v1';
@@ -95,7 +96,7 @@ export type WholeSummary = Record<string, unknown> & { retirementDate?: string }
 
 export type CatalogSummaries = {
 	authors: Record<string, WholeSummary>;
-	groups: Record<string, WholeSummary>;
+	groups: Record<string, WholeSummary & ModelGroup>;
 	models: Record<string, ModelSummary>;
 	providers: Record<string, WholeSummary>;
 	routes: Record<string, RouteSummary>;
@@ -112,6 +113,7 @@ export type Companies = Record<
  * The root: the locations, the companies, a summary of every record, the parts that hold the
  * records of models, routes and deployments, the file of chain hashes, the dated periods, and for
  * each date on which a record changes, the summaries that change then, as they are from then on.
+ * No date changes the summary of a deployment.
  */
 export type CatalogRoot = {
 	schema: typeof CATALOG_SCHEMA;
@@ -121,7 +123,21 @@ export type CatalogRoot = {
 	parts: CatalogPartFile[];
 	chains: CatalogFile;
 	periods: object[];
-	schedule: { start: string; summaries: Partial<CatalogSummaries> }[];
+	schedule: { start: string; summaries: Partial<FileSummaries> }[];
+};
+
+/** The summaries that the root's file holds by ID: those of every kind but the deployments. */
+export type FileSummaries = Omit<CatalogSummaries, 'deployments'>;
+/** Deployments of one part that have the same routes and retirement date, by their model. */
+export type DeploymentList = {
+	routeIds: string[];
+	retirementDate?: string;
+	models: Record<string, string[]>;
+};
+/** The root as its file holds it, which lists the deployments of each part beside the part. */
+export type CatalogRootFile = Omit<CatalogRoot, 'parts' | 'summaries'> & {
+	summaries: FileSummaries;
+	parts: (CatalogPartFile & { deployments: DeploymentList[] })[];
 };
 
 /**
@@ -187,13 +203,15 @@ export function withSharedFacts(
 ): object;
 
 /** Every file that a root names: its parts and its file of chain hashes. */
-export function catalogFiles(root: CatalogRoot): CatalogFile[];
+export function catalogFiles(root: Pick<CatalogRoot, 'chains' | 'parts'>): CatalogFile[];
 
 /**
- * Checks a root of `rootSize` bytes before a reader downloads the files that it names: each name,
- * size and date, and the size of the root with every file. Throws when one fails.
+ * The root that a file of `rootSize` bytes holds, with a summary of each deployment by its ID, as
+ * of every other record. A reader opens it before it downloads the files that it names: it throws
+ * unless each has a valid name, size and date and the root with every file stays within its limit.
+ * `Root` names the caller's own type for the result.
  */
-export function checkCatalogRoot(root: unknown, rootSize: number): asserts root is CatalogRoot;
+export function openCatalogRoot<Root = CatalogRoot>(root: unknown, rootSize: number): Root;
 
 /**
  * The positions of the parts that hold a record that has not retired at `at`. Without

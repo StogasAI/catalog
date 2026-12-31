@@ -28,6 +28,8 @@ export const PART_BYTES = 128 * 1024;
 // no part has room for more values of one fact.
 const ANY_POSITION = 9999;
 const KIND_RANKS = new Map(Object.keys(PART_KINDS).map((kind, rank) => [kind, rank]));
+/** The kinds that the root summarizes by ID. It lists the deployments beside their parts. */
+const SUMMARIZED_KINDS = CATALOG_KINDS.filter((kind) => kind !== 'deployments');
 
 /**
  * A provider with what the build derives for each account option from the deployments that the
@@ -71,19 +73,32 @@ export function partitionCatalog(catalog) {
 	const serving = stogasServing(graph);
 	const servingOf = (kind, id) => serving[kind][id];
 	const unservedOptions = optionsWithoutByok(graph);
-	// Each distinct value of a shared fact, once for the whole catalog.
+	// Each distinct value of a shared fact, once for the whole catalog, by its canonical JSON. Most
+	// values repeat one with its members in the same order, which their plain JSON finds sooner.
 	const distinct = new Map();
+	const written = new Map();
 	const factOf = (field, value) => {
-		const json = canonicalJsonValue(value);
-		const key = `${field} ${json}`;
-		if (!distinct.has(key)) distinct.set(key, { field, value, size: byteLength(json) + 1 });
-		return distinct.get(key);
+		const plain = `${field} ${JSON.stringify(value)}`;
+		let fact = written.get(plain);
+		if (!fact) {
+			const key = `${field} ${canonicalJsonValue(value)}`;
+			fact = distinct.get(key) ?? { value, size: jsonBytes(value) + 1 };
+			distinct.set(key, fact);
+			written.set(plain, fact);
+		}
+		return fact;
 	};
+	// The dated versions of each record that has some, by its kind and ID.
+	const changed = new Map();
+	for (const { start, graph: records } of schedule)
+		for (const [kind, nodes] of Object.entries(records))
+			for (const [id, record] of Object.entries(nodes)) {
+				const key = `${kind}/${id}`;
+				if (!changed.has(key)) changed.set(key, []);
+				changed.get(key).push({ start, record });
+			}
 	const records = Object.keys(PART_KINDS).flatMap((kind) =>
 		Object.entries(graph[kind]).map(([id, record]) => {
-			const changes = schedule.filter(({ graph: changed }) =>
-				Object.hasOwn(changed[kind] ?? {}, id)
-			);
 			// The record's versions with the entry of `distinct` in place of each shared fact.
 			const facts = new Set();
 			const shared = (version) =>
@@ -94,13 +109,9 @@ export function partitionCatalog(catalog) {
 							return fact;
 						})
 					: version;
-			const versions = [
-				{ start: null, record: shared(record) },
-				...changes.map(({ start, graph: changed }) => ({
-					start,
-					record: shared(changed[kind][id])
-				}))
-			];
+			const versions = [{ start: null, record }, ...(changed.get(`${kind}/${id}`) ?? [])].map(
+				({ start, record: version }) => ({ start, record: shared(version) })
+			);
 			const sized = (version) =>
 				kind === 'deployments' ? withSharedFacts(version, () => ANY_POSITION) : version;
 			return {
@@ -185,7 +196,7 @@ export function partitionCatalog(catalog) {
 			}
 		);
 	const summaries = Object.fromEntries(
-		CATALOG_KINDS.map((kind) => [
+		SUMMARIZED_KINDS.map((kind) => [
 			kind,
 			Object.fromEntries(
 				Object.entries(graph[kind]).map(([id, record]) => [id, summarize(kind, id, record)])
@@ -193,7 +204,9 @@ export function partitionCatalog(catalog) {
 		])
 	);
 	// The summaries in effect as the schedule goes on.
-	const current = Object.fromEntries(CATALOG_KINDS.map((kind) => [kind, { ...summaries[kind] }]));
+	const current = Object.fromEntries(
+		SUMMARIZED_KINDS.map((kind) => [kind, { ...summaries[kind] }])
+	);
 	const root = {
 		schema: CATALOG_SCHEMA,
 		locations: catalog.locations,
@@ -203,14 +216,15 @@ export function partitionCatalog(catalog) {
 			sha512,
 			size,
 			through: contents[index].through,
-			...contents[index].serving
+			...contents[index].serving,
+			deployments: listDeployments(contents[index].graph.deployments, dates.deployments)
 		})),
 		chains: { sha512: chains.sha512, size: chains.size },
 		periods: catalog.periods,
 		// Every start stays, because parts can change where the root does not.
 		schedule: schedule.map(({ start, graph: changed }) => {
 			const differing = {};
-			for (const kind of CATALOG_KINDS)
+			for (const kind of SUMMARIZED_KINDS)
 				for (const [id, record] of Object.entries(changed[kind] ?? {})) {
 					const summary = summarize(kind, id, record);
 					if (canonicalJson(summary) !== canonicalJson(current[kind][id]))
@@ -220,6 +234,24 @@ export function partitionCatalog(catalog) {
 		})
 	};
 	return { root, parts, chains };
+}
+
+/**
+ * The deployments of a part as the root lists them beside it: those with the same routes and
+ * retirement date together, by model. A dated change never changes any of these (periods.mjs), so
+ * the list holds at every date.
+ */
+function listDeployments(deployments = {}, dates) {
+	const lists = new Map();
+	for (const [id, { modelId, routes }] of Object.entries(deployments)) {
+		const routeIds = Object.keys(routes).sort();
+		const retirementDate = dates[id];
+		const key = `${retirementDate} ${routeIds.join(' ')}`;
+		if (!lists.has(key))
+			lists.set(key, { routeIds, ...(retirementDate && { retirementDate }), models: {} });
+		(lists.get(key).models[modelId] ??= []).push(id);
+	}
+	return [...lists.values()];
 }
 
 /** The earlier of two dates, either of which can be null. */
@@ -422,7 +454,7 @@ function cut(records) {
 		// the fact.
 		const grows = () =>
 			weight +
-			(kinds.has(kind) ? 0 : byteLength(JSON.stringify(kind)) + 3) +
+			(kinds.has(kind) ? 0 : jsonBytes(kind) + 3) +
 			[...record.facts].reduce((sum, fact) => (facts.has(fact) ? sum : sum + fact.size), 0);
 		if (
 			size > 0 &&
@@ -451,13 +483,18 @@ function file(value) {
 	return { json, sha512, size: byteLength(json) };
 }
 
-// A member and the comma that can follow it.
+// A member with its colon and the comma that can follow it.
 function memberBytes(id, record) {
-	return byteLength(JSON.stringify(id)) + 2 + byteLength(canonicalJson(record));
+	return jsonBytes(id) + 1 + jsonBytes(record) + 1;
 }
 
 function entryBytes(start, kind) {
-	return byteLength(canonicalJson({ start, graph: { [kind]: {} } })) + 1;
+	return jsonBytes({ start, graph: { [kind]: {} } }) + 2;
+}
+
+/** The bytes of a value in a file, which are as many whatever the order of its members. */
+function jsonBytes(value) {
+	return byteLength(JSON.stringify(value));
 }
 
 function isBoundary(kind, id, weight) {

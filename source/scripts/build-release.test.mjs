@@ -22,7 +22,8 @@ function fixture(t, probe = '', contents = []) {
 		size: Buffer.byteLength(part),
 		through: null,
 		stogasByok: true,
-		stogasManaged: false
+		stogasManaged: false,
+		deployments: []
 	}));
 	const files = contents.map((part) => [`generated/catalog.parts/${digest(part)}.json`, part]);
 	const canary = `test-publication-canary-${randomUUID()}`;

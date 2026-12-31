@@ -38,7 +38,7 @@ describe('compiled catalog', () => {
 		expect(Object.keys(catalog.graph).sort()).toEqual([...graphNodeTypes, 'groups'].sort());
 		for (const [kind, records] of Object.entries(catalog.graph))
 			expect(
-				Object.keys(catalogRoot.summaries[kind as keyof typeof catalogRoot.summaries])
+				Object.keys(catalogRoot.summaries[kind as keyof typeof catalogRoot.summaries]).sort()
 			).toEqual(Object.keys(records));
 		expect(
 			Object.fromEntries(

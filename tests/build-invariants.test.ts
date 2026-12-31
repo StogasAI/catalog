@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { canonicalJson } from '../source/scripts/canonical-json.mjs';
 import { buildCatalog, catalogArtifacts, main } from '../source/scripts/build.mjs';
-import { assembleCatalog, partsInEffect, servingOf } from '../source/scripts/catalog-files.mjs';
+import {
+	assembleCatalog,
+	openCatalogRoot,
+	partsInEffect,
+	servingOf
+} from '../source/scripts/catalog-files.mjs';
 import { catalogChain } from '../source/scripts/chain.mjs';
 import { chainHashes } from '../source/scripts/chain-hashes.mjs';
 import { everyStateCatalogChains } from '../source/scripts/resolved-chains.mjs';
@@ -12,6 +17,11 @@ import { catalogAt } from '../source/scripts/schedule.mjs';
 type Source = ReturnType<typeof sourceFixture>;
 type Mutator = (source: Source) => void;
 type RejectionCase = readonly [name: string, mutate: Mutator, message: string | RegExp];
+
+/** A root as a reader opens it. */
+const openRoot = (rootJson: string) =>
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Catalog JSON of any shape, which these tests read.
+	openCatalogRoot<any>(JSON.parse(rootJson), Buffer.byteLength(rootJson));
 
 const capabilities = {
 	streaming: true,
@@ -1890,7 +1900,7 @@ describe('catalog source compiler invariants', () => {
 		// The other route still serves the first deployment.
 		expect(catalog.graph.deployments['openai-gpt-test'].retirementDate).toBeNull();
 		expect(catalog.graph.deployments['openai-gpt-only'].retirementDate).toBe('2026-08-01');
-		let root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		let root = openRoot(catalogArtifacts(catalog).rootJson);
 		expect(root.summaries.models['gpt-only'].retirementDate).toBe('2026-08-01');
 		expect(root.summaries.routes['openai-chat-completions'].retirementDate).toBe('2026-08-01');
 		expect(root.summaries.providers.openai).not.toHaveProperty('retirementDate');
@@ -1903,7 +1913,7 @@ describe('catalog source compiler invariants', () => {
 		// The provider's routes carry its date, so its record, which the root holds, does not.
 		expect(catalog.graph.providers.openai).not.toHaveProperty('retirementDate');
 		const { rootJson, files } = catalogArtifacts(catalog);
-		root = JSON.parse(rootJson);
+		root = openRoot(rootJson);
 		expect(root.summaries.providers.openai.retirementDate).toBe('2026-07-01');
 		expect(root.summaries.models['gpt-test'].retirementDate).toBe('2026-07-01');
 		const parts = root.parts.map(({ sha512 }: { sha512: string }) =>
@@ -1953,7 +1963,7 @@ describe('catalog source compiler invariants', () => {
 		expect(serving(catalog.graph.routes['openai-responses'])).toEqual([true, false]);
 		expect(serving(catalog.graph.deployments['openai-gpt-test'])).toEqual([true, false]);
 		const { rootJson, files } = catalogArtifacts(catalog);
-		let root = JSON.parse(rootJson);
+		let root = openRoot(rootJson);
 		// A model goes unserved with its deployments, and a provider with its routes. Unserved records
 		// follow the others in parts of their own, which readers skip by default, and the part says
 		// how Stogas serves its records, so their summaries do not.
@@ -1995,7 +2005,7 @@ describe('catalog source compiler invariants', () => {
 		Object.assign(deployments['openai-gpt-batch'], { stogasManaged: false });
 		catalog = buildCatalog(source);
 		expect(serving(catalog.graph.deployments['openai-gpt-batch'])).toEqual([false, false]);
-		root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		root = openRoot(catalogArtifacts(catalog).rootJson);
 		expect(serving(root.summaries.providers.openai)).toEqual([true, true]);
 		expect(root.parts.map(serving)).toEqual([
 			[true, true],
@@ -2012,7 +2022,7 @@ describe('catalog source compiler invariants', () => {
 		expect(serving(catalog.graph.routes['openai-responses'])).toEqual([false, false]);
 		expect(serving(catalog.graph.deployments['openai-gpt-test'])).toEqual([false, false]);
 		expect(catalog.graph.providers.openai).not.toHaveProperty('stogasByok');
-		root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		root = openRoot(catalogArtifacts(catalog).rootJson);
 		expect(serving(root.summaries.providers.openai)).toEqual([false, false]);
 		expect(serving(root.summaries.authors.openai)).toEqual([false, false]);
 		expect(root.parts.every((part: { stogasByok: boolean }) => !part.stogasByok)).toBe(true);
@@ -2456,7 +2466,7 @@ describe('catalog source compiler invariants', () => {
 			graph: { authors: { openai: catalog.graph.authors.openai } }
 		});
 		// The root holds the author whole, so it lists each change of it.
-		const root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		const root = openRoot(catalogArtifacts(catalog).rootJson);
 		expect(
 			root.schedule.map(
 				({ summaries }: { summaries: { authors: { openai: { name: string } } } }) =>
@@ -2497,7 +2507,7 @@ describe('catalog source compiler invariants', () => {
 			'openai-gpt-test-flex'
 		]);
 		expect(catalog.schedule[0].graph.deployments['openai-gpt-test']).toBeDefined();
-		const root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		const root = openRoot(catalogArtifacts(catalog).rootJson);
 		// A model retires with its last deployment, and a model without one never does.
 		expect(root.summaries.models['gpt-other'].retirementDate).toBe('2026-05-01');
 		expect(root.summaries.models['gpt-test'].retirementDate).toBe('2026-09-01');
@@ -3464,7 +3474,7 @@ describe('catalog source compiler invariants', () => {
 			stogasByok: true,
 			stogasManaged: true
 		});
-		const root = JSON.parse(catalogArtifacts(catalog).rootJson);
+		const root = openRoot(catalogArtifacts(catalog).rootJson);
 		expect(root.summaries.models['gpt-test'].releaseDate).toBeNull();
 		expect(partsInEffect(root)).toContain(root.summaries.models['gpt-test'].part);
 	});
@@ -3533,7 +3543,7 @@ describe('catalog source compiler invariants', () => {
 				stogasManaged: true
 			});
 			const { rootJson, files } = catalogArtifacts(catalog);
-			const root = JSON.parse(rootJson);
+			const root = openRoot(rootJson);
 			const { part } = root.summaries.deployments['openai-gpt-test-us'];
 			expect(partsInEffect(root)).not.toContain(part);
 			const parts = root.parts.map(({ sha512 }: { sha512: string }) =>

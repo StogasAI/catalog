@@ -1,3 +1,5 @@
+import type { CatalogSummaries } from './catalog-files.mjs';
+
 type RecordKind = 'authors' | 'groups' | 'models' | 'providers' | 'routes' | 'deployments';
 type Facts = Record<string, unknown>;
 
@@ -9,12 +11,8 @@ export function sourceFile(path: string): {
 	ids: string[];
 };
 
-/** The path below source/data/ of the file that holds a record of the compiled graph. */
-export function recordPath(
-	graph: Readonly<Record<RecordKind, Readonly<Record<string, object>>>>,
-	kind: RecordKind,
-	id: string
-): string;
+/** The path below source/data/ of the file that holds a record, from what the root says of it. */
+export function recordPath(summaries: CatalogSummaries, kind: RecordKind, id: string): string;
 
 /** The path below source/data/ of the file that holds a model's deployments at a provider. */
 export function deploymentsPath(providerId: string, modelId: string): string;

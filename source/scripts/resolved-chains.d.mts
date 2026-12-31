@@ -21,8 +21,14 @@ export function resolvedCatalogChains(
 	deploymentIds?: readonly string[]
 ): Generator<Chain>;
 
-/** The deployments whose chains hold a record that a schedule entry changes. */
-export function deploymentsWithChanges(graph: Graph, changed: Partial<Graph>): string[];
+/**
+ * The states of a catalog, the base graph, whose start is null, and then the one from each date on,
+ * each with the deployments whose chains hold a record that changes then, which are all of them in
+ * the base. The next state changes the graph in place.
+ */
+export function catalogStates(
+	catalog: Catalog
+): Generator<{ start: string | null; graph: Graph; deploymentIds: string[] }>;
 
 /** Chains of the base graph and of every dated state, each once. */
 export function everyStateCatalogChains(catalog: Catalog): Generator<Chain>;

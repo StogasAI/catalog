@@ -6,29 +6,22 @@ import {
 	type ModelGroup
 } from '../../source/scripts/model-groups.mjs';
 import type {
-	Catalog,
 	CatalogFlow,
 	CatalogGraph,
 	GraphChain,
 	GraphNodeData,
-	LineageNode,
+	GraphPath,
+	GraphRecord,
 	NodeType
 } from './types';
 
-const graphChainNodeOrder: NodeType[] = [
-	'author',
-	'group',
-	'model',
-	'deployment',
-	'route',
-	'provider'
-];
+const nodeTypes: NodeType[] = ['author', 'group', 'model', 'deployment', 'route', 'provider'];
 
 export function nodeKey(type: NodeType, id: string) {
 	return `${type}:${id}`;
 }
 
-export function parseNodeKey(key: string): { type: NodeType; id: string } | null {
+export function parseNodeKey(key: string): GraphRecord | null {
 	const [type, ...rest] = key.split(':');
 	const id = rest.join(':');
 	if (!id || !isNodeType(type)) return null;
@@ -36,123 +29,84 @@ export function parseNodeKey(key: string): { type: NodeType; id: string } | null
 }
 
 function isNodeType(value: string): value is NodeType {
-	return graphChainNodeOrder.some((type) => type === value);
+	return nodeTypes.some((type) => type === value);
 }
 
-/**
- * The graph's nodes and edges, with each record that `retired` names marked. A page names the
- * catalog's records, so a record is retired whatever records the page shows.
- */
-export function buildFlow(
-	graph: CatalogGraph,
-	retired: (type: NodeType, id: string) => boolean = () => false
-): CatalogFlow {
+/** The nodes and edges of the records in a graph, with those marked that have retired at `at`. */
+export function buildFlow(graph: CatalogGraph, at = Date.now()): CatalogFlow {
 	const positions = groupedLayoutPositions(graph);
-	const subtitle = (type: NodeType, id: string) => (retired(type, id) ? 'Retired' : undefined);
-	const nodes: Node<GraphNodeData>[] = [
-		...Object.keys(graph.authors).map((id) =>
-			makeNode(
-				'author',
-				id,
-				positionFor(positions, 'author', id),
-				{ rightOut: true },
-				{ subtitle: subtitle('author', id) }
-			)
-		),
-		...Object.entries(graph.groups).map(([id, group]) =>
-			makeNode(
-				'group',
-				id,
-				positionFor(positions, 'group', id),
-				{ leftIn: true, rightOut: true },
-				{ label: group.name, subtitle: subtitle('group', id) }
-			)
-		),
-		...Object.keys(graph.models).map((id) =>
-			makeNode(
-				'model',
-				id,
-				positionFor(positions, 'model', id),
-				{ leftIn: true, rightOut: true },
-				{ label: String(graph.models[id].name ?? id), subtitle: subtitle('model', id) }
-			)
-		),
-		...Object.keys(graph.deployments).map((id) =>
-			makeNode(
-				'deployment',
-				id,
-				positionFor(positions, 'deployment', id),
-				{
-					leftIn: true,
-					rightIn: true
-				},
-				{ subtitle: subtitle('deployment', id) }
-			)
-		),
-		...Object.keys(graph.routes).map((id) =>
-			makeNode(
-				'route',
-				id,
-				positionFor(positions, 'route', id),
-				{ leftOut: true, rightIn: true },
-				{ subtitle: subtitle('route', id) }
-			)
-		),
-		...Object.keys(graph.providers).map((id) =>
-			makeNode(
-				'provider',
-				id,
-				positionFor(positions, 'provider', id),
-				{ leftOut: true },
-				{ label: String(graph.providers[id].name ?? id), subtitle: subtitle('provider', id) }
-			)
+	const handles: Record<NodeType, GraphNodeData['handles']> = {
+		author: { rightOut: true },
+		group: { leftIn: true, rightOut: true },
+		model: { leftIn: true, rightOut: true },
+		deployment: { leftIn: true, rightIn: true },
+		route: { leftOut: true, rightIn: true },
+		provider: { leftOut: true }
+	};
+	const nodes = nodeTypes.flatMap((type) =>
+		Object.keys(graph[`${type}s`]).map((id) =>
+			makeNode(type, id, positionFor(positions, type, id), handles[type], {
+				// The IDs of authors, deployments and routes say more than a name.
+				label: ['group', 'model', 'provider'].includes(type) ? recordName(graph, type, id) : id,
+				subtitle: isRetired(recordSummary(graph, type, id).retirementDate, at)
+					? 'Retired'
+					: undefined
+			})
 		)
-	];
-	const edges: Edge[] = [];
-	for (const [id, group] of Object.entries(graph.groups)) {
-		for (const [type, above] of aboveGroup(group)) {
-			const role = type === 'author' ? 'groups' : 'contains';
-			edges.push(edge(type, above, 'group', id, role, 'right-out', 'left-in'));
-		}
-	}
-	for (const [id, model] of Object.entries(graph.models)) {
-		for (const [type, above] of aboveModel(model)) {
-			const role = type === 'author' ? 'owns' : 'contains';
-			edges.push(edge(type, above, 'model', id, role, 'right-out', 'left-in'));
-		}
-	}
-	for (const [routeId, route] of Object.entries(graph.routes)) {
-		edges.push(
-			edge(
-				'provider',
-				String(route.providerId),
-				'route',
-				routeId,
-				'provides',
-				'left-out',
-				'right-in'
-			)
-		);
-	}
-	for (const [deploymentId, deployment] of Object.entries(graph.deployments)) {
-		edges.push(
-			edge(
-				'model',
-				String(deployment.modelId),
-				'deployment',
-				deploymentId,
-				'implements',
-				'right-out',
-				'left-in'
-			)
-		);
-		for (const routeId of routeIds(deployment)) {
-			edges.push(
-				edge('route', routeId, 'deployment', deploymentId, 'serves', 'left-out', 'right-in')
-			);
-		}
-	}
+	);
+	const edges = nodeTypes.flatMap((type) =>
+		Object.keys(graph[`${type}s`]).flatMap((id) =>
+			recordLinks(graph, type, id).map(([from, role]) => {
+				const right = from.type === 'route' || from.type === 'provider';
+				return edge(
+					from,
+					{ type, id },
+					role,
+					right ? ['left-out', 'right-in'] : ['right-out', 'left-in']
+				);
+			})
+		)
+	);
 	return { nodes, edges };
+}
+
+/** What the root says of every kind of record. */
+const recordSummary = (graph: CatalogGraph, type: NodeType, id: string) =>
+	graph[`${type}s`][id] as { name?: string; aliases?: string[]; retirementDate?: string };
+
+const recordName = (graph: CatalogGraph, type: NodeType, id: string) =>
+	recordSummary(graph, type, id).name ?? id;
+
+/** The records that a record's edges come from, each with what the edge says. */
+function recordLinks(graph: CatalogGraph, type: NodeType, id: string): [GraphRecord, string][] {
+	switch (type) {
+		case 'group':
+			return above(graph.groups[id], graph.groups[id].parentIds, 'groups');
+		case 'model':
+			return above(graph.models[id], graph.models[id].groupIds, 'owns');
+		case 'deployment': {
+			const { modelId, routeIds } = graph.deployments[id];
+			return [
+				[{ type: 'model', id: modelId }, 'implements'],
+				...routeIds.map((route): [GraphRecord, string] => [{ type: 'route', id: route }, 'serves'])
+			];
+		}
+		case 'route':
+			return [[{ type: 'provider', id: graph.routes[id].providerId }, 'provides']];
+		default:
+			return [];
+	}
+}
+
+/** A group hangs from its parents and a model from its groups, or else each from its author. */
+function above(
+	{ authorId }: Pick<ModelGroup, 'authorId'>,
+	groupIds: readonly string[],
+	owned: string
+): [GraphRecord, string][] {
+	return groupIds.length
+		? groupIds.map((id) => [{ type: 'group', id }, 'contains'])
+		: [[{ type: 'author', id: authorId }, owned]];
 }
 
 function groupedLayoutPositions(graph: CatalogGraph) {
@@ -162,16 +116,13 @@ function groupedLayoutPositions(graph: CatalogGraph) {
 	for (const depth of groupDepths.values()) groupColumns = Math.max(groupColumns, depth);
 	const deploymentsByModel = new Map<string, string[]>();
 	for (const [deploymentId, deployment] of Object.entries(graph.deployments)) {
-		const modelId = String(deployment.modelId ?? '');
-		const deployments = deploymentsByModel.get(modelId) ?? [];
+		const deployments = deploymentsByModel.get(deployment.modelId) ?? [];
 		deployments.push(deploymentId);
-		deploymentsByModel.set(modelId, deployments);
+		deploymentsByModel.set(deployment.modelId, deployments);
 	}
 	let cursor = 180;
 	for (const modelId of Object.keys(graph.models).sort((left, right) =>
-		String(graph.models[left]?.name ?? left).localeCompare(
-			String(graph.models[right]?.name ?? right)
-		)
+		graph.models[left].name.localeCompare(graph.models[right].name)
 	)) {
 		const deploymentIds = deploymentsByModel.get(modelId)?.sort() ?? [];
 		const span = Math.max(0, deploymentIds.length - 1) * 92;
@@ -190,7 +141,7 @@ function groupedLayoutPositions(graph: CatalogGraph) {
 	const modelGroups = new Map(
 		Object.entries(graph.models).map(([id, model]) => [
 			id,
-			new Set(ancestorGroupIds(graph.groups, modelGroupIds(model)))
+			new Set(ancestorGroupIds(graph.groups, model.groupIds))
 		])
 	);
 	for (let depth = 1; depth <= groupColumns; depth++) {
@@ -229,7 +180,7 @@ function groupedLayoutPositions(graph: CatalogGraph) {
 			id,
 			y: average(
 				Object.entries(graph.deployments)
-					.filter(([, deployment]) => routeIds(deployment).includes(id))
+					.filter(([, deployment]) => deployment.routeIds.includes(id))
 					.map(([deploymentId]) => y('deployment', deploymentId))
 			)
 		}))
@@ -253,49 +204,10 @@ function groupedLayoutPositions(graph: CatalogGraph) {
 				? 0
 				: node.type === 'group'
 					? groupDepths.get(node.id)!
-					: graphChainNodeOrder.indexOf(node.type) - 1 + groupColumns;
+					: nodeTypes.indexOf(node.type) - 1 + groupColumns;
 		position.x = 80 + column * 280;
 	}
 	return positions;
-}
-
-function modelGroupIds(model: Record<string, unknown>) {
-	return Array.isArray(model.groupIds)
-		? model.groupIds.filter((id): id is string => typeof id === 'string')
-		: [];
-}
-
-type Above = [type: 'author' | 'group', id: string];
-
-/** A group hangs from its parents, or from its author. */
-function aboveGroup({ authorId, parentIds }: ModelGroup): Above[] {
-	return parentIds.length ? parentIds.map((id) => ['group', id]) : [['author', authorId]];
-}
-
-/** A model hangs from its groups, or from its author. */
-function aboveModel(model: Record<string, unknown>): Above[] {
-	const groups = modelGroupIds(model).map((id): Above => ['group', id]);
-	return groups.length ? groups : [['author', String(model.authorId)]];
-}
-
-function groupingPath(graph: CatalogGraph, modelId: string): GraphChain {
-	const model = graph.models[modelId];
-	const groups = ancestorGroupIds(graph.groups, modelGroupIds(model));
-	return {
-		nodeKeys: [
-			nodeKey('author', String(model.authorId)),
-			...groups.map((id) => nodeKey('group', id)),
-			nodeKey('model', modelId)
-		],
-		edgeIds: [
-			...groups.flatMap((id) => groupEdgeIds(graph, id)),
-			...aboveModel(model).map(([type, above]) => graphEdgeId(type, above, 'model', modelId))
-		]
-	};
-}
-
-function groupEdgeIds(graph: CatalogGraph, id: string) {
-	return aboveGroup(graph.groups[id]).map(([type, above]) => graphEdgeId(type, above, 'group', id));
 }
 
 function placeNonOverlappingLane(
@@ -325,13 +237,7 @@ function positionFor(positions: Map<string, { x: number; y: number }>, type: Nod
 }
 
 function lanePosition(type: NodeType, y: number) {
-	return { x: 80 + graphChainNodeOrder.indexOf(type) * 280, y };
-}
-
-/** Whether a record of the catalog has retired at `at`, by the date that the root gives it. */
-export function retiredIn(catalog: Catalog, at = Date.now()) {
-	return (type: NodeType, id: string) =>
-		isRetired(catalog.retirementDates[`${type}s` as keyof CatalogGraph][id], at);
+	return { x: 80 + nodeTypes.indexOf(type) * 280, y };
 }
 
 function makeNode(
@@ -352,18 +258,15 @@ function makeNode(
 }
 
 function edge(
-	sourceType: NodeType,
-	sourceId: string,
-	targetType: NodeType,
-	targetId: string,
+	source: GraphRecord,
+	target: GraphRecord,
 	role: string,
-	sourceHandle: string,
-	targetHandle: string
+	[sourceHandle, targetHandle]: [string, string]
 ): Edge {
 	return {
-		id: graphEdgeId(sourceType, sourceId, targetType, targetId),
-		source: nodeKey(sourceType, sourceId),
-		target: nodeKey(targetType, targetId),
+		id: edgeId(source, target),
+		source: nodeKey(source.type, source.id),
+		target: nodeKey(target.type, target.id),
 		sourceHandle,
 		targetHandle,
 		type: 'smoothstep',
@@ -372,97 +275,157 @@ function edge(
 	};
 }
 
-export function concreteGraphChains(catalog: Catalog): GraphChain[] {
-	const chains: GraphChain[] = [];
-	for (const [deploymentId, deployment] of Object.entries(catalog.graph.deployments)) {
-		const modelId = String(deployment.modelId);
-		const grouping = groupingPath(catalog.graph, modelId);
-		for (const routeId of routeIds(deployment)) {
-			const providerId = String(catalog.graph.routes[routeId]?.providerId ?? '');
-			chains.push({
-				nodeKeys: [
-					...grouping.nodeKeys,
-					nodeKey('deployment', deploymentId),
-					nodeKey('route', routeId),
-					nodeKey('provider', providerId)
-				],
-				edgeIds: [
-					...grouping.edgeIds,
-					graphEdgeId('model', modelId, 'deployment', deploymentId),
-					graphEdgeId('route', routeId, 'deployment', deploymentId),
-					graphEdgeId('provider', providerId, 'route', routeId)
-				]
-			});
+/**
+ * The records that a record's paths share: those above a model or a group from their author on, and
+ * a route with its provider.
+ */
+function lineage(graph: CatalogGraph, type: NodeType, id: string): GraphRecord[] {
+	const groups = (ids: readonly string[]) =>
+		ancestorGroupIds(graph.groups, ids).map((group): GraphRecord => ({ type: 'group', id: group }));
+	switch (type) {
+		case 'model': {
+			const { authorId, groupIds } = graph.models[id];
+			return [{ type: 'author', id: authorId }, ...groups(groupIds), { type, id }];
 		}
+		case 'group':
+			return [{ type: 'author', id: graph.groups[id].authorId }, ...groups([id])];
+		case 'route':
+			return [
+				{ type, id },
+				{ type: 'provider', id: graph.routes[id].providerId }
+			];
+		default:
+			return [{ type, id }];
 	}
-	return chains;
+}
+
+/** The records of a path in order, from the author to the provider. */
+function pathRecords(graph: CatalogGraph, { type, id, routeId }: GraphPath) {
+	return routeId === undefined
+		? lineage(graph, type, id)
+		: [
+				...lineage(graph, 'model', graph.deployments[id].modelId),
+				{ type, id },
+				...lineage(graph, 'route', routeId)
+			];
+}
+
+const pathKeys = (graph: CatalogGraph, path: GraphPath) =>
+	pathRecords(graph, path).map(({ type, id }) => nodeKey(type, id));
+
+/** The nodes of a path and the edges between them. */
+export function pathChain(graph: CatalogGraph, path: GraphPath): GraphChain {
+	const nodeKeys = pathKeys(graph, path);
+	const passed = new Set(nodeKeys);
+	return {
+		nodeKeys,
+		edgeIds: pathRecords(graph, path).flatMap((record) =>
+			recordLinks(graph, record.type, record.id)
+				.filter(([from]) => passed.has(nodeKey(from.type, from.id)))
+				.map(([from]) => edgeId(from, record))
+		)
+	};
+}
+
+/**
+ * Every path of the graph: each deployment on each of its routes, then each other record that none
+ * of these passes, so that a model without a deployment and an unused route stay reachable.
+ */
+export function graphPaths(graph: CatalogGraph): GraphPath[] {
+	const paths: GraphPath[] = [];
+	const passed = new Set<string>();
+	const pass = (type: NodeType, id: string) => {
+		if (!passed.has(nodeKey(type, id)))
+			for (const record of lineage(graph, type, id)) passed.add(nodeKey(record.type, record.id));
+	};
+	for (const [id, { modelId, routeIds }] of Object.entries(graph.deployments))
+		for (const routeId of routeIds) {
+			paths.push({ type: 'deployment', id, routeId });
+			pass('model', modelId);
+			pass('route', routeId);
+		}
+	for (const type of ['model', 'group', 'route', 'author', 'provider'] as const)
+		for (const id of Object.keys(graph[`${type}s`])) {
+			if (passed.has(nodeKey(type, id))) continue;
+			paths.push({ type, id });
+			pass(type, id);
+		}
+	return paths;
+}
+
+/** The text by which a search finds a record: its kind, ID, name and aliases. */
+export function recordText(graph: CatalogGraph, type: NodeType, id: string) {
+	const { name, aliases = [] } = recordSummary(graph, type, id);
+	return [type, id, name, ...aliases].join(' ').toLowerCase();
+}
+
+/**
+ * Whether a path passes every selected record, and a record of a visible kind whose text holds the
+ * query. The paths of a model share what the records above it say, and those of a route what it and
+ * its provider say, so each of them is searched once.
+ */
+function pathFilter(
+	graph: CatalogGraph,
+	selectedKeys: readonly string[],
+	query = '',
+	visibleTypes?: Partial<Record<NodeType, boolean>>
+) {
+	const needle = query.trim().toLowerCase();
+	const selected = new Set(selectedKeys);
+	if (!needle && !selected.size && !visibleTypes) return () => true;
+	const said = (records: readonly GraphRecord[]) => ({
+		found: records.some(
+			({ type, id }) =>
+				(!visibleTypes || visibleTypes[type]) &&
+				(!needle || recordText(graph, type, id).includes(needle))
+		),
+		selected: selected.size
+			? records.filter(({ type, id }) => selected.has(nodeKey(type, id))).length
+			: 0
+	});
+	const shared = new Map<string, ReturnType<typeof said>>();
+	const lineageSaid = (type: NodeType, id: string) => {
+		const key = nodeKey(type, id);
+		let says = shared.get(key);
+		if (!says) shared.set(key, (says = said(lineage(graph, type, id))));
+		return says;
+	};
+	return ({ type, id, routeId }: GraphPath) => {
+		const parts =
+			routeId === undefined
+				? [lineageSaid(type, id)]
+				: [
+						lineageSaid('model', graph.deployments[id].modelId),
+						said([{ type, id }]),
+						lineageSaid('route', routeId)
+					];
+		return (
+			parts.some(({ found }) => found) &&
+			parts.reduce((total, says) => total + says.selected, 0) === selected.size
+		);
+	};
 }
 
 export const GRAPH_PAGE_SIZE = 40;
 
-export function indexGraphPaths(catalog: Catalog) {
-	const paths = concreteGraphChains(catalog);
-	const covered = new Set(paths.flatMap((path) => path.nodeKeys));
-	const search = new Map<string, string>();
-	for (const type of graphChainNodeOrder) {
-		const collection = catalog.graph[`${type}s` as keyof CatalogGraph];
-		for (const [id, value] of Object.entries(collection)) {
-			const key = nodeKey(type, id);
-			search.set(
-				key,
-				[type, id, value.name, ...(Array.isArray(value.aliases) ? value.aliases : [])]
-					.join(' ')
-					.toLowerCase()
-			);
-		}
-	}
-	// Informational models and unused routes still need to be reachable.
-	for (const type of ['model', 'group', 'route', 'author', 'provider'] as const) {
-		for (const id of Object.keys(catalog.graph[`${type}s`])) {
-			const key = nodeKey(type, id);
-			if (covered.has(key)) continue;
-			const lineage = lineageForSelection(catalog, key, {});
-			const nodeKeys = lineage.map((node) => nodeKey(node.type, node.id));
-			const edgeIds: string[] = [];
-			if (type === 'route') edgeIds.push(graphEdgeId('provider', lineage[1].id, 'route', id));
-			if (type === 'model') edgeIds.push(...groupingPath(catalog.graph, id).edgeIds);
-			if (type === 'group') {
-				for (const node of lineage)
-					if (node.type === 'group') edgeIds.push(...groupEdgeIds(catalog.graph, node.id));
-			}
-			paths.push({ nodeKeys, edgeIds });
-			for (const nodeKey of nodeKeys) covered.add(nodeKey);
-		}
-	}
-	return { paths, search };
-}
-
+/** One page of the paths that a view finds, as a flow. */
 export function pageGraph(
-	catalog: Catalog,
-	index: ReturnType<typeof indexGraphPaths>,
+	graph: CatalogGraph,
+	paths: readonly GraphPath[],
 	options: {
 		page: number;
 		query: string;
-		visibleTypes: Record<NodeType, boolean>;
-		selectedKeys: string[];
+		visibleTypes?: Partial<Record<NodeType, boolean>>;
+		selectedKeys?: string[];
 	}
 ) {
-	const needle = options.query.trim().toLowerCase();
-	const paths = index.paths.filter(
-		(path) =>
-			options.selectedKeys.every((key) => path.nodeKeys.includes(key)) &&
-			path.nodeKeys.some((key) => {
-				const node = parseNodeKey(key);
-				return (
-					node &&
-					options.visibleTypes[node.type] &&
-					(!needle || index.search.get(key)?.includes(needle))
-				);
-			})
+	const found = paths.filter(
+		pathFilter(graph, options.selectedKeys ?? [], options.query, options.visibleTypes)
 	);
-	const pageCount = Math.max(1, Math.ceil(paths.length / GRAPH_PAGE_SIZE));
+	const pageCount = Math.max(1, Math.ceil(found.length / GRAPH_PAGE_SIZE));
 	const page = Math.min(Math.max(0, Math.trunc(options.page) || 0), pageCount - 1);
-	const graph: CatalogGraph = {
+	const shown = found.slice(page * GRAPH_PAGE_SIZE, (page + 1) * GRAPH_PAGE_SIZE);
+	const records: CatalogGraph = {
 		authors: {},
 		groups: {},
 		models: {},
@@ -470,44 +433,40 @@ export function pageGraph(
 		routes: {},
 		providers: {}
 	};
-	const edgeIds = new Set<string>();
-	for (const path of paths.slice(page * GRAPH_PAGE_SIZE, (page + 1) * GRAPH_PAGE_SIZE)) {
-		for (const id of path.edgeIds) edgeIds.add(id);
-		for (const key of path.nodeKeys) {
-			const node = parseNodeKey(key);
-			if (!node) continue;
-			const collection = `${node.type}s` as keyof CatalogGraph;
-			Object.assign(graph[collection], { [node.id]: catalog.graph[collection][node.id] });
-		}
-	}
-	for (const [id, deployment] of Object.entries(graph.deployments)) {
-		graph.deployments[id] = {
+	for (const path of shown)
+		for (const { type, id } of pathRecords(graph, path))
+			Object.assign(records[`${type}s`], { [id]: graph[`${type}s`][id] });
+	// A deployment's paths on its other routes can stand on another page.
+	for (const [id, deployment] of Object.entries(records.deployments))
+		records.deployments[id] = {
 			...deployment,
-			routes: Object.fromEntries(
-				Object.entries(routesOf(deployment)).filter(([id]) => Object.hasOwn(graph.routes, id))
-			)
+			routeIds: deployment.routeIds.filter((route) => Object.hasOwn(records.routes, route))
 		};
-	}
-	const flow = buildFlow(graph, retiredIn(catalog));
-	flow.edges = flow.edges.filter((edge) => edgeIds.has(edge.id));
-	return { flow, total: paths.length, page, pageCount };
+	const chains = shown.map((path) => pathChain(graph, path));
+	const flow = buildFlow(records);
+	const edgeIds = new Set(chains.flatMap((chain) => chain.edgeIds));
+	flow.edges = flow.edges.filter((item) => edgeIds.has(item.id));
+	return { flow, chains, total: found.length, page, pageCount };
 }
 
+/**
+ * The flow with the selection marked, which hides the edges that no selected path of `chains` uses.
+ * A page that no selected path reaches shows every edge.
+ */
 export function decorateFlow(
 	flow: CatalogFlow,
+	chains: readonly GraphChain[],
 	currentKey: string,
 	currentEdgeId = '',
-	selectedKeys: string[] = [],
-	graphChains: GraphChain[] = []
+	selectedKeys: string[] = []
 ): CatalogFlow {
 	const selected = new Set(selectedKeys.length ? selectedKeys : currentKey ? [currentKey] : []);
-	const visibleEdges = selected.size
-		? new Set(
-				graphChains
-					.filter((chain) => [...selected].every((key) => chain.nodeKeys.includes(key)))
-					.flatMap((chain) => chain.edgeIds)
-			)
-		: new Set(flow.edges.map((item) => String(item.id)));
+	const passing = chains.filter((chain) =>
+		[...selected].every((key) => chain.nodeKeys.includes(key))
+	);
+	const visibleEdges = new Set(
+		(passing.length ? passing : chains).flatMap((chain) => chain.edgeIds)
+	);
 	const related = new Set<string>();
 	for (const item of flow.edges) {
 		if (!visibleEdges.has(String(item.id))) continue;
@@ -528,7 +487,7 @@ export function decorateFlow(
 		})),
 		edges: flow.edges.map((item) => ({
 			...item,
-			hidden: selected.size > 0 && !visibleEdges.has(String(item.id)) && item.id !== currentEdgeId,
+			hidden: !visibleEdges.has(String(item.id)) && item.id !== currentEdgeId,
 			class: [
 				item.class,
 				selected.has(String(item.source)) && selected.has(String(item.target))
@@ -542,96 +501,57 @@ export function decorateFlow(
 	};
 }
 
+/**
+ * A selection with one more node of the flow, and the nodes of a path between them, or null when no
+ * path passes them all.
+ */
 export function extendGraphSelection(
+	graph: CatalogGraph,
+	paths: readonly GraphPath[],
 	flow: CatalogFlow,
-	graphChains: GraphChain[],
 	selectedKeys: string[],
 	nextKey: string
 ) {
 	if (!selectedKeys.length) return [nextKey];
 	if (selectedKeys.includes(nextKey)) return selectedKeys;
 	if (!flow.nodes.some((node) => node.id === nextKey)) return null;
-	const chain = graphChains.find((candidate) =>
-		[...selectedKeys, nextKey].every((key) => candidate.nodeKeys.includes(key))
-	);
-	if (!chain) return null;
-	const indexes = selectedKeys
-		.map((key) => chain.nodeKeys.indexOf(key))
-		.filter((index) => index >= 0);
-	const nextIndex = chain.nodeKeys.indexOf(nextKey);
-	const nearest = indexes.reduce<number | undefined>(
-		(current, index) =>
-			current === undefined || Math.abs(index - nextIndex) < Math.abs(current - nextIndex)
-				? index
-				: current,
-		undefined
-	);
-	if (nearest === undefined) return [...selectedKeys, nextKey];
+	const path = paths.find(pathFilter(graph, [...selectedKeys, nextKey]));
+	if (!path) return null;
+	const nodeKeys = pathKeys(graph, path);
+	const nextIndex = nodeKeys.indexOf(nextKey);
+	const distance = (index: number) => Math.abs(index - nextIndex);
+	const nearest = selectedKeys
+		.map((key) => nodeKeys.indexOf(key))
+		.reduce((current, index) => (distance(index) < distance(current) ? index : current));
 	const from = Math.min(nearest, nextIndex);
 	const to = Math.max(nearest, nextIndex);
-	return unique([...selectedKeys, ...chain.nodeKeys.slice(from, to + 1)]);
+	return [...new Set([...selectedKeys, ...nodeKeys.slice(from, to + 1)])];
 }
 
-export function completeUnambiguousGraphSelection(
-	graphChains: GraphChain[],
+/** A selection with every node that all paths of it share, in the order of a path. */
+export function completeGraphSelection(
+	graph: CatalogGraph,
+	paths: readonly GraphPath[],
 	selectedKeys: string[]
 ) {
 	if (!selectedKeys.length) return [];
-	const matching = graphChains.filter((chain) =>
-		selectedKeys.every((key) => chain.nodeKeys.includes(key))
-	);
-	if (!matching.length) return selectedKeys;
-	const selectedByType = new Map<NodeType, string>();
-	const selectedGroups = matching[0].nodeKeys.filter(
-		(key) =>
-			parseNodeKey(key)?.type === 'group' && matching.every((chain) => chain.nodeKeys.includes(key))
-	);
-	for (const key of selectedKeys) {
-		const parsed = parseNodeKey(key);
-		if (parsed) selectedByType.set(parsed.type, key);
+	const [first, ...others] = paths.filter(pathFilter(graph, selectedKeys));
+	if (!first) return selectedKeys;
+	let shared = pathKeys(graph, first);
+	for (const path of others) {
+		if (shared.length === selectedKeys.length) break;
+		const passed = new Set(pathKeys(graph, path));
+		shared = shared.filter((key) => passed.has(key));
 	}
-	for (const type of graphChainNodeOrder) {
-		if (type === 'group') continue;
-		if (selectedByType.has(type)) continue;
-		const candidates = unique(
-			matching
-				.map((chain) => chain.nodeKeys.find((key) => parseNodeKey(key)?.type === type) ?? '')
-				.filter(Boolean)
-		);
-		if (candidates.length === 1) selectedByType.set(type, candidates[0]);
-	}
-	return graphChainNodeOrder.flatMap((type) => {
-		if (type === 'group') return selectedGroups;
-		const key = selectedByType.get(type);
-		return key ? [key] : [];
-	});
+	return shared;
 }
 
+/** The flow without the nodes of hidden kinds, and without edges that are hidden or lose a node. */
 export function filterFlow(
 	flow: CatalogFlow,
-	visibleTypes: Record<string, boolean>,
-	query = '',
-	selectedKeys: string[] = [],
-	graphChains: GraphChain[] = []
+	visibleTypes: Record<NodeType, boolean>
 ): CatalogFlow {
-	const compatible = selectedKeys.length
-		? new Set(
-				graphChains
-					.filter((chain) => selectedKeys.every((key) => chain.nodeKeys.includes(key)))
-					.flatMap((chain) => chain.nodeKeys)
-			)
-		: null;
-	const needle = query.trim().toLowerCase();
-	const nodes = flow.nodes.filter((node) => {
-		if (compatible && !compatible.has(node.id)) return false;
-		if (visibleTypes[node.data.type] === false) return false;
-		return (
-			!needle ||
-			node.data.id.toLowerCase().includes(needle) ||
-			node.data.label.toLowerCase().includes(needle) ||
-			node.data.type.includes(needle)
-		);
-	});
+	const nodes = flow.nodes.filter((node) => visibleTypes[node.data.type]);
 	const ids = new Set(nodes.map((node) => node.id));
 	return {
 		nodes,
@@ -641,140 +561,31 @@ export function filterFlow(
 	};
 }
 
+/**
+ * The records above a selected one and below it: the path of the deployment that the selection
+ * names on its route or else its first one, or what the selected record's own paths share.
+ */
 export function lineageForSelection(
-	catalog: Catalog,
+	graph: CatalogGraph,
 	selectedKey: string,
 	context: { routeId?: string; deploymentId?: string }
-): LineageNode[] {
+): GraphRecord[] {
 	const selected = parseNodeKey(selectedKey);
 	if (!selected) return [];
-	const deploymentId =
-		context.deploymentId ?? (selected.type === 'deployment' ? selected.id : undefined);
-	const routeId = context.routeId ?? (selected.type === 'route' ? selected.id : undefined);
-	if (deploymentId) return deploymentLineage(catalog, deploymentId, routeId);
-	if (routeId) return routeLineage(catalog, routeId);
-	if (selected.type === 'model') {
-		const model = catalog.graph.models[selected.id];
-		if (!model) return [];
-		const authorId = String(model.authorId);
-		return [
-			source('author', authorId, catalog.graph.authors[authorId]),
-			...ancestorGroupIds(catalog.graph.groups, modelGroupIds(model)).map((id) =>
-				source('group', id, catalog.graph.groups[id])
-			),
-			source('model', selected.id, model)
-		];
+	const named = (type: NodeType) => (selected.type === type ? selected.id : undefined);
+	const deploymentId = context.deploymentId || named('deployment');
+	const routeId = context.routeId || named('route');
+	if (deploymentId) {
+		const routeIds = graph.deployments[deploymentId]?.routeIds ?? [];
+		const route = routeId ?? routeIds[0];
+		return routeIds.includes(route)
+			? pathRecords(graph, { type: 'deployment', id: deploymentId, routeId: route })
+			: [];
 	}
-	if (selected.type === 'group') {
-		const group = catalog.graph.groups[selected.id];
-		if (!group) return [];
-		const { authorId } = group;
-		return [
-			source('author', authorId, catalog.graph.authors[authorId]),
-			...ancestorGroupIds(catalog.graph.groups, [selected.id]).map((id) =>
-				source('group', id, catalog.graph.groups[id])
-			)
-		];
-	}
-	const value = selectedNodeValue(catalog.graph, selected.type, selected.id);
-	return value ? [source(selected.type, selected.id, value)] : [];
+	const { type, id }: GraphRecord = routeId ? { type: 'route', id: routeId } : selected;
+	return Object.hasOwn(graph[`${type}s`], id) ? lineage(graph, type, id) : [];
 }
 
-function selectedNodeValue(graph: CatalogGraph, type: NodeType, id: string) {
-	switch (type) {
-		case 'author':
-			return graph.authors[id];
-		case 'group':
-			return graph.groups[id];
-		case 'model':
-			return graph.models[id];
-		case 'deployment':
-			return graph.deployments[id];
-		case 'route':
-			return graph.routes[id];
-		case 'provider':
-			return graph.providers[id];
-	}
-}
-
-// The compiled deployment with only the given route, or with all its routes.
-export function compiledDeploymentValue(catalog: Catalog, deploymentId: string, routeId = '') {
-	const deployment = catalog.graph.deployments[deploymentId];
-	if (!deployment) return null;
-	const routes = routesOf(deployment);
-	if (!routeId) return deployment;
-	return Object.hasOwn(routes, routeId)
-		? { ...deployment, routes: { [routeId]: routes[routeId] } }
-		: null;
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function deploymentLineage(catalog: Catalog, deploymentId: string, preferredRouteId?: string) {
-	const deployment = catalog.graph.deployments[deploymentId];
-	if (!deployment) return [];
-	const deploymentRouteIds = routeIds(deployment);
-	if (
-		deploymentRouteIds.length === 0 ||
-		(preferredRouteId && !deploymentRouteIds.includes(preferredRouteId))
-	) {
-		return [];
-	}
-	const modelId = String(deployment.modelId);
-	const model = catalog.graph.models[modelId];
-	const authorId = String(model?.authorId ?? '');
-	const routeId = preferredRouteId || deploymentRouteIds[0];
-	const route = catalog.graph.routes[routeId];
-	const providerId = String(route?.providerId ?? '');
-	return [
-		source('author', authorId, catalog.graph.authors[authorId]),
-		...ancestorGroupIds(catalog.graph.groups, modelGroupIds(model)).map((id) =>
-			source('group', id, catalog.graph.groups[id])
-		),
-		source('model', modelId, model),
-		source('deployment', deploymentId, deployment),
-		source('route', routeId, route),
-		source('provider', providerId, catalog.graph.providers[providerId])
-	].filter((item) => item.id);
-}
-
-function routeLineage(catalog: Catalog, routeId: string) {
-	const route = catalog.graph.routes[routeId];
-	if (!route) return [];
-	const providerId = String(route.providerId);
-	return [
-		source('route', routeId, route),
-		source('provider', providerId, catalog.graph.providers[providerId])
-	];
-}
-
-function source(
-	type: NodeType,
-	id: string,
-	value: Record<string, unknown> | undefined
-): LineageNode {
-	return { type, id, value: value ?? {} };
-}
-
-function routesOf(deployment: Record<string, unknown>): Record<string, unknown> {
-	return isPlainRecord(deployment.routes) ? deployment.routes : {};
-}
-
-function routeIds(deployment: Record<string, unknown>) {
-	return Object.keys(routesOf(deployment)).sort();
-}
-
-function graphEdgeId(
-	sourceType: NodeType,
-	sourceId: string,
-	targetType: NodeType,
-	targetId: string
-) {
-	return `${nodeKey(sourceType, sourceId)}>${nodeKey(targetType, targetId)}`;
-}
-
-function unique<T>(items: T[]) {
-	return [...new Set(items)];
+function edgeId(source: GraphRecord, target: GraphRecord) {
+	return `${nodeKey(source.type, source.id)}>${nodeKey(target.type, target.id)}`;
 }

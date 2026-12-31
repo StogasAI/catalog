@@ -1,24 +1,30 @@
 import catalogRoot from '../../generated/catalog.json';
 import {
-	assembleCatalog,
-	type CatalogPart,
-	type CatalogRoot
+	openCatalogRoot,
+	partRecords,
+	type CatalogPart
 } from '../../source/scripts/catalog-files.mjs';
 
-// Every part that the root names.
-const partFiles: Record<string, unknown> = import.meta.glob(
-	'../../generated/catalog.parts/*.json',
-	{
-		eager: true,
-		import: 'default'
-	}
+// The parts that the root names, each read once the editor shows one of its deployments.
+const partFiles = import.meta.glob<CatalogPart>('../../generated/catalog.parts/*.json', {
+	import: 'default'
+});
+const root = openCatalogRoot(
+	catalogRoot,
+	new TextEncoder().encode(JSON.stringify(catalogRoot)).length
 );
-const root = catalogRoot as CatalogRoot;
 
-/** The build's whole catalog, current and retired records alike. */
-export const generatedCatalog: unknown = assembleCatalog(
-	root,
-	root.parts.map(
-		({ sha512 }) => partFiles[`../../generated/catalog.parts/${sha512}.json`] as CatalogPart
-	)
-);
+/** What the build's root says of every record, current and retired alike. */
+export const { summaries } = root;
+
+/** A deployment as the build compiled it, with what it serves on one of its routes or on all. */
+export async function compiledDeployment(id: string, routeId?: string) {
+	const { part } = summaries.deployments[id];
+	const read = partFiles[`../../generated/catalog.parts/${root.parts[part].sha512}.json`];
+	const deployment = partRecords(root, part, await read()).graph.deployments![id] as {
+		routes: Record<string, object>;
+	};
+	return routeId
+		? { ...deployment, routes: { [routeId]: deployment.routes[routeId] } }
+		: deployment;
+}

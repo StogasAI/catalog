@@ -1,30 +1,48 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { requestJson } from './api';
-	import type { Sources } from './types';
+	import { isRecord, requestJson } from './api';
 
 	let {
-		sources,
 		path: activePath,
-		recordId,
-		loadError
+		recordId
 	}: {
-		sources: Sources | null;
 		/** The file that holds the selected record, or an empty text without a selection. */
 		path: string;
 		recordId: string;
-		loadError: string;
 	} = $props();
 	let textarea = $state<HTMLTextAreaElement>();
 	let saving = $state(false);
+	// Each file that a selection opened, as it was read or last saved, or why it could not be read.
+	const files = new SvelteMap<string, string>();
+	const failures = new SvelteMap<string, string>();
 	const drafts = new SvelteMap<string, string>();
-	const saved = new SvelteMap<string, string>();
 	const results = new SvelteMap<string, { message: string; failed: boolean }>();
-	const original = $derived(sourceContent(activePath));
+	const original = $derived(files.get(activePath) ?? '');
 	const draft = $derived(drafts.get(activePath) ?? original);
+	const failure = $derived(failures.get(activePath));
 	const dirty = $derived(draft !== original);
 	const result = $derived(results.get(activePath));
+
+	$effect(() => {
+		const path = activePath;
+		if (!path || untrack(() => files.has(path))) return;
+		failures.delete(path);
+		const controller = new AbortController();
+		requestJson(`api/catalog/source?path=${encodeURIComponent(path)}`, {
+			signal: controller.signal
+		})
+			.then((file) => {
+				if (!isRecord(file) || typeof file.content !== 'string')
+					throw new Error('Catalog editor API returned an invalid source file');
+				files.set(path, file.content);
+			})
+			.catch((error) => {
+				if (!controller.signal.aborted)
+					failures.set(path, error instanceof Error ? error.message : String(error));
+			});
+		return () => controller.abort();
+	});
 
 	// A file of several records opens at the selected one, with the comments above it.
 	$effect(() => {
@@ -35,10 +53,6 @@
 		textarea.scrollTop =
 			Math.max(line, 0) * Number.parseFloat(getComputedStyle(textarea).lineHeight);
 	});
-
-	function sourceContent(path: string) {
-		return saved.get(path) ?? sources?.get(path) ?? '';
-	}
 
 	function edit(content: string) {
 		drafts.set(activePath, content);
@@ -57,7 +71,7 @@
 				headers: { 'content-type': 'application/json' },
 				method: 'PUT'
 			});
-			saved.set(path, content);
+			files.set(path, content);
 			if (drafts.get(path) === content) drafts.delete(path);
 			results.set(path, { message: 'Saved', failed: false });
 		} catch (error) {
@@ -71,7 +85,7 @@
 	}
 
 	function protectDrafts(event: BeforeUnloadEvent) {
-		if (!saving && !Array.from(drafts).some(([path, content]) => content !== sourceContent(path)))
+		if (!saving && !Array.from(drafts).some(([path, content]) => content !== files.get(path)))
 			return;
 		event.preventDefault();
 		event.returnValue = '';
@@ -90,15 +104,13 @@
 			Save
 		</button>
 	</div>
-	{#if loadError}
-		<p class="status error" role="alert">{loadError}</p>
-	{:else if !sources}
-		<p class="status" role="status">Loading source files…</p>
-	{:else if activePath && !sources.has(activePath)}
-		<p class="empty">
-			The source no longer has this file. Build the catalog and reload the page to update the graph.
-		</p>
-	{:else if activePath}
+	{#if !activePath}
+		<p class="empty">Select a node to edit its source.</p>
+	{:else if failure}
+		<p class="status error" role="alert">{failure}</p>
+	{:else if !files.has(activePath)}
+		<p class="status" role="status">Loading the source file…</p>
+	{:else}
 		<textarea
 			bind:this={textarea}
 			value={draft}
@@ -116,7 +128,5 @@
 						: (result?.message ?? '')}
 			</p>
 		{/if}
-	{:else}
-		<p class="empty">Select a node to edit its source.</p>
 	{/if}
 </section>
