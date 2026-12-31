@@ -37,7 +37,6 @@ export const CATALOG_CHAINS_LIMIT: number;
 export const CATALOG_LIMIT: number;
 
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
-export type WholeKind = (typeof WHOLE_KINDS)[number];
 export type PartKind = 'models' | 'routes' | 'deployments';
 export type SharedFact = (typeof SHARED_FACTS)[number];
 

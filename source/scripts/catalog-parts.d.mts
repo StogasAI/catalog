@@ -1,10 +1,4 @@
-import type {
-	CatalogFile,
-	CatalogKind,
-	CatalogRoot,
-	Companies,
-	Serving
-} from './catalog-files.mjs';
+import type { CatalogFile, CatalogKind, CatalogRoot, Companies } from './catalog-files.mjs';
 import type { Locations } from './locations.mjs';
 
 /** What the records of a part take on average, in bytes, without the facts that they share. */
@@ -30,6 +24,3 @@ export function partitionCatalog(catalog: {
 
 /** Each record's retirement date, by kind and ID, or null. */
 export function retirementDates(graph: Graph): Record<CatalogKind, Record<string, string | null>>;
-
-/** How Stogas serves each record, by kind and ID. */
-export function stogasServing(graph: Graph): Record<CatalogKind, Record<string, Serving>>;

@@ -107,7 +107,7 @@ export function parseCatalogReleaseEvidence(value) {
 	return value;
 }
 
-export function parseCatalogReleaseManifest(value) {
+function parseCatalogReleaseManifest(value) {
 	const hex = (input, length) =>
 		typeof input === 'string' && input.length === length && /^[0-9a-f]+$/.test(input);
 	const sequence = (input) => Number.isSafeInteger(input) && input > 0;
@@ -144,7 +144,7 @@ function hasKeys(value, keys) {
 	);
 }
 
-export function catalogReleasePolicy(repositoryRoot) {
+function catalogReleasePolicy(repositoryRoot) {
 	const path = join(repositoryRoot, 'source', 'release-policy.json');
 	let value;
 	try {

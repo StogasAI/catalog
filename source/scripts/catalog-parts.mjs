@@ -310,7 +310,7 @@ export function retirementDates(graph) {
  * route with its deployments, a provider with its routes, an author with its models, and a group
  * with the models in it and in its child groups. Periods cannot change the answers.
  */
-export function stogasServing(graph) {
+function stogasServing(graph) {
 	const byMode = Object.fromEntries(STOGAS_MODES.map((mode) => [mode, servedRecords(graph, mode)]));
 	return Object.fromEntries(
 		Object.entries(byMode.stogasByok).map(([kind, ids]) => [
