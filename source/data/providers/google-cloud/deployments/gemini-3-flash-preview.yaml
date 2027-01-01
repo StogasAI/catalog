@@ -2,7 +2,7 @@
 # and its page applies the Cloud Data Processing Addendum to it, so Google's audits cover it. Google sells
 # it at the global endpoint only. Prices from the Cloud Billing Catalog (Agent Platform, Gemini 3 Flash),
 # reviewed 2026-12-30: https://cloud.google.com/skus and
-# https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+# https://cloud.google.com/model-garden/pricing
 # Google charges twice the text price for audio, which the catalog's one input price cannot state,
 # so the deployment takes no audio, nor a URL, which can hold audio or video.
 

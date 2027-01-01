@@ -2,7 +2,7 @@
 # and its page applies the Cloud Data Processing Addendum to it, so Google's audits cover it. Google sells
 # it at the global endpoint only. Prices from the Cloud Billing Catalog (Agent Platform, Gemini 3.1 Pro),
 # reviewed 2026-12-30: https://cloud.google.com/skus and
-# https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing
+# https://cloud.google.com/model-garden/pricing
 
 shared:
   routeIds: [google-cloud-agent-platform-generate-content]
