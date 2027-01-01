@@ -44,7 +44,7 @@ describe('compiled catalog', () => {
 			Object.fromEntries(
 				graphNodeTypes.map((nodeType) => [nodeType, Object.keys(catalog.graph[nodeType]).length])
 			)
-		).toEqual({ authors: 20, models: 180, providers: 7, routes: 33, deployments: 1666 });
+		).toEqual({ authors: 20, models: 181, providers: 7, routes: 33, deployments: 1668 });
 		expect(JSON.stringify(catalog)).not.toMatch(
 			/providerOfferings|executionVariants|modelReleases|providerEndpoints|stogasEndpoints/
 		);
@@ -1333,7 +1333,7 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules launch and promotional prices, cache writes and the end of an option', () => {
+	test('schedules launch prices, cache writes and the end of an option', () => {
 		expect(catalog.schema).toBe('stogas.catalog.v1');
 		const ids = (pattern: RegExp, count: number) => {
 			const found = Object.keys(catalog.graph.deployments)
@@ -1344,12 +1344,6 @@ describe('compiled catalog', () => {
 		};
 		// OpenAI and AWS charge half the list price until March 1, 2027.
 		const ultrafast = ids(/^(?:aws|openai)-gpt-6\.2-(?:astra|sol)-ultrafast(?:-|$)/, 5);
-		// The Gemini API charges half the list price for three models through December 31, 2026, since
-		// August 13, September 2 and October 27, Pacific time. The later two started with the model.
-		const flash36 = ids(/^google-ai-studio-gemini-3\.6-flash(?:-|$)/, 4);
-		const flash38 = ids(/^google-ai-studio-gemini-3\.8-flash(?:-|$)/, 4);
-		const robotics = ids(/^google-ai-studio-gemini-robotics-er-2-preview(?:-|$)/, 2);
-		const halved = [...flash36, ...flash38, ...robotics].sort();
 		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time: on Agent
 		// Platform those of Neon, Hydrogen and Helium, and on the Gemini API those of every request
 		// outside its Batch API.
@@ -1371,11 +1365,7 @@ describe('compiled catalog', () => {
 		expect(
 			Object.entries(changes).map(([start, records]) => [start, Object.keys(records).sort()])
 		).toEqual([
-			['2026-08-13T07:00:00Z', flash36],
-			['2026-09-02T07:00:00Z', flash38],
-			['2026-10-27T07:00:00Z', robotics],
 			['2026-11-18T00:00:00Z', ultrafast],
-			['2027-01-01T08:00:00Z', halved],
 			['2027-01-12T08:00:00Z', writes],
 			['2027-03-01T08:00:00Z', ultrafast],
 			['2027-06-30T10:00:00Z', fable]
@@ -1388,15 +1378,11 @@ describe('compiled catalog', () => {
 				accountOptions: before.accountOptions.filter((held: string) => held !== option)
 			});
 		}
-		// A period that ends returns each record to what the base graph holds.
-		for (const [start, ended] of [
-			['2027-01-01T08:00:00Z', halved],
-			['2027-03-01T08:00:00Z', ultrafast]
-		] as const)
-			for (const id of ended) expect(changes[start]![id]).toEqual(catalog.graph.deployments[id]!);
-		// Each launch price is half of the list price.
+		// A period that ends returns each record to what the base graph holds, and each launch price is
+		// half of the list price.
 		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
-		for (const id of [...ultrafast, ...halved]) {
+		for (const id of ultrafast) {
+			expect(changes['2027-03-01T08:00:00Z']![id]).toEqual(catalog.graph.deployments[id]!);
 			const listed = catalog.graph.deployments[id]!.pricing;
 			for (const [meter, rates] of Object.entries(listed))
 				for (const [key, rate] of Object.entries(rates as Record<string, string>))

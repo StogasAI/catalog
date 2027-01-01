@@ -653,6 +653,23 @@ for (const { profile, global, us, ...facts } of [
 		us: kimiPrices('1.54', '0.286', '1.925', '4.84')
 	},
 	{
+		authorId: 'moonshot-ai',
+		capabilities: unconfirmedCapabilities,
+		contextWindowTokens: 1048576,
+		global: kimiPrices('0.36', '0.0072', '0.54', '1.44'),
+		inputModalities: ['text', 'image', 'video'],
+		maxOutputTokens: 1048576,
+		modelId: 'kimi-k3.2-flash',
+		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+		profile: 'moonshotai.kimi-k3.2-flash',
+		promptCacheMinimumTokens: 256,
+		// Unlike Kimi K3 and K3.1 Pro, it has no setting without reasoning.
+		reasoningDefault: 'max',
+		us: kimiPrices('0.396', '0.00792', '0.594', '1.584'),
+		// Moonshot AI fixes the same values for it as for those two.
+		withoutSampling: ['topP', 'frequencyPenalty', 'presencePenalty', 'seed', 'logitBias']
+	},
+	{
 		authorId: 'spacex',
 		// AWS lists no structured outputs for Grok 4.6 on this endpoint, where the model reasons at
 		// low without an effort.
@@ -1832,6 +1849,7 @@ const gpt: GPT[] = [
 		facts: {
 			...daybreak('daybreak-red'),
 			capabilities: { ...gptCapabilities, toolResultImages: false },
+			reasoningDefault: 'medium',
 			withoutInputModalities: ['image']
 		}
 	},
@@ -1846,7 +1864,8 @@ const gpt: GPT[] = [
 		facts: {
 			...daybreak('gpt-6.2-cyber-access'),
 			capabilities: { ...gptCapabilities, toolResultImages: false },
-			inputModalities: ['text']
+			inputModalities: ['text'],
+			reasoningDefault: 'medium'
 		}
 	},
 	...(

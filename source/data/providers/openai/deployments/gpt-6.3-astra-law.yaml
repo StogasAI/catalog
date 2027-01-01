@@ -1,8 +1,8 @@
 deployments:
   openai-gpt-6.3-astra-law:
     # OpenAI opens it to law firms that it approved, and no account of ours is one, so no request of
-    # ours has tested the record. OpenAI calls these prices promotional until March 31, 2027 at the
-    # earliest and states no others. Reviewed 2026-12-30: https://developers.openai.com/api/docs/pricing
+    # ours has tested the record. OpenAI calls these prices promotional through March 31, 2027 and
+    # states no others. Reviewed 2027-01-01: https://developers.openai.com/api/docs/pricing
     routeIds: [openai-responses]
     upstream: { model: gpt-6.3-astra-law }
     requiredAccountOptions: [astra-for-law-access]

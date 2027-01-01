@@ -11,6 +11,8 @@
 
 shared:
   requiredAccountOptions: [gpt-6.2-cyber-access]
+  # Its model card states this default, and OpenAI's own pages state none. Reviewed 2027-01-01.
+  reasoningDefault: medium
   dataHandling: { certifications: [] }
   pricing:
     input_tokens: { per_1m_tokens: '40', per_1m_tokens_context_gt_272k: '80' }

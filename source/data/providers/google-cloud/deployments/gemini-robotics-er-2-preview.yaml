@@ -1,8 +1,7 @@
 # A preview that Google lets customers use in production, and its page applies the Cloud Data
 # Processing Addendum to it, so Google's audits cover it. Google sells it at the global endpoint only,
 # without Batch, Flex or Priority, and leaves it out of the models that take Web Grounding for
-# Enterprise. Google pays half of the price back as credits through December 31, 2026, so the list
-# price stands. Reviewed 2026-12-30:
+# Enterprise. Reviewed 2026-12-30:
 # https://docs.cloud.google.com/gemini/platform/models/gemini/robotics-er-2,
 # https://docs.cloud.google.com/gemini/platform/models/tools/grounding/web-grounding-enterprise and
 # https://cloud.google.com/model-garden/pricing

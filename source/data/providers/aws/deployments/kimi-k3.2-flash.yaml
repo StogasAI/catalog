@@ -1,0 +1,33 @@
+# Prices, Chat Completions support, limits, caching and efforts from its model card, reviewed
+# 2027-01-01; the AWS Price List has no rows for it yet:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3-2-flash.html
+
+shared:
+  routeIds: [aws-bedrock-runtime-chat-completions]
+  reasoningDefault: max
+  promptCacheMinimumTokens: 256
+  # No page says that Kimi K3.2 Flash reads an image in a tool message, and no request has shown that
+  # it reads a file on Bedrock, which answers 200 for a file that some of its models never see
+  # (capture aws/chat-completions-in-region-files).
+  capabilities: { toolResultImages: false }
+  documentFormats: { mediaTypes: [], extensions: [] }
+  # Moonshot AI fixes the same values for it as for Kimi K3 and K3.1 Pro. For those, Bedrock refuses
+  # top_p other than 0.95 and penalties other than 0, and takes seed and logit_bias without applying
+  # them (capture aws/chat-completions-request-fields).
+  sampling:
+    topP: false
+    frequencyPenalty: false
+    presencePenalty: false
+    seed: false
+    logitBias: false
+  pricing:
+    input_tokens: { per_1m_tokens: '0.36' }
+    cached_input_tokens: { per_1m_tokens: '0.0072' }
+    cache_write_input_tokens: { per_1m_tokens: '0.54' }
+    output_tokens: { per_1m_tokens: '1.44' }
+deployments:
+  aws-kimi-k3.2-flash:
+    upstream: { model: global.moonshotai.kimi-k3.2-flash }
+  aws-kimi-k3.2-flash-us:
+    upstream: { model: us.moonshotai.kimi-k3.2-flash }
+    priceMultiplier: '1.1'

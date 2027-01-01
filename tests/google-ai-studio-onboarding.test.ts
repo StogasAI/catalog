@@ -106,9 +106,8 @@ const route = {
 	}
 } satisfies Partial<ProviderRouteContract>;
 
-// The prices of each tier, in US dollars for a million input, cached input and output tokens, as
-// Google lists them once its introductory prices have ended. A pair holds the price of a prompt of up
-// to 200,000 tokens and that of a longer one.
+// The prices of each tier, in US dollars for a million input, cached input and output tokens. A pair
+// holds the price of a prompt of up to 200,000 tokens and that of a longer one.
 type Price = string | readonly [upTo200k: string, above: string];
 type Prices = readonly [input: Price, cached: Price, output: Price];
 const rates = (price: Price) =>

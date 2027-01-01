@@ -1,6 +1,8 @@
 kimi: { name: Kimi, type: family }
 kimi-code: { name: Kimi Code, type: line, parentIds: [kimi] }
+kimi-flash: { name: Kimi Flash, type: line, parentIds: [kimi] }
 kimi-k2: { name: Kimi K2, type: generation, parentIds: [kimi] }
 kimi-k3: { name: Kimi K3, type: generation, parentIds: [kimi] }
 kimi-k3.1: { name: Kimi K3.1, type: generation, parentIds: [kimi-k3] }
+kimi-k3.2: { name: Kimi K3.2, type: generation, parentIds: [kimi-k3] }
 kimi-pro: { name: Kimi Pro, type: line, parentIds: [kimi] }

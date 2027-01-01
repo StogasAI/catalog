@@ -1,13 +1,14 @@
+# Tencent published the weights after it released the model in its API. The model card states a context
+# of 1,048,576 tokens, text and image input, one switch for reasoning and no output ceiling. Reviewed
+# 2027-01-01: https://huggingface.co/tencent/Hy4
+
 name: Hy4
 groupIds: [hy4]
-# Tencent Cloud TokenHub, which Tencent runs: 1,024,000 tokens in all, 960,000 input and 64,000 output.
-contextWindowTokens: 1024000
-maxInputTokens: 960000
-maxOutputTokens: 64000
+contextWindowTokens: 1048576
+maxOutputTokens: 1048576
 inputModalities: [text, image]
 outputModalities: [text]
 reasoning: optional
-# Tencent publishes the weights of Hy4-preview only. Reviewed 2026-11-15:
-# https://huggingface.co/tencent
-openWeights: false
+openWeights: true
+weightsUrl: https://huggingface.co/tencent/Hy4
 releaseDate: 2026-11-04
