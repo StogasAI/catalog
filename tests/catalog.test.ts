@@ -1344,9 +1344,6 @@ describe('compiled catalog', () => {
 		};
 		// OpenAI and AWS charge half the list price until March 1, 2027.
 		const ultrafast = ids(/^(?:aws|openai)-gpt-6\.2-(?:astra|sol)-ultrafast(?:-|$)/, 5);
-		// Microsoft's promotional prices of GPT-5.6 Sol run from September 1 through December 31, 2026,
-		// in UTC.
-		const sol = ids(/^azure-gpt-5\.6-sol(?:-|$)/, 17);
 		// The Gemini API charges half the list price for three models through December 31, 2026, since
 		// August 13, September 2 and October 27, Pacific time. The later two started with the model.
 		const flash36 = ids(/^google-ai-studio-gemini-3\.6-flash(?:-|$)/, 4);
@@ -1375,11 +1372,9 @@ describe('compiled catalog', () => {
 			Object.entries(changes).map(([start, records]) => [start, Object.keys(records).sort()])
 		).toEqual([
 			['2026-08-13T07:00:00Z', flash36],
-			['2026-09-01T00:00:00Z', sol],
 			['2026-09-02T07:00:00Z', flash38],
 			['2026-10-27T07:00:00Z', robotics],
 			['2026-11-18T00:00:00Z', ultrafast],
-			['2027-01-01T00:00:00Z', sol],
 			['2027-01-01T08:00:00Z', halved],
 			['2027-01-12T08:00:00Z', writes],
 			['2027-03-01T08:00:00Z', ultrafast],
@@ -1395,28 +1390,20 @@ describe('compiled catalog', () => {
 		}
 		// A period that ends returns each record to what the base graph holds.
 		for (const [start, ended] of [
-			['2027-01-01T00:00:00Z', sol],
 			['2027-01-01T08:00:00Z', halved],
 			['2027-03-01T08:00:00Z', ultrafast]
 		] as const)
 			for (const id of ended) expect(changes[start]![id]).toEqual(catalog.graph.deployments[id]!);
-		// Each launch price is half of the list price. Microsoft's promotion takes 20 percent off input
-		// and a third off output.
+		// Each launch price is half of the list price.
 		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
-		for (const id of [...ultrafast, ...sol, ...halved]) {
+		for (const id of [...ultrafast, ...halved]) {
 			const listed = catalog.graph.deployments[id]!.pricing;
-			for (const [meter, rates] of Object.entries(listed)) {
-				const [part, whole] = !sol.includes(id)
-					? ([1n, 2n] as const)
-					: meter === 'output_tokens'
-						? ([2n, 3n] as const)
-						: ([4n, 5n] as const);
+			for (const [meter, rates] of Object.entries(listed))
 				for (const [key, rate] of Object.entries(rates as Record<string, string>))
 					expect(
-						coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * whole,
+						coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * 2n,
 						`${id} ${meter}.${key}`
-					).toBe(coefficient(rate) * part);
-			}
+					).toBe(coefficient(rate));
 		}
 		// A cache write costs 1.25 times the input price from its date, and nothing prices one before.
 		for (const id of writes) {

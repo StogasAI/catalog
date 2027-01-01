@@ -608,8 +608,9 @@ describe('Azure provider onboarding contract', () => {
 		// Global input, cached input, and output prices; EU Data Zone price in tenths of Global;
 		// retirement. US Data Zones cost 1.1 times Global, Asia Pacific Data Zones 1.2 times and
 		// Standard in Australia 1.25 times. Microsoft prices 12-hour cache writes in EU Data Zones at
-		// 1.2 times Global for every model. These are the regular prices; catalog.test.ts checks what
-		// the promotion of GPT-5.6 Sol takes off.
+		// 1.2 times Global for every model. Microsoft's promotional prices of GPT-5.6 Sol ended with
+		// December 31, 2026, but its meters for 12-hour cache writes, for long prompts at Fast and for
+		// Australia kept them.
 		const models = {
 			'gpt-5.6-luna': [['0.2', '0.02', '1.2'], 11n, '2028-01-11'],
 			'gpt-5.6-sol': [['5', '0.5', '30'], 11n, '2028-01-11'],
@@ -654,12 +655,33 @@ describe('Azure provider onboarding contract', () => {
 				serviceTier === 'fast' ? [2n, 1n] : serviceTier === 'flex' ? [1n, 2n] : [1n, 1n];
 			const longWriteHundredths =
 				deploymentType === 'data_zone_standard_eu' ? 120n : regionHundredths;
-			expect(deployment.pricing).toEqual(
+			const priced = (global: readonly string[]) =>
 				gptPricing(
-					rates,
+					global,
 					regionHundredths * tierNumerator,
 					100n * tierDenominator,
 					longWriteHundredths * tierNumerator
+				);
+			const regular = priced(rates);
+			const promotional = priced(['4', '0.4', '20']);
+			const keptPromotion = (meter: string, rateKey: string) =>
+				deployment.modelId === 'gpt-5.6-sol' &&
+				(meter === 'cache_write_12h_input_tokens' ||
+					deploymentType === 'regional_standard_au' ||
+					(serviceTier === 'fast' && rateKey === 'per_1m_tokens_context_gt_272k'));
+			expect(deployment.pricing).toEqual(
+				Object.fromEntries(
+					Object.entries(regular).map(([meter, list]) => [
+						meter,
+						Object.fromEntries(
+							Object.entries(list).map(([rateKey, price]) => [
+								rateKey,
+								keptPromotion(meter, rateKey)
+									? promotional[meter as keyof typeof promotional][rateKey as keyof typeof list]
+									: price
+							])
+						)
+					])
 				)
 			);
 			expect(deployment.retirementDate).toBe(retirement);
