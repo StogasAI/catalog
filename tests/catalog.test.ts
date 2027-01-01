@@ -11,6 +11,7 @@ import {
 } from '../source/scripts/catalog-files.mjs';
 import { ancestorGroupIds } from '../source/scripts/model-groups.mjs';
 import { countriesIn, placeIndex } from '../source/scripts/locations.mjs';
+import { multipliedPrices } from '../source/scripts/price-lists.mjs';
 import { catalogAt } from '../source/scripts/schedule.mjs';
 import { selectorKey as key } from '../source/scripts/selectors.mjs';
 import {
@@ -33,8 +34,11 @@ const coefficient = (value: string) => {
 	return BigInt(whole! + fraction.padEnd(36, '0'));
 };
 
+type Deployment = (typeof catalog.graph.deployments)[string];
+
 describe('compiled catalog', () => {
 	test('holds every kind of record in one graph, which the root summarizes', () => {
+		expect(catalog.schema).toBe('stogas.catalog.v1');
 		expect(Object.keys(catalog.graph).sort()).toEqual([...graphNodeTypes, 'groups'].sort());
 		for (const [kind, records] of Object.entries(catalog.graph))
 			expect(
@@ -1333,76 +1337,73 @@ describe('compiled catalog', () => {
 		}
 	});
 
-	test('schedules launch prices, cache writes and the end of an option', () => {
-		expect(catalog.schema).toBe('stogas.catalog.v1');
-		const ids = (pattern: RegExp, count: number) => {
-			const found = Object.keys(catalog.graph.deployments)
-				.filter((id) => pattern.test(id))
-				.sort();
-			expect(found, String(pattern)).toHaveLength(count);
-			return found;
-		};
-		// OpenAI and AWS charge half the list price until March 1, 2027.
-		const ultrafast = ids(/^(?:aws|openai)-gpt-6\.2-(?:astra|sol)-ultrafast(?:-|$)/, 5);
-		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time: on Agent
-		// Platform those of Neon, Hydrogen and Helium, and on the Gemini API those of every request
-		// outside its Batch API.
-		const writes = ids(
-			/^google-(?:cloud-gemini-(?:4-neon|4-hydrogen|helium)|ai-studio-gemini-(?:4-[a-z]+|helium))(?:-(?!batch)|$)/,
-			38
-		);
-		// Google offers legacy zero data retention for Fable through June 30, 2027, so it ends when July
-		// 1 first starts, at UTC+14.
+	test('changes what providers announced, from the time that they named', () => {
 		const option = 'agent-platform-legacy-zero-data-retention';
-		const fable = Object.entries(catalog.graph.deployments)
-			.filter(([, { accountOptions }]) => accountOptions.includes(option))
-			.map(([id]) => id)
-			.sort();
-		expect(fable).toHaveLength(12);
-		const changes = Object.fromEntries(
-			catalog.schedule.map(({ start, graph }) => [start, graph.deployments ?? {}])
-		);
-		expect(
-			Object.entries(changes).map(([start, records]) => [start, Object.keys(records).sort()])
-		).toEqual([
-			['2026-11-18T00:00:00Z', ultrafast],
-			['2027-01-12T08:00:00Z', writes],
-			['2027-03-01T08:00:00Z', ultrafast],
-			['2027-06-30T10:00:00Z', fable]
-		]);
-		// The end of the option takes it from each record and leaves every other fact.
-		for (const id of fable) {
-			const before = catalog.graph.deployments[id]!;
-			expect(changes['2027-06-30T10:00:00Z']![id]).toEqual({
-				...before,
-				accountOptions: before.accountOptions.filter((held: string) => held !== option)
-			});
-		}
-		// A period that ends returns each record to what the base graph holds, and each launch price is
-		// half of the list price.
-		const dated = catalogAt(catalog, Date.parse('2026-12-01T00:00:00Z')).deployments!;
-		for (const id of ultrafast) {
-			expect(changes['2027-03-01T08:00:00Z']![id]).toEqual(catalog.graph.deployments[id]!);
-			const listed = catalog.graph.deployments[id]!.pricing;
-			for (const [meter, rates] of Object.entries(listed))
-				for (const [key, rate] of Object.entries(rates as Record<string, string>))
-					expect(
-						coefficient((dated[id]!.pricing as typeof listed)[meter]![key]!) * 2n,
-						`${id} ${meter}.${key}`
-					).toBe(coefficient(rate));
-		}
-		// A cache write costs 1.25 times the input price from its date, and nothing prices one before.
-		for (const id of writes) {
-			const listed = catalog.graph.deployments[id]!.pricing;
-			expect(listed.cache_write_input_tokens, id).toBeUndefined();
-			const pricing = changes['2027-01-12T08:00:00Z']![id]!.pricing as typeof listed;
-			expect(pricing, id).toEqual({
-				...listed,
-				cache_write_input_tokens: pricing.cache_write_input_tokens!
-			});
-			expect(coefficient(pricing.cache_write_input_tokens!.per_1m_tokens!) * 4n, id).toBe(
-				coefficient(listed.input_tokens!.per_1m_tokens!) * 5n
+		const announced = [
+			{
+				// OpenAI and AWS charge half the list price until March 1, 2027.
+				start: '2026-11-18T00:00:00Z',
+				end: '2027-03-01T08:00:00Z',
+				reaches: ([id]) => /^(?:aws|openai)-gpt-6\.2-(?:astra|sol)-ultrafast(?:-|$)/.test(id),
+				count: 5,
+				facts: ({ pricing }) => ({ pricing: multipliedPrices(pricing, '0.5') })
+			},
+			{
+				// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time, at 1.25
+				// times the input price: on Agent Platform those of Neon, Hydrogen and Helium, and on the
+				// Gemini API those of every request outside its Batch API. Nothing prices them before.
+				start: '2027-01-12T08:00:00Z',
+				reaches: ([id]) =>
+					/^google-(?:cloud-gemini-(?:4-neon|4-hydrogen|helium)|ai-studio-gemini-(?:4-[a-z]+|helium))(?:-(?!batch)|$)/.test(
+						id
+					),
+				count: 38,
+				facts: ({ pricing }) => ({
+					pricing: {
+						cache_write_input_tokens: multipliedPrices(pricing.input_tokens, '1.25'),
+						...pricing
+					}
+				})
+			},
+			{
+				// Google offers legacy zero data retention for Fable through June 30, 2027, so it ends when
+				// July 1 first starts, at UTC+14.
+				start: '2027-06-30T10:00:00Z',
+				reaches: ([, { accountOptions }]) => accountOptions.includes(option),
+				count: 12,
+				facts: ({ accountOptions }) => ({
+					accountOptions: accountOptions.filter((held: string) => held !== option)
+				})
+			}
+		] satisfies {
+			start: string;
+			end?: string;
+			reaches: (entry: [id: string, deployment: Deployment]) => boolean;
+			count: number;
+			facts: (deployment: Deployment) => object;
+		}[];
+		const deployments = Object.entries(catalog.graph.deployments);
+		// Once a change is over, `bun run trim:periods` takes it out of the source, and each record then
+		// states what lasts.
+		const pending = announced.filter(({ start, end = start }) => Date.now() < Date.parse(end));
+		for (const { start, reaches, count } of pending)
+			expect(deployments.filter(reaches), start).toHaveLength(count);
+		for (const start of new Set([...catalog.schedule, ...pending].map(({ start }) => start))) {
+			const at = Date.parse(start);
+			const changes = announced.filter(
+				({ start, end }) => Date.parse(start) <= at && (!end || at < Date.parse(end))
 			);
+			const expected = deployments.map(([id, deployment]) => {
+				const reached = changes.filter(({ reaches }) => reaches([id, deployment]));
+				return [
+					id,
+					Object.assign({}, deployment, ...reached.map(({ facts }) => facts(deployment)))
+				];
+			});
+			expect(catalogAt(catalog, at), start).toEqual({
+				...catalog.graph,
+				deployments: Object.fromEntries(expected)
+			});
 		}
 	});
 

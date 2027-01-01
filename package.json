@@ -42,7 +42,6 @@
 		"build:release": "node source/scripts/build-release.mjs",
 		"check": "bun run format:check && bun run typecheck && bun run build --check && bun run test",
 		"check:names": "node source/scripts/check-names.mjs",
-		"check:periods": "node source/scripts/check-periods.mjs",
 		"clean": "node source/scripts/build.mjs --clean",
 		"create-release": "node source/scripts/create-release.mjs",
 		"editor": "bun run --cwd editor dev",
@@ -52,6 +51,7 @@
 		"test": "bun test ./tests",
 		"test:release": "node --test source/scripts/build-release.test.mjs",
 		"test:browser": "playwright test --config editor/browser/playwright.config.ts",
+		"trim:periods": "node source/scripts/trim-periods.mjs && bun run build",
 		"typecheck": "bun run --cwd editor typecheck"
 	},
 	"devDependencies": {
@@ -60,7 +60,8 @@
 		"aws4fetch": "1.0.20",
 		"prettier": "3.10.3",
 		"prettier-plugin-svelte": "4.2.0",
-		"typescript": "6.0.3"
+		"typescript": "6.0.3",
+		"yaml": "2.9.1"
 	},
 	"trustedDependencies": []
 }

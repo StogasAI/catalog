@@ -1,4 +1,5 @@
 import { describe, test } from 'bun:test';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 import {
 	anthropicCertifications,
 	anthropicHosted,
@@ -284,8 +285,9 @@ const geminiCapabilities = {
 	toolResultImages: true,
 	toolResultDocuments: true
 };
-const geminiPrices = (input: string, cacheRead: string, output: string) => ({
+const geminiPrices = (input: string, cacheRead: string, output: string, cacheWrite?: string) => ({
 	cached_input_tokens: { per_1m_tokens: cacheRead },
+	...(cacheWrite && { cache_write_input_tokens: { per_1m_tokens: cacheWrite } }),
 	input_tokens: { per_1m_tokens: input },
 	output_tokens: { per_1m_tokens: output }
 });
@@ -354,11 +356,11 @@ const gemini: {
 	{
 		model: 'gemini-4-hydrogen',
 		efforts: ['low', 'medium', 'high', 'xhigh'],
-		global: geminiPrices('1.5', '0.075', '7.5'),
-		regional: geminiPrices('1.65', '0.082', '8.25'),
+		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
+		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
-			global: geminiPrices('2.7', '0.135', '13.5'),
-			regional: geminiPrices('2.97', '0.148', '14.85')
+			global: geminiPrices('2.7', '0.135', '13.5', '3.375'),
+			regional: geminiPrices('2.97', '0.148', '14.85', '3.7125')
 		},
 		withoutSampling: gemini4Sampling
 	},
@@ -366,11 +368,11 @@ const gemini: {
 		model: 'gemini-helium',
 		frontier: true,
 		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
-		global: geminiPrices('1.5', '0.075', '7.5'),
-		regional: geminiPrices('1.65', '0.082', '8.25'),
+		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
+		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
-			global: geminiPrices('2.7', '0.135', '13.5'),
-			regional: geminiPrices('2.97', '0.148', '14.85')
+			global: geminiPrices('2.7', '0.135', '13.5', '3.375'),
+			regional: geminiPrices('2.97', '0.148', '14.85', '3.7125')
 		},
 		requiredAccountOptions: ['verified-enterprise-access'],
 		multiRegions: ['us'],
@@ -380,11 +382,11 @@ const gemini: {
 		model: 'gemini-4-neon',
 		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],
-		global: geminiPrices('3', '0.15', '15'),
-		regional: geminiPrices('3.3', '0.165', '16.5'),
+		global: geminiPrices('3', '0.15', '15', '3.75'),
+		regional: geminiPrices('3.3', '0.165', '16.5', '4.125'),
 		priority: {
-			global: geminiPrices('5.4', '0.27', '27'),
-			regional: geminiPrices('5.94', '0.297', '29.7')
+			global: geminiPrices('5.4', '0.27', '27', '6.75'),
+			regional: geminiPrices('5.94', '0.297', '29.7', '7.425')
 		},
 		requiredAccountOptions: ['verified-enterprise-access'],
 		withoutSampling: gemini4Sampling
@@ -521,11 +523,11 @@ const gemini: {
 		model: 'gemini-4-neon-cyber-permissive',
 		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],
-		global: geminiPrices('3', '0.15', '15'),
-		regional: geminiPrices('3.3', '0.165', '16.5'),
+		global: geminiPrices('3', '0.15', '15', '3.75'),
+		regional: geminiPrices('3.3', '0.165', '16.5', '4.125'),
 		priority: {
-			global: geminiPrices('5.4', '0.27', '27'),
-			regional: geminiPrices('5.94', '0.297', '29.7')
+			global: geminiPrices('5.4', '0.27', '27', '6.75'),
+			regional: geminiPrices('5.94', '0.297', '29.7', '7.425')
 		},
 		requiredAccountOptions: ['gemini-4-neon-cyber-access'],
 		stogasByok: false,
@@ -535,11 +537,11 @@ const gemini: {
 		model: 'gemini-helium-cyber-permissive',
 		frontier: true,
 		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
-		global: geminiPrices('1.5', '0.075', '7.5'),
-		regional: geminiPrices('1.65', '0.082', '8.25'),
+		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
+		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
-			global: geminiPrices('2.7', '0.135', '13.5'),
-			regional: geminiPrices('2.97', '0.148', '14.85')
+			global: geminiPrices('2.7', '0.135', '13.5', '3.375'),
+			regional: geminiPrices('2.97', '0.148', '14.85', '3.7125')
 		},
 		multiRegions: ['us'],
 		requiredAccountOptions: ['gemini-helium-cyber-access'],
@@ -1159,7 +1161,9 @@ const formats = {
 
 describe('Google Cloud onboarding contract', () => {
 	test('pins every route and deployment', () => {
-		assertProviderOnboardingContract(catalog, {
+		// Google bills the cache writes of Gemini 4 from January 12, 2027, Pacific time.
+		const dated = { graph: catalogAt(catalog, Date.parse('2027-01-12T08:00:00Z')) };
+		assertProviderOnboardingContract(dated, {
 			provider: {
 				accountOptions: [
 					{

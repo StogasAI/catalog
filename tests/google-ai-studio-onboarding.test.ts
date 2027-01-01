@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { catalogAt } from '../source/scripts/schedule.mjs';
 import { catalog } from './generated-catalog';
 import {
 	assertProviderOnboardingContract,
@@ -106,10 +107,11 @@ const route = {
 	}
 } satisfies Partial<ProviderRouteContract>;
 
-// The prices of each tier, in US dollars for a million input, cached input and output tokens. A pair
-// holds the price of a prompt of up to 200,000 tokens and that of a longer one.
+// The prices of each tier, in US dollars for a million input, cached input and output tokens, and
+// cache writes where they cost money. A pair holds the price of a prompt of up to 200,000 tokens and
+// that of a longer one.
 type Price = string | readonly [upTo200k: string, above: string];
-type Prices = readonly [input: Price, cached: Price, output: Price];
+type Prices = readonly [input: Price, cached: Price, output: Price, cacheWrite?: Price];
 const rates = (price: Price) =>
 	typeof price === 'string'
 		? { per_1m_tokens: price }
@@ -137,9 +139,9 @@ const models: (Partial<
 	{
 		model: 'gemini-4-carbon',
 		efforts: ['low', 'medium', 'high'],
-		standard: ['4', '0.2', '20'],
-		flex: ['2', '0.1', '10'],
-		priority: ['7.2', '0.36', '36'],
+		standard: ['4', '0.2', '20', '5'],
+		flex: ['2', '0.1', '10', '2.5'],
+		priority: ['7.2', '0.36', '36', '9'],
 		batch: ['2', '0.1', '10'],
 		groundsAtTwoTiers: true,
 		withoutSampling: [...ignoredSampling, 'seed']
@@ -147,9 +149,9 @@ const models: (Partial<
 	{
 		model: 'gemini-4-neon',
 		efforts: ['low', 'medium', 'high', 'xhigh'],
-		standard: ['3', '0.15', '15'],
-		flex: ['1.5', '0.075', '7.5'],
-		priority: ['5.4', '0.27', '27'],
+		standard: ['3', '0.15', '15', '3.75'],
+		flex: ['1.5', '0.075', '7.5', '1.875'],
+		priority: ['5.4', '0.27', '27', '6.75'],
 		batch: ['1.5', '0.075', '7.5'],
 		groundsAtTwoTiers: true,
 		withoutSampling: [...ignoredSampling, 'seed']
@@ -157,9 +159,9 @@ const models: (Partial<
 	{
 		model: 'gemini-4-hydrogen',
 		efforts: ['low', 'medium', 'high', 'xhigh'],
-		standard: ['1.5', '0.075', '7.5'],
-		flex: ['0.75', '0.0375', '3.75'],
-		priority: ['2.7', '0.135', '13.5'],
+		standard: ['1.5', '0.075', '7.5', '1.875'],
+		flex: ['0.75', '0.0375', '3.75', '0.9375'],
+		priority: ['2.7', '0.135', '13.5', '3.375'],
 		batch: ['0.75', '0.0375', '3.75'],
 		groundsAtTwoTiers: true,
 		withoutSampling: [...ignoredSampling, 'seed']
@@ -167,9 +169,9 @@ const models: (Partial<
 	{
 		model: 'gemini-helium',
 		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
-		standard: ['1.5', '0.075', '7.5'],
-		flex: ['0.75', '0.0375', '3.75'],
-		priority: ['2.7', '0.135', '13.5'],
+		standard: ['1.5', '0.075', '7.5', '1.875'],
+		flex: ['0.75', '0.0375', '3.75', '0.9375'],
+		priority: ['2.7', '0.135', '13.5', '3.375'],
 		batch: ['0.75', '0.0375', '3.75'],
 		groundsAtTwoTiers: true,
 		withoutSampling: [...ignoredSampling, 'seed']
@@ -284,7 +286,7 @@ const deployments = models.flatMap(
 			] as const
 		).flatMap(([suffix, serviceTier, prices]): ProviderDeploymentContract[] => {
 			if (!prices) return [];
-			const [input, cached, output] = prices;
+			const [input, cached, output, cacheWrite] = prices;
 			return [
 				{
 					contextWindowTokens: 1048576,
@@ -305,6 +307,7 @@ const deployments = models.flatMap(
 					pricing: {
 						input_tokens: rates(input),
 						cached_input_tokens: rates(cached),
+						...(cacheWrite && { cache_write_input_tokens: rates(cacheWrite) }),
 						output_tokens: rates(output)
 					},
 					retirementDate: null,
@@ -325,7 +328,9 @@ const deployments = models.flatMap(
 
 describe('Google AI Studio onboarding', () => {
 	test('serves the Gemini API with a customer’s key', () => {
-		assertProviderOnboardingContract(catalog, {
+		// Google bills cache writes from January 12, 2027, Pacific time.
+		const dated = { graph: catalogAt(catalog, Date.parse('2027-01-12T08:00:00Z')) };
+		assertProviderOnboardingContract(dated, {
 			provider: {
 				accountOptions: [
 					{
