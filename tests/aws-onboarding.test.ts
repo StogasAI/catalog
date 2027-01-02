@@ -615,6 +615,7 @@ for (const { profile, global, us, ...facts } of [
 		modelId: 'ergo',
 		modelReasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
 		profile: 'amazon.ergo-1.0',
+		promptCacheMinimumTokens: 1024,
 		us: kimiPrices('1.1', '0.033', '1.375', '3.3'),
 		// Bedrock takes temperature only at 1 and top_p only at 0.99.
 		withoutSampling: ['temperature', 'topP']

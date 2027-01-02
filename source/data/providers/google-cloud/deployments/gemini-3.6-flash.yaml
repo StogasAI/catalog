@@ -6,6 +6,7 @@ shared:
   upstream: { model: gemini-3.6-flash }
   # Reviewed 2026-12-24: https://docs.cloud.google.com/gemini/platform/models/model-versions
   retirementDate: 2027-01-28
+  documentFormats: { mediaTypes: [application/pdf, text/plain], extensions: [.pdf, .txt] }
   pricing:
     input_tokens: { per_1m_tokens: '1.5' }
     cached_input_tokens: { per_1m_tokens: '0.15' }

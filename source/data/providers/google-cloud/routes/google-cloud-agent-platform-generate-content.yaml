@@ -68,9 +68,37 @@ inputLimits:
     count: 10
     bytes: 256000000
     seconds: 2700
+# Gemini 4 Carbon, Hydrogen and Neon and Gemini Helium read Office and OpenDocument files too, and
+# the record of each other model states PDF and text alone (capture
+# google-cloud/count-tokens-office-files). Reviewed 2027-01-02:
+# https://docs.cloud.google.com/gemini/platform/models/gemini/4-hydrogen
 documentFormats:
-  extensions: [.pdf, .txt]
-  mediaTypes: [application/pdf, text/plain]
+  extensions:
+    - .doc
+    - .docx
+    - .dotx
+    - .odp
+    - .ods
+    - .odt
+    - .pdf
+    - .ppt
+    - .pptx
+    - .txt
+    - .xls
+    - .xlsx
+  mediaTypes:
+    - application/msword
+    - application/pdf
+    - application/vnd.ms-excel
+    - application/vnd.ms-powerpoint
+    - application/vnd.oasis.opendocument.presentation
+    - application/vnd.oasis.opendocument.spreadsheet
+    - application/vnd.oasis.opendocument.text
+    - application/vnd.openxmlformats-officedocument.presentationml.presentation
+    - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+    - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    - application/vnd.openxmlformats-officedocument.wordprocessingml.template
+    - text/plain
 # Request-response logging writes to a BigQuery table of the project, which is the customer's own
 # storage. Reviewed 2026-12-03: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance
 # Google may keep the prompts of a Gemini model other than its Frontier Models for up to 90 days to

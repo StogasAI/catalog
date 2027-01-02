@@ -4,6 +4,7 @@
 shared:
   routeIds: [google-cloud-agent-platform-generate-content]
   upstream: { model: gemini-4-argon }
+  documentFormats: { mediaTypes: [application/pdf, text/plain], extensions: [.pdf, .txt] }
   pricing:
     input_tokens: { per_1m_tokens: '4' }
     cached_input_tokens: { per_1m_tokens: '0.2' }

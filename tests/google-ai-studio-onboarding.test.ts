@@ -252,6 +252,8 @@ const models: (Partial<
 		flex: ['0.25', '0.05', '1.5'],
 		priority: ['0.9', '0.09', '5.4'],
 		batch: ['0.25', '0.05', '1.5'],
+		// Agent Platform caches from 6,144 tokens.
+		promptCacheMinimumTokens: 4096,
 		// Audio costs twice the text price.
 		withoutInputModalities: ['audio', 'video'],
 		withoutSampling: ['topK']

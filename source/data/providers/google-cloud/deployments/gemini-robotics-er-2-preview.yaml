@@ -11,6 +11,7 @@ deployments:
     routeIds: [google-cloud-agent-platform-generate-content]
     upstream: { model: gemini-robotics-er-2-preview, inferenceGeo: global }
     hostedTools: { enterprise_web_search: false }
+    documentFormats: { mediaTypes: [application/pdf, text/plain], extensions: [.pdf, .txt] }
     pricing:
       input_tokens: { per_1m_tokens: '2' }
       cached_input_tokens: { per_1m_tokens: '0.2' }

@@ -309,6 +309,7 @@ const gemini4Sampling = [
 	'presencePenalty',
 	'seed'
 ];
+const pdfAndText = { extensions: ['.pdf', '.txt'], mediaTypes: ['application/pdf', 'text/plain'] };
 // Each model runs at Priority PayGo at every endpoint, and each Flash model at Flex PayGo at the
 // global endpoint.
 const gemini: {
@@ -328,11 +329,14 @@ const gemini: {
 	multiRegions?: ('eu' | 'us')[];
 	retirementDate?: string;
 	withoutHostedTools?: string[];
+	// Its page lists Office and OpenDocument files beside PDF and text.
+	readsOffice?: true;
 }[] = [
 	{
 		model: 'gemini-4-carbon',
 		frontier: true,
 		efforts: ['low', 'medium', 'high'],
+		readsOffice: true,
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
 		priority: {
@@ -356,6 +360,7 @@ const gemini: {
 	{
 		model: 'gemini-4-hydrogen',
 		efforts: ['low', 'medium', 'high', 'xhigh'],
+		readsOffice: true,
 		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
 		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
@@ -368,6 +373,7 @@ const gemini: {
 		model: 'gemini-helium',
 		frontier: true,
 		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+		readsOffice: true,
 		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
 		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
@@ -382,6 +388,7 @@ const gemini: {
 		model: 'gemini-4-neon',
 		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],
+		readsOffice: true,
 		global: geminiPrices('3', '0.15', '15', '3.75'),
 		regional: geminiPrices('3.3', '0.165', '16.5', '4.125'),
 		priority: {
@@ -494,6 +501,7 @@ const gemini: {
 		model: 'gemini-4-carbon-cyber-permissive',
 		frontier: true,
 		efforts: ['low', 'medium', 'high'],
+		readsOffice: true,
 		global: geminiPrices('4', '0.2', '20'),
 		regional: geminiPrices('4.4', '0.22', '22'),
 		priority: {
@@ -523,6 +531,7 @@ const gemini: {
 		model: 'gemini-4-neon-cyber-permissive',
 		frontier: true,
 		efforts: ['low', 'medium', 'high', 'xhigh'],
+		readsOffice: true,
 		global: geminiPrices('3', '0.15', '15', '3.75'),
 		regional: geminiPrices('3.3', '0.165', '16.5', '4.125'),
 		priority: {
@@ -537,6 +546,7 @@ const gemini: {
 		model: 'gemini-helium-cyber-permissive',
 		frontier: true,
 		efforts: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+		readsOffice: true,
 		global: geminiPrices('1.5', '0.075', '7.5', '1.875'),
 		regional: geminiPrices('1.65', '0.082', '8.25', '2.0625'),
 		priority: {
@@ -575,6 +585,7 @@ for (const {
 	priority,
 	flex,
 	frontier,
+	readsOffice,
 	multiRegions = ['eu', 'us'],
 	retirementDate = null,
 	...facts
@@ -590,6 +601,7 @@ for (const {
 			if (!pricing || (geo !== 'global' && !multiRegions.includes(geo))) continue;
 			deployments.push({
 				...facts,
+				...(readsOffice ? {} : { documentFormats: pdfAndText }),
 				authorId: 'google',
 				capabilities: geminiCapabilities,
 				contextWindowTokens: 1048576,
@@ -625,6 +637,7 @@ deployments.push({
 	capabilities: geminiCapabilities,
 	contextWindowTokens: 131072,
 	dataHandling: { ...providerHandling, retentionDays: 90 },
+	documentFormats: pdfAndText,
 	hosting: 'google',
 	id: 'google-cloud-gemini-robotics-er-2-preview',
 	inputModalities: ['text', 'image', 'audio', 'video'],
@@ -1392,8 +1405,34 @@ describe('Google Cloud onboarding contract', () => {
 					// Google keeps the prompts of models other than its Frontier Models for up to 90 days.
 					dataHandling: { retentionDays: 90 },
 					documentFormats: {
-						extensions: ['.pdf', '.txt'],
-						mediaTypes: ['application/pdf', 'text/plain']
+						extensions: [
+							'.doc',
+							'.docx',
+							'.dotx',
+							'.odp',
+							'.ods',
+							'.odt',
+							'.pdf',
+							'.ppt',
+							'.pptx',
+							'.txt',
+							'.xls',
+							'.xlsx'
+						],
+						mediaTypes: [
+							'application/msword',
+							'application/pdf',
+							'application/vnd.ms-excel',
+							'application/vnd.ms-powerpoint',
+							'application/vnd.oasis.opendocument.presentation',
+							'application/vnd.oasis.opendocument.spreadsheet',
+							'application/vnd.oasis.opendocument.text',
+							'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+							'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+							'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+							'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+							'text/plain'
+						]
 					},
 					hostedTools: geminiHostedTools,
 					inputLimits: {

@@ -12,6 +12,7 @@ deployments:
       images: { bytes: 31457280 }
       documents: { bytes: 52428800, pages: 1000 }
       video: { count: 1 }
+    documentFormats: { mediaTypes: [application/pdf, text/plain], extensions: [.pdf, .txt] }
     pricing:
       input_tokens: { per_1m_tokens: '2', per_1m_tokens_context_gt_200k: '4' }
       cached_input_tokens: { per_1m_tokens: '0.2', per_1m_tokens_context_gt_200k: '0.4' }

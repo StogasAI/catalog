@@ -6,6 +6,9 @@
 shared:
   upstream: { model: gemini-3-flash-preview }
   inputModalities: [text, image]
+  # Agent Platform caches from 6,144 tokens, the model's own figure. Reviewed 2027-01-01:
+  # https://aistudio.google.com/docs/caching
+  promptCacheMinimumTokens: 4096
   pricing:
     input_tokens: { per_1m_tokens: '0.5' }
     cached_input_tokens: { per_1m_tokens: '0.05' }

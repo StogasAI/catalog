@@ -4,6 +4,7 @@
 shared:
   routeIds: [google-cloud-agent-platform-generate-content]
   upstream: { model: gemini-3.5-flash }
+  documentFormats: { mediaTypes: [application/pdf, text/plain], extensions: [.pdf, .txt] }
   pricing:
     input_tokens: { per_1m_tokens: '1.5' }
     cached_input_tokens: { per_1m_tokens: '0.15' }
