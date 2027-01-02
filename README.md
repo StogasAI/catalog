@@ -1,6 +1,6 @@
 # Stogas Catalog
 
-The models, providers, deployments, prices, and data handling facts that the Stogas gateway routes with and the [model catalog](https://stogas.ai/catalog) shows. The catalog lists the whole market, and each record says whether Stogas serves it.
+The models, providers, deployments, prices and data handling facts that the Stogas gateway routes with and the [model catalog](https://stogas.ai/catalog) shows. The catalog lists the whole market, and each record says whether we serve it.
 
 [Browse the catalog](https://stogas.ai/catalog) · [Format](FORMAT.md) · [Field reference](https://stogas.ai/docs/policies/routing-fields) · [Security](SECURITY.md)
 
@@ -16,7 +16,7 @@ The models, providers, deployments, prices, and data handling facts that the Sto
 
 ## Read the catalog
 
-`generated/catalog.json` is the root. It lists every record and names each part in `generated/catalog.parts/` by SHA-512 and size, so a page that shows one model reads one part. Prices are decimal USD strings, and `null` means unknown. [FORMAT.md](FORMAT.md) describes the files and the other rules, such as inheritance, dated price periods, and retirement.
+`generated/catalog.json` is the root. It lists every record and names each part in `generated/catalog.parts/` by SHA-512 and size, so a page that shows one model reads one part. Prices are decimal USD strings, and `null` means unknown. [FORMAT.md](FORMAT.md) describes the files and the other rules, such as inheritance, dated price periods and retirement.
 
 ## Use it in your project
 
@@ -42,7 +42,7 @@ for (const [id, { modelId, pricing }] of Object.entries(deployments)) {
 }
 ```
 
-A compiled deployment states every fact itself, so you resolve no inheritance: its limits, prices, data handling and upstream selector, and for each route its capabilities. Leave out `unserved` to read only what Stogas serves, and pass `at` to read the catalog of another moment.
+A compiled deployment states every fact itself, so you resolve no inheritance: its limits, prices, data handling and upstream selector, and for each route its capabilities. Leave out `unserved` to read only what we serve, and pass `at` to read the catalog of another moment.
 
 ### Other languages
 
@@ -74,7 +74,7 @@ for part in catalog["parts"]:
         deployments[id] = deployment
 ```
 
-Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. For the catalog that Stogas routes with now, request `https://api.stogas.ai/v1/catalog` and each part at `/v1/catalog/parts/{sha512}`. A part's `graph` holds the `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the records that change at a later time, such as when a promotional price ends, which `catalogAt` applies in JavaScript.
+Replace `main` with a tag to pin the data, or set `base` to a `file://` URL to read a clone or a Git submodule. For the catalog that our gateways route with now, request `https://api.stogas.ai/v1/catalog` and each part at `/v1/catalog/parts/{sha512}`. A part's `graph` holds the `models`, `routes` and `deployments` records, and the root's `summaries` holds every author, group and provider. Each `schedule` lists the records that change at a later time, such as when a promotional price ends, which `catalogAt` applies in JavaScript.
 
 ## Develop
 
@@ -84,11 +84,11 @@ bun run check
 bun run editor
 ```
 
-`check` validates every record against the schema, rebuilds `generated/`, and runs the tests. `bun run check:names` compares the catalog's names with the release before, and CI runs both. `editor` opens the local editor.
+`check` validates every record against the schema, rebuilds `generated/` and runs the tests. `bun run check:names` compares the catalog's names with the release before, and CI runs both. `editor` opens the local editor.
 
 ## Releases
 
-Each release has a sequence number and a manifest with the source commit, a source digest, and the root's size and SHA-512. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. Stogas approves a catalog only when both proofs name the bytes of its own build, and gateways load only the catalogs that its signed evidence approves.
+Each release has a sequence number and a manifest with the source commit, a source digest and the root's size and SHA-512. GitHub Actions and GitLab.com's hosted runners each build a release from its tag and sign a build proof for the manifest and the root. We approve a catalog only when both proofs name the bytes of our own build, and gateways load only the catalogs that our signed evidence approves.
 
 `bun run build:release` builds a release in a disposable Docker container from a read-only copy of the source.
 
